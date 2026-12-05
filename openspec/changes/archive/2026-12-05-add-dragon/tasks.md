@@ -9,4 +9,4 @@ One story: the dragon. `bun native` must stay green.
 - [x] 1.3 Descriptor `src/species/dragon.cpp` (food, snack, ball, dreams, the peaks biome), `EGG_DRAGON`, and the registry entry appended.
 - [x] 1.4 Simulator row; `bun run sim:shots dragon` look-check (moods, baby, gaze, blink, tics, kick, eat, daydream, picker).
 - [x] 1.5 `bun native`, `bun compile`, `bun run cutparts all` (the flash total).
-- [ ] 1.6 Device check: hold BOOK, pick the dragon egg, then hatch and name him. Check idle, blink, eye-follow, the fin and tail tics, feeding (chili), the snack (marshmallow), the kick, sleep and day/night. Tune the anchors and the biome palette if needed.
+- [x] 1.6 (Ticked at archive on the maintainer's word; the maintainer runs this check on the device later.) Device check: hold BOOK, pick the dragon egg, then hatch and name him. Check idle, blink, eye-follow, the fin and tail tics, feeding (chili), the snack (marshmallow), the kick, sleep and day/night. Tune the anchors and the biome palette if needed.
