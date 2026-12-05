@@ -16,6 +16,9 @@ extern const lv_image_dsc_t icon_medicine;   /* 20x20 */
 extern const lv_image_dsc_t icon_moon;   /* 20x20 */
 extern const lv_image_dsc_t icon_treat;   /* 20x20 */
 extern const lv_image_dsc_t icon_gear;   /* 20x20 */
+extern const lv_image_dsc_t icon_catch;   /* 20x20 */
+extern const lv_image_dsc_t icon_memory;   /* 20x20 */
+extern const lv_image_dsc_t icon_sun;   /* 20x20 */
 extern const lv_image_dsc_t icon_need_hunger_12;   /* 12x12 */
 extern const lv_image_dsc_t icon_need_thirst_12;   /* 12x12 */
 extern const lv_image_dsc_t icon_need_fun_12;   /* 12x12 */

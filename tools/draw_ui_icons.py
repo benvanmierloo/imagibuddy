@@ -8,7 +8,7 @@ LANCZOS downscale in tools/ui_icons.py). Deterministic: a re-run on unchanged co
 rewrites byte-identical PNGs. Edit a shape here (or replace a PNG in img/ui/ with
 your own art at 4x size) and run `bun run icons` to regenerate src/ui/icons.{c,h}.
 
-Sizes (target px; the PNG here is 4x): actions + context 20, particles 12,
+Sizes (target px; the PNG here is 4x): actions + context + game/bubble pictures 20, particles 12,
 cake 40x42, pumpkin 26x22. The four need icons (12 / 16 px) are made from the
 bowl / drop / ball / soap sources by ui_icons.py, and so are the four 40 px wish
 icons (books-tricks-wishes D9) from glass / ball / soap / medicine.
@@ -248,6 +248,71 @@ def treat():
     save(im, "treat")
 
 
+# ----------------------------------------------------------------- grove-and-rooms (20 px)
+def catch():
+    """The Catch game button: a woven basket with food falling into it. The two pieces of food are
+    drawn before the rim so the front of the basket hides the lower part of the one that is landing."""
+    im, d = canvas(20, 20)
+    TAN = (0xC9, 0xA8, 0x86, 255)
+    circle(d, 6.2, 5.5, 3.0, RED, (0x8A, 0x20, 0x34, 255), 0.7)                    # apple, still high
+    poly(d, [(6.4, 2.9), (6.6, 1.4), (8.6, 1.4), (8.2, 2.7)], GREEN, GREEN_D, 0.4)  # its leaf
+    d.ellipse(box(4.4, 3.9, 5.7, 5.2), fill=(255, 255, 255, 200))
+    circle(d, 13.2, 8.2, 3.2, ORANGE, ORANGE_D, 0.7)                                 # orange, landing
+    d.ellipse(box(11.5, 6.4, 12.9, 7.8), fill=(255, 255, 255, 190))
+    poly(d, [(3.3, 11.4), (16.7, 11.4), (14.7, 18.6), (5.3, 18.6)], BROWN, BROWN_D, 0.8)   # basket body
+    for y in (14.0, 16.4):                                                                # weave
+        d.line(S((4.5 + (y - 11.4) * 0.28, y), (15.5 - (y - 11.4) * 0.28, y)), fill=TAN, width=int(0.7 * K))
+    for x in (7.4, 10, 12.6):
+        d.line(S((x, 12.6), (x + (x - 10) * 0.06, 17.8)), fill=TAN, width=int(0.7 * K))
+    d.rounded_rectangle(box(1.6, 9.6, 18.4, 12.4), radius=1.3 * K, fill=TAN, outline=BROWN_D, width=int(0.8 * K))  # rim
+    save(im, "catch")
+
+
+def memory():
+    """The Memory game button: two playing cards, the back one face-down and the front one face-up."""
+    im, d = canvas(20, 20)
+
+    def card(face_up, angle, dx, dy):
+        c = Image.new("RGBA", (20 * K, 20 * K), (0, 0, 0, 0))
+        cd = ImageDraw.Draw(c)
+        x0, y0, x1, y1 = 5.8, 3.4, 14.2, 16.6
+        if face_up:
+            cd.rounded_rectangle(box(x0, y0, x1, y1), radius=1.6 * K, fill=CREAM, outline=BROWN, width=int(0.8 * K))
+            poly(cd, [(10, 6.0), (11.1, 8.5), (13.4, 8.7), (11.7, 10.3), (12.3, 12.7), (10, 11.4), (7.7, 12.7), (8.3, 10.3),
+                      (6.6, 8.7), (8.9, 8.5)], SUN, SUN_D, 0.4)
+        else:
+            cd.rounded_rectangle(box(x0, y0, x1, y1), radius=1.6 * K, fill=PINK, outline=PINK_D, width=int(0.8 * K))
+            cd.rounded_rectangle(box(x0 + 1.5, y0 + 1.5, x1 - 1.5, y1 - 1.5), radius=0.8 * K, outline=PINK_L, width=int(0.6 * K))
+            poly(cd, [(10, 6.8), (11.8, 10), (10, 13.2), (8.2, 10)], WHITE)
+        c = c.rotate(angle, resample=Image.BICUBIC, center=(10 * K, 10 * K))
+        shifted = Image.new("RGBA", c.size, (0, 0, 0, 0))
+        shifted.paste(c, (int(dx * K), int(dy * K)))
+        return shifted
+
+    im.alpha_composite(card(False, 12, -3.3, 0.4))
+    im.alpha_composite(card(True, -8, 3.3, 0.6))
+    save(im, "memory")
+
+
+def sun():
+    """A sun with eight rays: the 'not bedtime yet' speech-bubble picture (same yellows as the moon)."""
+    im, d = canvas(20, 20)
+    cx = cy = 10
+    rays = []
+    for i in range(8):
+        a = math.radians(i * 45)
+        r0, r1 = (6.0, 7.9) if i % 2 == 0 else (6.0, 7.3)
+        rays.append(((cx + r0 * math.cos(a), cy + r0 * math.sin(a)), (cx + r1 * math.cos(a), cy + r1 * math.sin(a))))
+    for w, rr, col in ((2.6, 1.3, SUN_D), (1.4, 0.7, SUN)):          # dark edge first, then the yellow core
+        for p0, p1 in rays:
+            d.line(S(p0, p1), fill=col, width=int(w * K))
+            circle(d, p0[0], p0[1], rr, col)
+            circle(d, p1[0], p1[1], rr, col)
+    circle(d, cx, cy, 5.0, SUN, SUN_D, 0.9)
+    d.ellipse(box(6.8, 6.4, 8.8, 8.4), fill=(255, 255, 255, 200))
+    save(im, "sun")
+
+
 # ----------------------------------------------------------------- particles (12 px)
 def particles():
     im, d = canvas(12, 12)
@@ -326,7 +391,7 @@ def pumpkin():
 
 
 def main():
-    for f in (bowl, drop, ball, soap, glass, book, house, medicine, moon, gear, treat, particles, cake, pumpkin):
+    for f in (bowl, drop, ball, soap, glass, book, house, medicine, moon, gear, treat, catch, memory, sun, particles, cake, pumpkin):
         f()
     print("wrote img/ui/*.png (4x sources)")
 
