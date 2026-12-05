@@ -206,14 +206,14 @@ Tapping the house SHALL bring the pet home. Each of Hunger, Thirst, Fun and Hygi
 - **THEN** its weight and all saved progress counters equal their values before it left
 
 ### Requirement: Care while away or at school
-While the pet is at school or at grandma's, FEED, DRINK, PLAY, CLEAN and a BOOK tap SHALL stay on screen but do nothing. The context control SHALL offer only call-home. Holding BOOK SHALL still open the species picker.
+While the pet is at school or at grandma's, the view SHALL stay in the Grove, and the Grove's bar SHALL offer only call-home and the animals button. No care action SHALL be possible. The animals button SHALL still open the species picker.
 
 #### Scenario: Buttons rest while away
-- **WHEN** the pet is at grandma's and the child presses FEED
-- **THEN** nothing happens to the pet's needs
+- **WHEN** the pet is at grandma's
+- **THEN** no meal, drink, play, bath or book can be given, and the needs are unchanged
 
 #### Scenario: Picker still works
-- **WHEN** the pet is at school and the child holds BOOK
+- **WHEN** the pet is at school and the child taps the animals button
 - **THEN** the species picker opens
 
 ### Requirement: Meal fills the tummy
@@ -368,15 +368,19 @@ This change offers no on-device editing. A later change, such as first-time setu
 - **THEN** the pet comes home from school at the new time
 
 ### Requirement: Every care action is reachable
-The screen SHALL offer one context control besides today's five buttons. It SHALL show the call-home action while the pet is away or at school. Otherwise it SHALL show medicine while the pet is sick, tuck-in during the night window before tuck-in, and snack in all other cases.
+Every care action SHALL be reachable as a button in its room (`world-rooms`): meal, drink and snack in the Kitchen; medicine in the Bathroom; tuck-in (bedtime) in the Bedroom; call-home in the Grove. There SHALL be no context control. Medicine SHALL be offered while the pet is sick and shown as not applicable otherwise. Tuck-in SHALL be offered during the night window before tuck-in and shown as not applicable outside it. The snack SHALL always be offered while the pet is home.
 
 #### Scenario: Sick pet
-- **WHEN** the pet is home and sick
-- **THEN** the context control offers medicine, and pressing it gives medicine
+- **WHEN** the pet is home and sick and the child goes to the Bathroom
+- **THEN** the medicine button is offered, and pressing it gives medicine
 
 #### Scenario: Ordinary afternoon
-- **WHEN** the pet is home, well and it is daytime
-- **THEN** the context control offers a snack
+- **WHEN** the pet is home, well and it is daytime, and the child goes to the Kitchen
+- **THEN** the snack button is offered, and pressing it gives a snack
+
+#### Scenario: Bedtime
+- **WHEN** it is 20:10, the pet has not been tucked in, and the child goes to the Bedroom
+- **THEN** the bedtime button is offered, and pressing it starts the tuck-in
 
 ### Requirement: Care runs on while the screen is dark
 While the device sleeps with its screen dark, the active pet SHALL follow the care rules exactly as if the screen were on: night counts 0, school counts 1/4, and decay, poop, sickness, grandma's and the missed-bedtime rule all apply. The catch-up cap and its floor of 25 SHALL NOT apply to time spent dark, and waking SHALL NOT show "I napped".

@@ -78,23 +78,27 @@ The top of the screen SHALL show a bar with the pet's name at the left and the f
 - **THEN** every meter's track and fill stay clearly visible against it
 
 ### Requirement: List-driven action bar
-The bottom row SHALL be built from an ordered list of one to six actions, each with a picture icon and a candy background colour. Buttons SHALL be spread evenly across the width in list order. A list of more than six SHALL log an error and show only the first six. An action's icon SHALL be changeable while running. Adding an action SHALL need only a new list entry.
+The bottom row SHALL be built from ordered lists of actions, one list per page, each action with a picture icon and a candy background colour. Only one page SHALL be shown at a time. A page's buttons SHALL be spread evenly across the width in list order. A page of more than six actions SHALL log an error and show only the first six. An action's icon SHALL be changeable while running. Adding an action SHALL need only a new list entry.
 
 #### Scenario: Buttons follow the list
-- **WHEN** the bar is built from a list of five actions
-- **THEN** five round buttons appear, evenly spaced across the bottom, in list order
+- **WHEN** a page is built from a list of three actions
+- **THEN** three round buttons appear, evenly spaced across the bottom, in list order
 
 #### Scenario: Six actions fit
-- **WHEN** the list has six actions
+- **WHEN** a page's list has six actions
 - **THEN** six buttons appear, evenly spaced, with no overlap and every button fully on-screen
 
 #### Scenario: Too many actions
-- **WHEN** a list of seven actions is given
+- **WHEN** a page's list has seven actions
 - **THEN** an error is logged and only the first six buttons are shown
 
 #### Scenario: Icon changes with state
 - **WHEN** a feature changes one action's icon while the bar is shown
 - **THEN** that button shows the new picture on the next frame, and its position and touch area stay the same
+
+#### Scenario: One page at a time
+- **WHEN** the Kitchen page is shown and then the Bathroom page
+- **THEN** only the Bathroom page's buttons are visible and pressable
 
 ### Requirement: Round candy buttons
 Each action button SHALL be a round, 36 px "bubble" with a darker rim at its lower edge and its picture icon centred. Pressing it SHALL push it visibly down and darken it until release. An action can be latched on (for a mode such as bath or bedtime); a latched button SHALL show a white ring.
@@ -150,3 +154,10 @@ A short state message shown over the scene SHALL be drawn as a themed pill: crea
 #### Scenario: Away message
 - **WHEN** a feature shows the message "see you after school!"
 - **THEN** it appears as a cream rounded pill in the middle of the scene, clear of the top bar and the buttons
+
+### Requirement: A page can hold a widget
+A page SHALL be able to reserve part of the row for a custom widget, such as the grove's stars. Its buttons SHALL then be spread evenly across the rest of the row.
+
+#### Scenario: Grove page
+- **WHEN** the Grove page is shown with the pet home
+- **THEN** the four stars fill the left part of the row and the animals button sits evenly in the rest, with no overlap

@@ -51,7 +51,7 @@ About 30 seconds after the doze starts, the backlight SHALL dim to about 11%, an
 - **THEN** the screen dims and the scenery moves in slower steps
 
 #### Scenario: Tap while dimmed
-- **WHEN** the screen is dimmed and the child presses PLAY
+- **WHEN** the screen is dimmed in the Games corner and the child presses quick play
 - **THEN** the screen is bright again, the pet wakes and the play starts
 
 ### Requirement: The device sleeps after the dim
@@ -98,15 +98,15 @@ The species picker and the naming keyboard SHALL close after about 2.5 minutes w
 - **THEN** it closes without swapping the animal, and the pet then dozes, the screen dims and goes dark as usual
 
 ### Requirement: A tap wakes a dark screen
-A tap anywhere on a dark screen SHALL wake the device at once. The screen SHALL light at full brightness and show the current scene. The waking tap SHALL only wake: it SHALL NOT press a button, touch the pet or start anything, also when it lands on a control. Input SHALL work normally from the next touch.
+A tap anywhere on a dark screen SHALL wake the device at once. The screen SHALL light at full brightness and show the room `world-rooms` picks for a lit screen: the Grove for an egg or a pet that is away or at school, otherwise the Bedroom during the night window and the Grove outside it. The waking tap SHALL only wake: it SHALL NOT press a button, touch the pet or start anything, also when it lands on a control. Input SHALL work normally from the next touch.
 
 #### Scenario: Wake tap on FEED
-- **WHEN** the screen is dark and the child taps where the FEED button is
-- **THEN** the screen lights up and the pet is not fed
+- **WHEN** the screen is dark with the Kitchen last shown at 16:00, and the child taps where the FEED button is
+- **THEN** the screen lights up in the Grove and the pet is not fed
 
 #### Scenario: Second tap acts
-- **WHEN** the screen lit up from a tap and the child then presses FEED
-- **THEN** the pet is fed
+- **WHEN** the screen lit up from a tap and the child then presses a button
+- **THEN** that button's action happens
 
 ### Requirement: The BOOT button wakes a dark screen
 A press of the board's BOOT button SHALL wake a dark screen in the same way as a tap. The BOOT holds for settings and factory reset SHALL keep working while the device is awake.
@@ -116,15 +116,15 @@ A press of the board's BOOT button SHALL wake a dark screen in the same way as a
 - **THEN** the screen lights up showing the pet
 
 ### Requirement: The schedule wakes the screen
-When network time is known, a sleeping device SHALL light its screen by itself at the configured wake time, at bedtime, and at the end of the school window on a school day. The pet SHALL be shown as it really is at that moment: awake for the morning, sleepy at bedtime with tuck-in offered, or home from school. If nobody touches it, the idle chain SHALL run again.
+When network time is known, a sleeping device SHALL light its screen by itself at the configured wake time, at bedtime, and at the end of the school window on a school day. The pet SHALL be shown as it really is at that moment, in the room that fits: awake in the Grove for the morning, sleepy in the Bedroom at bedtime with the bedtime button ready, or home from school in the Grove. If nobody touches it, the idle chain SHALL run again.
 
 #### Scenario: Morning
 - **WHEN** the device has been dark since 20:31 and the wake time 07:00 arrives
-- **THEN** the screen lights up at 07:00 and shows the pet waking up for the day
+- **THEN** the screen lights up at 07:00 and shows the pet waking up for the day in the Grove
 
 #### Scenario: Bedtime cue
-- **WHEN** the device is dark at 19:58 and bedtime 20:00 arrives
-- **THEN** the screen lights at 20:00 and offers tuck-in, so the child can tuck the pet in
+- **WHEN** the device is dark at 19:58 with the Kitchen last shown, and bedtime 20:00 arrives
+- **THEN** the screen lights at 20:00 in the Bedroom with the bedtime button ready, so the child can tuck the pet in
 
 #### Scenario: Home from school, nobody there
 - **WHEN** the screen lights at 15:30 on a school day and nobody touches it

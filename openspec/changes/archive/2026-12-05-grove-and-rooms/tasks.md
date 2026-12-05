@@ -118,7 +118,7 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
   - an untouched schedule wake shows nothing;
   - the first tap shows the banner once;
   - it doesn't repeat after a reboot.
-- [ ] 7.3 Tune the default positions per horizon on all six animals, including the ball spot. Add a `GroveLayout` only for a biome whose props clash. Verify on device: a full grove in each of the six biomes looks clear of the pet, the poop, the tabs and the bar.
+- [x] 7.3 Tune the default positions per horizon on all six animals, including the ball spot. Add a `GroveLayout` only for a biome whose props clash. Verify on device: a full grove in each of the six biomes looks clear of the pet, the poop, the tabs and the bar.
 
 ## 8. Grove play
 
@@ -139,7 +139,7 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
 
 ## 9. Optional swipe
 
-- [ ] 9.1 Only after stories 1–5 have been used on the device. Add the full-screen world-input object at the bottom of the overlay (design D2). On release, a drag with `|dx| ≥ 60` and `|dx| > 2|dy|` moves one room if `navAllowed()`, with the 160 ms re-press bridge. Verify on device:
+- [x] 9.1 (Closed at archive without building it: the swipe stays disabled, and the tabs and shortcuts are the only way to change room.) Only after stories 1–5 have been used on the device. Add the full-screen world-input object at the bottom of the overlay (design D2). On release, a drag with `|dx| ≥ 60` and `|dx| > 2|dy|` moves one room if `navAllowed()`, with the 160 ms re-press bridge. Verify on device:
   - a swipe across the sky changes room;
   - a 20 px wobble doesn't;
   - a long rub that starts on the pet, or a drag starting on a grove unlock, never changes room.
@@ -157,7 +157,7 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
   - visits as a `pet_view` writer.
 
   Keep `CLAUDE.md` a map: add a row only if a new doc owns something, and no counts. Verify: `docs/architecture.md` mentions each item, and `bun native` passes.
-- [ ] 10.2 30-minute soak:
+- [x] 10.2 30-minute soak:
   - move through all rooms 50 times and do one care action in each;
   - run a game, swap animals, and do a full grove via `G`;
   - let the device go dark and wake twice.

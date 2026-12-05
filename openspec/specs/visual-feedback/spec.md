@@ -73,7 +73,7 @@ The bubble's tail SHALL point at the pet's head anchor. For an animal drawn with
 - **THEN** the bubble's tail points at that animal's head point from its descriptor
 
 ### Requirement: Bubble stays on-screen
-The bubble SHALL sit beside the head, not on the face, and SHALL always be fully visible. It SHALL stay below the top bar and above the button row, and SHALL NOT go past the screen's left or right edge. When there is no room on its preferred side, the bubble SHALL flip to the other side, with the tail still pointing at the head.
+The bubble SHALL sit beside the head, not on the face, and SHALL always be fully visible. It SHALL stay below the top bar and above the button row, SHALL NOT go past the screen's left or right edge, and SHALL NOT overlap the arrow tabs. When there is no room on its preferred side, the bubble SHALL flip to the other side, with the tail still pointing at the head.
 
 #### Scenario: Head near the right edge
 - **WHEN** the pet's head is near the right edge and it says something with text
@@ -82,6 +82,10 @@ The bubble SHALL sit beside the head, not on the face, and SHALL always be fully
 #### Scenario: Head near the top
 - **WHEN** the head anchor is close to the top bar
 - **THEN** the bubble sits just below the top bar, beside the head, and covers neither a heart meter nor the pet's face
+
+#### Scenario: Clear of the tabs
+- **WHEN** the pet wishes for soap while a right arrow tab is shown
+- **THEN** the whole bubble stays left of the tab, and a tap on the tab still changes room
 
 ### Requirement: Bubble and daydream do not overlap
 While a speech bubble is showing, the pet's daydream thought bubble SHALL be hidden. Once the speech bubble is gone, the daydream SHALL be allowed to return under its usual rules.
@@ -285,3 +289,14 @@ Effects SHALL NOT allocate memory while running; everything they use SHALL be re
 #### Scenario: Long run with effects
 - **WHEN** the device runs for 30 minutes with frequent care bursts, bubbles, banners and seasonal snow
 - **THEN** free heap does not trend downward and the device never reboots or freezes
+
+### Requirement: Tapping a wish
+A tap on the pet's wish bubble SHALL move to the room that grants the wish, as `world-rooms` defines, and SHALL perform no care action. A tap on a daydream bubble SHALL do nothing. While room changes rest, a tap on a wish SHALL do nothing.
+
+#### Scenario: Tap the wish
+- **WHEN** the Grove is shown and the child taps a wish bubble showing medicine
+- **THEN** the Bathroom is shown and no medicine has been given
+
+#### Scenario: Tap a daydream
+- **WHEN** the content pet shows a daydream bubble and the child taps it
+- **THEN** the room stays the same
