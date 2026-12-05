@@ -22,10 +22,10 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
 
 ## 2. When rooms rest, and where the view goes
 
-- [ ] 2.1 Add `navAllowed()` (design D2). It is false in the Bath, Bedtime-open, Catch and Memory modes, for an egg, and while away or at school. While it is false, hide the tabs. A tucked-in, sleeping pet keeps navigation. Verify on device:
+- [x] 2.1 Add `navAllowed()` (design D2). It is false in the Bath, Bedtime-open, Catch and Memory modes, for an egg, and while away or at school. While it is false, hide the tabs. A tucked-in, sleeping pet keeps navigation. Verify on device:
   - in a bath, the tabs are gone and taps where they were do nothing;
   - after the lamp tap, the tabs are back, and the Kitchen is reachable for a night meal, which the pet eats before sleeping again.
-- [ ] 2.2 Add the automatic moves (design D8), all instant:
+- [x] 2.2 Add the automatic moves (design D8), all instant:
   - egg, away or school starting → Grove;
   - the screen lighting from dark (tap, BOOT or schedule) → Grove for an egg, away or school; otherwise Bedroom in the night window and Grove outside it;
   - a game ending → its start room.
@@ -193,3 +193,39 @@ Stories are committed once they compile, `bun native` passes and the agent's ser
   - The grove layers draw at absolute x, so a slide would need tile offsets added.
   - Check whether the picker leaves the heap fragmented: the largest block went from 38.9 KB to 21.5 KB after opening it, with no baseline from the old firmware.
   - A mode entered from a debug key ends at once, because loop()'s `now` is older than the mode's stamp. This is a debug-key quirk, not a regression.
+
+- **Story 2:**
+  - In a bath, the tabs and dots are gone and the bath bar is clear. Tapping where a tab was does nothing. After the bath, the tabs and dots come back.
+  - The bedtime blanket and lamp hide the tabs too: open them with the button.
+  - Tucked in at night, the real tabs reach the Kitchen, and a FEED from the action bar is eaten. The pet then sleeps again about 5 minutes later.
+  - A real tap on the dark screen lights the right room. The waking tap does nothing else.
+  - An egg shows no tabs: a swap to an unstarted animal, then hatch.
+
+  Serial-verified (DEBUG_KEYS, panda):
+  - Bath: `nav off (mode 1)` is logged, a synthetic right-tab tap logs no `tab ->`, and the bath runs until `c`. After it, `nav on` is logged and the next tab tap moves to the Kitchen.
+  - Tucked in under forced night (`N`, `b`): nav stays on. Tab taps went Grove → Bedroom → Kitchen, and the `f` meal took Hunger from 36 to 100.
+  - Grandma's (the new `A` key) in the Kitchen logs `auto -> 2 (grandma's)` and `nav off (presence 2)`. A tab tap does nothing. `H` turns nav back on.
+  - A reset while at grandma's logs `nav off (presence 2)` before the first frame, and a tab tap does nothing.
+  - School (`S`) in the Kitchen logs `auto -> 2 (school)` and `nav off`. `S` again logs `nav on`.
+  - A catch round started in the Kitchen logs `game from room 3` and, at the end, `auto -> 3 (game end), already there`.
+  - Dark wakes by BOOT, built without POWER_NO_SLEEP, each logged before `backlight 255`:
+    - Kitchen by day → `auto -> 2 (wake: day)`;
+    - Kitchen under forced night → `auto -> 0 (wake: night)`;
+    - at grandma's at night → `auto -> 2 (wake: grandma's), already there`.
+  - Schedule wakes (SCHEDULE_FROM_BUILD, night 16:00–16:04):
+    - dark in the Kitchen, the bedtime edge → `auto -> 0 (wake: night)`;
+    - dark in the Bedroom, the wake edge → `auto -> 2 (wake: day)`.
+
+  Notes:
+  - `navAllowed()` is false in every mode but Normal (the legacy play Menu too), for an egg, and at school or grandma's.
+  - The view is pinned to the Grove by level, not by edge, so the pin also covers a swap to an egg and a game that ends because the pet left. A pinned game end goes to the Grove.
+  - A lit boot always opens in the Grove, even at night. The spec only covers a screen lighting from dark.
+  - Games don't hop to the Grove at their start yet (D4b, story 4). So the game-end move is a no-op today, but it is logged.
+  - If a bedtime edge finds the screen dozing or dimmed (not dark), the screen brightens in whatever room is shown. The move runs only when the screen leaves dark, as the spec words it.
+  - Not verified by serial:
+    - a real touch wake (BOOT took its place; both go through the same leave-dark branch);
+    - an egg;
+    - the Bedtime-open and Memory modes;
+    - a game ended by a pin;
+    - the 5-minute re-sleep after the night meal.
+  - The debug-key quirk is fixed: the mode and bath idle checks are wrap-safe for a stamp newer than `now`.

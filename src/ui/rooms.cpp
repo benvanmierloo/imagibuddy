@@ -56,6 +56,7 @@ lv_obj_t* s_dot[COUNT];
 // colour, a dot and the current room's dot (LV_STATE_CHECKED).
 lv_style_t s_tabStyle, s_tabPressed, s_dotStyle, s_dotOn;
 int s_cur = GROVE;
+bool s_nav = true;   // navigation allowed: tabs + dots shown (setNavVisible)
 uint32_t s_lastTab = 0;
 ChangeFn s_onChange = nullptr;
 
@@ -79,12 +80,16 @@ void paint() {
     const int to = s_cur + t.dir;
     const bool on = to >= 0 && to < COUNT;
     if (on) lv_image_set_src(t.img, PICTURE[to]);
-    draw::show(t.pill, on);
+    draw::show(t.pill, on && s_nav);
   }
-  for (int i = 0; i < COUNT; i++) lv_obj_set_state(s_dot[i], LV_STATE_CHECKED, i == s_cur);
+  for (int i = 0; i < COUNT; i++) {
+    lv_obj_set_state(s_dot[i], LV_STATE_CHECKED, i == s_cur);
+    draw::show(s_dot[i], s_nav);
+  }
 }
 
 void onTab(lv_event_t* e) {
+  if (!s_nav) return;   // (hidden objects take no press; belt and braces)
   const uint32_t now = lv_tick_get();
   if (s_lastTab && now - s_lastTab < TAB_GUARD_MS) return;
   s_lastTab = now ? now : 1;
@@ -259,6 +264,12 @@ void go(int i, bool anim) {
 }
 
 int current() { return s_cur; }
+
+void setNavVisible(bool on) {
+  if (on == s_nav) return;
+  s_nav = on;
+  paint();
+}
 
 #ifdef DEBUG_KEYS
 lv_obj_t* debugProbe(bool show, int& cx, int& cy) {

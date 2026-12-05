@@ -180,6 +180,12 @@ static bool     s_cdSession = false;    // a rub session is open (down, or lifte
 static void onMenuChoice(playmenu::Choice c);
 static void gameStart(Mode m);
 static void gameFinish(Mode m);
+// The rooms (grove-and-rooms D2, D8): defined with navAllowed() below the egg state.
+static void roomsSync();
+static bool viewPinned();
+static bool navAllowed();   // the one room-change predicate (D2); the shortcuts gate on it too
+static void autoRoom(int room, const char* why, bool logSame);
+static int s_gameRoom = rooms::GROVE;   // the room a game was started from: it ends there (D8, D4b)
 static void modeExit(Mode m) {   // hide the mode's objects, restore the scene (filled in by groups 3-7)
   if (m == Mode::Bath) { bath::stop(); actionbar::setLatched(ui::BTN_CLEAN, false); }
   if (m == Mode::Bedtime) { bedtime::close(); actionbar::setLatched(ui::BTN_CTX, false); }
@@ -191,6 +197,9 @@ static void modeExit(Mode m) {   // hide the mode's objects, restore the scene (
     actionbar::setVisible(true);
     hud::setVisible(true);
     lastTick = millis();                         // decay resumes from here: nothing is charged retroactively
+    // Back to the room it started from (D8), before the next frame; the Grove when the game ended
+    // because the pet left for school / grandma's or became an egg (the view stays there).
+    autoRoom(viewPinned() ? (int)rooms::GROVE : s_gameRoom, viewPinned() ? "game end, pinned" : "game end", true);
   }
 }
 static void modeEnter(Mode m) {  // show the mode's objects
@@ -206,6 +215,8 @@ static void modeEnter(Mode m) {  // show the mode's objects
   }
   if (m == Mode::Menu) playmenu::open(onMenuChoice);
   if (m == Mode::Catch || m == Mode::Memory) {   // the game shell (D5): the whole screen, the care clock frozen in loop()
+    s_gameRoom = rooms::current();               // whichever room starts it (today the PLAY menu, any room)
+    Serial.printf("[rooms] game from room %d\n", s_gameRoom);
     s_cdDown = s_cdSession = false;
     hud::setVisible(false);
     actionbar::setVisible(false);
@@ -221,6 +232,7 @@ static void setMode(Mode m) {
   s_mode = m;
   modeEnter(m);
   Serial.printf("[play] mode %u\n", (unsigned)m);
+  roomsSync();   // tabs off / on before the next frame (a mode can start inside lv_timer_handler)
 }
 static void repaintScene() { ui::repaint(); }
 
@@ -1100,6 +1112,48 @@ static void syncEggScreen(uint32_t now) {
   applyStageProfile(now);
 }
 
+// --- the rooms: when navigation rests and where the view goes (grove-and-rooms D2, D8) ---
+// The view is pinned to the Grove for an egg and while the pet is at school or grandma's (the Grove
+// offers call-home and the animals button there; no room has anything to do).
+static bool viewPinned() { return s_eggOn || pet.presence() != Presence::Home; }
+
+// THE predicate for room changes (D2): the tabs, and later the shortcuts, act only while it holds.
+// Off in every mode but Normal (bath, open bedtime blanket + lamp, the play menu, catch, memory), for
+// an egg, and while away or at school. A tucked-in, sleeping pet keeps it (night meal, medicine).
+static bool navAllowed() { return s_mode == Mode::Normal && !viewPinned(); }
+
+// An automatic move (D8): instant, no room name in the badge (that is only for the child's own tab tap).
+static void autoRoom(int room, const char* why, bool logSame) {
+  const bool same = rooms::current() == room;
+  if (same && !logSame) return;
+  Serial.printf("[rooms] auto -> %d (%s)%s\n", room, why, same ? ", already there" : "");
+  if (!same) rooms::go(room, false);
+}
+
+// Once per loop pass (after the care tick + flag refresh, above every early return) and after every
+// mode change: pin the view to the Grove (egg, away or school starting, a swap to an egg) and push
+// navAllowed() to the tabs. LVGL is touched only when something changes.
+static void roomsSync() {
+  if (viewPinned() && rooms::current() != rooms::GROVE)
+    autoRoom(rooms::GROVE, s_eggOn ? "egg" : pet.presence() == Presence::School ? "school" : "grandma's", false);
+  static int8_t s_nav = -1;
+  const bool on = navAllowed();
+  if (s_nav == (on ? 1 : 0)) return;   // (-1 at boot: the first call always pushes)
+  s_nav = on ? 1 : 0;
+  rooms::setNavVisible(on);
+  Serial.printf("[rooms] nav %s (mode %u, egg %d, presence %u)\n", on ? "on" : "off", (unsigned)s_mode, (int)s_eggOn,
+                (unsigned)pet.presence());
+}
+
+// The screen lights from dark (a tap, BOOT or a schedule edge), before the first lit frame (D8,
+// power-saving): the Grove for an egg / away / school, else the Bedroom in the night window, else
+// the Grove. The flags are fresh here: the wake pass charged the gap and refreshed them.
+static void wakeRoom() {
+  if (viewPinned()) autoRoom(rooms::GROVE, s_eggOn ? "wake: egg" : pet.presence() == Presence::School ? "wake: school" : "wake: grandma's", true);
+  else if (pet.night()) autoRoom(rooms::BEDROOM, "wake: night", true);
+  else autoRoom(rooms::GROVE, "wake: day", true);
+}
+
 // The egg is full: burst open. Needs start full, the rig shows at baby proportions at once,
 // and the record becomes a Hatched baby on day 1 (naming comes next, group 3).
 static void hatchNow(uint32_t now) {
@@ -1915,6 +1969,7 @@ static void powerDarkPoint() {
   } else if (s_dark) {
     const uint32_t t0 = millis();
     s_dark = false;
+    wakeRoom();                                     // the room that fits, before the first lit frame (grove-and-rooms D8)
     display::wake();                                // (no-op when the wake above already sent SLPOUT)
     lv_obj_invalidate(lv_screen_active());          // the panel still holds the pre-sleep frame
     lv_refr_now(nullptr);                           // draw the current scene first...
@@ -2625,6 +2680,7 @@ void setup() {
   s_wasHome = pet.presence() == Presence::Home;
   pet_view::setVisible(s_wasHome);
   syncEggScreen(millis());   // an egg: the egg screen replaces the pet; a hatched pet: its stage's proportions
+  roomsSync();               // the tabs rest for an egg / away / school from the first frame (boot room: the Grove)
   scheduleNaming(millis(), NAME_AFTER_BOOT_MS);   // hatched but unnamed (a power cut mid-naming): ask again
 
   ui::setPoops(pet.poopCount());
@@ -2768,6 +2824,13 @@ void loop() {
                       (long long)s_lastSyncUtc, (long long)s_lastCheckUtc);
       }
       else if (c == 'H') { pet.callHome(); logCare("home"); }
+      else if (c == 'A') {                    // off to grandma's now (as after a day sick); 'H' calls home
+        CareState st = pet.state();
+        st.sick = true;
+        st.away = true;
+        pet.restore(st);
+        logCare("to grandma's");
+      }
       else if (c == 'R') {                    // a BOOK read that counts, gap ignored; its end runs as normal (books D11)
         const bool ok = homeNow && !s_eggOn && s_mode == Mode::Normal && !namepad::isOpen() &&
                         activeLife().kind == (uint8_t)life::Kind::Hatched;
@@ -2901,6 +2964,7 @@ void loop() {
     save::markDirty();
     logCare("morning appetite");
   }
+  roomsSync();   // the rooms (D2, D8): after the care tick + flags, above every early return below
   // Life minutes: every whole minute elapsed (a dark gap too), and a stage/age refresh on each dark wake pass.
   static uint32_t nextLifeMin = 60000;
   if (s_wakePass || (int32_t)(now - nextLifeMin) >= 0) {
@@ -3111,7 +3175,7 @@ void loop() {
     if (s_touchDown) s_modeIdleAt = now;
     const uint32_t idleMax = s_mode == Mode::Bedtime ? play_tune::BED_IDLE_MS
                            : s_mode == Mode::Menu    ? play_tune::MENU_IDLE_MS : play_tune::GAME_IDLE_MS;
-    if (!home || s_eggOn || now - s_modeIdleAt >= idleMax ||
+    if (!home || s_eggOn || (int32_t)(now - s_modeIdleAt) >= (int32_t)idleMax ||   // wrap-safe: a mode entered mid-pass stamps after `now`
         (s_mode == Mode::Bedtime && (!pet.night() || pet.tucked())) ||
         (s_mode == Mode::Menu && pet.nightSleeping())) {
       Serial.printf("[play] mode %u ended (idle / left home / night over)\n", (unsigned)s_mode);

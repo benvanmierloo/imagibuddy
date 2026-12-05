@@ -25,6 +25,11 @@ void onChange(ChangeFn fn);         // called after every room change (main.cpp'
 void go(int i, bool anim);
 int current();
 
+// Navigation rests (D2): while off, the tabs AND the dots are hidden (the dots would overlap the
+// bath bar) and a tab press does nothing. go() still works: the automatic moves (D8) use it.
+// main.cpp pushes navAllowed() here, only when it changes.
+void setNavVisible(bool on);
+
 #ifdef DEBUG_KEYS
 // Story-1 measurement (grove-and-rooms 1.3): the next animated go() logs each frame's render
 // time and the total slide time over serial. The tap-through probe: a small clickable object

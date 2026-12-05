@@ -172,7 +172,7 @@ Result tick(uint32_t now, bool down, int x, int y) {
   tickBubbles(now);
   if (!down) {
     if (s_seg) { s_banked += s_meter.travel(); s_seg = false; }   // the finger lifted: bank the segment
-    if (now - s_lastTouch >= play_tune::BATH_IDLE_MS) return Result::Idle;
+    if ((int32_t)(now - s_lastTouch) >= (int32_t)play_tune::BATH_IDLE_MS) return Result::Idle;   // wrap-safe: start() may stamp after `now`
     return Result::None;
   }
   s_lastTouch = now;

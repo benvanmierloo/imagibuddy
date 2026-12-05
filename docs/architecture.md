@@ -99,6 +99,12 @@ screen
   (3-4 frames, 470-540 ms in all), far over the 45 ms / 400 ms limit; an instant switch is one such frame.
   Grove layers draw at absolute screen x, which is right only because the Grove tile is either at x 0 or off
   screen: a future slide would need the tile's offset in those callbacks.
+  **When navigation rests** (D2): `navAllowed()` in `main.cpp` is the one predicate (Normal mode, not an egg,
+  at home; a tucked-in sleeper keeps it). `roomsSync()` runs once a pass after the care tick and flag refresh,
+  above every early return, and after every `setMode`; it pushes the predicate to `rooms::setNavVisible` (tabs
+  and dots hidden) only on a change, and pins the view to the Grove for an egg, school or grandma's.
+  **Automatic moves** (D8) are instant, log `[rooms] auto -> N (why)` and never show the room name: that pin;
+  a game ending, back to the room it started from; a lit wake from Dark (see Power).
 - **Pooled movers/effects**: a fixed pool created at boot; "animating" = `lv_obj_set_pos` or a
   hidden-flag toggle (LVGL invalidates old + new areas). Foreground objects are created after the
   pet, so they cross the pet's area with no split code.
@@ -138,7 +144,9 @@ screen
     `ts.isrWake = true; ts.touched()` (the waking edge is lost), BOOT with `digitalRead(0)`; a rejected sleep
     (a pin already low) is a GPIO wake; unconfirmed wakes are silent (dark again, counted);
   - **after any wake** one loop pass runs with the panel asleep and nothing rendered, so the normal care tick
-    charges the gap first; a lit wake then **refreshes before the backlight** (`lv_refr_now`, DISPON, backlight);
+    charges the gap first; a lit wake then **picks the room** (`wakeRoom`: the Grove for an egg / away / school,
+    else the Bedroom in the night window, else the Grove; grove-and-rooms D8) and **refreshes before the
+    backlight** (`lv_refr_now`, DISPON, backlight), so the screen lights on the right room;
   - **the waking tap is swallowed**: `touchRead` reports RELEASED until a ≥ 100 ms raw release (only wakes from
     Dark; Dozing/Dimmed taps act);
   - **care across dark (D7)**: the timer wakes the device 1 s after the earliest world-clock change
