@@ -584,14 +584,14 @@ void test_fed_in_time_resets_onset(void) {
 
 void test_day_sick_goes_to_grandma_and_call_home(void) {
   Pet p(0, 12, 70, 0);
-  CareState st = p.state(); st.weight = 31; p.restore(st);
-  const uint8_t w = p.weight();
   p.update(Pet::SICK_MS);
   TEST_ASSERT_TRUE(p.sick());
   p.update(Pet::AWAY_AFTER_SICK_MS - 1);
   TEST_ASSERT_TRUE(p.presence() == Presence::Home);
   p.update(1);
   TEST_ASSERT_TRUE(p.presence() == Presence::Grandma);
+  CareState arrived = p.state(); arrived.weight = 31; p.restore(arrived);   // set on arrival: at home it would have drifted to 20 by now
+  const uint8_t w = p.weight();
   const CareState gone = p.state();
   p.update(FUN_MS * 500);                       // the world is paused while away
   TEST_ASSERT_FALSE(p.meal()); TEST_ASSERT_FALSE(p.snack()); TEST_ASSERT_FALSE(p.drink());   // (hungry and thirsty: not a refusal)
@@ -719,6 +719,182 @@ void test_catch_up_per_need_steps_floor(void) {
   TEST_ASSERT_EQUAL_UINT8(25, p.thirst());      // 100 - 88 = 12 -> floored at 25
   TEST_ASSERT_EQUAL_UINT8(50, p.fun());
   TEST_ASSERT_FALSE(p.sick());
+}
+
+// ---- weight drift (visible-weight D1) ----
+
+static const uint32_t DRIFT_MS = Pet::WEIGHT_DRIFT_MS;
+static const uint32_t HOUR_MS  = 3600000;
+
+static void setWeight(Pet& p, uint8_t w) { CareState s = p.state(); s.weight = w; p.restore(s); }   // (restore leaves the accumulators alone)
+static void runHours(Pet& p, int hours) { for (int i = 0; i < hours; i++) p.update(HOUR_MS); }
+
+// Every 2 h of world time moves weight 1 step toward 20, from either side; 20 stays 20.
+void test_weight_drifts_toward_start(void) {
+  Pet a, b, c;
+  setWeight(a, 30); setWeight(b, 12); setWeight(c, Pet::WEIGHT_START);
+  runHours(a, 8); runHours(b, 4); runHours(c, 10);
+  TEST_ASSERT_EQUAL_UINT8(26, a.weight());                  // a treat day fades
+  TEST_ASSERT_EQUAL_UINT8(14, b.weight());                  // a lean pet fills back out
+  TEST_ASSERT_EQUAL_UINT8(Pet::WEIGHT_START, c.weight());
+}
+
+// Not one step early: 2 h - 1 ms leaves it, the last ms moves it. The remainder carries across calls.
+void test_weight_drift_interval_and_carry(void) {
+  Pet p;
+  setWeight(p, 30);
+  p.update(DRIFT_MS - 1);
+  TEST_ASSERT_EQUAL_UINT8(30, p.weight());
+  p.update(1);
+  TEST_ASSERT_EQUAL_UINT8(29, p.weight());
+  p.update(DRIFT_MS - 1);
+  TEST_ASSERT_EQUAL_UINT8(29, p.weight());
+  p.update(1);
+  TEST_ASSERT_EQUAL_UINT8(28, p.weight());
+  Pet q;                                                    // the device check: four 1 h steps = two weight steps
+  setWeight(q, 30);
+  runHours(q, 4);
+  TEST_ASSERT_EQUAL_UINT8(28, q.weight());
+}
+
+// Snack and play still add and burn on top; drift only pulls toward 20 and keeps its own clock.
+void test_weight_drift_with_snack_and_play(void) {
+  Pet p(60, 100, 40, 100);
+  TEST_ASSERT_TRUE(p.snack());                              // 20 -> 22
+  p.update(HOUR_MS);
+  TEST_ASSERT_TRUE(p.snack());                              // 24 (the snack does not reset the drift clock)
+  TEST_ASSERT_EQUAL_UINT8(24, p.weight());
+  p.update(HOUR_MS);                                        // 2 h since boot: one step
+  TEST_ASSERT_EQUAL_UINT8(23, p.weight());
+  p.play();
+  TEST_ASSERT_EQUAL_UINT8(22, p.weight());
+  p.update(DRIFT_MS);
+  TEST_ASSERT_EQUAL_UINT8(21, p.weight());
+}
+
+// Drift stops exactly at 20: no overshoot, no uint8 wrap, from either side and from the clamp ends.
+void test_weight_drift_stops_at_start(void) {
+  Pet a, b, c, d;
+  setWeight(a, 21); setWeight(b, 19); setWeight(c, Pet::WEIGHT_MAX); setWeight(d, Pet::WEIGHT_MIN);
+  a.catchUp(3 * DRIFT_MS); b.catchUp(3 * DRIFT_MS); c.catchUp(3 * DRIFT_MS); d.catchUp(3 * DRIFT_MS);   // 3 steps: 1 is enough for a and b
+  TEST_ASSERT_EQUAL_UINT8(20, a.weight());
+  TEST_ASSERT_EQUAL_UINT8(20, b.weight());
+  TEST_ASSERT_EQUAL_UINT8(Pet::WEIGHT_MAX - 3, c.weight());
+  TEST_ASSERT_EQUAL_UINT8(Pet::WEIGHT_MIN + 3, d.weight());
+  Pet e, f, g, h;
+  setWeight(e, 25); setWeight(f, 12); setWeight(g, Pet::WEIGHT_MAX); setWeight(h, Pet::WEIGHT_MIN);
+  e.catchUp(100 * HOUR_MS); f.catchUp(100 * HOUR_MS); g.catchUp(100 * HOUR_MS); h.catchUp(100 * HOUR_MS);
+  TEST_ASSERT_EQUAL_UINT8(20, e.weight());
+  TEST_ASSERT_EQUAL_UINT8(20, f.weight());
+  TEST_ASSERT_EQUAL_UINT8(20, g.weight());
+  TEST_ASSERT_EQUAL_UINT8(20, h.weight());
+  Pet w;                                                    // live clock: it settles at 20 and stays there
+  setWeight(w, 21);
+  runHours(w, 2);
+  TEST_ASSERT_EQUAL_UINT8(20, w.weight());
+  runHours(w, 6);
+  TEST_ASSERT_EQUAL_UINT8(20, w.weight());
+  setWeight(w, 19);                                         // 8 h in, the clock sits on an interval boundary
+  w.update(DRIFT_MS - 1);
+  TEST_ASSERT_EQUAL_UINT8(19, w.weight());
+  w.update(1);
+  TEST_ASSERT_EQUAL_UINT8(20, w.weight());
+}
+
+// A huge catch-up on a non-empty accumulator: the 64-bit sum neither wraps nor loses the carried remainder.
+void test_weight_drift_large_catch_up(void) {
+  Pet p;
+  p.update(DRIFT_MS - 1);                                   // the accumulator now sits 1 ms short of a step
+  setWeight(p, Pet::WEIGHT_MAX);
+  p.catchUp(UINT32_MAX);                                    // ~1193 h: far more steps than weight to move
+  TEST_ASSERT_EQUAL_UINT8(Pet::WEIGHT_START, p.weight());
+  const uint32_t rem = (uint32_t)(((uint64_t)(DRIFT_MS - 1) + UINT32_MAX) % DRIFT_MS);   // what must be carried
+  setWeight(p, 30);
+  p.update(DRIFT_MS - rem - 1);                             // one ms short of the next step ...
+  TEST_ASSERT_EQUAL_UINT8(30, p.weight());
+  p.update(1);                                              // ... and it lands exactly on the carried boundary
+  TEST_ASSERT_EQUAL_UINT8(29, p.weight());
+  Pet q;
+  setWeight(q, Pet::WEIGHT_MIN);
+  q.catchUp(UINT32_MAX);
+  TEST_ASSERT_EQUAL_UINT8(Pet::WEIGHT_START, q.weight());
+}
+
+// Night sleep pauses the drift like every world timer; the clock is not charged while it sleeps.
+void test_weight_drift_pauses_at_night(void) {
+  Pet p;
+  setWeight(p, 30);
+  p.setNight(true);
+  p.update(Pet::NIGHT_WAKE_MS);                             // asleep
+  TEST_ASSERT_TRUE(p.nightSleeping());
+  runHours(p, 10);                                          // a 10 h night
+  TEST_ASSERT_EQUAL_UINT8(30, p.weight());
+  p.setNight(false);                                        // morning: still 30, and a full 2 h is still needed
+  p.update(DRIFT_MS - 1);
+  TEST_ASSERT_EQUAL_UINT8(30, p.weight());
+  p.update(1);
+  TEST_ASSERT_EQUAL_UINT8(29, p.weight());
+  Pet n;                                                    // the naps pause it the same way
+  setWeight(n, 30);
+  n.setStageNap(true);
+  runHours(n, 4);
+  n.setStageNap(false); n.setNap(true);
+  runHours(n, 4);
+  TEST_ASSERT_EQUAL_UINT8(30, n.weight());
+  n.setNap(false);
+  n.update(DRIFT_MS - 1);
+  TEST_ASSERT_EQUAL_UINT8(30, n.weight());
+  n.update(1);
+  TEST_ASSERT_EQUAL_UINT8(29, n.weight());
+}
+
+// At grandma's the world is paused: no drift, and no catch-up either. Back home it runs from where it stood.
+void test_weight_drift_pauses_at_grandma(void) {
+  Pet p;
+  CareState s = p.state(); s.weight = 30; s.away = true; p.restore(s);
+  p.update(10 * HOUR_MS);
+  p.catchUp(4 * HOUR_MS);
+  TEST_ASSERT_EQUAL_UINT8(30, p.weight());
+  p.callHome();
+  TEST_ASSERT_EQUAL_UINT8(30, p.weight());                  // nothing is lost coming home
+  p.update(DRIFT_MS - 1);
+  TEST_ASSERT_EQUAL_UINT8(30, p.weight());
+  p.update(1);
+  TEST_ASSERT_EQUAL_UINT8(29, p.weight());
+}
+
+// School runs the world clock at 1/4: 8 real hours there are one weight step.
+void test_weight_drift_quarter_speed_at_school(void) {
+  Pet p;
+  setWeight(p, 30);
+  p.setSchool(true);
+  TEST_ASSERT_TRUE(p.presence() == Presence::School);
+  for (int i = 0; i < 479; i++) p.update(60000);            // 7 h 59 real = 1 h 59 min 45 s of world
+  TEST_ASSERT_EQUAL_UINT8(30, p.weight());
+  p.update(60000);                                          // 8 h real = exactly 2 h of world
+  TEST_ASSERT_EQUAL_UINT8(29, p.weight());
+  for (int i = 0; i < 480; i++) p.update(60000);            // another 8 h
+  TEST_ASSERT_EQUAL_UINT8(28, p.weight());
+}
+
+// Boot catch-up applies the drift for the caught-up world time (no floor), sharing the live carry.
+void test_weight_drift_in_catch_up(void) {
+  Pet p;
+  setWeight(p, 25);
+  p.catchUp(4 * HOUR_MS);
+  TEST_ASSERT_EQUAL_UINT8(23, p.weight());
+  Pet q;
+  setWeight(q, 25);
+  q.catchUp(DRIFT_MS - 1);
+  TEST_ASSERT_EQUAL_UINT8(25, q.weight());
+  q.catchUp(0);                                             // nothing to catch up
+  TEST_ASSERT_EQUAL_UINT8(25, q.weight());
+  q.update(1);                                              // the live clock continues from the catch-up's remainder
+  TEST_ASSERT_EQUAL_UINT8(24, q.weight());
+  Pet r;
+  setWeight(r, 15);
+  r.catchUp(4 * HOUR_MS);                                   // the lean side moves up
+  TEST_ASSERT_EQUAL_UINT8(17, r.weight());
 }
 
 // ---- persistence ----
@@ -859,6 +1035,15 @@ int main(int, char**) {
   RUN_TEST(test_missed_bedtime_grumpy_morning);
   RUN_TEST(test_catch_up_floor_and_not_sick);
   RUN_TEST(test_catch_up_per_need_steps_floor);
+  RUN_TEST(test_weight_drifts_toward_start);
+  RUN_TEST(test_weight_drift_interval_and_carry);
+  RUN_TEST(test_weight_drift_with_snack_and_play);
+  RUN_TEST(test_weight_drift_stops_at_start);
+  RUN_TEST(test_weight_drift_large_catch_up);
+  RUN_TEST(test_weight_drift_pauses_at_night);
+  RUN_TEST(test_weight_drift_pauses_at_grandma);
+  RUN_TEST(test_weight_drift_quarter_speed_at_school);
+  RUN_TEST(test_weight_drift_in_catch_up);
   RUN_TEST(test_load_restores_state);
   RUN_TEST(test_load_clamps_corrupt);
   RUN_TEST(test_state_round_trip_and_clamp);

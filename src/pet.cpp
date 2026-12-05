@@ -87,6 +87,18 @@ void Pet::addWeight(int delta) {
   weight_ = (uint8_t)(w < WEIGHT_MIN ? WEIGHT_MIN : w > WEIGHT_MAX ? WEIGHT_MAX : w);
 }
 
+// World time -> weight steps toward WEIGHT_START, one per WEIGHT_DRIFT_MS. One division, steps capped
+// at the distance left, so it never overshoots or wraps; the remainder is carried (not saved).
+void Pet::driftWeight(uint32_t worldMs) {
+  const uint64_t a = (uint64_t)weightAccum_ + worldMs;
+  weightAccum_ = (uint32_t)(a % WEIGHT_DRIFT_MS);
+  const uint64_t steps = a / WEIGHT_DRIFT_MS;
+  if (weight_ == WEIGHT_START || steps == 0) return;
+  const uint8_t dist = weight_ > WEIGHT_START ? (uint8_t)(weight_ - WEIGHT_START) : (uint8_t)(WEIGHT_START - weight_);
+  const uint8_t move = steps > dist ? dist : (uint8_t)steps;
+  weight_ = weight_ > WEIGHT_START ? (uint8_t)(weight_ - move) : (uint8_t)(weight_ + move);
+}
+
 // meal/snack/drink: false when away or refused (need-pacing D2: a refusal changes nothing and is no care action).
 bool Pet::meal() {
   if (presence() != Presence::Home || refusesFood()) return false;
@@ -220,6 +232,9 @@ void Pet::update(uint32_t elapsedMs) {
     schoolRem_ = (uint32_t)(real % SCHOOL_SLOWDOWN);
   }
 
+  // Weight drifts back toward the start on the same world clock (visible-weight D1).
+  driftWeight(worldMs);
+
   // Poop spawns on its own timer; each appearance knocks Hygiene down once.
   poopAccum_ += worldMs;
   while (poopAccum_ >= poopInterval()) {
@@ -271,6 +286,7 @@ static uint8_t floorSub(uint8_t v, uint32_t d) {
 
 void Pet::catchUp(uint32_t worldMs) {
   if (away_ || worldMs == 0) return;      // at grandma's nothing is caught up
+  driftWeight(worldMs);                   // weight has no floor: drift only ever moves toward WEIGHT_START
   const uint64_t p = (uint64_t)poopAccum_ + worldMs;
   const uint32_t ticks = (uint32_t)(p / poopInterval());
   poopAccum_ = (uint32_t)(p % poopInterval());

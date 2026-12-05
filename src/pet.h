@@ -71,6 +71,7 @@ public:
   static constexpr uint8_t  WEIGHT_MIN         = 10;    // weight is bounded and never punishes
   static constexpr uint8_t  WEIGHT_MAX         = 40;
   static constexpr uint8_t  WEIGHT_START       = 20;
+  static constexpr uint32_t WEIGHT_DRIFT_MS    = 7200000; // every 2 h of world time weight moves 1 step toward WEIGHT_START (visible-weight D1)
   static constexpr uint8_t  CURE_CARE_ACTIONS  = 2;     // care actions that cure a sick pet
   static constexpr uint32_t AWAY_AFTER_SICK_MS = 86400000; // sick this long (24 h world time) => grandma's
   static constexpr uint8_t  HOME_MIN_NEED     = 50;    // coming home from grandma's: each need is at least this
@@ -142,7 +143,8 @@ public:
 
   // Boot catch-up (D5): decay + poop for worldMs (already night/school-weighted
   // by care::catchUpWorldMs), never taking a need below CATCHUP_FLOOR (a need
-  // already below it is left alone). No sick, away or grumpy changes.
+  // already below it is left alone). Weight drifts toward WEIGHT_START for the same
+  // time (no floor). No sick, away or grumpy changes.
   void catchUp(uint32_t worldMs);
 
   // Clock-unknown fallback (D7): main naps the pet after 2 h untouched and wakes
@@ -199,10 +201,12 @@ private:
   void careHook();                      // shared by every care action: Excited window (+ recovery, later stories)
   void recover();                       // clear sick + both timers + the care counter
   void addWeight(int delta);            // clamp to WEIGHT_MIN..WEIGHT_MAX
+  void driftWeight(uint32_t worldMs);   // world time -> 1 step toward WEIGHT_START per WEIGHT_DRIFT_MS (never past it)
 
   uint8_t  stats_[STAT_COUNT] = {100, 100, 100, 100};  // Hunger, Thirst, Fun, Hygiene
   uint32_t accum_[DECAY_NEEDS] = {}; // per need: carried world time toward its next decay step (not saved)
   uint32_t poopAccum_ = 0;          // carried time toward next poop spawn
+  uint32_t weightAccum_ = 0;        // carried world time toward the next weight drift step (not saved)
   uint8_t  poop_      = 0;          // poop objects on screen, 0..MAX_POOP
   uint32_t sinceFeed_ = EXCITED_MS; // ms since last care action (drives Excited + Sleepy)
   uint32_t sinceRead_ = READING_MS; // ms since last read

@@ -559,8 +559,8 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
 - **Rules live in `Pet`** (core, native-tested); `main` only feeds wall-clock facts (UTC, local time,
   school/night flags). The pet never dies: after 2 world-hours at Hunger/Hygiene 0 it is sick, after 24 sick
   hours it goes to grandma's (`away`, world paused, rig hidden through `pet_view::setVisible(false)`),
-  and HOME returns it with every need at 50 or more. Needs, poop and sick timers run on world time:
-  paused at night and at grandma's, 1/4 speed at school. `care::Schedule` (bedtime, wake, school days and
+  and HOME returns it with every need at 50 or more. Needs, poop, sick timers and weight drift run on world
+  time: paused at night and at grandma's, 1/4 speed at school. `care::Schedule` (bedtime, wake, school days and
   hours, holiday ranges) comes from `core/care` defaults overridden by `settings`.
 - **Need decay** (need-pacing D1): each timed need loses 1 point per its own interval (`Pet::DECAY_MS`,
   one runtime accumulator each, not saved): Hunger 4.0 min (empty in ~6 h 40), Thirst 2.7 min (~4 h 30),
@@ -569,6 +569,12 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   need's own interval (the catch-up floor stays 25), and the wish (< 40), low (< 30) and sad (< 15) lines are
   unchanged. A meal sets Hunger to 100, a drink adds 50 Thirst, play adds 25 Fun. No save change: the
   accumulators are runtime-only, so old saves load as they were.
+- **Weight drift** (visible-weight D1): weight (10..40, start 20) moves 1 step toward `WEIGHT_START` (20) per
+  `Pet::WEIGHT_DRIFT_MS` = 2 h of world time, never past it; 20 stays 20. A snack (+2) and play (-1) add on top.
+  `driftWeight()` is fed the same `worldMs` as the needs: in `update()` after the grandma/night early
+  returns and the school 1/4 slowdown (so it pauses and slows with them), and in `catchUp()` as one
+  division with no floor. No stage factor. `weightAccum_` is runtime-only like the need accumulators
+  (a reboot loses at most 2 h of progress); `CareState` and the save are unchanged.
 - **Refusal** (need-pacing D2): `Pet::FULL_AT = 80`. `refusesFood()` (Hunger ≥ 80), `refusesSnack()` (Hunger 100: a treat
   fits until the tummy is completely full) and `refusesDrink()` (Thirst ≥ 80) are pure stat checks; `meal()`, `snack()` and `drink()` return `bool` (true = taken, false =
   away or refused) and a refusal changes nothing, so there is **no `careHook()`**: no Excited window, no wake of

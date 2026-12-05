@@ -9,7 +9,7 @@ The working tree holds the uncommitted mock (`PetRig::setBodyWidth`, sim `--widt
 
 ## 1. Weight drifts back toward 20
 
-- [ ] 1.1 In `src/pet.{h,cpp}`, add `WEIGHT_DRIFT_MS = 7200000` and an unsaved `weightAccum_`. Feed it the world
+- [x] 1.1 In `src/pet.{h,cpp}`, add `WEIGHT_DRIFT_MS = 7200000` and an unsaved `weightAccum_`. Feed it the world
   time in `update()` (after the grandma/night returns and the school slowdown) and in `catchUp()` (one division, no
   floor). Each full interval moves weight 1 toward `WEIGHT_START` (design D1). Native tests in `test/test_pet`:
   - 30 → 26 after 8 h of world time; 12 → 14 after 4 h; 20 stays 20
@@ -19,7 +19,7 @@ The working tree holds the uncommitted mock (`PetRig::setBodyWidth`, sim `--widt
   - snack/play still add/burn on top (existing test stays green)
 
   Verify: `bun native` passes.
-- [ ] 1.2 Update the care section of `docs/architecture.md` (the weight line) for the drift. Verify: the doc names the
+- [x] 1.2 Update the care section of `docs/architecture.md` (the weight line) for the drift. Verify: the doc names the
   2 h world-time step toward 20.
 - [ ] 1.3 Device check: snack with `x` until weight ≥ 30 (if Hunger reaches 100, `F` once and go on), `i`, then
   `F` ×4, `i`. Weight is 2 lower than before the `F`s. Keep the `[care]` lines in the run notes.
