@@ -4,8 +4,8 @@
 #   bun run sim:shots <species>       one species    -> tools/sim/shots/<species>/
 #   bun run sim:shots all             every cut species (panda in shots/, others in shots/<sp>/)
 # Builds the simulator if needed. One PNG per emotion (emotion_<name>.png) plus
-# the rig checks (gaze, blink, mouth, baby, tween, away, picker round-trip,
-# animations, idle tics).
+# the rig checks (gaze, blink, mouth, baby, body width, tween, away, picker
+# round-trip, animations, idle tics).
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 S="$ROOT/tools/sim/build/pet_sim"
@@ -35,6 +35,10 @@ q --shot "$OUT/mouth_touch.png"   --frames 40 --pointer 160,170 --press   # fing
 q --shot "$OUT/press_sky.png"     --frames 40 --pointer 300,30 --press    # off the pet: no mouth
 q --shot "$OUT/baby.png"          --frames 40 --baby
 q --shot "$OUT/baby_left.png"     --frames 40 --baby --pointer 10,150
+# Body width from weight (visible-weight): only the body stretches; the head and the feet stay,
+# and the riders (tail, book) stay attached. 0.85 = weight 10, 1.25 = weight 40.
+q --shot "$OUT/weight_slim.png"   --frames 40 --width 0.85
+q --shot "$OUT/weight_round.png"  --frames 40 --width 1.25
 q --shot "$OUT/tween_mid.png"     --frames 30 --toggle-at 20
 q --shot "$OUT/away.png"          --frames 40 --away
 q --shot "$OUT/picker_return.png" --frames 40 --picker-at 20

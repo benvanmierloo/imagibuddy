@@ -373,9 +373,18 @@ cues) on top of the emotion; `pet_view` has one slot for it, used by a trick (`p
 (`pet_view::visit`, §13), never both: starting one replaces the other, and `tricking()` covers both. The last pose
 of every table is identity, so the pet returns exactly to its spot.
 
-**Proportions.** `setProportions({body, head, eye}, tweenMs)` tweens with smoothstep, feet
-planted; at exactly 1.0 every part is a plain blit again. `life::stageProfile` supplies the
-proportions per life stage (§11); the `--baby` sim flag and a debug toggle use the baby preset.
+**Proportions.** `setProportions({body, head, eye, width}, tweenMs)` tweens all four with
+smoothstep, feet planted, and lands exactly on the target; at exactly 1.0 every part is a plain
+blit again. `life::stageProfile` supplies body, head and eye per life stage (§11); the `--baby`
+sim flag and a debug toggle use the baby preset.
+`width` (visible-weight, from `care::bodyWidth(weight)`: 0.85 at 10, 1.25 at 40) stretches the body
+sideways on top of `body`: the `body` and `dirt_body` slots (kick bodies included) and any other
+BODY-attached part whose rectangle straddles the feet line (the book, whose holding paws are drawn in)
+scale their x and their `scale_x` about the feet line, and the neck's x offset from the feet widens
+with them. A BODY-attached rider off to one side (tail, body-attached ears/crest) keeps its scale and
+moves by `edge × (width − 1)`, where `edge` is its rectangle's edge nearest the feet line, so it stays
+touching the body. HEAD-attached parts only follow the neck. Weights 18..22 give
+exactly 1.0, so the usual grown-up stays a plain blit. The sim's `--width F` sets it.
 
 Debug (`-DDEBUG_KEYS`): a `[rig]` line every 3 s (whole-refresh ms, the pet's own draw ms, heap),
 `[rig] head anchor` once a second (10×/s while tweening), `[rig] idle <pose>`; keys `e` (emotion

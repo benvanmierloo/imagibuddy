@@ -18,7 +18,7 @@ instead of being removed.
   pauses at night and at grandma's and runs at 1/4 at school, so a treat-heavy day fades over about a day of awake time.
   Boot catch-up applies the drift too.
 - **Rig: a body-width axis.** The rig gets a fourth proportion, body width, tweened with the other proportions. Only the
-  body slot and its dirt overlay are stretched sideways; everything riding on the body keeps its body-side edge glued to
+  body slot, its dirt overlay and the held book are stretched sideways; a part riding on the side of the body keeps its body-side edge glued to
   the widened body. The pet's box (blanket, bath, catch zone, grove visits) follows the width.
 - **Frame time.** A widened or narrowed body is a scaled draw. The grown-up budget for that case is set to the baby
   budget, and weights 18..22 keep the grown-up's plain-blit path.

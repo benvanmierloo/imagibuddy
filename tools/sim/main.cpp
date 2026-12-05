@@ -27,6 +27,7 @@
 //                 [--stars MASK [--star-sparkle SLOT]]   (the Grove's care stars, D10: bits 1 tummy 2 fun 4 clean 8 bedtime; use --page 2)
 //                 [--date M-D] [--birthday M-D] [--child NAME] [--lang nl|en]   (seasons / special days / birthday)
 //                 [--stage 1..4 [--gift BIT]]   (life stage size: baby kid teen grown; the worn gift: 1 bow 2 star 4 tiara 8 sweatband 16 nightcap 32 chef; default = the stage's own)
+//                 [--width F]   (body width from weight, 0.85..1.25, 1.0 = as cut; combines with --baby / --stage)
 //                 [--egg WARMTH]   (the egg screen, hatch-and-grow: cracks at 33 / 66 / 90)
 //                 [--bath PCT[,X,Y]] [--burst-at X,Y]   (the sponge bath bar + sponge + bubbles; --burst-at puts the --burst particles at the finger)
 //                 [--catch] [--memory [PAIRS]] [--memory-flip IDX] [--bedtime [lay]] [--sleep-blanket] [--game [TITLE]]   (play-and-games 4-5: blanket + lamp, the blanket over a sleeper, the game shell)
@@ -189,6 +190,7 @@ int main(int argc, char** argv) {
   int dreamIdx = 0, wish = -1;                       // --dream N (Species::dreams index), --wish (a Wish)
   const char *hudName = nullptr, *hudAge = nullptr, *hudBadge = nullptr, *sayText = nullptr, *banners[5];
   int eggWarmth = -1, stage = 0, giftBit = -1;
+  float bodyWidth = 0.f;
   int bathPct = -1, bathX = 160, bathY = 120, burstAtX = -1, burstAtY = -1;
   int bedtime = 0;                                  // 1 = bedtime open, 2 = the blanket already laid
   bool sleepBlanket = false;
@@ -242,6 +244,7 @@ int main(int argc, char** argv) {
     else if (!strcmp(a, "--baby")) baby = true;
     else if (!strcmp(a, "--stage")) { if (!(v = next()) || (stage = atoi(v)) < 1 || stage > 4) return usage(a); }
     else if (!strcmp(a, "--gift")) { if (!(v = next()) || (giftBit = atoi(v)) < 0) return usage(a); }
+    else if (!strcmp(a, "--width")) { if (!(v = next()) || (bodyWidth = (float)atof(v)) <= 0.f) return usage(a); }
     else if (!strcmp(a, "--away")) away = true;
     else if (!strcmp(a, "--night")) night = true;
     else if (!strcmp(a, "--blink")) { if (!(v = next())) return usage(a); ovr.force_blink = (int8_t)atoi(v); }
@@ -347,6 +350,7 @@ int main(int argc, char** argv) {
   if (!app::begin(inRam)) return 1;
   if (emotion) app::setEmotion(emotion);
   if (baby) app::setBaby(true, 0, true);
+  if (bodyWidth > 0.f) app::setBodyWidth(bodyWidth);
   if (stage) app::setStage(stage, giftBit >= 0 ? (uint8_t)giftBit : stage == 2 ? 1 : stage == 3 ? 2 : stage == 4 ? 4 : 0);
   if (away) app::setAway(true);
   if (night) app::setNight(true);

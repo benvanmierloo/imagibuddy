@@ -496,17 +496,29 @@ void setEmotion(int i) {
   s_rig.setExpression(expressionFor(EMOTIONS[s_emotion].e, s_rig.roles()));
 }
 
+// Every proportions change goes through here, so the body width (--width) survives
+// --baby, --stage and the baby toggle in any order.
+static float s_width = 1.f;
+static void applyProportions(RigProportions p, uint32_t tween_ms, uint32_t now_ms) {
+  p.width = s_width;
+  s_rig.setProportions(p, tween_ms, now_ms);
+}
 void setBaby(bool baby, uint32_t now_ms, bool instant) {
   s_baby = baby;
-  s_rig.setProportions(baby ? PetRig::BABY : PetRig::GROWN_UP, instant ? 0 : BABY_TWEEN_MS, now_ms);
+  applyProportions(baby ? PetRig::BABY : PetRig::GROWN_UP, instant ? 0 : BABY_TWEEN_MS, now_ms);
   printf("[sim] %s\n", baby ? "baby" : "grown-up");
 }
 bool baby() { return s_baby; }
+void setBodyWidth(float w) {
+  s_width = w;
+  applyProportions(s_rig.proportionsTarget(), 0, 0);
+  printf("[sim] body width %.2f\n", w);
+}
 void setStage(int stage, uint8_t giftBit) {
   const life::StageProfile p = life::stageProfile((life::Stage)stage);
   RigProportions rp;
   rp.body = p.body; rp.head = p.head; rp.eye = p.eyeBoost;
-  s_rig.setProportions(rp, 0, 0);
+  applyProportions(rp, 0, 0);
   gift::wear(giftBit, 0, false);
   printf("[sim] stage %d: body %.2f head %.2f gift 0x%02X\n", stage, p.body, p.head, giftBit);
 }

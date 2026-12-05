@@ -32,8 +32,8 @@ float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : 
 float lerpf(float a, float b, float t) { return a + (b - a) * t; }
 }  // namespace
 
-const RigProportions PetRig::GROWN_UP = {1.f, 1.f, 1.f};
-const RigProportions PetRig::BABY = {0.45f, 0.62f, 1.15f};
+const RigProportions PetRig::GROWN_UP = {1.f, 1.f, 1.f, 1.f};
+const RigProportions PetRig::BABY = {0.45f, 0.62f, 1.15f, 1.f};
 bool PetRig::antialias = true;
 
 // ---- object tree ---------------------------------------------------------------
@@ -233,14 +233,27 @@ void PetRig::show(Slot s, int role, float ox, float oy, float scale, float sy_mu
   setSlotRole(s, role);
   const PartDef& d = set_->parts[role];
   float cx, cy;
+  bool stretch = false;
   if (d.attach == PART_ATTACH_HEAD) {
     cx = head_x_ + (d.x + d.w * 0.5f - set_->neckX + ox) * sh_;
     cy = head_y_ + (d.y + d.h * 0.5f - set_->neckY + oy) * sh_;
   } else {
-    cx = body_x_ + (d.x + d.w * 0.5f - set_->feetX + ox) * sb_;
+    // Body width: the body, its dirt overlay and any rider straddling the feet line (the book,
+    // whose holding paws are drawn in) stretch about the feet line; a rider off to one side
+    // (tail) keeps its scale and moves by its body-side edge, so it stays touching the body.
+    float rx = d.x + d.w * 0.5f - set_->feetX;
+    const float l = d.x - set_->feetX, r = l + d.w;
+    stretch = s == S_BODY || s == S_DIRT_BODY || (l <= 0.f && r >= 0.f);
+    if (stretch) {
+      rx *= sw_;
+    } else if (sw_ != 1.f) {
+      rx += (l > 0.f ? l : r) * (sw_ - 1.f);
+    }
+    cx = body_x_ + (rx + ox) * sb_;
     cy = body_y_ + (d.y + d.h * 0.5f - set_->feetY + oy) * sb_;
   }
   float sx = scale, sy = scale * sy_mul;
+  if (stretch) sx *= sw_;   // the head and side riders never widen
   lv_obj_t* o = slot_[s];
   Placed& l = last_[s];
   int32_t rot = 0;
@@ -306,10 +319,10 @@ void PetRig::update(const RigInput& in) {
     float t = clampf((float)(uint32_t)(now - tween_t0_) / (float)tween_ms_, 0.f, 1.f);
     t = t * t * (3.f - 2.f * t);
     cur_ = {lerpf(from_.body, to_.body, t), lerpf(from_.head, to_.head, t),
-            lerpf(from_.eye, to_.eye, t)};
+            lerpf(from_.eye, to_.eye, t), lerpf(from_.width, to_.width, t)};
     if (t >= 1.f) { cur_ = to_; tween_ms_ = 0; }
   }
-  const float sb = cur_.body, sh = cur_.head, se = sh * cur_.eye;
+  const float sb = cur_.body, sh = cur_.head, se = sh * cur_.eye, sw = cur_.width;
 
   // Breathing: a whole-pixel head bob (no per-frame scaling on the grown-up).
   // The phase advances by dt so a slower expression never jumps.
@@ -335,7 +348,7 @@ void PetRig::update(const RigInput& in) {
   const bool mon = motion_on_;
   const float feet_x = (float)(feet_x_ + (mon ? mo.dx : 0));
   const float feet_y = (float)(feet_y_ + (mon ? mo.dy : 0));
-  const float neck_x = feet_x + (p.neckX - p.feetX) * sb;
+  const float neck_x = feet_x + (p.neckX - p.feetX) * sb * sw;   // the neck rides on the widened body
   const float neck_y = feet_y + (p.neckY - p.feetY) * sb;
 
   // Gaze: finger (held POINTER_HOLD_MS after it lifts), else the animation
@@ -387,6 +400,7 @@ void PetRig::update(const RigInput& in) {
   }
   sb_ = sb;
   sh_ = sh;
+  sw_ = sw;
 
   const bool kicking = body_role_ >= 0 && has(body_role_);
   show(S_BODY, kicking ? body_role_ : R_BODY, 0, 0, sb, 1.f);

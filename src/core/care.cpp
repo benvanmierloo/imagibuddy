@@ -139,4 +139,12 @@ uint32_t clockRetryDelayMs(uint32_t retriesDone, uint32_t firstMs) {
   return d;
 }
 
+float bodyWidth(uint8_t weight) {
+  if (weight <= 10) return 0.85f;
+  if (weight < 18) return 1.f - (float)(18 - weight) * (0.15f / 8.f);
+  if (weight <= 22) return 1.f;   // the dead zone: exactly as cut
+  if (weight >= 40) return 1.25f;
+  return 1.f + (float)(weight - 22) * (0.25f / 18.f);
+}
+
 }  // namespace care

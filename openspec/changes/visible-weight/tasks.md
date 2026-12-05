@@ -26,18 +26,18 @@ The working tree holds the uncommitted mock (`PetRig::setBodyWidth`, sim `--widt
 
 ## 2. Body width in the rig and the mapping
 
-- [ ] 2.1 Add `care::bodyWidth(uint8_t weight)` to `src/core/care.{h,cpp}` (design D2). Native tests: 10 → 0.85,
+- [x] 2.1 Add `care::bodyWidth(uint8_t weight)` to `src/core/care.{h,cpp}` (design D2). Native tests: 10 → 0.85,
   14 → 0.925, 18/20/22 → exactly `1.0f`, 31 → 1.125, 40 → 1.25, 5 → 0.85, 50 → 1.25. Verify: `bun native` passes.
-- [ ] 2.2 In `src/rig/pet_rig.{h,cpp}`, replace the mock's `setBodyWidth`/`bw_` with `RigProportions::width`
+- [x] 2.2 In `src/rig/pet_rig.{h,cpp}`, replace the mock's `setBodyWidth`/`bw_` with `RigProportions::width`
   (default 1, in the tween). The neck x offset, `S_BODY`/`S_DIRT_BODY` position and `scale_x` use it; other
   BODY-attached parts move by their body-side edge (design D3). Update the header's rendering comment. Verify: the sim
   builds and `bun run sim:shots` output at width 1.0 is pixel-identical to before the change (compare `rest.png`,
   `baby.png`, `kick_extend.png` against a pre-change run).
-- [ ] 2.3 Sim: `--width F` sets the width through the proportions (works with `--baby` and `--stage`); add
+- [x] 2.3 Sim: `--width F` sets the width through the proportions (works with `--baby` and `--stage`); add
   `weight_slim.png` (0.85) and `weight_round.png` (1.25) to `tools/sim/shots.sh`; document the flag in
   `docs/development-guide.md`. Verify: `bun run sim:shots all`, open the two shots per species: heads unchanged, tails
   and books attached, feet in place.
-- [ ] 2.4 Update `docs/architecture.md` §9 "Proportions" for the width axis (body-only stretch, rider edge rule,
+- [x] 2.4 Update `docs/architecture.md` §9 "Proportions" for the width axis (body-only stretch, rider edge rule,
   18..22 = plain blit). Verify: the section names `width` and the rider rule.
 
 ## 3. Panda shoulders

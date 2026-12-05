@@ -46,11 +46,15 @@ point above 22) are intended: the lean side is reached sooner, the round side bu
 ### D3. Body width is a fourth tweened proportion
 `RigProportions` gains `width = 1.f`; `GROWN_UP`/`BABY` keep 1.0. The tween lerps it with the others. In `update()`
 the neck's x offset from the feet is multiplied by `sb * width`. In `show()`, for BODY-attached parts:
-- `S_BODY` and `S_DIRT_BODY` (which includes the kick bodies, drawn in `S_BODY`) multiply their x position and their
-  `scale_x` by `width`;
-- every other BODY-attached part (tail, book, body-attached ears/crest) keeps its scale and moves by
-  `edge * (width − 1)`, where `edge` is its rectangle's edge nearest the feet line (0 if it straddles it), so it stays
-  touching the widened body.
+- `S_BODY`, `S_DIRT_BODY` (which includes the kick bodies, drawn in `S_BODY`) and any other BODY-attached part whose
+  rectangle straddles the feet line (the book) multiply their x position and their `scale_x` by `width`;
+- a BODY-attached part off to one side (tail, body-attached ears/crest) keeps its scale and moves by
+  `edge * (width − 1)`, where `edge` is its rectangle's edge nearest the feet line, so it stays touching the widened
+  body.
+
+*Book (changed during apply):* every book part has the paws or wings that hold it drawn in. Left unscaled (the first
+version of this rule), a round pet showed its own arms outside the book's paws and a slim pet's paws hung over the
+body. Stretching the straddling book like the body keeps the paws on the arms; the book is at most 25% wider.
 
 HEAD-attached parts are untouched; they hang off the neck, which already moved.
 - *Alternative:* the mock's separate `setBodyWidth()` with its own state. Rejected: a stage tween and a weight change

@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Adjustable proportions
-The pet SHALL be drawable at different head, body and eye proportions, from grown-up to a baby about 55% as tall with a bigger head and eyes, and at a body width from 0.85 to 1.25 times as cut. Its feet SHALL stay planted. A change of proportions or body width SHALL animate smoothly over about 0.6 s. Only the body and its dirt overlay SHALL stretch sideways; parts riding on the body (tail, book) SHALL stay attached to its edge. All of this SHALL use the same parts, with no extra art.
+The pet SHALL be drawable at different head, body and eye proportions, from grown-up to a baby about 55% as tall with a bigger head and eyes, and at a body width from 0.85 to 1.25 times as cut. Its feet SHALL stay planted. A change of proportions or body width SHALL animate smoothly over about 0.6 s. Only the body, its dirt overlay and the held book SHALL stretch sideways; parts riding on the side of the body (tail) SHALL stay attached to its edge. All of this SHALL use the same parts, with no extra art.
 
 #### Scenario: Developer toggles baby proportions
 - **WHEN** the developer triggers the baby-proportions toggle (debug build) and then triggers it again

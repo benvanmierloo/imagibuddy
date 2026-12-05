@@ -188,6 +188,18 @@ void test_clock_retry_backoff(void) {
   TEST_ASSERT_EQUAL_UINT32(1, care::clockRetryDelayMs(0, 0));
 }
 
+void test_body_width_from_weight(void) {
+  TEST_ASSERT_FLOAT_WITHIN(1e-5f, 0.85f, care::bodyWidth(10));
+  TEST_ASSERT_FLOAT_WITHIN(1e-5f, 0.925f, care::bodyWidth(14));
+  TEST_ASSERT_TRUE(care::bodyWidth(18) == 1.0f);                        // exactly as cut: the plain blit
+  TEST_ASSERT_TRUE(care::bodyWidth(20) == 1.0f);
+  TEST_ASSERT_TRUE(care::bodyWidth(22) == 1.0f);
+  TEST_ASSERT_FLOAT_WITHIN(1e-5f, 1.125f, care::bodyWidth(31));
+  TEST_ASSERT_FLOAT_WITHIN(1e-5f, 1.25f, care::bodyWidth(40));
+  TEST_ASSERT_FLOAT_WITHIN(1e-5f, 0.85f, care::bodyWidth(5));            // clamped outside 10..40
+  TEST_ASSERT_FLOAT_WITHIN(1e-5f, 1.25f, care::bodyWidth(50));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_school_window_edges);
@@ -205,5 +217,6 @@ int main(int, char**) {
   RUN_TEST(test_wake_between_long_gaps);
   RUN_TEST(test_wake_between_wake_past_midnight);
   RUN_TEST(test_wake_between_invalid);
+  RUN_TEST(test_body_width_from_weight);
   return UNITY_END();
 }

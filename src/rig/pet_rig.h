@@ -9,7 +9,10 @@
 // Rendering rules (no PSRAM): one transparent full-screen container, never
 // styled with opacity / transform (that would allocate a full-area layer).
 // Parts are plain blits at scale 256; whole-pixel moves for breathing and
-// lean. Scaling (proportions, half-blink squash) is per lv_image only.
+// lean. Scaling (proportions, body width, half-blink squash) is per lv_image
+// only. Body width stretches the body and dirt_body slots and any BODY-attached
+// part straddling the feet line (the book) (scale_x); side riders (tail) keep
+// their scale and move with the body's edge; HEAD-attached parts follow the neck.
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
@@ -50,8 +53,10 @@ struct RigAnchors {
 
 // Relative proportions: 1.0 = the grown-up parts as cut. `eye` is a boost on
 // top of `head` for the eyes (a baby's eyes are bigger relative to its head).
+// `width` stretches the body sideways on top of `body` (weight, visible-weight
+// D3); exactly 1.0 keeps the body a plain blit.
 struct RigProportions {
-  float body = 1.f, head = 1.f, eye = 1.f;
+  float body = 1.f, head = 1.f, eye = 1.f, width = 1.f;
 };
 
 class PetRig {
@@ -122,7 +127,9 @@ class PetRig {
   void clearMotion() { motion_on_ = false; }
   bool motionActive() const { return motion_on_; }
 
-  // Tween to new proportions over `tween_ms` (smoothstep; 0 = snap).
+  // Tween to new proportions (all four axes) over `tween_ms` (smoothstep; 0 =
+  // snap). Lands exactly on `p` at the end. A call mid-tween starts from the
+  // current shape.
   void setProportions(const RigProportions& p, uint32_t tween_ms, uint32_t now_ms);
   const RigProportions& proportionsTarget() const { return to_; }
 
@@ -180,7 +187,7 @@ class PetRig {
 
   int32_t feet_x_ = 160, feet_y_ = 194;
   // Per-frame placement context (set in update, used by show()).
-  float body_x_ = 0, body_y_ = 0, head_x_ = 0, head_y_ = 0, sb_ = 1, sh_ = 1;
+  float body_x_ = 0, body_y_ = 0, head_x_ = 0, head_y_ = 0, sb_ = 1, sh_ = 1, sw_ = 1;
   float piv_x_ = 0, piv_y_ = 0;           // the pet's centre (upsideDown turns about it)
 
   Expression expr_;

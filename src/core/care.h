@@ -79,4 +79,8 @@ static constexpr uint32_t CLOCK_RETRY_FIRST_MS = 3600000;   // 1 h
 static constexpr uint32_t CLOCK_RETRY_MAX_MS   = 28800000;  // 8 h
 uint32_t clockRetryDelayMs(uint32_t retriesDone, uint32_t firstMs = CLOCK_RETRY_FIRST_MS);
 
+// Body width for a weight (visible-weight D2): 0.85 at 10, exactly 1.0f from 18 to 22 (so the rig
+// keeps its plain blit), 1.25 at 40, linear between, clamped outside 10..40.
+float bodyWidth(uint8_t weight);
+
 }  // namespace care

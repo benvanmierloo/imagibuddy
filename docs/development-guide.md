@@ -84,6 +84,7 @@ bun run sim -- --shot /tmp/p.png --pointer 10,90                  # eyes look le
 bun run sim -- --shot /tmp/sick.png --emotion sick                # an emotion (by name)
 bun run sim -- --shot /tmp/baby.png --baby --pointer 300,120      # baby proportions, eyes right
 bun run sim -- --shot /tmp/mid.png --frames 30 --toggle-at 20     # mid grown-up -> baby tween
+bun run sim -- --shot /tmp/w.png --width 1.25 --stage 2           # a round kid (body width, any order with --baby / --stage)
 bun run sim -- --shot /tmp/d.png --species duck --emotion sad     # another species
 bun run sim -- --shot /tmp/r.png --rest feed,8                    # FEED resting, its ring a third full
 bun run sim -- --list-emotions                                    # the accepted emotion names
@@ -104,6 +105,7 @@ bun run sim:readme                                                # the README s
 | `--pointer X,Y` | a finger held at screen (X, Y) for the whole run (the eyes follow it) |
 | `--press` | with `--pointer`: the finger is down. On the pet, the mouth opens |
 | `--baby` / `--away` / `--night` | start as a baby / hidden / with the night sky |
+| `--width F` | body width from weight (visible-weight): 0.85 = weight 10, 1.0 = as cut (weight 18..22), 1.25 = weight 40. Only the body stretches; kept through `--baby`, `--stage` and `--toggle-at` in any order. `sim:shots` writes `weight_slim.png` / `weight_round.png` |
 | `--blink 0\|1\|2`, `--mouth 0\|1` | force open / half / closed eyes, or the open mouth |
 | `--frames N` | frames to run before the shot (default 60, ~2 s; the first auto-blink is at 2 s) |
 | `--toggle-at F` | start the baby ↔ grown-up tween at frame F |
@@ -330,4 +332,4 @@ Build flags (add to `PLATFORMIO_BUILD_FLAGS`, e.g. `"-DDEBUG_KEYS -DPOWER_NO_SLE
 
 - Serial `g` (needs `-DDEBUG_KEYS`) adds one life day to the active animal; the stage rises and a party is pending until the pet is home, awake and touched.
 - `-DLIFE_DEMO` (`PLATFORMIO_BUILD_FLAGS="-DDEBUG_KEYS -DLIFE_DEMO" bun upload`) makes a day last 3 minutes by ignoring the calendar and counting each real minute as 480 awake minutes: baby, kid, teen, grown-up in about 20 minutes, with `[life] stage` lines.
-- Simulator: `bun run sim -- --shot x.png --stage 1..4 [--gift 1|2|4|8|16|32]` shows each stage's size and a worn accessory.
+- Simulator: `bun run sim -- --shot x.png --stage 1..4 [--gift 1|2|4|8|16|32] [--width F]` shows each stage's size and a worn accessory (and a body width).
