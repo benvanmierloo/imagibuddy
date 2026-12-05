@@ -47,13 +47,13 @@ The working tree holds the uncommitted mock (`PetRig::setBodyWidth`, sim `--widt
 - [x] 3.1 In `tools/parts/panda.toml`, narrow the hidden neck/shoulder strip under the chin (`body_top_y`,
   `neck_top_y`, `neck_inset`; design D6) and `bun run cutparts panda`. Verify: sim `--width 1.25` (normal and
   `--emotion sick`) shows no dark wedges beside the chin, and `--width 1.0` still shows no gap between head and body.
-- [ ] 3.2 Check every other species at `--width 1.25` for the same artefact (the 2.3 shots); fix any in its toml the
+- [x] 3.2 Check every other species at `--width 1.25` for the same artefact (the 2.3 shots); fix any in its toml the
   same way. Verify: shots clean for all species; flash total from the cut tool still within budget.
 
   - Done: panda `neck_top_y` 560→640, `neck_inset` 4→10 (art −10 KB). Groundhog (`split = "line"`, no neck keys):
     new opt-in `overlap_stretch`/`overlap_min_px` in `tools/cut_parts.py` (absent = old output); groundhog uses
-    1.25 / 5, so head lifts up to 5 px stay gap-free at 1.0 and the 1.25 shelf shrinks to a small lip (OPEN for Ben: 3.2 stays
-    unticked until he accepts the lip; the spec scenario "Nothing pokes out" would then need rewording). Duck/cheetah dark pixels are their own neck outline, stretched, not
+    1.25 / 5, so head lifts up to 5 px stay gap-free at 1.0 and the 1.25 shelf shrinks to a small lip (Ben accepted the lip
+    2026-12-05; the scenario "Nothing pokes out" now allows a thin lip). Duck/cheetah dark pixels are their own neck outline, stretched, not
     hidden band: left as is. Dragon, flamingo, giraffe clean. Art total 60.2% of APP_BUDGET; flash 74.9%.
 
 ## 4. Weight shows on the device
@@ -85,7 +85,7 @@ The working tree holds the uncommitted mock (`PetRig::setBodyWidth`, sim `--widt
     (refresh minus pet hidden), panda w1.25: 26–29 ms snow / 20 ms decor off (≤ 33, PASS); w1.00: 24.9 / 19.9 ms.
     Whole refresh exceeds both limits even at w1.00 (panda 43.7 ms snow, 29.3 decor off): the scene and snow decor,
     which predates this change (see `openspec/runs/2026-12-04-glow-up/frame-time-regression.md`). Accepted by Ben on
-    pet cost; no fallback applied.
+    pet cost; the spec now defines the metric (pet cost, decor off); no fallback applied.
 
 ## Workflow follow-up
 

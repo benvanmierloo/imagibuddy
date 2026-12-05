@@ -19,15 +19,15 @@ The pet SHALL be drawable at different head, body and eye proportions, from grow
 
 #### Scenario: Nothing pokes out
 - **WHEN** any cut animal is drawn at body width 1.25
-- **THEN** no part of the body that is normally hidden behind the head shows beside it
+- **THEN** at most a thin lip of the body that is normally hidden behind the head shows beside it (the few rows kept so a lifting head never opens a gap), never a dark wedge or a full shoulder
 
 ### Requirement: Rig frame time
-Redrawing the parts-drawn pet SHALL take at most 20 ms on average at grown-up proportions with the body as cut, and at most 33 ms on average at baby proportions or with a widened or narrowed body. Both are measured on the device while a finger steers the eyes continuously.
+Drawing the parts-drawn pet SHALL cost at most 20 ms per frame on average at grown-up proportions with the body as cut, and at most 33 ms on average at baby proportions or with a widened or narrowed body. The pet's cost is the screen's average refresh time minus the same scene's with the pet hidden, measured on the device with the season decor off while a finger steers the eyes continuously.
 
 #### Scenario: Measure on the board
-- **WHEN** a debug build runs and the user drags a finger around for 10 s at grown-up proportions, then again at baby proportions
-- **THEN** the serial frame-time lines report averages within those limits
+- **WHEN** a debug build runs with the season decor off and the user drags a finger around for 10 s at grown-up proportions, then again at baby proportions, each time also with the pet hidden
+- **THEN** the serial frame-time averages, minus the pet-hidden averages, are within those limits
 
 #### Scenario: Measure a round grown-up
-- **WHEN** a debug build runs a grown-up at body width 1.25 and the user drags a finger around for 10 s
-- **THEN** the serial frame-time lines report an average of at most 33 ms
+- **WHEN** a debug build runs a grown-up at body width 1.25 with the season decor off and the user drags a finger around for 10 s, then again with the pet hidden
+- **THEN** the difference of the serial frame-time averages is at most 33 ms

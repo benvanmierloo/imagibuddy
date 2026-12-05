@@ -86,7 +86,13 @@ simpler and the cut is the real cause.
 ### D7. Frame-time budget for a widened grown-up
 A widened body is a transformed draw on the biggest part. The baby already pays this, inside its 33 ms budget; a round
 grown-up gets the same budget (spec "Rig frame time"). The 18..22 dead zone keeps the most common state on the plain
-blit. Measured with `frame_prof` and the debug sweep on the board.
+blit. Measured with the debug sweep on the board.
+
+*Metric (changed during apply):* in December the snow decor alone makes the whole refresh ~19 ms, and a grown-up panda's
+whole refresh is ~44 ms even at width 1.0 (an older scene cost, `openspec/runs/2026-12-04-glow-up/frame-time-regression.md`).
+The rig limits therefore apply to the pet's own cost: the average refresh minus the same scene with the pet hidden
+(`a`), with the season decor off (`1`). Measured 2026-12-05 (grown-up proportions via `Y`): panda 19.9 ms at 1.0 and
+20.2 ms at 1.25; widening adds no measurable cost.
 
 ## Risks / Trade-offs
 
