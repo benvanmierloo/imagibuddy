@@ -35,7 +35,7 @@ imagigotchi/
 │   │   └── pet_view.{h,cpp}#   the one seam every pet write goes through (attaches the rig, owns the arena)
 │   ├── io/                 #   save.{h,cpp} (NVS care blocks + active id, versioned), settings
 │   └── setup/              #   first-time-setup mode (AP + captive portal)
-├── test/                   # Unity tests, env:native (pet, sky, care, life, season, text, setup, hearts, rig)
+├── test/                   # Unity tests, env:native (pet, sky, care, life, play, power, season, text, setup, meter, rest, rig)
 ├── img/                    # transparent source art, one folder per species
 │   └── <species>/{*.png, objects/}   #   poses (one canvas), food / beach_ball / dreamN; .parts/ = cut previews (gitignored)
 ├── tools/

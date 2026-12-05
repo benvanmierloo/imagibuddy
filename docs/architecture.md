@@ -1,6 +1,6 @@
 # Architecture — ImagiGotchi
 
-_Updated 2026-12-04 — as-built after the swappable-animals refactor, the LVGL migration and the glow-up run (kind care rules, setup mode, the parts rig for all six animals, the candy UI, hatch-and-grow, play-and-games; merged to `main`)._
+_Updated 2026-12-05 — as-built after the swappable-animals refactor, the LVGL migration and the glow-up run (kind care rules, setup mode, the parts rig for all six animals, the candy UI, hatch-and-grow, play-and-games, need-pacing)._
 
 The giraffe is no longer hardcoded: it's **one data descriptor in a registry**, and animals
 are switched on-device. Render and animation read the *active* descriptor, so a new animal is
@@ -17,7 +17,7 @@ main  →  { render, anim, rig, species, core }  →  hardware libs
 
 | Layer | Files | Role |
 |---|---|---|
-| **core** | `pet.{h,cpp}`, `core/{sky,care,life,play,season,setup_rules,text}.{h,cpp}`, `core/{hearts,font_range}.h` | Pure logic, no hardware. `pet` (left at `src/pet.*`) = meters, emotions and the kind care rules (sick, away, weight, bedtime, grumpy). `sky` = solar/phase math. `care` = schedule + boot catch-up. `life` = stages, egg warmth, naming, gifts. `play` = touch metering, tricks, best score. `season` = decor dates. `setup_rules` = the settings POD + validation. `text` = the NL/EN table (`tr()`). All compile + unit-test under `env:native`. |
+| **core** | `pet.{h,cpp}`, `core/{sky,care,life,play,season,setup_rules,text}.{h,cpp}`, `core/{meter,rest,font_range}.h` | Pure logic, no hardware. `pet` (left at `src/pet.*`) = meters, emotions and the kind care rules (sick, away, weight, bedtime, grumpy). `sky` = solar/phase math. `care` = schedule + boot catch-up. `life` = stages, egg warmth, naming, gifts. `play` = touch metering, tricks, best score. `season` = decor dates. `setup_rules` = the settings POD + validation. `text` = the NL/EN table (`tr()`). `meter` = a care value as a bar length and colour level; `rest` = the FEED/DRINK button cooldown timer. All compile + unit-test under `env:native`. |
 | **species** | `species/species.h`, `species/registry.{h,cpp}`, `species/<animal>.cpp` | The `Species`/`AnimSpec`/`Biome`/`FoodItem` **data types** + the registry + each animal as a data file. Hardware-free (a `struct DrawCtx` forward-decl only, for the biome tree-hook pointer). |
 | **anim** | `anim/engine.{h,cpp}`, `anim/pet_view.{h,cpp}` | Species-agnostic animation engine: the emotion-base pose floor, idle rotation/tics, the foreground effect pool (eat/sleep Z's/thought bubble/bubbles/butterfly), per-species food (a const image in flash). Reads the active descriptor; shows/hides/moves pooled LVGL objects; never touches the panel. **`pet_view`** is the one seam every pet write goes through: it attaches the active species' part set to the pet rig and owns the parts arena. |
 | **rig** | `rig/part_set.h`, `rig/pet_rig.{h,cpp}`, `rig/face_icon.{h,cpp}`, generated `art/<species>_{parts,props}.{c,h}` | The pet rig: every animal is drawn from separate parts (body, head, eyes, mouths, extras, appendages) as one transparent container + slot `lv_image`s created once; breathing, blink, eye-follow, mouth-on-touch, proportions. LVGL + libc only (no Arduino), so the Mac simulator (`tools/sim/`) builds the same files. The generated art is const flash data; the RAM-tier parts are copied into the **parts arena** (one 72,000 B block). `face_icon` builds the picker tile from a part set. |
@@ -60,7 +60,7 @@ loop():
   ui::animateScenery()        (move pooled movers / sway grass; LVGL redraws only what changed)
   anim engine: resolve the one pet writer this frame (kick > tic > emotion — AD-5)
   anim::show*()               (position/show/hide the pooled foreground effects)
-  meters / poop update on change · save::tick(now) (throttled ≤ once / 5 s)
+  meters / poop / rest rings update on change · save::tick(now) (throttled ≤ once / 5 s)
   lv_timer_handler()          (indev read -> button events, then render what's invalid)
 ```
 
@@ -78,7 +78,7 @@ screen
 │   ├─ pet rig        container + slot lv_images (the active species' parts)
 │   ├─ foreground pool  food / snack image, glass (ui/drink), sleep Z's, thought cloud+image (wish or daydream), play butterfly, bubbles
 │   └─ ball (rotating lv_image), kite, clean sparkles
-├─ controls: 4 × (label + lv_bar meter), 4 × lv_button + BOOK hit container (256,182 64×58)
+├─ controls: top bar (`hud`: 4 meters, each a 12 px icon + a track and a fill `lv_obj`), action bar (six hit containers, each a 36 px circle; FEED, DRINK and the context button also hold a hidden rest `lv_arc`)
 └─ lv_layer_top: the animal picker (built on open, deleted on close)
 ```
 
@@ -346,7 +346,8 @@ a transparent hit container that tiles y 196-240.
 1. Draw/add the icon: a PNG in `img/ui/` at 4x the target size (20 px icon = 80 px PNG), a row in
    `ICONS` in `tools/ui_icons.py`, then `bun run icons`.
 2. Add one `ActionDef {id, &icon_xxx, theme::COLOR}` to `ACTIONS[]` in `src/main.cpp` (max six; the
-   bar spreads them evenly) and a `case` for its id in `onButton`.
+   bar spreads them evenly) and a `case` for its id in `onButton`. A fourth field `rests = true` gives the
+   button a rest ring (§12 "Rests"); `main` owns the timer.
 3. Look-check without the board: `bun run sim -- --shot x.png --species panda` draws the real bar
    (`--pointer X,Y --press` taps it, `--latch ID` shows the ring, `--night` flips the theme); keep
    `SIM_ACTIONS` in `tools/sim/app.cpp` in step with `ACTIONS[]`.
@@ -359,10 +360,19 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
 
 - **`src/ui/hud.{h,cpp}`** - the 26 px top bar (`hud::build(screen)`, after the scene).
   `hud::setName(const char*)`, `hud::setAge(const char*)`, `hud::setBadge(const char*)` (null or
-  empty hides age/badge; the name shrinks first, the four heart meters never move),
-  `hud::setNeeds(const uint8_t v[4], uint8_t lowThreshold)` (hunger, thirst, fun, hygiene;
-  hearts = `heartsFor(v)` from `core/hearts.h`; a low need hops, never turns red) and
-  `hud::tick(now)` for the hop.
+  empty hides age/badge; the name shrinks first, the four care meters never move),
+  `hud::setNeeds(const uint8_t v[4], uint8_t lowThreshold)` (hunger, thirst, fun, hygiene; a low
+  need's icon also hops) and `hud::tick(now)` for the hop.
+- **Care meters** (need-pacing D6): each need is a 12 px icon (`need_*_12`) + a 30×8 px bar in a 46 px
+  slot (the width the meters always had, so the bar layout and the name truncation did not change). The bar
+  is a track and a fill, both plain childless `lv_obj`s (radius 4) created once. `core/meter.h` (pure,
+  `test_meter`) gives `meterFillPx(v, width)` (0 for 0, a 3 px stub for the
+  first points, else proportional to v) and `meterLevel(v, lowThreshold)` (Low < 30, Mid < 60, else Ok).
+  The fill colour is the theme's `METER_LOW` (red) / `METER_MID` (sun) / `METER_OK` (green); the track is
+  the `meterTrack` style (`METER_TRACK_DAY` / `METER_TRACK_NIGHT`), which flips with the top bar in
+  `theme::setNight`. `setNeeds` touches LVGL only when a fill's pixel width or level changes (Hunger moves
+  its bar 1 px about every 13 min); 0 hides the fill, leaving only the track. The red is a meter colour in
+  `theme.h`, so nothing else hard-codes a colour; it replaces the old "never turns red" rule on purpose.
 - **`src/ui/fx.{h,cpp}`** - `fx::build(sceneRoot)` (8 particle images + the bubble, after the
   kite) and `fx::buildBanner(screen)` (after the action bar). Then:
   `fx::burst(Particle, x, y, n, spread = 30, Motion = Auto)` (Heart/Star rise, Spark twinkles,
@@ -390,8 +400,8 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   (`setup_rules::birthday`: the stored date, else `CARE_BIRTHDAY_*`, which is 0 = none by default;
   no stored birthday means no birthday, never a 1 Jan placeholder); `decor::setBirthday` overrides it (simulator, tests).
 - **`actionbar::setIcon(id, icon)` / `actionbar::setLatched(id, on)`** and the `ACTIONS[]` list
-  are described above.
-- Care rewards live in `main.cpp` `rewardFor(Reward)` (FEED/DRINK hearts at the mouth, PLAY stars
+  are described above; `setRest` / `nudge` / `tick` are in §12 "Rests".
+- Care rewards live in `main.cpp` `rewardFor(Reward)` (FEED/DRINK hearts at the mouth, a refused or resting press gets none, PLAY stars
   over the head, CLEAN twinkles per swept poop once a bath completes); the DEBUG_KEYS care keys call it too. CLEAN no longer
   cleans at once: it enters `Mode::Bath` (`ui/bath.*`: sponge, bar, bubbles; `bath::tick` returns Complete, which calls `pet.clean()`).
   Touches on the pet come from the `ui/pethit.*` hit object through `onPetEdge` (rub = cuddle beats, tap = hop).
@@ -454,8 +464,55 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
 - **Need decay** (need-pacing D1): each timed need loses 1 point per its own interval (`Pet::DECAY_MS`,
   one runtime accumulator each, not saved): Hunger 4.0 min (empty in ~6 h 40), Thirst 2.7 min (~4 h 30),
   Fun 4.8 min (~8 h). Hygiene has no timer; it drops 15 per poop tick (every 70 min). The stage factor
-  (`rateQ8_`: baby ×1.5, kid ×1.25) shortens every interval alike. A meal sets Hunger to 100, a drink adds 50
-  Thirst, play adds 25 Fun.
+  (`rateQ8_`: baby ×1.5, kid ×1.25) shortens every interval alike. `update()` and `catchUp()` both walk each
+  need's own interval (the catch-up floor stays 25), and the wish (< 40), low (< 30) and sad (< 15) lines are
+  unchanged. A meal sets Hunger to 100, a drink adds 50 Thirst, play adds 25 Fun. No save change: the
+  accumulators are runtime-only, so old saves load as they were.
+- **Refusal** (need-pacing D2): `Pet::FULL_AT = 80`. `refusesFood()` (Hunger ≥ 80) and `refusesDrink()`
+  (Thirst ≥ 80) are pure stat checks; `meal()`, `snack()` and `drink()` return `bool` (true = taken, false =
+  away or refused) and a refusal changes nothing, so there is **no `careHook()`**: no Excited window, no wake of
+  a sleeper, no recovery count (a sick pet stays sick, a refused meal at night keeps `nightSleeping()`). In
+  `main.cpp` `refused(Refuse::Meal|Snack|Drink)` is asked **first** on every feeding path (FEED, DRINK, the
+  snack context button, the debug keys `f`/`x`/`d`), before `wakeFromStageNap`, `careNote`, the eat/drink
+  animation, the reward and the rest. It says `fx::say(need icon, SayFull | SayNotThirsty)` and logs
+  `[care] refused meal|snack|drink`; away is not a refusal (a silent no-op). A need under 80 is never
+  refused, so the wish and low zones are always feedable.
+- **Morning appetite** (need-pacing D3): `Pet::morningAppetite()` lowers Hunger and Thirst to
+  `MORNING_NEED = 25` when higher (Fun and Hygiene untouched); a no-op at grandma's; not a care action. Two
+  triggers, never both for one wake (the first `setNight()` after boot is level-only, and the rule is
+  idempotent):
+  - **Wake edge:** `setNight()`'s day branch, a real night-to-day edge, latches `wokeUp_`. `main` reads
+    `pet.takeWake()` every loop pass **after** `chargeCare` and the care-flag refresh (so the night was charged
+    as night, §3) and before any early return, so the dark device's timer-wake pass and the pre-dark refresh are
+    covered. If the animal is hatched it calls `morningAppetite()`, marks the save dirty and logs
+    `[care] morning appetite`. School does not matter: the pet woke that morning either way. The `N` then `D`
+    debug keys make the same edge.
+  - **Boot:** the pure `care::wakeBetween(schedule, lastSeenUtc, nowUtc, tz)` (O(1), `test_care`) says whether
+    a wake time lies in `(lastSeen, now]`; false for an unknown last-seen, no night or now ≤ last-seen.
+    `runCatchUp` applies the rule after `pet.catchUp()` and before the save when it is true and the animal is
+    hatched (`[care] morning appetite (boot)`). The clock-unknown and grandma early returns skip it.
+- **Rests** (need-pacing D4, D5): after a *taken* meal or snack FEED and the snack context button rest for
+  5 min (one shared `Rest`, `FEED_REST_MS`); after a taken drink DRINK rests for 3 min (`DRINK_REST_MS`).
+  `core/rest.h` is a pure, wrap-safe timer on the `millis()` clock (`start`, `ready`, `progress(now, steps)`,
+  `clearIfReady`; `test_rest`); `millis()` keeps running through light sleep, so a rest is real time. `main`
+  owns the two (`s_feedRest`, `s_drinkRest`; `restFor(button)` maps a button to its rest, and the context
+  button only while it shows SNACK). They are runtime-only (a restart clears them) and start only after a taken
+  action: never on a refusal, an away no-op or a debug key (the keys ignore rests too).
+  - **Press order** in `onButton`: BED context (bedtime toggle) → the **rest gate** (at home, a resting
+    FEED/DRINK/snack press only calls `actionbar::nudge` and returns: it does not end a bath, show a refusal
+    or say anything) → `setMode(Normal)` → `refused()` → `wakeFromStageNap` → the action → start the rest.
+  - **Ring** (`ui/actionbar`): a button built with `ActionDef::rests` (FEED, DRINK, the context button) gets a
+    hidden `lv_arc` at boot (`RING` 42 px, 3 px wide, rounded, no knob, not clickable; ink at 20 % for the track,
+    the button's rim colour for the indicator; `LV_USE_ARC` is on in `include/lv_conf.h` for it). It is a child
+    of the **hit container**, not of the circle: the circle has a child (invariant 12), and the ring must not
+    sink with the pressed circle. Each loop `main` pushes `Rest::progress(now, REST_STEPS)` (24 steps, 15° each)
+    through `actionbar::setRest(id, step)`. Below 24 the ring shows, filled clockwise from 12 o'clock, the
+    circle's bg and rim are mixed toward cream (`lv_color_mix`, 40 % colour: a plain colour, no opacity) and the icon's
+    `image_opa` is 50 % (the image has no children, so invariant 12 holds). At 24 the ring hides and the normal
+    look returns. LVGL is touched only when the step changes (every 12.5 s over 5 min, 7.5 s over 3 min), in
+    line with invariant 11; `translate_x` and `image_opa` are seeded at build so later writes overwrite instead
+    of allocating. `nudge(id)` + `actionbar::tick(now)` give a 300 ms wiggle of the circle (`translate_x`
+    -2, +2, -2, 0 px, whole pixels like the pressed sink) from the loop clock, no `lv_anim`. Sim: `--rest feed|drink|ctx,STEP`.
 - **Context button:** HOME (away/school) > MEDS (sick) > BED (night, untucked) > SNACK. BED opens bedtime
   (`ui/bedtime`), which tucks the pet in and dims the screen; an untucked night makes the morning Grumpy.
 - **Boot catch-up** (`care::catchUpWorldMs` + `Pet::catchUp`, only with a synced clock): night 0, school 1/4, capped at 4 world-hours, never below 25.

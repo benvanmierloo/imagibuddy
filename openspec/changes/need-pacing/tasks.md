@@ -76,7 +76,7 @@ Each numbered group is one story. For each: build it, `bun upload`, check it on 
 
 ## 6. Docs
 
-- [ ] 6.1 Update `docs/architecture.md` with:
+- [x] 6.1 Update `docs/architecture.md` with:
   - the per-need decay
   - the refusal rule
   - morning appetite (wake edge plus the boot check)

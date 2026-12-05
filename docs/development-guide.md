@@ -109,7 +109,7 @@ bun run sim:shots all                                             # every cut sp
 | `--play eat\|kick\|dream` | start that animation at frame 0 (frame F is at (F+1)×33 ms); `dream` is the real thought bubble with the species' daydream `--dream N` (default 0) |
 | `--wish food\|drink\|play\|clean\|meds` | the real thought bubble with that wish's picture (the species' food, or a 40 px wish icon) |
 | `--idle POSE` | play an idle look / tic by pose name (unknown names are ignored) |
-| `--rest feed\|drink\|ctx,STEP` | that care button is resting (need-pacing): faded, icon at 50 %, its ring filled to STEP × 15° (0..24; 24 = normal). Repeatable, e.g. `--rest feed,8 --rest drink,20` |
+| `--rest feed\|drink\|ctx,STEP` | that care button is resting (need-pacing): faded, icon at 50 %, its ring filled to STEP × 15° (0..24; 24 = normal). Repeatable (up to three), e.g. `--rest feed,8 --rest drink,20` |
 | `--date M-D` | the date the firmware would read from the clock: shows that day's season / special-day decor and greeting |
 | `--birthday M-D`, `--child NAME`, `--lang nl\|en` | the birthday (set before `--date`), the name for the birthday banner, the UI language |
 | `--in-ram 0\|1` | copy the RAM tier into a 72,000 B arena (default 1), or draw everything from the const data |
@@ -277,6 +277,12 @@ Data + art only — no engine changes. Full human steps: the **Adding an animal*
 list is the one home for them; the handler is the `#ifdef DEBUG_KEYS` block in `src/main.cpp` `loop()`.
 Any key except `Z`, `i` and `l` counts as idle activity. Keep on-device captures short (minutes):
 compress the schedule with the flags below instead of waiting real hours.
+
+The care keys `f` (meal), `x` (snack) and `d` (drink) obey the refusal (need-pacing D2): at Hunger or
+Thirst 80 or more the pet says "I'm full!" / "I'm not thirsty!" and nothing changes, so get low first
+(`F` +1 h, or wait). They ignore the button rests and never start one.
+`N` then `D` (night, then day) is a real wake edge: it applies morning appetite (Hunger and Thirst to 25,
+`[care] morning appetite`); `K` does too when its 8 h gap spans the wake time (`[care] morning appetite (boot)`).
 
 | Area | Keys |
 |---|---|
