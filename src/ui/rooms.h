@@ -8,14 +8,22 @@
 //
 // Heap rules: the backdrops, the two tabs and the dots are created once in build(); a room
 // change only scrolls the tileview and shows / hides / restyles them. No allocation.
+//
+// The Grove tile is the animal's scene (ui.cpp). Each indoor tile is a procedural backdrop
+// (ui/interiors) with its own poop objects above it; the scenery and the season's drift run only
+// while the Grove is shown (ui::roomChanged, called from main's onRoomChange).
 namespace rooms {
 
 enum Room : uint8_t { BEDROOM, BATHROOM, GROVE, KITCHEN, GAMES, COUNT };
 
+// The arrow tabs (D2): 32 x 56 px pills at the screen edges, y 86-142. The indoor furniture keeps clear of them.
+constexpr int TAB_W = 32, TAB_H = 56, TAB_Y = 86;
+
 typedef void (*ChangeFn)(int from, int to);
 
 // After ui::buildScene and every other overlay object (the tabs and dots sit on top of the
-// overlay). Builds the indoor backdrops on their tiles and the tabs + dots on the overlay.
+// overlay). Builds the indoor backdrops on their tiles (at the back, under the tile's poop) and the
+// tabs + dots on the overlay.
 void build(lv_obj_t* overlay);
 void onChange(ChangeFn fn);         // called after every room change (main.cpp's hook for later stories)
 

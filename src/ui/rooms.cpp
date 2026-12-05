@@ -5,6 +5,7 @@
 #include "ui.h"
 #include "ui/hud.h"
 #include "ui/icons.h"
+#include "ui/interiors.h"
 #include "ui/theme.h"
 
 #ifdef DEBUG_KEYS
@@ -30,8 +31,7 @@ constexpr uint32_t SLIDE_MS = 300;      // the tileview's scroll animation when 
 constexpr uint32_t NAME_MS = 1200;      // the room's name in the badge (D4c)
 constexpr uint32_t TAB_GUARD_MS = 180;  // a resistive contact bounce must not move two rooms
 
-// Tabs (D2): 32 x 56 px pills at the screen edges, y 86-142: a chevron over the neighbour's picture.
-constexpr int TAB_W = 32, TAB_H = 56, TAB_Y = 86;
+// Tabs (D2): rooms.h's TAB_W x TAB_H pills at y TAB_Y: a chevron over the neighbour's picture.
 constexpr int CHEV_H = 18;              // the chevron's band at the top of the tab
 constexpr int ICON = 20;
 
@@ -41,8 +41,6 @@ constexpr int DOT = 7, DOT_STEP = 12, DOT_CY = 30;
 const lv_image_dsc_t* const PICTURE[COUNT] = {&icon_moon, &icon_soap, &icon_house, &icon_bowl, &icon_ball};
 const TextId NAME[COUNT] = {TextId::RoomBedroom, TextId::RoomBathroom, TextId::RoomGrove, TextId::RoomKitchen,
                             TextId::RoomGames};
-// Placeholder backdrops (story 3 draws the real rooms); the Grove's is its scene.
-const uint32_t BACKDROP[COUNT] = {theme::LAVENDER, theme::SKY_CANDY, 0, theme::PEACH, theme::PLAY_PINK};
 
 struct Tab {
   lv_obj_t* pill;
@@ -215,9 +213,10 @@ void build(lv_obj_t* overlay) {
 
   for (int i = 0; i < COUNT; i++) {
     if (i == GROVE) continue;
-    lv_obj_t* b = draw::obj(ui::roomTile(i), 0, 0, SCR_W, SCR_H);   // not clickable: presses fall through
-    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(b, theme::col(BACKDROP[i]), 0);
+    // The indoor room's drawn backdrop (not clickable: presses fall through). ui::buildScene already made the
+    // tile's poop objects, so the backdrop goes to the back of the tile: the poop draws above it.
+    lv_obj_t* b = interiors::build(ui::roomTile(i), i);
+    lv_obj_move_to_index(b, 0);
   }
   buildTab(s_tab[0], overlay, -1);
   buildTab(s_tab[1], overlay, +1);

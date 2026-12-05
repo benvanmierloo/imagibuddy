@@ -44,6 +44,11 @@ void burst(Particle kind, int x, int y, uint8_t n, uint8_t spread = 30, Motion m
 // Motion::Up for hearts drifting up. setAmbient(false) stops and removes them.
 // Survives clear() (a species swap): it is the date's decoration, not the pet's.
 void setAmbient(bool on, Particle kind = Particle::Flake, Motion m = Motion::Auto);
+// Hold the drift while the Grove is not the room shown (grove-and-rooms D6): the particles live on the
+// overlay, so they would fall across every room. Holding keeps the season's kind and motion (setAmbient may
+// still be called meanwhile, e.g. by a new date), stops adding particles and removes the live drifting ones;
+// care bursts are untouched. Releasing starts the drift again at once.
+void pauseAmbient(bool hold);
 
 // A speech bubble beside the pet's head for 2.5 s: a 16 px picture and an optional
 // short text (clipped to 18 characters). A new say() replaces the current one.

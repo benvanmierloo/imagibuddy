@@ -38,14 +38,14 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
 
 ## 3. Indoor rooms, per-room poop, outdoor-only scenery
 
-- [ ] 3.1 Draw the four indoor backdrops in `src/ui/rooms.cpp` (design D4), culled against the clip area:
+- [x] 3.1 Draw the four indoor backdrops in `src/ui/rooms.cpp` (design D4), culled against the clip area:
   - the wall and floor in theme day/night colours;
   - the window with `SKY_COLOR` and the sun or moon;
   - the furniture.
 
   `setSkyPhase` invalidates them. Verify on device with `DAYNIGHT_DEMO 1`: every room's window and chrome follow the phase, and no furniture covers the pet or the tabs.
-- [ ] 3.2 Give each tile its own four poop objects, with the Grove keeping the existing `s_poop` in its layer, and have `ui::setPoops` show the count in every tile (design D5). Verify on device with `DEBUG_KEYS` `o`: the poop appears in every room at the same spots, and grass is still in front of the poop in the grove.
-- [ ] 3.3 Run `ui::animateScenery()` and the season's ambient drift only while the Grove tile is on screen (design D6). Verify on device:
+- [x] 3.2 Give each tile its own four poop objects, with the Grove keeping the existing `s_poop` in its layer, and have `ui::setPoops` show the count in every tile (design D5). Verify on device with `DEBUG_KEYS` `o`: the poop appears in every room at the same spots, and grass is still in front of the poop in the grove.
+- [x] 3.3 Run `ui::animateScenery()` and the season's ambient drift only while the Grove tile is on screen (design D6). Verify on device:
   - indoors, the serial log shows that the scenery isn't animating;
   - with a winter debug date, no snow shows in the Kitchen;
   - returning to the Grove shows clouds, grass and snow moving.
@@ -229,3 +229,47 @@ Stories are committed once they compile, `bun native` passes and the agent's ser
     - a game ended by a pin;
     - the 5-minute re-sleep after the night meal.
   - The debug-key quirk is fixed: the mode and bath idle checks are wrap-safe for a stamp newer than `now`.
+
+- **Story 3:**
+  - Each indoor room's look, by day and at night (`DAYNIGHT_DEMO 1`):
+    - Bedroom: lavender striped wall, wood floor, window left, a shelf with books and a plant right, the bed with its headboard behind the pet and a rug.
+    - Bathroom: blue wall with a tiled band, a mirror cabinet left, the window right, a pink tub (with faucet and foam) behind the pet, a bath mat.
+    - Kitchen: peach wall, checker floor, the window and a table with a fruit bowl left, a fridge right.
+    - Games corner: pink wall with dots, mint tiled floor, a toy box left, the window, a ball and two blocks right, a round rug.
+    - The window glass is the live sky colour with the sun, or a crescent moon and stars at dusk and night; the walls, floors and furniture sink toward navy at night, the pet stays full colour.
+  - Nothing covers the pet or the tabs: only the bed's headboard, the tub and the rugs lie behind the pet; everything else stands beside it.
+  - `o` shows four poop in every room at the same spots (x 48 / 264, y 162 / 186); in the Grove the grass still draws in front of them.
+  - Winter: Dec 5 already has snow, so drifting flakes in the Grove and none in the Kitchen, Bathroom, Bedroom or Games corner; back in the Grove the clouds, grass and snow move at once.
+  - Catch started from an indoor room still shows that room behind the game (the Grove's sky is story 4, task 4.3).
+
+  Furniture sits on the floor line y 147 (the top of the poop boxes; the pet stands in front of it). Boxes (x, y, w, h), each checked by a `static_assert` in `src/ui/interiors.cpp` against the tabs, the bars and the poop boxes:
+  - windows 34,38,48,60 (left) and 238,38,48,60 (right);
+  - Bedroom: shelf 246,54,58,32; bed 68,78,182,91 (headboard 92-227 x 78-146, behind the pet); rug 92,177,137,19;
+  - Bathroom: mirror cabinet 36,40,44,56; tub 80,84,160,71 (behind the pet); mat 108,178,105,17;
+  - Kitchen: table and bowl 34,99,50,48; fridge 240,60,44,87;
+  - Games corner: toy box 32,110,52,37; ball 247,128,19,19; blocks 268,115,18,32; rug 86,177,149,19.
+
+  Serial-verified (DEBUG_KEYS, panda; the layout was also checked in a scratch harness that runs the real `interiors.cpp` and `draw.cpp` through LVGL's software renderer with a grey stand-in pet, since the sim has no scene):
+  - Heap (debug build): `objects built` 97076 -> 91752 B free, about 5.3 KB, of which about 4.7 KB is the 12 poop objects and about 0.5 KB the 4 backdrops. The largest block is unchanged at 38900. 15 room switches in a row (`]` and `[`, two presses hit an end) left free heap at 89964 B and the largest block at 38900: nothing is allocated on a switch.
+  - Tree: each indoor tile has 5 children, child 0 is the 320x240 backdrop, the poop sit at indices 1-4, and all 4 are shown after `o`.
+  - Fill calls for one full redraw (counted in the harness): Bedroom 60, Bathroom 68, Kitchen 43, Games corner 54 by day, 3 more at night (the stars). Each is culled against the clip area, and each room's pieces are culled as a group.
+  - Frame time with the profiler on (`0`):
+    - Grove idle: 22-23 ms per frame, 3.7 areas, about 25 frames a second.
+    - Indoor idle: 11-24 ms per rendered frame (usually 16-19), 1 area, only 4-6 frames a second, since only the pet moves. In the baseline run (HEAD, snow on) the Kitchen idle was 22-27 ms with about 4 areas and 15 frames a second: the snow drifting over it, and the Grove's movers still being moved.
+    - Room switch frames, 18 switches in two runs: 147-163 ms, mean 153.7 ms (Bedroom 148, 148; Bathroom 153-163; Kitchen 152-159; Games corner 147-150; Grove 154-163). Baseline with the placeholders: 155-177 ms, mean 162.8 ms.
+    - A sky phase flip indoors repaints the shown room: every `[daynight] DEMO` line in a Kitchen or Games window shows one `full-screen refreshes` (3 phases in a window: 3), about 160-170 ms each.
+  - Scenery (real clock, snow on Dec 5):
+    - Grove `[rooms] scenery running ... particles 6`; to the Kitchen `scenery paused (room 3, particles 0)`; the Games corner, Bathroom and Bedroom stay paused; back `scenery running`, and `h` shows 5-6 particles again. `h` also shows the pass counter frozen indoors (2112 -> 2112) and a cloud's x frozen, and both moving again in the Grove.
+    - A date change while indoors (`J` three times in the Kitchen: Jan 10 snow, Feb 5 hearts, Apr 10 petals) leaves 0 particles there, and 5 petals drift 5 s after returning to the Grove.
+  - Catch from the Grove: the round runs and the pass counter keeps counting (the sun path). Dim mode (`Z` twice, then a key) in the Grove: 667 passes over the 19 s that held the doze and dim stages, so the scenery still runs when dimmed.
+  - `DAYNIGHT_DEMO 1` (set temporarily, reverted to 0): the Kitchen saw all 8 phases in one stretch, the Games corner, Bathroom and Bedroom several flips each, with no crash and the tile tree intact afterwards.
+  - The plain `bun upload` build (no flags) is on the board and boots (`crash=no`, backlight lit, boot room 2).
+
+  Notes:
+  - Not seen by a person: the real panel. The look above is from harness frames (day and night sheets: `/private/tmp/claude-501/s/239589102710/scratchpad/harness/day_sheet.png` and `night_sheet.png`, fixed sky colours 0x6DBC and 0x1082, a grey stand-in pet), not the board.
+  - The floor line y 147 is a choice, against the Grove's horizon at 165: it is the top of the poop boxes, so wall furniture can stand on it and the pet stands in front. Move it (and the pieces' bottoms) if a lower floor looks better.
+  - The bed and tub are the only pieces behind the pet. Their visible parts depend on the animal's silhouette; check them with a thin one (flamingo) and a wide one (panda).
+  - The fridge and the table stand right at the poop columns (x 240-283 and x 34-83 against x 251-276 and x 35-60): the floor line keeps the poop in front of them, never on them.
+  - `ui::roomChanged` is how the scenery follows the room; `ui.cpp` holds the flag so the desktop sim still links.
+  - The debug keys left the panda with 4 poop, Hunger 25 / Thirst 30 (from the `N` then `D` edge) and 2 extra play points.
+  - Not verified by serial: a touch tab tap in the winter Grove (the hook is the same one `]` uses), a slide (rooms switch instantly), and an indoor room in a heap-fragmented state after the picker.

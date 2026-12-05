@@ -12,6 +12,7 @@
 // order"): sky+ground+stars layer, sun/moon, trees layer, clouds, birds,
 // critters, poop, grass layer (all on the Grove tile) — then (created by main/anim,
 // on the overlay) the pet image and the foreground effects — then the controls.
+// Each indoor tile holds its backdrop (ui/interiors) and its own four poop objects.
 
 // Live sky/ground colours for the current phase, from the active biome palette.
 extern uint16_t SKY_COLOR;
@@ -30,6 +31,13 @@ inline int horizonY() { return activeSpecies().geom.horizonY; }
 
 namespace ui {
 
+// Where poop sits (grove-and-rooms D5): the same four spots in every room, each in that room's own
+// layer. (x, y) is the anchor, the base coil's centre; the object's box is POOP_W x POOP_H with the
+// anchor at (+13, +15). Indoor furniture keeps off these boxes (ui/interiors).
+constexpr int POOP_W = 26, POOP_H = 22;
+constexpr int POOP_X[Pet::MAX_POOP] = {48, 48, 264, 264};
+constexpr int POOP_Y[Pet::MAX_POOP] = {162, 186, 162, 186};
+
 // --- scene ---
 // The world (grove-and-rooms D1): sceneRoot holds a horizontal 5-tile tileview (the rooms, see
 // ui/rooms.h; the Grove tile holds the scenery below) and, above it, the overlay: a plain
@@ -45,9 +53,17 @@ lv_obj_t* overlay();                 // parent of the pet + foreground and every
 void onSpeciesChanged();             // re-latch per-biome state + repaint (after a swap)
 void repaint();                      // invalidate the whole scene (phase change, swap)
 void setPhase(uint32_t now);         // breeze phase for grass/clouds/birds/critters
-void animateScenery();               // move movers / sway grass (LVGL redraws what changed)
+void animateScenery();               // move movers / sway grass (LVGL redraws what changed); nothing unless the Grove is shown
 void setScenery(bool on);            // game mode hides clouds / birds / critters / grass / trees
-void setPoops(uint8_t count);
+void setPoops(uint8_t count);        // the same count in every room's tile (D5)
+// The rooms hook (D6, main's onRoomChange): the scenery and the season's drifting particles run only while
+// the Grove is the room shown (ui.cpp keeps the flag and does not link rooms.cpp: the desktop sim builds ui.cpp).
+// Leaving the Grove stops the ambient drift; returning re-places the movers and lets it drift again.
+// Logs "[rooms] scenery paused|running".
+void roomChanged(int from, int to);
+#ifdef DEBUG_KEYS
+void sceneryStatus();                // '[rooms] scenery ...': shown?, passes run so far, live particles (drift and bursts), a cloud's x
+#endif
 
 // --- controls (D6) ---
 // Action ids for the round action bar (ui/actionbar.h; the table is ACTIONS[] in main.cpp).

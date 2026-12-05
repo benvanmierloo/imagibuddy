@@ -779,8 +779,6 @@ static bool headForFx(int& x, int& y, int& halfW) {
 
 // Clean animation: sparkles twinkle over each poop slot as it is swept away
 // (fx twinkles, fired by rewardFor); this only keeps the timing + the rig's gaze.
-static const int POOP_PX[Pet::MAX_POOP] = {48, 48, 264, 264};
-static const int POOP_PY[Pet::MAX_POOP] = {162, 186, 162, 186};
 static const uint32_t CLEAN_MS = 600;
 struct CleanAnim { bool active = false; uint32_t start = 0; uint8_t n = 0; };
 CleanAnim cln;
@@ -789,7 +787,7 @@ static void startClean(uint32_t now, uint8_t n) { cln.active = true; cln.start =
 
 static void tickClean(uint32_t now) {
   if (now - cln.start >= CLEAN_MS) cln.active = false;
-  if (cln.active && cln.n) pet_view::lookAt(POOP_PX[0], POOP_PY[0], pet_view::LOOK_PROP);   // rig: watch the sweep
+  if (cln.active && cln.n) pet_view::lookAt(ui::POOP_X[0], ui::POOP_Y[0], pet_view::LOOK_PROP);   // rig: watch the sweep
 }
 
 // The care reward (design D8): FEED/DRINK burst hearts at the mouth, PLAY bursts
@@ -812,7 +810,7 @@ static void rewardFor(Reward r, uint8_t poops = 0) {
     }
     case Reward::Clean:
       for (uint8_t i = 0; i < poops && i < Pet::MAX_POOP; i++)
-        fx::burst(fx::Particle::Spark, POOP_PX[i], POOP_PY[i], poops > 2 ? 1 : 2, 16);
+        fx::burst(fx::Particle::Spark, ui::POOP_X[i], ui::POOP_Y[i], poops > 2 ? 1 : 2, 16);
       break;
   }
 }
@@ -1985,10 +1983,11 @@ static void lvglPass() {
   if (!s_dark) lv_timer_handler();
 }
 
-// The rooms (grove-and-rooms): the hook every room change calls. Story 1 only logs it; the room
-// bars, poop and scenery hang off it in later stories.
+// The rooms (grove-and-rooms): the hook every room change calls (rooms::go, synchronously). The scenery and
+// the season's drift follow the Grove (D6); the room bars hang off it in later stories.
 static void onRoomChange(int from, int to) {
   Serial.printf("[rooms] %d -> %d\n", from, to);
+  ui::roomChanged(from, to);
 }
 
 #ifdef DEBUG_KEYS
@@ -2781,7 +2780,7 @@ void loop() {
     else if (c == 's' && !s_pickerOpen && !s_eggOn && !namepad::isOpen()) s_pendingSwap = (activeSpeciesIndex() + 1) % speciesCount();
     else if (c == 'P' && !s_pickerOpen && !s_eggOn && !namepad::isOpen()) openPicker();
     else if (c == 'B' && s_pickerOpen) closePicker();
-    else if (c == 'h') logHeap("probe");
+    else if (c == 'h') { logHeap("probe"); ui::sceneryStatus(); }
     else if (c == ']' || c == '[') rooms::go(rooms::current() + (c == ']' ? 1 : -1), true);   // one room (logs the change's frame times)
     else if (c == '>' || c == '<') { int x, y; rooms::debugTabCentre(c == '>', x, y); dbgTap(x, y); }   // tap a tab
     else if (c == '|') {                  // tap-through probe: a clickable object on the Grove tile, under the overlay

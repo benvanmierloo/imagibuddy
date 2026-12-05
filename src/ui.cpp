@@ -1,8 +1,10 @@
 #include "ui.h"
 #include "ui/theme.h"
 #include "ui/decor.h"
+#include "ui/fx.h"
 #include "ui/rooms.h"
 #include <math.h>
+#include <stdio.h>
 #if __has_include("src/core/lv_obj_event_private.h")
 #include "src/core/lv_obj_event_private.h"   // lv_cover_check_info_t: the sky claims its area
 #define SKY_COVERS 1
@@ -40,7 +42,8 @@ static lv_obj_t* s_cloud[2];
 static lv_obj_t* s_bird[3];
 static lv_obj_t* s_ff[MAX_FF];
 static lv_obj_t* s_flutter;        // wandering daytime butterfly
-static lv_obj_t* s_poop[Pet::MAX_POOP];
+static lv_obj_t* s_poop[Pet::MAX_POOP];                    // the Grove's, in its layer between the critters and the grass
+static lv_obj_t* s_roomPoop[rooms::COUNT][Pet::MAX_POOP];  // every indoor tile's own (the Grove's row stays null)
 static lv_obj_t* s_grass;          // grass blades (sway)
 
 // Mover state the draw callbacks read.
@@ -52,8 +55,6 @@ static int8_t s_bladeDx[MAX_BLADES];
 
 static const int CLOUD_Y[2] = {50, 72};
 static const int BIRD_Y[3]  = {58, 86, 66};
-static const int POOP_X[Pet::MAX_POOP] = {48, 48, 264, 264};
-static const int POOP_Y[Pet::MAX_POOP] = {162, 186, 162, 186};
 
 // Object boxes: (x, y) is the art's anchor, the box is what the object covers.
 static void celBox(int cx, int cy, int& x, int& y) { x = cx - SUN_R - 1; y = cy - SUN_R - 4; }  // 40x37 (incl. crescent bite)
@@ -62,7 +63,6 @@ static const int CLOUD_W = 44, CLOUD_H = 16;     // anchor at (+4, +3)
 static const int BIRD_W = 10, BIRD_H = 8;        // anchor at (+1, +3)
 static const int FF_W = 5;                       // anchor at centre (+2, +2)
 static const int FLUT_W = 31, FLUT_H = 20;       // anchor at (+15, +9)
-static const int POOP_W = 26, POOP_H = 22;       // anchor at (+13, +15)
 
 static lv_area_t coords(lv_event_t* e) {
   lv_area_t a;
@@ -290,6 +290,16 @@ void buildScene(lv_obj_t* screen) {
   }
   s_grass = draw::obj(s_grove, 0, 0, SCR_W, SCR_H, grassDraw);
 
+  // The indoor tiles' poop (D5): the same spots, in each tile's own layer. rooms::build adds the
+  // backdrops later and sends them to the back of the tile, so these draw above them.
+  for (int r = 0; r < rooms::COUNT; r++) {
+    if (r == rooms::GROVE) continue;
+    for (int i = 0; i < Pet::MAX_POOP; i++) {
+      s_roomPoop[r][i] = draw::obj(s_tile[r], POOP_X[i] - 13, POOP_Y[i] - 15, POOP_W, POOP_H, poopDraw);
+      draw::show(s_roomPoop[r][i], false);
+    }
+  }
+
   // The overlay: above every tile, a plain container (no style at all: no background, no
   // opacity, no transform, §6 rule 12), not clickable, so presses fall through to the tile.
   s_overlay = draw::obj(s_root, 0, 0, SCR_W, SCR_H);
@@ -369,7 +379,14 @@ void setScenery(bool on) {
   }
 }
 
+// Scenery moves only when seen (D6): the flag follows the room (roomChanged). Positions come from the
+// loop's absolute clock (s_phase), so a long pause leaves no accumulated step to catch up.
+static bool s_groveShown = true;   // boot shows the Grove
+static uint32_t s_passes = 0;      // animateScenery bodies run (debug evidence that indoors none do)
+
 void animateScenery() {
+  if (!s_groveShown) return;         // another room: nothing here is on screen
+  s_passes++;
   const Biome* bio = biome();
   if (!s_sceneryOn) {                    // only the sun / moon arc keeps moving
     int cx, cy; celBox(s_celX, s_celY, cx, cy);
@@ -447,8 +464,44 @@ void animateScenery() {
 }
 
 void setPoops(uint8_t count) {
-  for (int i = 0; i < Pet::MAX_POOP; i++) draw::show(s_poop[i], i < count);
+  for (int i = 0; i < Pet::MAX_POOP; i++) {
+    draw::show(s_poop[i], i < count);
+    for (int r = 0; r < rooms::COUNT; r++)
+      if (s_roomPoop[r][i]) draw::show(s_roomPoop[r][i], i < count);
+  }
 }
+
+void roomChanged(int from, int to) {
+  (void)from;
+  const bool grove = to == rooms::GROVE;
+  if (grove == s_groveShown) return;
+  s_groveShown = grove;
+  fx::pauseAmbient(!grove);          // the drift lives on the overlay: it would fall through every room
+  if (grove) {
+    // Back home: the grass stood still and the movers sat where they were left. Re-latch the sway and
+    // place everything for now, before the switch frame draws (this runs inside go()).
+    const Biome* bio = biome();
+    for (int i = 0; i < MAX_BLADES; i++) s_bladeDx[i] = (bio && i < bio->grassN) ? (int8_t)bladeDxLive(bio->grass[i]) : 0;
+    animateScenery();
+  }
+  printf("[rooms] scenery %s (room %d, particles %d)\n", grove ? "running" : "paused", to, fx::activeParticles());
+}
+
+#ifdef DEBUG_KEYS
+void sceneryStatus() {
+  printf("[rooms] scenery %s, passes %lu, particles %d, cloud x %d\n", s_groveShown ? "running" : "paused",
+         (unsigned long)s_passes, fx::activeParticles(), s_cloud[0] ? (int)lv_obj_get_x(s_cloud[0]) : -1);
+  for (int r = 0; r < rooms::COUNT; r++) {   // each indoor tile: the backdrop at the back, the poop above it
+    if (r == rooms::GROVE) continue;
+    int shown = 0;
+    for (int i = 0; i < Pet::MAX_POOP; i++) shown += lv_obj_has_flag(s_roomPoop[r][i], LV_OBJ_FLAG_HIDDEN) ? 0 : 1;
+    lv_obj_t* back = lv_obj_get_child(s_tile[r], 0);
+    printf("[rooms] tile %d: %u children, child 0 is %dx%d, poop at index %d..%d, %d shown\n", r,
+           (unsigned)lv_obj_get_child_count(s_tile[r]), (int)lv_obj_get_width(back), (int)lv_obj_get_height(back),
+           (int)lv_obj_get_index(s_roomPoop[r][0]), (int)lv_obj_get_index(s_roomPoop[r][Pet::MAX_POOP - 1]), shown);
+  }
+}
+#endif
 
 }  // namespace ui
 
@@ -459,6 +512,9 @@ void setSkyPhase(SkyPhase p) {
   const Biome* b = biome();   // palette table travels with the species (AD-15)
   if (b) { SKY_COLOR = b->palette[p].sky; GROUND_COLOR = b->palette[p].ground; }
   theme::setNight(p == PHASE_DUSK || p == PHASE_NIGHT);   // chrome flips in the same frame as the sky
+  // The indoor backdrops (ui/interiors) read SKY_COLOR and the night flag at draw time, and they are
+  // children of the scene root, so this invalidation repaints the shown room's window and colours; a
+  // room that is off screen repaints in full when it is switched to.
   ui::repaint();
 }
 

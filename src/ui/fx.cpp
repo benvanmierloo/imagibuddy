@@ -90,6 +90,7 @@ int16_t sinAmp(uint32_t t, uint32_t period, int amp) {   // sway: amp * sin(2 pi
 constexpr int AMB_MAX = 6;
 constexpr uint32_t AMB_EVERY_MS = 700;
 bool s_ambOn = false;
+bool s_ambHeld = false;            // pauseAmbient(): the Grove is not shown, so nothing drifts (kind and motion are kept)
 Particle s_ambKind = Particle::Flake;
 Motion s_ambMotion = Motion::Fall;
 uint32_t s_ambNext = 0;
@@ -118,7 +119,7 @@ constexpr uint32_t AMB_STEP_MS = 66;
 uint32_t s_ambStepAt = 0;
 
 void tickParticles() {
-  if (s_ambOn && (int32_t)(s_now - s_ambNext) >= 0) { s_ambNext = s_now + AMB_EVERY_MS; spawnAmbient(); }
+  if (s_ambOn && !s_ambHeld && (int32_t)(s_now - s_ambNext) >= 0) { s_ambNext = s_now + AMB_EVERY_MS; spawnAmbient(); }
   const bool ambStep = (int32_t)(s_now - s_ambStepAt) >= 0;
   if (ambStep) s_ambStepAt = s_now + AMB_STEP_MS;
   for (int i = 0; i < POOL; i++) {
@@ -362,6 +363,13 @@ void setAmbient(bool on, Particle kind, Motion m) {
   s_ambKind = kind;
   s_ambMotion = m == Motion::Auto ? autoMotion(kind) : m;
   s_ambNext = s_now;
+}
+
+void pauseAmbient(bool hold) {
+  if (hold == s_ambHeld) return;
+  s_ambHeld = hold;
+  if (hold && s_built) for (int i = 0; i < POOL; i++) if (s_slot[i].used && s_slot[i].ambient) release(s_slot[i]);   // bursts stay
+  s_ambNext = s_now;   // resuming starts a fresh drift at once
 }
 
 void seed(uint32_t s) { s_rng = s ? s : 0x2545F491u; }

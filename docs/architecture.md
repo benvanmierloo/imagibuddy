@@ -57,7 +57,7 @@ loop():
   updateDayNight() [1/min]    (recompute sun pos + phase; setSkyPhase indexes the ACTIVE biome)
   BOOK hold -> picker         (grace-tolerant tracker; the tap/press events come from LVGL buttons)
   picker modal (if open): lv_timer_handler() + return (scene hidden, frozen)
-  ui::animateScenery()        (move pooled movers / sway grass; LVGL redraws only what changed)
+  ui::animateScenery()        (move pooled movers / sway grass; LVGL redraws only what changed; does nothing unless the Grove is shown)
   anim engine: resolve the one pet writer this frame (kick > tic > emotion — AD-5)
   anim::show*()               (position/show/hide the pooled foreground effects)
   meters / poop / rest rings update on change · save::tick(now) (throttled ≤ once / 5 s)
@@ -71,15 +71,15 @@ invalidated afterwards (`draw::obj`, `draw::show`). Back to front:
 screen
 ├─ scene root (ui::sceneRoot — the whole world, hidden while the picker / keypad / memory board is up)
 │   ├─ tileview (ui::tileview — 5 room tiles; not draggable, scrolled only by rooms::go; grove-and-rooms D1)
-│   │   ├─ Bedroom, Bathroom tiles   placeholder backdrop (ui/rooms)
+│   │   ├─ Bedroom, Bathroom tiles   backdrop (ui/interiors, custom draw, at the back) + 4 poop objects
 │   │   ├─ Grove tile (ui::groveTile)
 │   │   │   ├─ sky layer      custom draw: sky / ground split at horizonY, stars
 │   │   │   ├─ celestial      sun/moon (moved along the arc)
 │   │   │   ├─ trees layer    custom draw: biome tree hook per TreePos
 │   │   │   ├─ decor layer + props (seasons, birthday)
-│   │   │   ├─ clouds ×2, birds ×3, fireflies ×12, wandering butterfly, poops ×4   (pooled movers)
+│   │   │   ├─ clouds ×2, birds ×3, fireflies ×12, wandering butterfly, poops ×4   (pooled movers; every indoor tile has its own 4 poops)
 │   │   │   └─ grass layer    custom draw: swaying blades (behind the pet, so they show around its legs)
-│   │   └─ Kitchen, Games corner tiles   placeholder backdrop (ui/rooms)
+│   │   └─ Kitchen, Games corner tiles   backdrop + 4 poop objects, as above
 │   └─ overlay (ui::overlay — plain, not clickable: presses fall through to the tile; nothing on it slides)
 │       ├─ pet rig        container + slot lv_images (the active species' parts)
 │       ├─ worn gift, foreground pool  food / snack image, glass (ui/drink), sleep Z's, thought cloud+image (wish or daydream), play butterfly, bubbles
@@ -98,7 +98,20 @@ screen
   and it switches instantly. A measured slide redrew the whole screen every frame at 140-158 ms a frame
   (3-4 frames, 470-540 ms in all), far over the 45 ms / 400 ms limit; an instant switch is one such frame.
   Grove layers draw at absolute screen x, which is right only because the Grove tile is either at x 0 or off
-  screen: a future slide would need the tile's offset in those callbacks.
+  screen: a future slide would need the tile's offset in those callbacks (the indoor backdrops already draw
+  relative to their own origin).
+  **Indoor rooms** (D4, D5, D6): each indoor tile is one full-tile custom-draw backdrop (`ui/interiors`: rects, circles
+  and ovals, no pictures) with its own four poop objects above it (`ui::POOP_X/Y`, created in `buildScene`; the
+  backdrop is moved to index 0; `ui::setPoops` shows the same count in every tile). It draws wall, floor and a
+  window with the live `SKY_COLOR` and a sun, or a moon and stars while the theme is in night, then the furniture;
+  night colours are the day ones mixed toward `theme::NAVY`, so `setSkyPhase`'s repaint is all a phase change needs.
+  The floor line is y 147 (the top of the poop boxes); `static_assert`s keep every piece off the tabs, the bars and
+  the poop boxes, and only low pieces (bed headboard, tub, rugs) overlap the pet's box. **Scenery moves only when
+  seen**: `ui::roomChanged` (from main's `onRoomChange`) keeps a Grove-shown flag inside `ui.cpp` (which must not
+  link `rooms.cpp`: the desktop sim builds it). Off, `animateScenery()` returns at once and `fx::pauseAmbient`
+  removes the season's drift (it lives on the overlay); on, the sway is re-latched, the movers are placed (positions
+  come from the absolute loop clock, so nothing piles up while away) and the drift restarts. Logs
+  `[rooms] scenery paused|running`.
   **When navigation rests** (D2): `navAllowed()` in `main.cpp` is the one predicate (Normal mode, not an egg,
   at home; a tucked-in sleeper keeps it). `roomsSync()` runs once a pass after the care tick and flag refresh,
   above every early return, and after every `setMode`; it pushes the predicate to `rooms::setNavVisible` (tabs
