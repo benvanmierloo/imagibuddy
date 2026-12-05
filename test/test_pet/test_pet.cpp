@@ -330,8 +330,8 @@ void test_morning_appetite_on_wake_edge(void) {
   p.setNight(false);                            // the night ends
   TEST_ASSERT_TRUE(p.takeWake());
   p.morningAppetite();
-  TEST_ASSERT_EQUAL_UINT8(Pet::MORNING_NEED, p.hunger());
-  TEST_ASSERT_EQUAL_UINT8(25, p.thirst());
+  TEST_ASSERT_EQUAL_UINT8(Pet::MORNING_HUNGER, p.hunger());
+  TEST_ASSERT_EQUAL_UINT8(30, p.thirst());
   TEST_ASSERT_EQUAL_UINT8(70, p.fun());         // Fun and Hygiene unchanged
   TEST_ASSERT_EQUAL_UINT8(55, p.hygiene());
   TEST_ASSERT_FALSE(p.takeWake());              // taken: the latch is clear
@@ -341,10 +341,13 @@ void test_morning_appetite_keeps_a_lower_need(void) {
   Pet p(20, 50);
   p.morningAppetite();
   TEST_ASSERT_EQUAL_UINT8(20, p.hunger());      // already hungrier: stays
-  TEST_ASSERT_EQUAL_UINT8(25, p.thirst());
+  TEST_ASSERT_EQUAL_UINT8(30, p.thirst());
   p.morningAppetite();                          // idempotent
   TEST_ASSERT_EQUAL_UINT8(20, p.hunger());
-  TEST_ASSERT_EQUAL_UINT8(25, p.thirst());
+  TEST_ASSERT_EQUAL_UINT8(30, p.thirst());
+  Pet q(60, 28);
+  q.morningAppetite();
+  TEST_ASSERT_EQUAL_UINT8(28, q.thirst());      // already thirstier than 30: stays
 }
 
 // The first setNight() after boot only sets the level: no wake, whether it is day or night.
@@ -381,7 +384,7 @@ void test_morning_appetite_away_and_school(void) {
   TEST_ASSERT_TRUE(q.presence() == Presence::School);
   q.morningAppetite();
   TEST_ASSERT_EQUAL_UINT8(25, q.hunger());
-  TEST_ASSERT_EQUAL_UINT8(25, q.thirst());
+  TEST_ASSERT_EQUAL_UINT8(30, q.thirst());
 }
 
 // Not a care action: no Excited window.
@@ -389,6 +392,22 @@ void test_morning_appetite_is_not_care(void) {
   Pet p(77, 60);
   p.morningAppetite();
   ASSERT_EMOTION(Emotion::Hungry, p);           // Hunger 25 < 30: hungry, never Excited
+}
+
+// It stays hungry with a food wish for a while (Thirst drains faster but starts 5 higher), and
+// after breakfast a few minutes later it is thirsty.
+void test_morning_appetite_hungry_first_then_thirsty(void) {
+  Pet p(77, 60);
+  p.morningAppetite();
+  TEST_ASSERT_TRUE(p.wish() == Wish::Food);
+  p.update(20UL * 60 * 1000);                   // 20 min, no care (a teen): H 20, T 23
+  ASSERT_EMOTION(Emotion::Hungry, p);
+  TEST_ASSERT_TRUE(p.wish() == Wish::Food);
+  TEST_ASSERT_TRUE(p.meal());
+  ASSERT_EMOTION(Emotion::Excited, p);          // the meal's happy window first ...
+  p.update(Pet::EXCITED_MS);
+  ASSERT_EMOTION(Emotion::Thirsty, p);          // ... then thirsty
+  TEST_ASSERT_TRUE(p.wish() == Wish::Drink);
 }
 
 // ---- poop mechanic ----
@@ -856,5 +875,6 @@ int main(int, char**) {
   RUN_TEST(test_untaken_wake_cleared_at_bedtime);
   RUN_TEST(test_morning_appetite_away_and_school);
   RUN_TEST(test_morning_appetite_is_not_care);
+  RUN_TEST(test_morning_appetite_hungry_first_then_thirsty);
   return UNITY_END();
 }

@@ -104,23 +104,27 @@ A refused meal, snack or drink SHALL change nothing: no need, weight, sickness o
 - **THEN** the pet eats and Hunger is 100
 
 ### Requirement: Morning appetite
-When a hatched pet that is not at grandma's wakes in the morning, Hunger and Thirst SHALL each drop to 25 if they are higher. A need already at 25 or lower SHALL stay as it is. Waking is the end of the night window. A boot whose time off spans a wake time SHALL count as waking, after catch-up. Without a known clock, there is no morning appetite.
+When a hatched pet that is not at grandma's wakes in the morning, Hunger SHALL drop to 25 and Thirst to 30 if they are higher. A need already at or below its morning value SHALL stay as it is. Thirst wakes a little higher because it drains faster, so the pet wakes hungry and stays hungry until breakfast, and is thirsty right after it. Waking is the end of the night window. A boot whose time off spans a wake time SHALL count as waking, after catch-up. Without a known clock, there is no morning appetite.
 
 #### Scenario: Wakes up hungry and thirsty
 - **WHEN** the pet went to sleep with Hunger 77 and Thirst 60, and the night ends at 07:00
-- **THEN** at 07:00 Hunger and Thirst are 25, the pet looks hungry and wishes for food, and Fun and Hygiene are unchanged
+- **THEN** at 07:00 Hunger is 25 and Thirst is 30, the pet looks hungry and wishes for food, and Fun and Hygiene are unchanged
+
+#### Scenario: Still hungry before breakfast
+- **WHEN** a teen woke at 07:00 and 20 minutes pass with no care
+- **THEN** it still looks hungry and wishes for food
 
 #### Scenario: Already hungrier
 - **WHEN** the night ends while Hunger is 20 and Thirst is 50
-- **THEN** Hunger stays 20 and Thirst is 25
+- **THEN** Hunger stays 20 and Thirst is 30
 
 #### Scenario: Breakfast, then a drink
-- **WHEN** the pet woke with Hunger and Thirst at 25 and the child gives a meal
-- **THEN** Hunger is 100 and the pet now looks thirsty
+- **WHEN** the pet woke with Hunger 25 and Thirst 30, and the child gives a meal 20 minutes later
+- **THEN** Hunger is 100 and the pet now looks thirsty and wishes for a drink
 
 #### Scenario: Plugged in after the night
 - **WHEN** the device was off from 21:00 and is plugged in at 07:30 the next day
-- **THEN** after catch-up, Hunger and Thirst are at most 25
+- **THEN** after catch-up, Hunger is at most 25 and Thirst at most 30
 
 #### Scenario: A daytime reflash is not a morning
 - **WHEN** the device is reflashed at 14:00 and was off for 2 minutes

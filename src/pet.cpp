@@ -162,8 +162,8 @@ void Pet::morningAppetite() {
   if (presence() == Presence::Grandma) return;   // the world is paused there
   uint8_t& h = stats_[int(StatId::Hunger)];
   uint8_t& t = stats_[int(StatId::Thirst)];
-  if (h > MORNING_NEED) h = MORNING_NEED;
-  if (t > MORNING_NEED) t = MORNING_NEED;
+  if (h > MORNING_HUNGER) h = MORNING_HUNGER;
+  if (t > MORNING_THIRST) t = MORNING_THIRST;
 }
 
 void Pet::read() { if (presence() == Presence::Home) sinceRead_ = 0; }

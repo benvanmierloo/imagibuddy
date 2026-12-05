@@ -281,7 +281,7 @@ compress the schedule with the flags below instead of waiting real hours.
 The care keys `f` (meal), `x` (snack) and `d` (drink) obey the refusal (need-pacing D2): at Hunger or
 Thirst 80 or more the pet says "I'm full!" / "I'm not thirsty!" and nothing changes, so get low first
 (`F` +1 h, or wait). They ignore the button rests and never start one.
-`N` then `D` (night, then day) is a real wake edge: it applies morning appetite (Hunger and Thirst to 25,
+`N` then `D` (night, then day) is a real wake edge: it applies morning appetite (Hunger to 25, Thirst to 30,
 `[care] morning appetite`); `K` does too when its 8 h gap spans the wake time (`[care] morning appetite (boot)`).
 
 | Area | Keys |

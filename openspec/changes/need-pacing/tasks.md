@@ -16,7 +16,7 @@ Each numbered group is one story. For each: build it, `bun upload`, check it on 
 
   Verify: `bun native` passes.
 - [x] 1.3 Grep the docs and README for the old "4.8 min / 8 h" and "+25 drink" claims about Hunger and Thirst, and fix them (`docs/architecture.md` care section). Verify: no doc quotes the old Hunger or Thirst rate.
-- [ ] 1.4 Device check (`-DDEBUG_KEYS`): `i` (state), then `F` (+1 h), then `i` again. Over the hour Hunger drops 15, Thirst ~22 and Fun 12–13. `d` from a low Thirst adds 50.
+- [x] 1.4 Device check (`-DDEBUG_KEYS`): `i` (state), then `F` (+1 h), then `i` again. Over the hour Hunger drops 15, Thirst ~22 and Fun 12–13. `d` from a low Thirst adds 50.
 
 ## 2. "I'm full" and "I'm not thirsty"
 
@@ -33,9 +33,10 @@ Each numbered group is one story. For each: build it, `bun upload`, check it on 
 
 ## 3. Morning appetite
 
-- [x] 3.1 In `src/pet.{h,cpp}`, add `MORNING_NEED = 25` and `morningAppetite()` (lowers Hunger and Thirst to 25 when higher; no-op when away; not a care action). In `setNight()`, latch a wake edge (not on the first call after boot) and read it with `takeWake()` (design D3). Add native tests:
-  - a night → day edge with Hunger 77 and Thirst 60 gives 25 and 25, with Fun and Hygiene unchanged
+- [x] 3.1 In `src/pet.{h,cpp}`, add `MORNING_HUNGER = 25`, `MORNING_THIRST = 30` and `morningAppetite()` (lowers Hunger to 25 and Thirst to 30 when higher; no-op at grandma's; not a care action). In `setNight()`, latch a wake edge (not on the first call after boot) and read it with `takeWake()` (design D3). Add native tests:
+  - a night → day edge with Hunger 77 and Thirst 60 gives 25 and 30, with Fun and Hygiene unchanged
   - Hunger 20 stays 20
+  - 20 min later it is still hungry with a food wish; a meal then leaves it thirsty
   - the first `setNight(false)` after boot does not latch a wake
   - away → no change
 - [x] 3.2 Add `care::wakeBetween(schedule, lastSeenUtc, nowUtc, tz)` to `src/core/care.{h,cpp}` with `test_care` cases:
@@ -46,7 +47,7 @@ Each numbered group is one story. For each: build it, `bun upload`, check it on 
   - a wrap-past-midnight wake = true
   - invalid last-seen = false
 - [x] 3.3 In `src/main.cpp`, each loop, if `pet.takeWake()` and the active animal is hatched, call `morningAppetite()` and log `[care] morning appetite`. In `runCatchUp`, after `pet.catchUp()`, apply it when `wakeBetween(...)` is true and the animal is hatched, before the save write.
-- [ ] 3.4 Device check: with the debug keys `N` then `D` (forced night, then day), the pet turns hungry with Hunger and Thirst at 25 and shows the food wish. After a meal it shows the thirsty face.
+- [x] 3.4 Device check: with the debug keys `N` then `D` (forced night, then day), the pet turns hungry with Hunger 25 and Thirst 30 and shows the food wish (still after a few minutes). After a meal it shows the thirsty face.
 
 ## 4. Feed and drink rests
 
@@ -72,7 +73,7 @@ Each numbered group is one story. For each: build it, `bun upload`, check it on 
 - [x] 5.2 Add `need_*_12` icons to `tools/ui_icons.py` and drop `heart_full` and `heart_empty` (keep the `p_heart` particle). Run `bun run icons`. Add `METER_OK`, `METER_MID`, `METER_LOW` and the day and night track colours to `src/ui/theme.h`.
 - [x] 5.3 In `src/ui/hud.cpp`, build each meter as a 12 px icon plus a 30 × 8 px rounded track and fill (46 px wide, layout unchanged). `setNeeds` updates the fill width and colour only on a change. The night chrome restyles the tracks. The low-icon hop stays.
 - [x] 5.4 Sim look-check: `bun run sim -- --shot ... --needs 85,55,35,15` by day and by night, plus `--needs 0,1,100,30` and a 12-character name. Look at the PNGs: the colours are right, the stub and empty track show, the meters stay on-screen, and they are readable on navy. Refresh `bun run sim:shots`.
-- [ ] 5.5 Device check: the bars are readable at arm's length, a meal turns the tummy bar full green at once, and the hop still shows on a low need.
+- [x] 5.5 Device check: the bars are readable at arm's length, a meal turns the tummy bar full green at once, and the hop still shows on a low need.
 
 ## 6. Docs
 

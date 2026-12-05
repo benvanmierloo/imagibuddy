@@ -79,7 +79,8 @@ public:
   static constexpr uint32_t TUCK_GRACE_MS      = 3600000; // not tucked in this long after bedtime (real time) => grumpy morning
   static constexpr uint32_t GRUMPY_MS          = 1800000; // grumpy for this much awake time after wake (real time)
   static constexpr uint8_t  CATCHUP_FLOOR      = 25;    // boot catch-up never takes a need below one heart
-  static constexpr uint8_t  MORNING_NEED       = 25;    // morning appetite: Hunger and Thirst wake at most this high
+  static constexpr uint8_t  MORNING_HUNGER     = 25;    // morning appetite: Hunger wakes at most this high ...
+  static constexpr uint8_t  MORNING_THIRST     = 30;    // ... Thirst a little higher, so the pet wakes hungry (Thirst drains faster)
   static constexpr uint32_t SCHOOL_SLOWDOWN    = care::SCHOOL_SLOWDOWN;  // at school the world clock runs at 1/4 speed
 
   Pet() = default;
@@ -172,8 +173,8 @@ public:
 
   // Morning appetite (need-pacing D3). setNight()'s wake edge (a real night -> day edge, never the
   // first call after boot) latches a wake; takeWake() returns it and clears it (main reads it every
-  // loop, so a stale latch never fires later). morningAppetite() lowers Hunger and Thirst to
-  // MORNING_NEED when higher; a no-op at grandma's (school still counts: the pet woke that
+  // loop, so a stale latch never fires later). morningAppetite() lowers Hunger to MORNING_HUNGER
+  // and Thirst to MORNING_THIRST when higher; a no-op at grandma's (school still counts: the pet woke that
   // morning). Not a care action: no careHook, no Excited, no wake window.
   bool takeWake() { const bool w = wokeUp_; wokeUp_ = false; return w; }
   void morningAppetite();

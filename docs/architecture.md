@@ -477,8 +477,9 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   animation, the reward and the rest. It says `fx::say(need icon, SayFull | SayNotThirsty)` and logs
   `[care] refused meal|snack|drink`; away is not a refusal (a silent no-op). A need under 80 is never
   refused, so the wish and low zones are always feedable.
-- **Morning appetite** (need-pacing D3): `Pet::morningAppetite()` lowers Hunger and Thirst to
-  `MORNING_NEED = 25` when higher (Fun and Hygiene untouched); a no-op at grandma's; not a care action. Two
+- **Morning appetite** (need-pacing D3): `Pet::morningAppetite()` lowers Hunger to
+  `MORNING_HUNGER = 25` and Thirst to `MORNING_THIRST = 30` when higher (Thirst drains faster, so starting 5
+  higher keeps the pet hungry with a food wish until breakfast; Fun and Hygiene untouched); a no-op at grandma's; not a care action. Two
   triggers, never both for one wake (the first `setNight()` after boot is level-only, and the rule is
   idempotent):
   - **Wake edge:** `setNight()`'s day branch, a real night-to-day edge, latches `wokeUp_`. `main` reads
