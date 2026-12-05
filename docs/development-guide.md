@@ -91,6 +91,9 @@ bun run sim -- --list-species                                     # the species 
 bun run sim:shots                                                 # the whole set, panda -> tools/sim/shots/
 bun run sim:shots duck                                            # the whole set, duck -> tools/sim/shots/duck/
 bun run sim:shots all                                             # every cut species
+bun run sim -- --shot /tmp/k.png --room 3                          # the real scene: the Kitchen
+bun run sim -- --shot /tmp/g.png --grove-days 8 --ball --stars 7   # the Grove fully grown, three stars
+bun run sim:readme                                                # the README screenshots -> docs/screens/ (tools/sim/readme-shots.sh)
 ```
 
 | Flag | Meaning |
@@ -110,6 +113,7 @@ bun run sim:shots all                                             # every cut sp
 | `--wish food\|drink\|play\|clean\|meds` | the real thought bubble with that wish's picture (the species' food, or a 40 px wish icon) |
 | `--idle POSE` | play an idle look / tic by pose name (unknown names are ignored) |
 | `--rest feed\|drink,STEP` | that care button is resting (need-pacing): greyed out, its coloured ring filled to STEP × 15° (0..24; 24 = normal). Repeatable (both), e.g. `--rest feed,8 --rest drink,20` |
+| `--scene`, `--room N`, `--grove-days N`, `--ball` | the firmware's real scene instead of the flat sky + ground stub: `ui::buildScene`'s biome, the five room tiles (indoor backdrops, arrow tabs, dots) and the pet on the overlay. `--room` shows that room (0 Bedroom, 1 Bathroom, 2 Grove (the default), 3 Kitchen, 4 Games corner) and its bar; `--grove-days` draws the unlocks for that many good-care days; `--ball` puts the kick ball in the grass. Each one implies `--scene`. A bath, bedtime, a game or the egg hides the tabs, as on the board |
 | `--page N` / `--stars MASK [--star-sparkle SLOT]` | the room bar's page (0 Bedroom, 1 Bathroom, 2 Grove, 3 Kitchen (default), 4 Games corner, 5 Grove away); on the Grove page, the care stars earned (bits 1 tummy, 2 fun, 4 clean, 8 bedtime) and a slot twinkling (0..3) |
 | `--date M-D` | the date the firmware would read from the clock: shows that day's season / special-day decor and greeting |
 | `--birthday M-D`, `--child NAME`, `--lang nl\|en` | the birthday (set before `--date`), the name for the birthday banner, the UI language |

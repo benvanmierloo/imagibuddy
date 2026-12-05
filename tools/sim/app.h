@@ -1,6 +1,7 @@
 // Simulator "app": a flat scene stub (sky + ground) and the real pet rig on
 // it, wired the way the firmware will be (pose-buffer-sized arena, feet on the
-// species' geom box). main.cpp owns the display, input and the CLI.
+// species' geom box), or with useScene() the firmware's real scene (ui::buildScene + rooms).
+// main.cpp owns the display, input and the CLI.
 #pragma once
 #include <stdint.h>
 #include "rig/pet_rig.h"
@@ -68,6 +69,12 @@ void swapRoundTrip();
 void setNeeds(int hunger, int thirst, int fun, int hygiene);     // hearts + the low hop (< 30)
 void setHudText(const char* name, const char* age, const char* badge);   // null = leave as is
 void setRest(int id, int step);          // a resting care button (need-pacing D5): ids 0 feed, 1 drink; step 0..24
+// The firmware's real scene (before begin()): ui::buildScene's biome with the grove's unlocks for
+// `groveDays` good-care days, the five room tiles, the pet on the overlay, the arrow tabs and dots.
+void useScene(int groveDays);
+bool scene();
+void setRoom(int room);                  // --scene: show room (rooms::Room) and its bar page
+void showGroveBall(bool on);             // --scene: the kick ball resting in the grass
 void setBarPage(int page);               // the action bar's page (grove-and-rooms D3): rooms::Room, 5 = the Grove while away
 void setStars(int mask, int sparkle, uint32_t now_ms);   // the Grove's care stars (D10): earned bits, a slot twinkling (-1 none)
 void setNotNow(int id);                  // a "not now" (pale) button, by ui::Btn id

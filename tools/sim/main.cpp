@@ -22,6 +22,8 @@
 //                 [--rest feed|drink,STEP ...]   (a resting care button: greyed out, ring at STEP x 15 degrees; 24 = normal)
 //                 [--page N] [--not-now ID ...]   (the room bar, grove-and-rooms D3: 0 Bedroom 1 Bathroom 2 Grove 3 Kitchen
 //                                                  (default) 4 Games corner 5 Grove away; a pale "not now" button by ui::Btn id)
+//                 [--scene] [--room N] [--grove-days N] [--ball]   (the firmware's real scene: the biome, the room tiles + arrow
+//                                                  tabs, the grove's unlocks for N good-care days, the kick ball; --room/--grove-days imply --scene)
 //                 [--stars MASK [--star-sparkle SLOT]]   (the Grove's care stars, D10: bits 1 tummy 2 fun 4 clean 8 bedtime; use --page 2)
 //                 [--date M-D] [--birthday M-D] [--child NAME] [--lang nl|en]   (seasons / special days / birthday)
 //                 [--stage 1..4 [--gift BIT]]   (life stage size: baby kid teen grown; the worn gift: 1 bow 2 star 4 tiara 8 sweatband 16 nightcap 32 chef; default = the stage's own)
@@ -191,6 +193,8 @@ int main(int argc, char** argv) {
   int bedtime = 0;                                  // 1 = bedtime open, 2 = the blanket already laid
   bool sleepBlanket = false;
   int barPage = -1, nNotNow = 0, notNow[3];
+  bool scene = false, groveBall = false;
+  int room = -1, groveDays = 0;
   int starMask = -1, starSparkle = -1;   // --stars, --star-sparkle
   const char* game = nullptr;
   bool catchGame = false;
@@ -283,6 +287,10 @@ int main(int argc, char** argv) {
     else if (!strcmp(a, "--bath")) { if (!(v = next()) || sscanf(v, "%d,%d,%d", &bathPct, &bathX, &bathY) < 1) return usage(a); }
     else if (!strcmp(a, "--bedtime")) { bedtime = 1; if (i + 1 < argc && !strcmp(argv[i + 1], "lay")) { bedtime = 2; i++; } }
     else if (!strcmp(a, "--sleep-blanket")) sleepBlanket = true;
+    else if (!strcmp(a, "--scene")) scene = true;
+    else if (!strcmp(a, "--room")) { if (!(v = next()) || (room = atoi(v)) < 0 || room > 4) return usage(a); scene = true; }
+    else if (!strcmp(a, "--grove-days")) { if (!(v = next()) || (groveDays = atoi(v)) < 0) return usage(a); scene = true; }
+    else if (!strcmp(a, "--ball")) { groveBall = true; scene = true; }
     else if (!strcmp(a, "--stars")) { if (!(v = next())) return usage(a); starMask = atoi(v); }
     else if (!strcmp(a, "--star-sparkle")) { if (!(v = next())) return usage(a); starSparkle = atoi(v); }
     else if (!strcmp(a, "--page")) { if (!(v = next()) || (barPage = atoi(v)) < 0 || barPage > 5) return usage(a); }
@@ -335,6 +343,7 @@ int main(int argc, char** argv) {
     SDL_AddEventWatch(keyWatch, nullptr);
   }
 
+  if (scene) app::useScene(groveDays);
   if (!app::begin(inRam)) return 1;
   if (emotion) app::setEmotion(emotion);
   if (baby) app::setBaby(true, 0, true);
@@ -359,6 +368,8 @@ int main(int argc, char** argv) {
   if (eggWarmth >= 0) app::showEgg(eggWarmth);
   if (nh[0] >= 0) app::setNeeds(nh[0], nh[1], nh[2], nh[3]);
   for (int r = 0; r < nRests; r++) app::setRest(restId[r], restStep[r]);
+  if (room >= 0) app::setRoom(room);
+  if (groveBall) app::showGroveBall(true);
   if (barPage >= 0) app::setBarPage(barPage);
   if (starMask >= 0 || starSparkle >= 0) app::setStars(starMask < 0 ? 0 : starMask, starSparkle, s_fakeMs);
   for (int k = 0; k < nNotNow; k++) app::setNotNow(notNow[k]);

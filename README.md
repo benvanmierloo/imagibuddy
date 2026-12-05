@@ -3,11 +3,12 @@
 <a href="https://www.buymeacoffee.com/benvanmierloo"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
 
 <p>
-<img src="docs/screens/home.png" width="32%" alt="Oreo the panda at home">
-<img src="docs/screens/picker.png" width="32%" alt="The animal picker">
+<img src="docs/screens/home.png" width="32%" alt="Oreo the panda at home in the Grove, with a treehouse, swing, pond and flowers">
+<img src="docs/screens/room_kitchen.png" width="32%" alt="Oreo in the Kitchen">
+<img src="docs/screens/grove_night.png" width="32%" alt="The Grove at night">
 </p>
 
-A Tamagotchi-style digital pet on an ESP32 **"Cheap Yellow Display" (CYD)**. You hatch it from an egg, give it a name and look after it on a 240×320 touchscreen. It grows up over about a week, plays games with you, goes to school while you do, and **never dies**.
+A Tamagotchi-style digital pet on an ESP32 **"Cheap Yellow Display" (CYD)**. You hatch it from an egg, give it a name and look after it on a 240×320 touchscreen. It lives in five rooms, grows up over about a week, plays games with you, goes to school while you do, and **never dies**. Good care makes its grove grow: flowers, a pond, a swing and a treehouse.
 
 It is a **swappable-animal platform**: each animal is one data descriptor plus a part set, with its own biome, food, snack and egg, and you switch between them on the device. Seven animals ship: a **panda** ("oreo", bamboo grove, the default), a **giraffe** (savanna), a **groundhog** (meadow), a **flamingo** ("frances", lagoon), a **cheetah** ("spot", plains), a **duck** ("waddles", marsh) and a **dragon** ("draco", dragon peaks).
 
@@ -15,7 +16,34 @@ Every word on screen is in Dutch (default) and English, and grown-ups set it up 
 
 ## Screens
 
-Rendered by the desktop simulator (`bun run sim`). Some screens are in Dutch, the default language.
+Rendered by the desktop simulator (`bun run sim:readme`). Most screens are in Dutch, the default language.
+
+**Five rooms.** The Grove is home, in the middle; the arrow tabs move one room at a time, and each room has its own buttons.
+
+<table>
+<tr>
+<td align="center"><img src="docs/screens/room_bedroom.png" width="240"><br>Bedroom</td>
+<td align="center"><img src="docs/screens/room_bathroom.png" width="240"><br>Bathroom</td>
+<td align="center"><img src="docs/screens/home.png" width="240"><br>Grove (home)</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screens/room_kitchen.png" width="240"><br>Kitchen</td>
+<td align="center"><img src="docs/screens/room_games.png" width="240"><br>Games corner</td>
+<td align="center"><img src="docs/screens/picker.png" width="240"><br>The animal picker</td>
+</tr>
+</table>
+
+**The grove grows.** Three of the four care stars make a good-care day; good-care days bring flowers, then a pond, a swing and a treehouse.
+
+<table>
+<tr>
+<td align="center"><img src="docs/screens/grove_day0.png" width="240"><br>A new grove, one star today</td>
+<td align="center"><img src="docs/screens/grove_day3.png" width="240"><br>Three good days: "Je tuin groeit!"</td>
+<td align="center"><img src="docs/screens/grove_night.png" width="240"><br>Eight good days, at night</td>
+</tr>
+</table>
+
+**Growing up, care and play.**
 
 <table>
 <tr>
@@ -33,21 +61,40 @@ Rendered by the desktop simulator (`bun run sim`). Some screens are in Dutch, th
 <td align="center"><img src="docs/screens/memory.png" width="240"><br>Memory</td>
 <td align="center"><img src="docs/screens/birthday.png" width="240"><br>The child's birthday</td>
 </tr>
+</table>
+
+**Every animal has its own grove.**
+
+<table>
 <tr>
-<td align="center"><img src="docs/screens/sp_giraffe.png" width="240"><br>giraffe</td>
-<td align="center"><img src="docs/screens/sp_duck.png" width="240"><br>duck</td>
-<td align="center"><img src="docs/screens/sp_flamingo.png" width="240"><br>flamingo</td>
+<td align="center"><img src="docs/screens/sp_giraffe.png" width="240"><br>giraffe (savanna)</td>
+<td align="center"><img src="docs/screens/sp_groundhog.png" width="240"><br>groundhog (meadow)</td>
+<td align="center"><img src="docs/screens/sp_flamingo.png" width="240"><br>flamingo (lagoon)</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/screens/sp_cheetah.png" width="240"><br>cheetah</td>
-<td align="center"><img src="docs/screens/sp_groundhog.png" width="240"><br>groundhog</td>
-<td></td>
+<td align="center"><img src="docs/screens/sp_cheetah.png" width="240"><br>cheetah (plains)</td>
+<td align="center"><img src="docs/screens/sp_duck.png" width="240"><br>duck (marsh)</td>
+<td align="center"><img src="docs/screens/sp_dragon.png" width="240"><br>dragon (dragon peaks)</td>
 </tr>
 </table>
 
 ## What it does
 
-**Care.** Four colour-bar meters (Hunger, Thirst, Fun, Hygiene; green, then yellow, then red as they run low) empty while the pet is awake: Thirst in about 4½ hours, Hunger in about 6 h 40, Fun and Hygiene in about 8 hours. Poop appears about every 70 minutes. A full pet refuses a meal or a drink ("I'm full!"; a snack fits until the tummy is completely full), FEED and DRINK rest for a few minutes after use (a ring around the button fills back up), and each morning the pet wakes up hungry and thirsty. The pet lives in five rooms in a row (Bedroom, Bathroom, Grove, Kitchen, Games corner; tap the arrow tabs at the edges), and the round buttons at the bottom belong to the room shown: the Kitchen has the meal (the animal's own), DRINK and a snack (its own treat); the Bathroom the bath and medicine; the Bedroom bedtime and BOOK; the Games corner Catch, Memory and quick play; the Grove the animals button (its face; one tap opens the picker), plus HOME while the pet is away or at school. Tapping a heart meter, or the pet's wish bubble, jumps to the room that helps (nothing is given: that is the button's job); the pet's name does nothing. A button that doesn't apply right now (bedtime by day, medicine for a healthy pet) is pale: pressing it only wiggles it and the pet shows why (a sun, a heart). Eleven emotions, each an expression on the pet.
+**Care.** Four colour-bar meters (Hunger, Thirst, Fun, Hygiene; green, then yellow, then red as they run low) empty while the pet is awake: Thirst in about 4½ hours, Hunger in about 6 h 40, Fun and Hygiene in about 8 hours. Poop appears about every 70 minutes. A full pet refuses a meal or a drink ("I'm full!"; a snack fits until the tummy is completely full), FEED and DRINK rest for a few minutes after use (a ring around the button fills back up), and each morning the pet wakes up hungry and thirsty. Eleven emotions, each an expression on the pet.
+
+**Five rooms.** The pet lives in five rooms in a row: Bedroom, Bathroom, the Grove (home, in the middle), Kitchen and Games corner. Big arrow tabs at the edges move one room per tap; dots show where you are, and the pet comes along. The round buttons at the bottom belong to the room shown:
+
+| Room | Buttons |
+|---|---|
+| Kitchen | the meal (the animal's own), DRINK, a snack (its own treat) |
+| Bathroom | the sponge bath, medicine |
+| Bedroom | bedtime (blanket and lamp), BOOK |
+| Games corner | Catch, Memory, quick play |
+| Grove | today's four care stars and the animals button (its face; one tap opens the picker), plus HOME while the pet is away or at school |
+
+Tapping a heart meter, a care star or the pet's wish bubble jumps to the room that helps (nothing is given: that is the button's job). A button that doesn't apply right now (bedtime by day, medicine for a healthy pet) is pale: pressing it only wiggles it and the pet shows why (a sun, a heart). The rooms stay put during a bath, bedtime or a game, and the view stays in the Grove while the pet is at school or at grandma's. The indoor rooms are drawn from shapes, with a window showing the real sky; the Grove is the animal's own biome.
+
+**The grove grows.** Each day the pet collects up to four care stars, each with its picture: a bowl for a meal, a ball for play (a game, quick play, a kick, a visit or a cuddle), soap for a bath and a moon for a tuck-in. Three stars make a good-care day ("you treated your buddy well"; the third star carries a little flower). Good-care days unlock flowers (one more each day, up to 8), a pond at 3, a swing at 5 and a treehouse at 8, drawn in every biome. The next morning, at the child's first touch, a banner says "Je tuin groeit!" and the new unlock sparkles. A grove day runs from wake time to wake time, missed days simply don't count, and nothing is ever taken away. Each animal grows its own grove. The Grove is also a place to play: kick the ball lying in the grass, tap the pond, swing or treehouse to send the pet over for a short visit, and a happy, idle pet sometimes shows off a trick it has learned.
 
 **It never dies and never punishes.** Two hours at Hunger or Hygiene 0 makes it sick; medicine or two care actions make it better. After a day sick it stays at grandma's until you tap HOME in the Grove, and it comes back with every need at 50 or more.
 
@@ -59,7 +106,7 @@ Rendered by the desktop simulator (`bun run sim`). Some screens are in Dutch, th
 
 **Many animals.** Tap the animals button in the Grove (or hold BOOK in the Bedroom, ~0.8 s) to open the picker and tap a face. Each animal has its own parts, biome, meal, snack and daydreams, and keeps its own care, life and play state. Everything is saved and survives power loss.
 
-**Sky and world.** One WiFi + NTP time sync at boot, then WiFi goes off. Sunrise and sunset are computed on the device from your location; eight sky phases per biome, sun and moon, stars and fireflies, seasons, special days and the child's birthday. Without a network there are no school, night or catch-up rules.
+**Sky and world.** One WiFi + NTP time sync at boot, then WiFi goes off. Sunrise and sunset are computed on the device from your location; eight sky phases per biome, sun and moon, stars and fireflies, seasons, special days and the child's birthday (the decorations and snow stay outdoors, in the Grove). Without a network there are no school, night or catch-up rules.
 
 **Power saving.** When nobody touches it, the screen dims after about 3 minutes and goes dark a minute later (light sleep, no reboot); a tap or BOOT wakes it at once. Dark is not off: the pet's day goes on under the normal rules, and the screen lights up by itself at wake time, bedtime and the end of school. Once a night it restarts quietly with the screen dark to correct the clock.
 
@@ -78,6 +125,7 @@ Software: [PlatformIO](https://platformio.org/) (`pio`) and [bun](https://bun.sh
 | `bun native` | unit tests on the host, no board |
 | `bun erase` / `bun upload:gift` | wipe the flash / the gift build |
 | `bun run sim` / `bun run sim:shots [name]` | desktop simulator / headless screenshots (`brew install cmake sdl2`) |
+| `bun run sim:readme` | the README screenshots above, from the real scene (`docs/screens/`) |
 | `bun setup` | one-time Python setup for the art pipeline |
 | `bun run cleanart <name>` / `cutparts <name>` | the art pipeline (below) |
 | `bun run fonts` / `bun run icons` | regenerate fonts / icons |
@@ -189,6 +237,6 @@ Layered, one-way dependencies (`main → {render, anim, rig, species, core} → 
 
 ImagiBuddy is by [Ben Van Mierloo](https://github.com/benvanmierloo). It started as a fork of Elliot Boney's original [Giraffegotchi](https://github.com/elliotboney/giraffegotchi) at commit `440a954`. Elliot made the original game, the first swappable-animal design and the art of the giraffe, groundhog, flamingo, cheetah and duck with their biomes and the day/night sky. Thank you, Elliot!
 
-New since the fork: the panda, the pet rig (pets drawn from parts, compiled into the firmware instead of sprites in LittleFS), the LVGL 9.6 renderer, the kind care rules and world clock (upstream pets could die), setup mode (instead of WiFi and location in `.env`), the candy UI, hatching and growing up, play and games, Dutch, power saving and the desktop simulator. See `LICENSE`.
+New since the fork: the panda and the dragon, the pet rig (pets drawn from parts, compiled into the firmware instead of sprites in LittleFS), the LVGL 9.6 renderer, the kind care rules and world clock (upstream pets could die), setup mode (instead of WiFi and location in `.env`), the candy UI, the five rooms and the growing grove, hatching and growing up, play and games, Dutch, power saving and the desktop simulator. See `LICENSE`.
 
 If you enjoy it, you can [buy me a coffee](https://www.buymeacoffee.com/benvanmierloo).

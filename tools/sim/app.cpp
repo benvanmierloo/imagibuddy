@@ -25,6 +25,7 @@
 #include "ui/bedtime.h"
 #include "ui.h"                    // ui::Btn: the action ids
 #include "ui/rooms.h"              // rooms::Room: the bar's pages
+#include "ui/grove.h"              // grove_view: the unlocks (--scene)
 #include "ui/gameshell.h"
 #include "ui/catchgame.h"
 #include "ui/memorygame.h"
@@ -131,6 +132,11 @@ Anim s_anim = A_NONE;
 uint32_t s_animT0 = 0;
 lv_obj_t* s_sky = nullptr;
 lv_obj_t* s_ground = nullptr;
+bool s_scene = false;   // --scene: the firmware's real scene (ui::buildScene + rooms), not the flat stub
+int s_groveDays = 0;
+}  // namespace
+namespace app { void setRoom(int room); }
+namespace {
 int s_emotion = 0;
 bool s_baby = false, s_away = false, s_night = false;
 
@@ -185,6 +191,11 @@ bool rigHead(int& x, int& y, int& hw) {   // the speech bubble anchors on the ri
 void onAction(lv_event_t* e) { printf("[sim] action %d pressed\n", (int)(intptr_t)lv_event_get_user_data(e)); }
 
 void paintScene() {
+  if (s_scene) {   // the biome's palette + theme, the sun at mid-morning or the moon
+    if (s_night) setCelestial(70, 48, false); else setCelestial(250, 52, true);
+    setSkyPhase(s_night ? PHASE_NIGHT : PHASE_DAY);
+    return;
+  }
   lv_obj_set_style_bg_color(s_sky, c565(s_night ? s_sp->skyNight : s_sp->skyDay), 0);
   lv_obj_set_style_bg_color(s_ground, c565(s_night ? s_sp->groundNight : s_sp->groundDay), 0);
 }
@@ -208,20 +219,30 @@ const char* species() { return s_sp->name; }
 bool begin(bool parts_in_ram) {
   lv_obj_t* scr = lv_screen_active();
   lv_obj_set_scrollable(scr, false);
-  s_sky = rect(scr, 0, 0, SCR_W, s_sp->horizon);
-  s_ground = rect(scr, 0, s_sp->horizon, SCR_W, SCR_H - s_sp->horizon);
-  paintScene();
-
-  theme::init();
-  decor::build(scr);                       // after the sky + ground, before the pet (as ui::buildScene)
-  decor::setHorizon(s_sp->horizon);
-  s_rig.create(scr);
-  s_prop = rect(scr, 0, 0, 12, 12);   // created after the rig: in front of the pet
+  // The pet and its foreground: on the screen (flat stub), or on ui::overlay() above the room tiles
+  // (--scene, in main.cpp setup()'s order).
+  lv_obj_t* ov = scr;
+  if (s_scene) {
+    theme::init();
+    grove_view::set((uint16_t)s_groveDays);   // kept until the scene builds them
+    ui::buildScene(scr);                      // sky, sun, trees, unlocks, decor, grass, the room tiles
+    paintScene();
+    ov = ui::overlay();
+  } else {
+    s_sky = rect(scr, 0, 0, SCR_W, s_sp->horizon);
+    s_ground = rect(scr, 0, s_sp->horizon, SCR_W, SCR_H - s_sp->horizon);
+    paintScene();
+    theme::init();
+    decor::build(scr);                     // after the sky + ground, before the pet (as ui::buildScene)
+    decor::setHorizon(s_sp->horizon);
+  }
+  s_rig.create(ov);
+  s_prop = rect(ov, 0, 0, 12, 12);   // created after the rig: in front of the pet
   lv_obj_set_style_radius(s_prop, 6, 0);
   lv_obj_set_hidden(s_prop, true);
-  s_eatImg = lv_image_create(scr);
+  s_eatImg = lv_image_create(ov);
   lv_obj_set_hidden(s_eatImg, true);
-  s_glass = draw::obj(scr, 0, 0, 20, 26, [](lv_event_t* e) {
+  s_glass = draw::obj(ov, 0, 0, 20, 26, [](lv_event_t* e) {
     DrawCtx dc = draw::ctx(e);
     lv_area_t a;
     lv_obj_get_coords(static_cast<lv_obj_t*>(lv_event_get_target(e)), &a);
@@ -237,9 +258,14 @@ bool begin(bool parts_in_ram) {
   }
   fx::setHeadAnchor(rigHead);
   gift::setHeadAnchor(rigHead);
-  gift::build(scr);                        // the worn accessory: in front of the pet, behind the particles
-  anim::buildForeground(scr);              // the firmware's foreground pool (thought bubble): in front of the gift
-  fx::build(scr);                          // particles + bubble: in front of the pet, behind the chrome
+  gift::build(ov);                         // the worn accessory: in front of the pet, behind the particles
+  anim::buildForeground(ov);               // the firmware's foreground pool (thought bubble): in front of the gift
+  fx::build(ov);                           // particles + bubble: in front of the pet, behind the chrome
+  if (s_scene) {
+    bath::build(ov);                       // as main.cpp: on the overlay, under the room tabs
+    bedtime::build(ov, nullptr);
+    rooms::build(ov);                      // the indoor backdrops, then the arrow tabs + dots
+  }
   hud::build(scr);
   hud::setName(s_sp->name);
   hud::setNeeds(s_needs, 30);
@@ -250,9 +276,11 @@ bool begin(bool parts_in_ram) {
     actionbar::setWidget(rooms::GROVE, stars::build(scr, strip.x, strip.y, nullptr));   // the Grove's care stars (D10)
   }
   if (lv_obj_t* f = buildFaceIcon(actionbar::circle(ui::BTN_ANIMALS), s_sp->parts, 28)) lv_obj_align(f, LV_ALIGN_CENTER, 0, -1);
-  actionbar::setPage(rooms::KITCHEN);      // --page N shows another room's bar
-  bath::build(scr);                        // sponge + bar + bubbles (hidden), under the egg screen
-  bedtime::build(scr, nullptr);            // blanket + lamp (hidden)
+  actionbar::setPage(s_scene ? rooms::GROVE : rooms::KITCHEN);   // --page N / --room N shows another room's bar
+  if (!s_scene) {
+    bath::build(scr);                      // sponge + bar + bubbles (hidden), under the egg screen
+    bedtime::build(scr, nullptr);          // blanket + lamp (hidden)
+  }
   catch_game::build(scr);                  // the falling items (hidden)
   gameshell::build(scr, nullptr);          // game close control (hidden)
   egg::build(scr);                         // the egg screen overlay (hidden)
@@ -368,6 +396,7 @@ void tick(const RigInput& in0) {
     if (s_rig.anchors(a)) fx::burst(fx::Particle::Spark, a.headX, a.headY + 20, 4, 70);
   }
   gift::tick(in.now_ms);
+  if (s_scene) { ui::setPhase(in.now_ms); ui::animateScenery(); grove_view::tick(in.now_ms); }
   decor::tick(in.now_ms, true);
   fx::tick(in.now_ms);
   hud::tick(in.now_ms);
@@ -381,6 +410,17 @@ void setNeeds(int hunger, int thirst, int fun, int hygiene) {
 }
 void setRest(int id, int step) { actionbar::setRest((uint8_t)id, (uint8_t)step); }
 void setBarPage(int page) { actionbar::setPage(page); }
+void useScene(int groveDays) { s_scene = true; s_groveDays = groveDays; }
+bool scene() { return s_scene; }
+void setRoom(int room) {
+  if (!s_scene) return;
+  const int from = rooms::current();
+  rooms::go(room, false);
+  ui::roomChanged(from, rooms::current());
+  actionbar::setPage(rooms::current());
+  printf("[sim] room %d\n", rooms::current());
+}
+void showGroveBall(bool on) { if (s_scene) grove_view::showBall(on); }
 void setStars(int mask, int sparkle, uint32_t now_ms) { stars::set((uint8_t)mask); if (sparkle >= 0) stars::sparkle(sparkle, now_ms); }
 void setNotNow(int id) { actionbar::setAvailable((uint8_t)id, false); }
 void setHudText(const char* name, const char* age, const char* badge) {
@@ -396,7 +436,15 @@ void fxBurstAt(int kind, int n, int x, int y) {
   static const fx::Particle K[] = {fx::Particle::Heart, fx::Particle::Star, fx::Particle::Spark};
   fx::burst(K[((kind % 3) + 3) % 3], x, y, (uint8_t)n, 8);
 }
-void showBath(int pct, int sx, int sy, uint32_t now_ms) { bath::debugShow(pct, sx, sy, now_ms); }
+// --scene: something owns the screen (main.cpp navAllowed / modeEnter): the arrow tabs and dots rest;
+// a game also hides the scenery (and Catch plays on the Grove's sky).
+static void sceneBusy(bool game, bool toGrove) {
+  if (!s_scene) return;
+  if (toGrove) setRoom(rooms::GROVE);
+  rooms::setNavVisible(false);
+  if (game) ui::setScenery(false);
+}
+void showBath(int pct, int sx, int sy, uint32_t now_ms) { sceneBusy(false, false); bath::debugShow(pct, sx, sy, now_ms); }
 // The pet as drawn (main.cpp stagePetBox): the sprite box shrunk toward the feet by the body scale.
 static Rect stagePetBox() {
   const PartSet* ps = s_sp->parts;
@@ -405,9 +453,10 @@ static Rect stagePetBox() {
   return scaledAbout(Rect{(int16_t)s_sp->x, (int16_t)s_sp->y, (int16_t)s_sp->w, (int16_t)s_sp->h}, fx, fy,
                      s_rig.proportionsTarget().body);
 }
-void showBedtime(bool lay) { bedtime::debugShow(stagePetBox(), lay); }
+void showBedtime(bool lay) { sceneBusy(false, false); bedtime::debugShow(stagePetBox(), lay); }
 void showSleepBlanket() { bedtime::showSleeping(true, stagePetBox()); }
 void startCatch(uint32_t now_ms) {
+  sceneBusy(true, true);
   actionbar::setVisible(false); hud::setVisible(false); gameshell::show(true);
   const lv_image_dsc_t* food = s_sp->food;   // the animal's own meal (catch)
   static const catch_game::PetHooks hooks = {catchFeet, catchMouth, catchMouthOpen};
@@ -416,6 +465,7 @@ void startCatch(uint32_t now_ms) {
   gameshell::raise();
 }
 void startMemory(uint32_t now_ms, int solvePairs, int flipTo) {
+  sceneBusy(true, false);
   actionbar::setVisible(false); hud::setVisible(false); gameshell::show(true);
   const PartSet* sets[8]; int n = 0;
   for (int i = 0; i < SPECIES_COUNT && n < 8; i++) sets[n++] = SPECIES[i].parts;
@@ -424,7 +474,7 @@ void startMemory(uint32_t now_ms, int solvePairs, int flipTo) {
   if (flipTo >= 0) memory_game::debugTap(flipTo);
   gameshell::raise();
 }
-void showGame(const char* title) { actionbar::setVisible(false); hud::setVisible(false); gameshell::show(true); gameshell::setTitle(title); }
+void showGame(const char* title) { sceneBusy(true, false); actionbar::setVisible(false); hud::setVisible(false); gameshell::show(true); gameshell::setTitle(title); }
 void setDate(int month, int day) { decor::setDate(month, day); }
 void setBirthday(int month, int day, const char* name) { decor::setBirthday(month, day, name); }
 void setLanguageEn(bool en) { setLanguage(en ? Lang::EN : Lang::NL); }
@@ -476,6 +526,7 @@ void setNight(bool night) {
 void showEgg(int warmth) {
   // The egg screen as main.cpp's enterEggScreen: no pet, no controls, no meters.
   setAway(true);
+  sceneBusy(false, true);
   actionbar::setVisible(false);
   hud::setVisible(false);
   egg::setGround(s_night ? s_sp->groundNight : s_sp->groundDay);
@@ -559,11 +610,14 @@ void nextSpecies() {
   s_rig.detach();
   s_sp = &SPECIES[((s_sp - SPECIES) + 1) % SPECIES_COUNT];
   setActiveSpecies(findSpecies(s_sp->name));
-  lv_obj_set_height(s_sky, s_sp->horizon);
-  lv_obj_set_pos(s_ground, 0, s_sp->horizon);
-  lv_obj_set_height(s_ground, SCR_H - s_sp->horizon);
+  if (s_scene) ui::onSpeciesChanged();
+  else {
+    lv_obj_set_height(s_sky, s_sp->horizon);
+    lv_obj_set_pos(s_ground, 0, s_sp->horizon);
+    lv_obj_set_height(s_ground, SCR_H - s_sp->horizon);
+    decor::setHorizon(s_sp->horizon);
+  }
   paintScene();
-  decor::setHorizon(s_sp->horizon);
   const PartSet& ps = *s_sp->parts;
   s_rig.setFeet(s_sp->x + (ps.boxFeetX >= 0 ? ps.boxFeetX : s_sp->w / 2),
                 s_sp->y + (ps.boxFeetY >= 0 ? ps.boxFeetY : s_sp->h));
