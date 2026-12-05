@@ -1,0 +1,98 @@
+## ADDED Requirements
+
+### Requirement: Care bar meters
+The top bar SHALL show four meters: tummy (Hunger), drink (Thirst), Fun and clean (Hygiene), each the need's icon and a rounded bar on a faint track. The fill length SHALL be proportional to the 0–100 value; above 0 it shows at least a small stub, at 0 only the track. The fill SHALL be green from 60, yellow from 30 to 59 and pink below 30. Below the low threshold the icon SHALL also wiggle gently. The meters SHALL update whenever a value changes.
+
+#### Scenario: Meter goes low
+- **WHEN** the Hunger value drops below the low threshold
+- **THEN** the tummy bar turns pink, its length matches the value, and the tummy icon starts to wiggle gently
+
+#### Scenario: Meter refills
+- **WHEN** FEED is pressed and Hunger rises to 100
+- **THEN** the tummy bar is full and green, and its icon stops wiggling
+
+#### Scenario: Colours at the boundaries
+- **WHEN** the four needs are 29, 30, 59 and 60
+- **THEN** their bars are pink, yellow, yellow and green
+
+#### Scenario: Empty and almost empty
+- **WHEN** Hygiene is 0 and Fun is 1
+- **THEN** the clean meter shows only the empty track, and the Fun meter shows a small pink stub
+
+#### Scenario: Progress is visible
+- **WHEN** Hunger falls from 100 to 90
+- **THEN** the tummy bar is visibly shorter than it was
+
+### Requirement: Care buttons rest after use
+After a meal or a snack, FEED and the snack button SHALL rest for 5 minutes. After a drink, DRINK SHALL rest for 3 minutes. A refused meal, snack or drink SHALL NOT start a rest. A resting button SHALL look faded, with a ring around it that fills as the rest passes; when the ring is full the button looks normal again. A press on a resting button SHALL do nothing except a small wiggle of that button. Rests SHALL use real time and SHALL NOT be saved.
+
+#### Scenario: Feed, then mash
+- **WHEN** the child gives a meal and presses FEED again 10 seconds later
+- **THEN** the second press does nothing except a small wiggle of FEED, which is faded with a nearly empty ring
+
+#### Scenario: Ready again
+- **WHEN** 5 minutes have passed since the last meal
+- **THEN** FEED looks normal and a press gives a meal (or a refusal, if the pet is still full)
+
+#### Scenario: Snack shares the rest
+- **WHEN** the child gives a snack and the context button then offers a snack again
+- **THEN** both FEED and the snack button are resting until 5 minutes after the snack
+
+#### Scenario: Drink rests on its own
+- **WHEN** the child gives a drink and then presses FEED
+- **THEN** DRINK is resting for 3 minutes and FEED still works
+
+#### Scenario: A refusal leaves the button ready
+- **WHEN** Hunger is 90 and the child presses FEED
+- **THEN** the pet says it is full and FEED does not start resting
+
+#### Scenario: Restart clears rests
+- **WHEN** the device restarts while DRINK is resting
+- **THEN** DRINK is ready after the restart
+
+## MODIFIED Requirements
+
+### Requirement: Action buttons
+The bottom of the screen SHALL show round picture buttons: FEED, DRINK, PLAY, CLEAN, BOOK, and the care-rules context button, whose picture shows its current action. A press SHALL trigger the action and its animation on the press edge, not on release. PLAY SHALL open the play menu, and CLEAN SHALL start the sponge bath. While the pet is away, the care buttons SHALL do nothing except the context button and BOOK's hold.
+
+#### Scenario: Feed press
+- **WHEN** the user presses FEED while the pet is home, Hunger is below 80 and FEED is not resting
+- **THEN** the pet is fed and the eat animation starts on that press
+
+#### Scenario: Play press rotates play kinds
+- **WHEN** the user presses PLAY and chooses Quick play, again and again
+- **THEN** each choice runs the next supported play animation in rotation for the active animal
+
+#### Scenario: Play press opens the play menu
+- **WHEN** the user presses PLAY
+- **THEN** the play menu opens on that press, offering Catch, Memory and Quick play
+
+#### Scenario: Clean press starts a bath
+- **WHEN** the user presses CLEAN
+- **THEN** a sponge appears and the bath starts on that press, and Hygiene changes only when the bath completes
+
+#### Scenario: Buttons show pictures
+- **WHEN** the main screen is shown
+- **THEN** the buttons are round, spaced evenly across the bottom, and show the pictures:
+
+  | Button | Picture |
+  |---|---|
+  | FEED | food bowl |
+  | DRINK | water drop |
+  | PLAY | ball |
+  | CLEAN | soap bubbles |
+  | BOOK | open book |
+
+#### Scenario: Context button picture follows the state
+- **WHEN** the pet is at grandma's, then home and sick, then home at bedtime before tuck-in, then home otherwise
+- **THEN** the context button shows a house, then medicine, then a moon, then a treat, and each press performs the matching action
+
+#### Scenario: Care buttons rest while away
+- **WHEN** the pet is at school and the user presses FEED
+- **THEN** nothing happens, and pressing the context button (house) calls the pet home
+
+## REMOVED Requirements
+
+### Requirement: Care meters
+**Reason**: The four-heart meters round up and hide the first ~2 h of decay, and the 8 px hearts are hard to read; they never changed colour.
+**Migration**: Replaced by "Care bar meters" (icon plus a colour bar). The heart icons leave the meter; heart particles stay.
