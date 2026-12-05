@@ -47,6 +47,11 @@ constexpr uint32_t REST_GREY_RIM  = 0xa7abb5;   // its rim
 constexpr uint32_t REST_GREY_ICON = 0x8e929c;   // the icon, recoloured toward this grey
 constexpr uint32_t RING_GREEN     = METER_OK;   // the rest ring on FEED (mint) ...
 constexpr uint32_t RING_BLUE      = 0x3d9df2;   // ... on DRINK (sky)
+// A "not now" button (grove-and-rooms D3): pale, not grey. The circle, its rim and the icon are mixed
+// NOT_NOW_MIX toward NOT_NOW_PALE (a recolour: no opacity on the circle, which has children). The bar
+// has no strip of its own, so the target is the chrome's cream.
+constexpr uint32_t NOT_NOW_PALE   = CREAM;
+constexpr lv_opa_t NOT_NOW_MIX    = 153;        // ~60 % toward NOT_NOW_PALE
 
 inline lv_color_t col(uint32_t hex) { return lv_color_hex(hex); }
 // The saturated sibling of a pastel button colour, for its rest ring (darkened rim colour otherwise).

@@ -52,7 +52,7 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
 
 ## 4. Room bars and care in its room
 
-- [ ] 4.1 Add pages to `src/ui/actionbar.*` (design D3): `ActionDef.page`, per-page even layout and hit areas, and `setPage`. Ids stay global, so `setRest`, `nudge`, `setLatched` and `setIcon` keep working. Build the pages in `src/main.cpp`:
+- [x] 4.1 Add pages to `src/ui/actionbar.*` (design D3): `ActionDef.page`, per-page even layout and hit areas, and `setPage`. Ids stay global, so `setRest`, `nudge`, `setLatched` and `setIcon` keep working. Build the pages in `src/main.cpp`:
   - Kitchen: meal, drink, snack;
   - Bathroom: bath, medicine;
   - Bedroom: bedtime, BOOK;
@@ -63,8 +63,8 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
   Draw three new 20 px icons (catch, memory cards, sun) with `bun run icons:draw` and compile them with `bun run icons`. The animals button shows the active animal's face (`rig/face_icon`).
 
   Remove the context button and the PLAY → menu path from the room UI. Verify on device: each room shows exactly its buttons, every touch area is at least 56 × 44 px, and need-pacing's rest rings still fill on FEED and DRINK.
-- [ ] 4.2 Add the "not now" look, `actionbar::setAvailable(id, bool)`: pale colours by recolouring with no opacity, no ring, a wiggle on press, and the pet's sun or heart bubble. Drive it for bedtime outside the night window and medicine while well. Verify on device: by day the Bedroom's bedtime button is pale and wiggles with a sun bubble, while a resting DRINK in the Kitchen is grey with its ring.
-- [ ] 4.3 Wire care into its room:
+- [x] 4.2 Add the "not now" look, `actionbar::setAvailable(id, bool)`: pale colours by recolouring with no opacity, no ring, a wiggle on press, and the pet's sun or heart bubble. Drive it for bedtime outside the night window and medicine while well. Verify on device: by day the Bedroom's bedtime button is pale and wiggles with a sun bubble, while a resting DRINK in the Kitchen is grey with its ring.
+- [x] 4.3 Wire care into its room:
   - the bath and its sponge run in the Bathroom;
   - bedtime's lamp and blanket run in the Bedroom, with the bed drawn behind the pet;
   - meals, drinks and snacks are given in the Kitchen;
@@ -72,7 +72,7 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
   - quick play's rotation drops the kick.
 
   Verify on device: a full bath, a bedtime, a snack and a catch round each happen in their room, and the catch round shows the biome sky and then returns to the corner.
-- [ ] 4.4 Update `README.md`'s controls description and `docs/architecture.md` §10 (action bar) for rooms and per-room pages. Verify: `grep -rn "Five actions\|5 action buttons\|context button" README.md docs/` finds only the updated text.
+- [x] 4.4 Update `README.md`'s controls description and `docs/architecture.md` §10 (action bar) for rooms and per-room pages. Verify: `grep -rn "Five actions\|5 action buttons\|context button" README.md docs/` finds only the updated text.
 
 ## 5. Shortcuts to the room that helps
 
@@ -273,3 +273,36 @@ Stories are committed once they compile, `bun native` passes and the agent's ser
   - `ui::roomChanged` is how the scenery follows the room; `ui.cpp` holds the flag so the desktop sim still links.
   - The debug keys left the panda with 4 poop, Hunger 25 / Thirst 30 (from the `N` then `D` edge) and 2 extra play points.
   - Not verified by serial: a touch tab tap in the winter Grove (the hook is the same one `]` uses), a slide (rooms switch instantly), and an indoor room in a heap-fragmented state after the picker.
+
+- **Story 4:**
+  - Each room's bar on the panel: Bedroom bedtime + BOOK, Bathroom bath + medicine, Kitchen meal + drink + snack, Games corner catch + memory + quick play, Grove the animals face at the right (the left 224 px stay empty until the stars, story 6.4), Grove while away call-home + animals.
+  - The animals button's face for every animal (28 px in the 36 px circle), and that it changes after a swap.
+  - "Not now" against "resting": by day the Bedroom's bedtime is pale cream with no ring, wiggles and the pet shows a sun; a well pet's medicine is pale and shows a heart; a DRINK just used in the Kitchen is grey with its blue ring filling. Check the pale look reads as "not now" on every room's floor, by day and at night.
+  - The heart in "I feel fine" is the 12 px particle heart (`icon_p_heart`, the only heart picture): check it isn't too small in the bubble.
+  - Bedtime in the Bedroom: the lamp right of the bed, the folded blanket bottom left, the blanket laid over the body with the headboard behind the pet, for a thin and a wide animal. A composite of the real pets and blanket from the sim over the harness's Bedroom looks right (`/private/tmp/claude-501/s/239589102710/scratchpad/harness/bed_sheet.png`, `bed_night_sheet.png`); the blanket hangs below the bed frame down to the pet's feet.
+  - A catch round from the Games corner shows the biome's sky and ground, then the corner again with the pet in it.
+  - No stuck pressed look on the catch button after a round (the bar hides mid-press; a hidden button drops its pressed state).
+
+  Serial-verified (DEBUG_KEYS + POWER_NO_SLEEP, panda; the new `#` + digit key taps the shown page's n-th button through LVGL's real pointer path):
+  - Build log, every hit box at least 56 x 44: page 0 `id 5 0-159 (160x44) id 6 160-319`; page 1 `id 3 0-159 id 4 160-319` (160x44); page 2 `widget 0-223 id 11 224-319 (96x44)`; page 3 `id 0 0-105 (106x44) id 1 106-212 (107x44) id 2 213-319 (107x44)`; page 4 the same widths for ids 7, 8, 9; page 5 `id 10 0-159 id 11 160-319` (160x44). Every room change logs its `[actionbar] page N` (rooms 0-4 = pages 0-4).
+  - Kitchen: `#1` → `[care] meal` H19 → 100, then `[actionbar] id 0 rest step 0/24` and `look resting`; `#2` → `[care] drink` T20 → 70 and the DRINK ring stepping `1/24 … 15/24` over the next minutes; a second `#2` while resting → `[bar] press 1` and nothing else; `#3` snack → `[care] snack` (after `FFF`), or `[care] refused snack` when full.
+  - Bedroom by day: `#1` → `[bar] 5 not now (sun)`, nothing else. Forced night (`N`): `id 5 look normal`, `#1` → `[play] mode 2` (blanket + lamp) and `#1` again closes it; after `b` (tuck-in) `id 5 look not-now` and `#1` → `5 not now (moon)`.
+  - Bathroom, a sick pet (`D`, then `F` six times: sick after 2 h at Hygiene 0): `#2` → `[care] medicine` sick1 → sick0, then `id 4 look not-now`. A well pet: `#2` → `[bar] 4 not now (heart)`; `#1` → `[play] mode 1` (the bath, nav off), `#1` again ends it. `A` (sick) → `id 4 look normal`; call-home → `id 4 look not-now`.
+  - Games corner: four quick plays ran kinds 0, 1, 0, 1 (butterfly, bubbles; the panda has the kick, never chosen). `#1` catch → `game from room 4`, `auto -> 2 (catch sky)`, `[play] mode 3`; the round caught 7, then `auto -> 4 (game end)`, `[actionbar] page 4`. `j` from the corner: memory ran with `auto -> 4 (game end), already there` (no switch).
+  - Tucked in asleep (`N`, `b`), in the Games corner: `#1`, `#2`, `#3` each → `[play] corner button N: asleep, nothing starts`, no mode change.
+  - Away: `A` in the Grove → `[actionbar] page 5`; `#1` → `[care] home`, page 2. School (`S`) → page 5; `#2` animals → `[heap] picker open`; `B` closes it; `#1` call-home → `at=home`, page 2.
+  - Grove at home: `#1` → `[bar] debug tap 1: id 11, box 224,196 96x44` → `[heap] picker open`. Swap round trip with the new `-` key (previous species) and `s`: `[swap] now duck`, `[swap] now panda`, `[heap] swap` 75532 / 75432, no crash (the face is rebuilt on each swap).
+  - Grove idle frame time with the profiler (`0`), with the animals face on the bar: 22.9-26.3 ms per frame, 4.0-4.5 areas (story 3: 22-23 ms, 3.7 areas). The bar's objects never showed among the costly draws. The profiler's own hooks allocate, so that capture's heap lines run about 7 KB low.
+  - Heap (debug build): `controls` 100372 → `action bar` 89144 (12 buttons, 11.2 KB) → `animals face` 88136 (1.0 KB) → `objects built` 85196, against 91752 after story 3: the paged bar costs about 6.6 KB more than the six-button bar. The largest block at `objects built` is 34804 (was 38900). `h` before and after 20 room changes: 82944 / 31732 both times, so a room change allocates nothing.
+
+  Notes:
+  - The animals button sits on both Grove pages (one object, moved on the page switch): `ActionDef.pages` is a bitmask (`actionbar::onPage(p)`), not a single page.
+  - `playmenu.{h,cpp}`, `Mode::Menu` and `MENU_IDLE_MS` are removed, along with the sim's `--play-menu`. The `PlayCatch` / `PlayMemory` / `PlayQuick` texts stay in the table, unused.
+  - The context button's text ids (`CtxHome` …) stay; only the `L` debug key prints one.
+  - Bubbles: a sun means not bedtime yet; a moon means already tucked in (the task lists the sun only for "outside the night window"); a heart means "I feel fine". The games corner's sleepy bubble keeps its moon + "sleeping" text.
+  - "Not now" mixes toward cream (`theme::NOT_NOW_PALE`): the bar has no strip of its own to mix toward.
+  - The picker still fragments the heap: after one open and close the largest block was 16372, with 82 KB free (story 1 noted the same, 38.9 → 21.5 KB).
+  - `docs/screens/home.png` still shows the old six-button bar. The README's top row dropped `play_menu.png` (the panel is gone); the file is left in `docs/screens/`, unreferenced.
+  - Not verified by serial: a real finger (all taps were synthetic `dbgTap`s; they don't set the held-finger state, so the BOOK hold was not tested on this bar and the bath was ended by a second press, not scrubbed).
+  - The debug keys left the panda at H100 T50 F100 C50, no poop, well and home (an `A`/`H` round trip after the sick test), and gave it a few play points.
+  - The plain `bun upload` build is on the board at the end. It boots (no crash signature) with `objects built` 91424 B free, largest block 38900, `first frame` 90496; the panda is at H99 T48 F99 C50, no poop.

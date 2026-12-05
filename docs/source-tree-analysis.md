@@ -14,7 +14,7 @@ imagibuddy/
 │   │                       #   No hardware includes → native-tested.
 │   ├── ui.{h,cpp}          #   RENDER: biome scene (palette/grass/trees/stars/critters), sun/moon
 │   │                       #   arc, procedural art (LVGL object tree)
-│   ├── ui/                 #   candy chrome: theme, hud, actionbar, fx, decor, generated icons + fonts
+│   ├── ui/                 #   candy chrome: theme, hud, actionbar (room pages), fx, decor, rooms, generated icons + fonts
 │   ├── render/
 │   │   ├── display.{h,cpp} #   LVGL display over TFT_eSPI: 320x24 draw buffer + the only panel flush
 │   │   └── draw.{h,cpp}    #   DrawCtx + clip-culling primitives (fillRect/Circle/Triangle/line…) + obj/show

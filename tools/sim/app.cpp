@@ -22,7 +22,8 @@
 #include "ui/gift.h"
 #include "ui/bath.h"
 #include "ui/bedtime.h"
-#include "ui/playmenu.h"
+#include "ui.h"                    // ui::Btn: the action ids
+#include "ui/rooms.h"              // rooms::Room: the bar's pages
 #include "ui/gameshell.h"
 #include "ui/catchgame.h"
 #include "ui/memorygame.h"
@@ -157,10 +158,21 @@ lv_obj_t* rect(lv_obj_t* parent, int32_t x, int32_t y, int32_t w, int32_t h) {
   return o;
 }
 
-// Same table as ACTIONS[] in src/main.cpp (ids = ui::Btn).
+// Same table as ACTIONS[] in src/main.cpp (ids = ui::Btn; page = rooms::Room, plus the Grove's away page).
+constexpr int SIM_PAGE_AWAY = rooms::COUNT;
 const ActionDef SIM_ACTIONS[] = {
-  {0, &icon_bowl, theme::MINT, true}, {1, &icon_drop, theme::SKY_CANDY, true}, {2, &icon_ball, theme::PLAY_PINK},
-  {3, &icon_soap, theme::LAVENDER}, {4, &icon_treat, theme::PEACH}, {5, &icon_book, theme::SUN},
+  {ui::BTN_FEED,    &icon_bowl,     theme::MINT,      true,  actionbar::onPage(rooms::KITCHEN)},
+  {ui::BTN_DRINK,   &icon_drop,     theme::SKY_CANDY, true,  actionbar::onPage(rooms::KITCHEN)},
+  {ui::BTN_SNACK,   &icon_treat,    theme::PEACH,     false, actionbar::onPage(rooms::KITCHEN)},
+  {ui::BTN_CLEAN,   &icon_soap,     theme::LAVENDER,  false, actionbar::onPage(rooms::BATHROOM)},
+  {ui::BTN_MEDS,    &icon_medicine, theme::PEACH,     false, actionbar::onPage(rooms::BATHROOM)},
+  {ui::BTN_BEDTIME, &icon_moon,     theme::PEACH,     false, actionbar::onPage(rooms::BEDROOM)},
+  {ui::BTN_BOOK,    &icon_book,     theme::SUN,       false, actionbar::onPage(rooms::BEDROOM)},
+  {ui::BTN_CATCH,   &icon_catch,    theme::MINT,      false, actionbar::onPage(rooms::GAMES)},
+  {ui::BTN_MEMORY,  &icon_memory,   theme::SKY_CANDY, false, actionbar::onPage(rooms::GAMES)},
+  {ui::BTN_QUICK,   &icon_ball,     theme::PLAY_PINK, false, actionbar::onPage(rooms::GAMES)},
+  {ui::BTN_HOME,    &icon_house,    theme::PEACH,     false, actionbar::onPage(SIM_PAGE_AWAY)},
+  {ui::BTN_ANIMALS, nullptr,        theme::PINK,      false, (uint8_t)(actionbar::onPage(rooms::GROVE) | actionbar::onPage(SIM_PAGE_AWAY))},
 };
 uint8_t s_needs[4] = {100, 70, 40, 20};   // hunger thirst fun hygiene: the last one is low (its icon hops)
 bool rigHead(int& x, int& y, int& hw) {   // the speech bubble anchors on the rig's live head
@@ -230,7 +242,10 @@ bool begin(bool parts_in_ram) {
   hud::build(scr);
   hud::setName(s_sp->name);
   hud::setNeeds(s_needs, 30);
+  actionbar::reserveLeft(rooms::GROVE, 4 * 56);   // the Grove's star strip (main.cpp STAR_STRIP_W)
   actionbar::build(scr, SIM_ACTIONS, sizeof(SIM_ACTIONS) / sizeof(SIM_ACTIONS[0]), onAction);
+  if (lv_obj_t* f = buildFaceIcon(actionbar::circle(ui::BTN_ANIMALS), s_sp->parts, 28)) lv_obj_align(f, LV_ALIGN_CENTER, 0, -1);
+  actionbar::setPage(rooms::KITCHEN);      // --page N shows another room's bar
   bath::build(scr);                        // sponge + bar + bubbles (hidden), under the egg screen
   bedtime::build(scr, nullptr);            // blanket + lamp (hidden)
   catch_game::build(scr);                  // the falling items (hidden)
@@ -359,6 +374,8 @@ void setNeeds(int hunger, int thirst, int fun, int hygiene) {
   hud::setNeeds(s_needs, 30);
 }
 void setRest(int id, int step) { actionbar::setRest((uint8_t)id, (uint8_t)step); }
+void setBarPage(int page) { actionbar::setPage(page); }
+void setNotNow(int id) { actionbar::setAvailable((uint8_t)id, false); }
 void setHudText(const char* name, const char* age, const char* badge) {
   if (name) hud::setName(name);
   if (age) hud::setAge(age);
@@ -383,7 +400,6 @@ static Rect stagePetBox() {
 }
 void showBedtime(bool lay) { bedtime::debugShow(stagePetBox(), lay); }
 void showSleepBlanket() { bedtime::showSleeping(true, stagePetBox()); }
-void showPlayMenu() { playmenu::open(nullptr); }
 void startCatch(uint32_t now_ms) {
   actionbar::setVisible(false); hud::setVisible(false); gameshell::show(true);
   const lv_image_dsc_t* food = s_sp->food;   // the animal's own meal (catch)

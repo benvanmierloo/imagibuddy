@@ -67,11 +67,12 @@ void swapRoundTrip();
 // Candy chrome (candy-redesign groups 3-6): the real top bar and effects.
 void setNeeds(int hunger, int thirst, int fun, int hygiene);     // hearts + the low hop (< 30)
 void setHudText(const char* name, const char* age, const char* badge);   // null = leave as is
-void setRest(int id, int step);          // a resting care button (need-pacing D5): ids 0 feed, 1 drink, 4 ctx; step 0..24
+void setRest(int id, int step);          // a resting care button (need-pacing D5): ids 0 feed, 1 drink; step 0..24
+void setBarPage(int page);               // the action bar's page (grove-and-rooms D3): rooms::Room, 5 = the Grove while away
+void setNotNow(int id);                  // a "not now" (pale) button, by ui::Btn id
 void showBath(int pct, int sx, int sy, uint32_t now_ms);   // the sponge bath: a bar at pct, the sponge at (sx, sy) (play-and-games 3)
 void showBedtime(bool lay);              // bedtime: blanket (folded, or laid on the pet) + lamp (play-and-games 4)
 void showSleepBlanket();                 // the blanket over a sleeping pet, no lamp
-void showPlayMenu();                     // the play menu panel (play-and-games 5)
 void startCatch(uint32_t now_ms);        // catch the food (play-and-games 6): the round runs from tick()
 void startMemory(uint32_t now_ms, int solvePairs, int flipTo);   // memory (7): optionally pairs already found, or one card up
 void showGame(const char* title);        // the game shell: bars hidden, close control, a title

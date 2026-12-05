@@ -5,7 +5,6 @@
 <p>
 <img src="docs/screens/home.png" width="32%" alt="Oreo the panda at home">
 <img src="docs/screens/picker.png" width="32%" alt="The animal picker">
-<img src="docs/screens/play_menu.png" width="32%" alt="The play menu">
 </p>
 
 A Tamagotchi-style digital pet on an ESP32 **"Cheap Yellow Display" (CYD)**. You hatch it from an egg, give it a name and look after it on a 240×320 touchscreen. It grows up over about a week, plays games with you, goes to school while you do, and **never dies**.
@@ -48,17 +47,17 @@ Rendered by the desktop simulator (`bun run sim`). Some screens are in Dutch, th
 
 ## What it does
 
-**Care.** Four colour-bar meters (Hunger, Thirst, Fun, Hygiene; green, then yellow, then red as they run low) empty while the pet is awake: Thirst in about 4½ hours, Hunger in about 6 h 40, Fun and Hygiene in about 8 hours. Poop appears about every 70 minutes. A full pet refuses a meal or a drink ("I'm full!"; a snack fits until the tummy is completely full), FEED and DRINK rest for a few minutes after use (a ring around the button fills back up), and each morning the pet wakes up hungry and thirsty. The buttons are FEED (the animal's meal), DRINK, PLAY, CLEAN, BOOK and a context button: HOME when the pet is away, MEDS when sick, BED at night, otherwise SNACK (the animal's own treat). Eleven emotions, each an expression on the pet.
+**Care.** Four colour-bar meters (Hunger, Thirst, Fun, Hygiene; green, then yellow, then red as they run low) empty while the pet is awake: Thirst in about 4½ hours, Hunger in about 6 h 40, Fun and Hygiene in about 8 hours. Poop appears about every 70 minutes. A full pet refuses a meal or a drink ("I'm full!"; a snack fits until the tummy is completely full), FEED and DRINK rest for a few minutes after use (a ring around the button fills back up), and each morning the pet wakes up hungry and thirsty. The pet lives in five rooms in a row (Bedroom, Bathroom, Grove, Kitchen, Games corner; tap the arrow tabs at the edges), and the round buttons at the bottom belong to the room shown: the Kitchen has the meal (the animal's own), DRINK and a snack (its own treat); the Bathroom the bath and medicine; the Bedroom bedtime and BOOK; the Games corner Catch, Memory and quick play; the Grove the animals button (its face; one tap opens the picker), plus HOME while the pet is away or at school. A button that doesn't apply right now (bedtime by day, medicine for a healthy pet) is pale: pressing it only wiggles it and the pet shows why (a sun, a heart). Eleven emotions, each an expression on the pet.
 
-**It never dies and never punishes.** Two hours at Hunger or Hygiene 0 makes it sick; medicine or two care actions make it better. After a day sick it stays at grandma's until you tap HOME, and it comes back with every need at 50 or more.
+**It never dies and never punishes.** Two hours at Hunger or Hygiene 0 makes it sick; medicine or two care actions make it better. After a day sick it stays at grandma's until you tap HOME in the Grove, and it comes back with every need at 50 or more.
 
-**A world clock.** Needs pause at night (20:00-07:00 by default) and at grandma's, and run at 1/4 speed at school (Mon-Fri 08:30-15:30; the pet goes too). BED tucks it in; if bedtime is skipped it wakes a little grumpy (mood only). After being switched off it catches up fairly (night skipped, school slowed, at most 4 hours, never below 25) and says "I napped".
+**A world clock.** Needs pause at night (20:00-07:00 by default) and at grandma's, and run at 1/4 speed at school (Mon-Fri 08:30-15:30; the pet goes too). Bedtime in the Bedroom tucks it in; if bedtime is skipped it wakes a little grumpy (mood only). After being switched off it catches up fairly (night skipped, school slowed, at most 4 hours, never below 25) and says "I napped".
 
 **Growing up.** The panda starts as an **egg**: touch it to keep it warm until it hatches, then the child **names** it. Each other animal starts as an egg the first time it is picked. Over about a week it grows from baby to grown-up, with a party and a **gift** at each stage (a bow, a star clip, then a tiara, sweatband, nightcap or chef hat, depending on how it was cared for).
 
-**Play.** Rub the pet to cuddle it, tap it to make it hop, scrub it in a sponge bath. PLAY opens a menu with **Catch** (steer the pet to catch falling food), **Memory** (a matching game) and **Quick play**. Play points teach it a flip and a dance, and reading books together teaches five more tricks (wink, bow, peekaboo, wiggle, a big jump). Its thought bubble shows what it wishes for (food, a drink, play, a bath, medicine), else a happy daydream. There are no coins, shops or currency.
+**Play.** Rub the pet to cuddle it, tap it to make it hop, scrub it in a sponge bath. The Games corner has **Catch** (steer the pet to catch falling food, under the Grove's sky), **Memory** (a matching game) and **Quick play** (a butterfly, bubbles or a kite). Play points teach it a flip and a dance, and reading books together teaches five more tricks (wink, bow, peekaboo, wiggle, a big jump). Its thought bubble shows what it wishes for (food, a drink, play, a bath, medicine), else a happy daydream. There are no coins, shops or currency.
 
-**Many animals.** Hold BOOK (~0.8 s) to open the picker and tap a face. Each animal has its own parts, biome, meal, snack and daydreams, and keeps its own care, life and play state. Everything is saved and survives power loss.
+**Many animals.** Tap the animals button in the Grove (or hold BOOK in the Bedroom, ~0.8 s) to open the picker and tap a face. Each animal has its own parts, biome, meal, snack and daydreams, and keeps its own care, life and play state. Everything is saved and survives power loss.
 
 **Sky and world.** One WiFi + NTP time sync at boot, then WiFi goes off. Sunrise and sunset are computed on the device from your location; eight sky phases per biome, sun and moon, stars and fireflies, seasons, special days and the child's birthday. Without a network there are no school, night or catch-up rules.
 

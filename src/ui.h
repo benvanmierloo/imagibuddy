@@ -66,8 +66,16 @@ void sceneryStatus();                // '[rooms] scenery ...': shown?, passes ru
 #endif
 
 // --- controls (D6) ---
-// Action ids for the round action bar (ui/actionbar.h; the table is ACTIONS[] in main.cpp).
-enum Btn { BTN_FEED, BTN_DRINK, BTN_PLAY, BTN_CLEAN, BTN_CTX, BTN_BOOK, BTN_COUNT };
+// Action ids for the round action bar (ui/actionbar.h; the table and its room pages are ACTIONS[] in
+// main.cpp). FEED and DRINK stay 0 and 1 (the simulator's --rest flag).
+enum Btn {
+  BTN_FEED, BTN_DRINK, BTN_SNACK,       // Kitchen
+  BTN_CLEAN, BTN_MEDS,                  // Bathroom (CLEAN = the bath)
+  BTN_BEDTIME, BTN_BOOK,                // Bedroom
+  BTN_CATCH, BTN_MEMORY, BTN_QUICK,     // Games corner
+  BTN_HOME, BTN_ANIMALS,                // Grove (call-home only while away)
+  BTN_COUNT
+};
 void buildControls(lv_obj_t* screen);   // status line (the action bar is ui/actionbar)
 void setStatus(TextId id);           // centred status line (TextId::Msg*); TextId::Count hides it
 void relabel();                      // re-apply tr() to every table-backed label (after setLanguage)

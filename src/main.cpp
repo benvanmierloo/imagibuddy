@@ -34,7 +34,6 @@
 #include "ui/gift.h"
 #include "ui/bath.h"
 #include "ui/bedtime.h"
-#include "ui/playmenu.h"
 #include "ui/gameshell.h"
 #include "ui/catchgame.h"
 #include "ui/memorygame.h"
@@ -158,8 +157,9 @@ static uint8_t  s_haveBook = 0;                 // bit per slot: s_lastBookMs is
 // One mode at a time. Entering a mode first exits the current one; a species swap forces Normal;
 // the picker opens only in Normal. Catch and Memory are "game modes": the care clock is frozen
 // (D5) by advancing lastTick without feeding pet.update. The per-mode enter/exit hooks (bath
-// sponge, blanket, menu, games) are added by their own groups inside modeExit/modeEnter.
-enum class Mode : uint8_t { Normal, Bath, Bedtime, Menu, Catch, Memory };
+// sponge, blanket, games) are added by their own groups inside modeExit/modeEnter. (The play menu's
+// panel is gone: the Games corner's buttons start the games, grove-and-rooms D3.)
+enum class Mode : uint8_t { Normal, Bath, Bedtime, Catch, Memory };
 static Mode s_mode = Mode::Normal;
 static bool inGameMode() { return s_mode == Mode::Catch || s_mode == Mode::Memory; }
 static Rect petBox() { return Rect{(int16_t)spriteX(), (int16_t)spriteY(), (int16_t)spriteW(), (int16_t)spriteH()}; }
@@ -174,10 +174,9 @@ static Rect stagePetBox() {
 #ifdef DEBUG_KEYS
 static bool s_dbgMemSolve = false;   // DEBUG_KEYS 'j': solve the memory board (all pairs) on the next loop
 #endif
-static uint32_t s_modeIdleAt = 0;    // last touch in Bedtime / Menu / a game: the idle timeouts count from here
+static uint32_t s_modeIdleAt = 0;    // last touch in Bedtime / a game: the idle timeouts count from here
 static bool     s_cdDown = false;       // a touch that started on the pet is down
 static bool     s_cdSession = false;    // a rub session is open (down, or lifted inside the bridge)
-static void onMenuChoice(playmenu::Choice c);
 static void gameStart(Mode m);
 static void gameFinish(Mode m);
 // The rooms (grove-and-rooms D2, D8): defined with navAllowed() below the egg state.
@@ -188,8 +187,7 @@ static void autoRoom(int room, const char* why, bool logSame);
 static int s_gameRoom = rooms::GROVE;   // the room a game was started from: it ends there (D8, D4b)
 static void modeExit(Mode m) {   // hide the mode's objects, restore the scene (filled in by groups 3-7)
   if (m == Mode::Bath) { bath::stop(); actionbar::setLatched(ui::BTN_CLEAN, false); }
-  if (m == Mode::Bedtime) { bedtime::close(); actionbar::setLatched(ui::BTN_CTX, false); }
-  if (m == Mode::Menu) playmenu::close();
+  if (m == Mode::Bedtime) { bedtime::close(); actionbar::setLatched(ui::BTN_BEDTIME, false); }
   if (m == Mode::Catch || m == Mode::Memory) {   // the game shell: bring the care controls and the scenery back (D5)
     gameFinish(m);                               // stop the game, count the play, show the result
     gameshell::show(false);
@@ -211,12 +209,14 @@ static void modeEnter(Mode m) {  // show the mode's objects
   }
   if (m == Mode::Bedtime) {
     bedtime::open(millis(), stagePetBox());
-    actionbar::setLatched(ui::BTN_CTX, true);
+    actionbar::setLatched(ui::BTN_BEDTIME, true);
   }
-  if (m == Mode::Menu) playmenu::open(onMenuChoice);
   if (m == Mode::Catch || m == Mode::Memory) {   // the game shell (D5): the whole screen, the care clock frozen in loop()
-    s_gameRoom = rooms::current();               // whichever room starts it (today the PLAY menu, any room)
+    s_gameRoom = rooms::current();               // the room it started from (the Games corner's buttons): it ends there
     Serial.printf("[rooms] game from room %d\n", s_gameRoom);
+    // Catch plays on the Grove's sky and ground (D4b): switch there instantly, before its first frame
+    // (this runs inside the press, ahead of the next render). Memory covers the whole scene: no switch.
+    if (m == Mode::Catch) autoRoom(rooms::GROVE, "catch sky", true);
     s_cdDown = s_cdSession = false;
     hud::setVisible(false);
     actionbar::setVisible(false);
@@ -642,9 +642,10 @@ static const uint32_t WISH_GAP_MS  = 12000;    // quiet gap after a bubble befor
 static const uint32_t DREAM_GAP_MS = 20000;    // ... before the next daydream
 BubbleAnim s_bubble;
 
-// Play animations rotate through a list on each PLAY press. Butterfly & bubbles
+// Play animations rotate through a list on each quick play press. Butterfly & bubbles
 // are universal; the KITE and KICK are SIGNATURE CAPABILITY HOOKS (AD-12/FR6) —
-// they only cycle + run when the active descriptor declares CAP_KITE / CAP_KICK.
+// they only run when the active descriptor declares CAP_KITE / CAP_KICK. Quick play's
+// rotation never kicks (grove-and-rooms D3): the kick waits for the grove's ball (D11).
 enum PlayKind { PLAY_BUTTERFLY, PLAY_BUBBLES, PLAY_KITE, PLAY_KICK, PLAY_KINDS };
 static const uint32_t PLAY_MS[PLAY_KINDS] = {2200, 2400, 2600, 2400};
 
@@ -665,11 +666,15 @@ PlayAnim play_;
 static int s_playKind = 0;         // advances each press so play varies
 static int s_kickPose = -1;        // which pose is in the pose buffer (-1 none, 0 normal, 1 kick1, 2 kick2)
 
-static void startPlay(uint32_t now) {
-  int k = s_playKind;
-  for (int i = 0; i < PLAY_KINDS && !playKindSupported(k); i++) k = (k + 1) % PLAY_KINDS;
+// forced < 0: the next kind in quick play's rotation (supported, never the kick); else exactly that kind.
+static void startPlay(uint32_t now, int forced = -1) {
+  int k = forced;
+  if (k < 0) {
+    k = s_playKind;
+    for (int i = 0; i < PLAY_KINDS && (k == PLAY_KICK || !playKindSupported(k)); i++) k = (k + 1) % PLAY_KINDS;
+    s_playKind = (k + 1) % PLAY_KINDS;
+  }
   play_.kind  = k;
-  s_playKind  = (k + 1) % PLAY_KINDS;
   play_.active = true;
   play_.start  = now;
   play_.nbx = play_.nby = -999;
@@ -1116,7 +1121,7 @@ static void syncEggScreen(uint32_t now) {
 static bool viewPinned() { return s_eggOn || pet.presence() != Presence::Home; }
 
 // THE predicate for room changes (D2): the tabs, and later the shortcuts, act only while it holds.
-// Off in every mode but Normal (bath, open bedtime blanket + lamp, the play menu, catch, memory), for
+// Off in every mode but Normal (bath, open bedtime blanket + lamp, catch, memory), for
 // an egg, and while away or at school. A tucked-in, sleeping pet keeps it (night meal, medicine).
 static bool navAllowed() { return s_mode == Mode::Normal && !viewPinned(); }
 
@@ -1131,9 +1136,11 @@ static void autoRoom(int room, const char* why, bool logSame) {
 // Once per loop pass (after the care tick + flag refresh, above every early return) and after every
 // mode change: pin the view to the Grove (egg, away or school starting, a swap to an egg) and push
 // navAllowed() to the tabs. LVGL is touched only when something changes.
+static void barSync();
 static void roomsSync() {
   if (viewPinned() && rooms::current() != rooms::GROVE)
     autoRoom(rooms::GROVE, s_eggOn ? "egg" : pet.presence() == Presence::School ? "school" : "grandma's", false);
+  barSync();   // the Grove's page follows the pet: away / school -> call-home + animals (no room change for it)
   static int8_t s_nav = -1;
   const bool on = navAllowed();
   if (s_nav == (on ? 1 : 0)) return;   // (-1 at boot: the first call always pushes)
@@ -1205,6 +1212,8 @@ static void eggTick(uint32_t now) {
   if (full) hatchNow(now);
 }
 
+static void animalsFace();   // the animals button's face (with the room bars, below)
+
 // Apply a latched species swap as ONE atomic sequence (AD-13). Only ever called
 // from the top of loop(), never inline mid-frame, so no frame straddles two
 // species. Nothing big is (re)allocated.
@@ -1242,6 +1251,7 @@ static void applySpeciesSwap(int idx) {
   setSkyPhase(currentSkyPhase());
   ui::onSpeciesChanged();
   refreshHudName();
+  animalsFace();                      // the animals button shows the new animal's face
   pethit::setBox(spriteX(), spriteY(), spriteW(), spriteH());
   s_cdDown = s_cdSession = false; s_cdBeats = 0; s_happyUntil = 0;
   lastStats[0] = lastStats[1] = lastStats[2] = lastStats[3] = 255;   // meters + poop refresh this frame
@@ -1490,30 +1500,15 @@ static void buildPicker() {
   lv_obj_center(s_pkSwapping);
 }
 
-// --- context button (D10): HOME / MEDS / BED / SNACK, chosen from core state each frame ---
-enum class Ctx : uint8_t { Snack, Meds, Home, Bed };
-static Ctx s_ctx = Ctx::Snack;
-
-static Ctx wantedCtx() {
-  if (pet.presence() != Presence::Home) return Ctx::Home;
-  if (pet.sick()) return Ctx::Meds;
-  if (pet.night() && !pet.tucked()) return Ctx::Bed;
-  return Ctx::Snack;
-}
-
-static void applyContext() {
-  const Ctx want = wantedCtx();
-  static int ctxShown = -1, statusShown = -1;   // touch the objects only on a change (no per-frame relayout)
-  if ((int)want != ctxShown) {
-    ctxShown = (int)want;
-    switch (want) {
-      case Ctx::Snack: actionbar::setIcon(ui::BTN_CTX, &icon_treat);    break;
-      case Ctx::Meds:  actionbar::setIcon(ui::BTN_CTX, &icon_medicine); break;
-      case Ctx::Home:  actionbar::setIcon(ui::BTN_CTX, &icon_house);    break;
-      case Ctx::Bed:   actionbar::setIcon(ui::BTN_CTX, &icon_moon);     break;
-    }
-  }
-  s_ctx = want;
+// --- the room bars' state (grove-and-rooms D3): the status line, and the "not now" buttons ---
+// The old context button's four actions each have a room now: call-home in the Grove (away page),
+// medicine in the Bathroom, bedtime in the Bedroom, the snack in the Kitchen. Medicine is offered while
+// the pet is sick, bedtime in the night window before tuck-in; otherwise they are "not now" (pale).
+// Called every frame; the widgets are touched only on a change.
+static void applyStatus() {
+  actionbar::setAvailable(ui::BTN_MEDS, pet.sick());
+  actionbar::setAvailable(ui::BTN_BEDTIME, pet.night() && !pet.tucked());
+  static int statusShown = -1;
   const Presence at = pet.presence();
   if (s_nappedUntil && (int32_t)(millis() - s_nappedUntil) >= 0) s_nappedUntil = 0;
   const TextId status = at == Presence::Grandma ? TextId::MsgGrandma
@@ -1521,23 +1516,6 @@ static void applyContext() {
                       : s_nappedUntil           ? TextId::MsgNapped
                                                 : TextId::Count;
   if ((int)status != statusShown) { statusShown = (int)status; ui::setStatus(status); }
-}
-
-static void doContext(uint32_t now) {
-  switch (s_ctx) {
-    case Ctx::Snack:
-      if (refused(Refuse::Snack)) break;
-      if (pet.snack()) { startEat(now, (int)Consume::Snack); careNote(life::CareKind::Snack); }
-      break;
-    case Ctx::Meds:  pet.medicine(); break;
-    case Ctx::Home:  pet.callHome(); logCare("home"); break;
-    case Ctx::Bed:                       // tuck in; the screen dims once the finger lifts
-      pet.tuckIn();
-      if (pet.tucked()) s_lightsOutPending = true;
-      if (pet.tucked() && !pet.state().missedBedtime) careNote(life::CareKind::TuckIn);
-      logCare("tuck-in");
-      break;
-  }
 }
 
 static bool s_touchDown = false;
@@ -1984,10 +1962,12 @@ static void lvglPass() {
 }
 
 // The rooms (grove-and-rooms): the hook every room change calls (rooms::go, synchronously). The scenery and
-// the season's drift follow the Grove (D6); the room bars hang off it in later stories.
+// the season's drift follow the Grove (D6); the bar shows the new room's page (D3).
+static void barSync();
 static void onRoomChange(int from, int to) {
   Serial.printf("[rooms] %d -> %d\n", from, to);
   ui::roomChanged(from, to);
+  barSync();
 }
 
 #ifdef DEBUG_KEYS
@@ -2001,6 +1981,16 @@ static void dbgTap(int x, int y) {
   s_dbgTapUntil = millis() + 120;
   s_dbgTapUp = false;
   Serial.printf("[rooms] synthetic tap at %d,%d\n", x, y);
+}
+// DEBUG_KEYS '#' then '1'..'6': a synthetic tap on the n-th button of the page shown now (left to right).
+static bool s_dbgBarKey = false;
+static void dbgBarTap(int nth) {
+  uint8_t ids[actionbar::MAX_PER_PAGE];
+  const int n = actionbar::idsOnPage(actionbar::page(), ids, actionbar::MAX_PER_PAGE);
+  const Rect r = nth >= 1 && nth <= n ? actionbar::hitRect(ids[nth - 1]) : Rect{0, 0, 0, 0};
+  if (!r.w) { Serial.printf("[bar] debug tap %d: no such button shown (page %d has %d)\n", nth, actionbar::page(), n); return; }
+  Serial.printf("[bar] debug tap %d: id %u, box %d,%d %dx%d\n", nth, (unsigned)ids[nth - 1], r.x, r.y, r.w, r.h);
+  dbgTap(r.x + r.w / 2, r.y + r.h / 2);
 }
 #endif
 
@@ -2290,31 +2280,61 @@ static void cuddleTick(uint32_t now) {
   pethit::enable(canTouchPet());
 }
 
-// The action bar (candy-redesign D5): one entry per round button, in order. Later
-// changes edit this table (context slot, extra actions); ids are ui::Btn.
+// The room bars (candy-redesign D5, grove-and-rooms D3): one list, each button tagged with its room's
+// page (page = rooms::Room) and listed left to right; ids are ui::Btn. The Grove has two pages: home
+// (the star widget's strip, then animals) and away (call-home, animals); the animals button sits on both.
+static const int PAGE_GROVE_AWAY = rooms::COUNT;
+static const int STAR_STRIP_W = 4 * 56;   // the Grove's four 56 x 44 star targets (D10, story 6.4): reserved, not drawn yet
 static const ActionDef ACTIONS[] = {
-  {ui::BTN_FEED,  &icon_bowl, theme::MINT, true},        // rests after a meal (need-pacing D4)
-  {ui::BTN_DRINK, &icon_drop, theme::SKY_CANDY, true},   // rests after a drink
-  {ui::BTN_PLAY,  &icon_ball, theme::PLAY_PINK},
-  {ui::BTN_CLEAN, &icon_soap, theme::LAVENDER},
-  {ui::BTN_CTX,   &icon_treat, theme::PEACH},            // context slot: icon follows applyContext(); never rests
-  {ui::BTN_BOOK,  &icon_book, theme::SUN},
+  {ui::BTN_FEED,    &icon_bowl,     theme::MINT,      true,  actionbar::onPage(rooms::KITCHEN)},   // rests after a meal (need-pacing D4)
+  {ui::BTN_DRINK,   &icon_drop,     theme::SKY_CANDY, true,  actionbar::onPage(rooms::KITCHEN)},   // rests after a drink
+  {ui::BTN_SNACK,   &icon_treat,    theme::PEACH,     false, actionbar::onPage(rooms::KITCHEN)},   // always offered at home
+  {ui::BTN_CLEAN,   &icon_soap,     theme::LAVENDER,  false, actionbar::onPage(rooms::BATHROOM)},  // the sponge bath
+  {ui::BTN_MEDS,    &icon_medicine, theme::PEACH,     false, actionbar::onPage(rooms::BATHROOM)},  // not now while well
+  {ui::BTN_BEDTIME, &icon_moon,     theme::PEACH,     false, actionbar::onPage(rooms::BEDROOM)},   // not now outside the night window / tucked in
+  {ui::BTN_BOOK,    &icon_book,     theme::SUN,       false, actionbar::onPage(rooms::BEDROOM)},   // tap reads, hold opens the picker
+  {ui::BTN_CATCH,   &icon_catch,    theme::MINT,      false, actionbar::onPage(rooms::GAMES)},
+  {ui::BTN_MEMORY,  &icon_memory,   theme::SKY_CANDY, false, actionbar::onPage(rooms::GAMES)},
+  {ui::BTN_QUICK,   &icon_ball,     theme::PLAY_PINK, false, actionbar::onPage(rooms::GAMES)},     // the short play rotation
+  {ui::BTN_HOME,    &icon_house,    theme::PEACH,     false, actionbar::onPage(PAGE_GROVE_AWAY)},
+  {ui::BTN_ANIMALS, nullptr,        theme::PINK,      false, (uint8_t)(actionbar::onPage(rooms::GROVE) | actionbar::onPage(PAGE_GROVE_AWAY))},   // the face: animalsFace()
 };
 
-// The play menu's choices (mini-games "Play menu"). Quick play is the old PLAY: the next short
-// animation + one play. Catch / Memory open their game shell (groups 6-7 fill them in).
-static void onMenuChoice(playmenu::Choice c) {
-  using playmenu::Choice;
-  const bool ok = pet.presence() == Presence::Home && !s_eggOn && !pet.nightSleeping();
-  if (c == Choice::Close || !ok) { setMode(Mode::Normal); return; }
-  if (c == Choice::Quick) {
-    const uint32_t now = millis();
-    setMode(Mode::Normal);
-    pet.play(); startPlay(now); rewardFor(Reward::Play);
-    careNote(life::CareKind::Play);
+// The bar follows the room, and the Grove's page follows the pet (away / school -> call-home). Called
+// from every room change, every roomsSync() and at boot; actionbar touches LVGL only on a page change.
+static void barSync() {
+  const int room = rooms::current();
+  actionbar::setPage(room == rooms::GROVE && pet.presence() != Presence::Home ? PAGE_GROVE_AWAY : room);
+}
+
+// The animals button shows the active animal's face, built from its parts like the picker tiles
+// (rig/face_icon). Rebuilt at boot and after a swap only (a few image objects, never per frame).
+static void animalsFace() {
+  static lv_obj_t* face = nullptr;
+  lv_obj_t* c = actionbar::circle(ui::BTN_ANIMALS);
+  if (!c) return;
+  if (face) { lv_obj_delete(face); face = nullptr; }
+  face = buildFaceIcon(c, activeSpecies().parts, 28);
+  if (face) lv_obj_align(face, LV_ALIGN_CENTER, 0, -1);   // the 3 px rim sits below the optical centre
+}
+
+// The Games corner's buttons (mini-games "Play menu": no panel). Only while home and hatched (the corner
+// isn't reachable otherwise); a tucked-in sleeper answers with the sleepy bubble and nothing starts; a sick
+// pet can play. Quick play is the old PLAY: the next short animation + one play.
+static void onCornerButton(int b, uint32_t now) {
+  if (pet.presence() != Presence::Home || s_eggOn) return;
+  if (pet.nightSleeping()) {
+    fx::say(&icon_moon, tr(TextId::PlaySleeping));
+    Serial.printf("[play] corner button %d: asleep, nothing starts\n", b);
     return;
   }
-  setMode(c == Choice::Catch ? Mode::Catch : Mode::Memory);
+  if (b == ui::BTN_QUICK) {
+    pet.play(); startPlay(now); rewardFor(Reward::Play);
+    careNote(life::CareKind::Play);
+    Serial.printf("[play] quick play kind %d\n", play_.kind);
+    return;
+  }
+  setMode(b == ui::BTN_CATCH ? Mode::Catch : Mode::Memory);
 }
 // Hook (groups 6-7): a game round that counted calls careNote(life::CareKind::Play) before this.
 static void onGameClose() { setMode(Mode::Normal); }
@@ -2410,43 +2430,60 @@ static Rest* restFor(int b) {
   return nullptr;
 }
 
-// One handler for all six buttons (LV_EVENT_PRESSED = the press edge): care
-// actions and the BOOK read. All of them rest while the pet is away.
+// One handler for every room button (LV_EVENT_PRESSED = the press edge): care actions, the games, the
+// BOOK read, call-home and the animals. While away only the Grove's away page is shown (call-home, animals).
 static void onButton(lv_event_t* e) {
   const int b = (int)(intptr_t)lv_event_get_user_data(e);
   const uint32_t now = millis();
   if (s_pickerOpen) return;
-  if (b == ui::BTN_CTX && s_ctx == Ctx::Bed) {         // the tuck-in control opens bedtime; pressing it again closes it (D4)
+  Serial.printf("[bar] press %d (page %d)\n", b, actionbar::page());
+  // "Not now" (grove-and-rooms D3): a pale button only wiggles, and the pet says why with a picture (a sun:
+  // not bedtime yet; a moon: already tucked in; a heart: I feel fine). No bath end, nothing else.
+  if (!actionbar::available((uint8_t)b)) {
+    actionbar::nudge((uint8_t)b);
+    const lv_image_dsc_t* why = b == ui::BTN_MEDS ? &icon_p_heart : pet.night() && pet.tucked() ? &icon_moon : &icon_sun;
+    if (pet.presence() == Presence::Home && pet_view::visible()) fx::say(why);
+    Serial.printf("[bar] %d not now (%s)\n", b, why == &icon_p_heart ? "heart" : why == &icon_moon ? "moon" : "sun");
+    return;
+  }
+  if (b == ui::BTN_BEDTIME) {                          // opens bedtime (blanket + lamp, D4); pressing it again closes it
     setMode(s_mode == Mode::Bedtime ? Mode::Normal : Mode::Bedtime);
     return;
   }
-  // The resting gate (need-pacing D4): at home, a press on a resting FEED / DRINK / snack button only
-  // wiggles it - no bath end, no refusal bubble, no say. Away is handled below as before (no wiggle).
+  if (b == ui::BTN_ANIMALS) {                          // one tap opens the picker, also while away (not in a mode / for an egg)
+    if (s_mode == Mode::Normal && !s_eggOn && !namepad::isOpen()) openPicker();
+    return;
+  }
+  // The resting gate (need-pacing D4): at home, a press on a resting FEED / DRINK button only
+  // wiggles it - no bath end, no refusal bubble, no say.
   if (pet.presence() == Presence::Home) {
     const Rest* r = restFor(b);
     if (r && !r->ready(now)) { actionbar::nudge((uint8_t)b); return; }
   }
   if (b != ui::BTN_CLEAN) setMode(Mode::Normal);      // any other button ends a bath first, then acts (D2)
-  if (b == ui::BTN_CTX) { doContext(now); return; }   // HOME works while away; the others rest
-  if (pet.presence() != Presence::Home) return;       // BOOK hold -> picker still works (loop)
+  if (b == ui::BTN_HOME) { pet.callHome(); logCare("home"); return; }   // the one care button that works while away
+  if (pet.presence() != Presence::Home) return;
   switch (b) {
     case ui::BTN_BOOK:  startRead(false); return;     // instant on press, like the others; counted when it ends (books D3)
     case ui::BTN_FEED:                                // (resting gate above) -> refusal -> the meal -> its rest
       if (refused(Refuse::Meal)) return;
       wakeFromStageNap("care");
-      if (pet.meal()) { s_feedRest.start(now, FEED_REST_MS); startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); }
+      if (pet.meal()) { s_feedRest.start(now, FEED_REST_MS); startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); logCare("meal"); }
       break;
     case ui::BTN_DRINK:
       if (refused(Refuse::Drink)) return;
       wakeFromStageNap("care");
-      if (pet.drink()) { s_drinkRest.start(now, DRINK_REST_MS); startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); }
+      if (pet.drink()) { s_drinkRest.start(now, DRINK_REST_MS); startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); logCare("drink"); }
       break;
-    case ui::BTN_PLAY:                                // the play menu (mini-games); a sleeping pet only answers sleepily
-      if (s_eggOn) break;
-      if (pet.nightSleeping()) fx::say(&icon_moon, tr(TextId::PlaySleeping));
-      else setMode(Mode::Menu);
+    case ui::BTN_SNACK:                               // never rests; a full tummy refuses it
+      if (refused(Refuse::Snack)) break;
+      if (pet.snack()) { startEat(now, (int)Consume::Snack); careNote(life::CareKind::Snack); logCare("snack"); }
       break;
+    case ui::BTN_MEDS: pet.medicine(); logCare("medicine"); break;   // (offered only while sick)
     case ui::BTN_CLEAN: setMode(s_mode == Mode::Bath ? Mode::Normal : Mode::Bath); break;   // the sponge bath (D3); CLEAN again ends it
+    case ui::BTN_CATCH:
+    case ui::BTN_MEMORY:
+    case ui::BTN_QUICK: onCornerButton(b, now); break;
   }
 }
 
@@ -2648,13 +2685,17 @@ void setup() {
   hud::build(scr);                     // top bar: name, age, badge, heart meters
   refreshHudName();
   logHeap("controls");
+  actionbar::reserveLeft(rooms::GROVE, STAR_STRIP_W);   // the Grove's star widget (story 6.4); animals gets the rest
   actionbar::build(scr, ACTIONS, sizeof(ACTIONS) / sizeof(ACTIONS[0]), onButton);
+  logHeap("action bar");
+  animalsFace();
+  logHeap("animals face");
   catch_game::build(scr);              // the five falling items (hidden): under the game close control
   gameshell::build(scr, onGameClose);  // the game close control + placeholder title (hidden)
   egg::build(scr);                     // egg screen overlay (hidden): over the controls, under the banner
   lv_obj_add_event_cb(egg::overlay(), onEggPress, LV_EVENT_PRESSED, nullptr);
   fx::buildBanner(scr);                // after the action bar: the banner draws over the buttons
-  applyContext();
+  applyStatus();
   logHeap("objects built");
 
   touchBegin();
@@ -2672,7 +2713,7 @@ void setup() {
     runCatchUp(lastSeenAtBoot, "boot"); // after restore + the first night/school flags (D8)
   else
     Serial.println("[care] catch-up skipped: the animal is still an egg (needs are frozen)");
-  applyContext();
+  applyStatus();
 
   engine.start(millis());
   engine.forcePose(shownEmotion());
@@ -2739,6 +2780,11 @@ void loop() {
     const int c = Serial.read();
     const bool homeNow = pet.presence() == Presence::Home;
     if (c != 'Z' && c != 'i' && c != 'l') powerActivity();   // a debug key counts as activity, except Z and the read-only state dumps
+    if (s_dbgBarKey) {                    // '#' + a digit: tap the page's n-th button (the digit is not its own key then)
+      s_dbgBarKey = false;
+      if (c >= '1' && c <= '6') { dbgBarTap(c - '0'); continue; }
+    }
+    if (c == '#') { s_dbgBarKey = true; continue; }
     if (c == 'Z') powerApply(s_idle.skip(millis()));          // next idle stage now (Awake > Dozing > Dimmed; Dark in group 4)
     else if (grownups::debugKey(c)) {}         // T virtual BOOT, Y open, C cancel
     else if (c == 'O') grownups::openSettingsConfirm();   // as after a 3 s gear hold
@@ -2778,6 +2824,7 @@ void loop() {
     }
     else if (c == 'Q') pet_view::hop(now);   // the tap hop alone (frame-time reference for the tricks)
     else if (c == 's' && !s_pickerOpen && !s_eggOn && !namepad::isOpen()) s_pendingSwap = (activeSpeciesIndex() + 1) % speciesCount();
+    else if (c == '-' && !s_pickerOpen && !s_eggOn && !namepad::isOpen()) s_pendingSwap = (activeSpeciesIndex() + speciesCount() - 1) % speciesCount();   // previous species
     else if (c == 'P' && !s_pickerOpen && !s_eggOn && !namepad::isOpen()) openPicker();
     else if (c == 'B' && s_pickerOpen) closePicker();
     else if (c == 'h') { logHeap("probe"); ui::sceneryStatus(); }
@@ -2869,7 +2916,7 @@ void loop() {
       else if (c == 'f' && homeNow) { if (!refused(Refuse::Meal) && pet.meal()) { startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); } }
       else if (c == 'd' && homeNow) { if (!refused(Refuse::Drink) && pet.drink()) { startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); } }
       else if (c == 'p' && homeNow) { pet.play();  startPlay(now); rewardFor(Reward::Play); }
-      else if (c == 'k' && homeNow && playKindSupported(PLAY_KICK)) { s_playKind = PLAY_KICK; startPlay(now); }
+      else if (c == 'k' && homeNow && playKindSupported(PLAY_KICK)) startPlay(now, PLAY_KICK);   // the kick alone (story 8 gives it the grove's ball)
       else if (c == 'c' && homeNow) setMode(s_mode == Mode::Bath ? Mode::Normal : Mode::Bath);   // the bath (was the instant clean)
       else if (c == 'q') fx::burst(fx::Particle::Heart, 160, 120, 4);   // 'b' is tuck-in: bursts live on 'q'
       else if (c == 'y') fx::say(&icon_drop, tr(TextId::MsgNapped));   // picture + wrapped text path
@@ -3138,7 +3185,7 @@ void loop() {
     save::markDirty();
   }
 
-  applyContext();
+  applyStatus();
 
   // Care button rests (need-pacing D4/D5): the ring follows the rest in REST_STEPS coarse steps
   // (actionbar touches LVGL only on a step change).
@@ -3169,14 +3216,12 @@ void loop() {
       }
     }
   }
-  // Bedtime / the play menu / the game shell: leaving home or the egg screen ends them; idle timeouts too.
-  if (s_mode == Mode::Bedtime || s_mode == Mode::Menu || inGameMode()) {
+  // Bedtime / the game shell: leaving home or the egg screen ends them; idle timeouts too.
+  if (s_mode == Mode::Bedtime || inGameMode()) {
     if (s_touchDown) s_modeIdleAt = now;
-    const uint32_t idleMax = s_mode == Mode::Bedtime ? play_tune::BED_IDLE_MS
-                           : s_mode == Mode::Menu    ? play_tune::MENU_IDLE_MS : play_tune::GAME_IDLE_MS;
+    const uint32_t idleMax = s_mode == Mode::Bedtime ? play_tune::BED_IDLE_MS : play_tune::GAME_IDLE_MS;
     if (!home || s_eggOn || (int32_t)(now - s_modeIdleAt) >= (int32_t)idleMax ||   // wrap-safe: a mode entered mid-pass stamps after `now`
-        (s_mode == Mode::Bedtime && (!pet.night() || pet.tucked())) ||
-        (s_mode == Mode::Menu && pet.nightSleeping())) {
+        (s_mode == Mode::Bedtime && (!pet.night() || pet.tucked()))) {
       Serial.printf("[play] mode %u ended (idle / left home / night over)\n", (unsigned)s_mode);
       setMode(Mode::Normal);
     } else if (s_mode == Mode::Bedtime) {
@@ -3199,7 +3244,7 @@ void loop() {
 
   cuddleTick(now);
 
-  // The growing-up party: waits for the plain home screen (Normal mode: no bath, bedtime, menu or game)
+  // The growing-up party: waits for the plain home screen (Normal mode: no bath, bedtime or game)
   // + home + awake + nothing playing + a touch (D7).
   if (s_party.active) {
     tickParty(now);

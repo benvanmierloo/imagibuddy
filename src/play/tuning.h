@@ -27,9 +27,6 @@ constexpr uint32_t BED_IDLE_MS       = 30000; // no touch for this long closes b
 constexpr uint32_t BED_LAY_MS        = 300;   // the blanket slides onto the pet
 constexpr int      BED_DRAG_PX       = 8;     // a blanket press that strays more than this is a drag, not a tap
 
-// --- play menu (D2) ---
-constexpr uint32_t MENU_IDLE_MS      = 60000; // no touch for this long closes the play menu
-
 // --- game mode shell (D5) ---
 constexpr uint32_t GAME_IDLE_MS      = 60000; // no touch for this long closes any game
 
