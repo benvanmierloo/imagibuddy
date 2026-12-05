@@ -32,7 +32,19 @@ void buildForeground(lv_obj_t* parent);
 // hides it. Each is a pure function of (active, elapsed time) + the descriptor.
 void showEat(bool active, uint32_t t, Consume kind);      // the species' food / snack image, or the glass, at the mouth
 void showSleepZ(bool active, uint32_t sinceStart);        // rising Z's beside the head
-bool showThought(bool show, const void* img);             // thought bubble with any const image, centred; false if none (nothing shown)
+// The thought bubble with any const image, centred; false if none (nothing shown). It keeps clear of the
+// arrow tabs (grove-and-rooms D7): beside the head on the right, flipped to the left (connector dots mirrored)
+// when the right side would reach the right tab. `tappable` (a wish, never a daydream) also shows the
+// bubble's touch target (buildThoughtTap); a hidden bubble hides it too.
+bool showThought(bool show, const void* img, bool tappable = false);
+// The wish bubble's touch target (D7): one transparent clickable object over the cloud's body, built once
+// AFTER the pet hit object (same parent) so it sits above it and a wish tap never reaches the pet. A press
+// calls `cb`; showThought places it, shows it only for a wish, and hides it with the cloud.
+typedef void (*ThoughtTapFn)();
+void buildThoughtTap(lv_obj_t* parent, ThoughtTapFn cb);
+#ifdef DEBUG_KEYS
+bool thoughtCentre(int& x, int& y);                       // the shown cloud's centre (a synthetic tap); false while hidden
+#endif
 // A wish's picture (books-tricks-wishes D8/D9): the active species' own food (nullptr without food art:
 // no bubble for that wish), else a 40 px wish icon (glass, ball, soap, medicine). None -> nullptr.
 const void* wishPicture(Wish w);

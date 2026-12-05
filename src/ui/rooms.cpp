@@ -94,8 +94,7 @@ void onTab(lv_event_t* e) {
   const Tab* t = static_cast<const Tab*>(lv_event_get_user_data(e));
   const int to = s_cur + t->dir;
   if (to < 0 || to >= COUNT) return;
-  go(to, true);
-  hud::flashBadge(tr(NAME[s_cur]), NAME_MS);   // the name on arrival by the child's choice (D4c)
+  goByChoice(to);
 #ifdef DEBUG_KEYS
   Serial.printf("[rooms] tab -> %d, badge \"%s\"\n", s_cur, tr(NAME[s_cur]));
 #endif
@@ -263,6 +262,13 @@ void go(int i, bool anim) {
 }
 
 int current() { return s_cur; }
+
+bool goByChoice(int i) {
+  if (i < 0 || i >= COUNT || i == s_cur) return false;
+  go(i, true);
+  hud::flashBadge(tr(NAME[s_cur]), NAME_MS);   // the name on arrival by the child's choice (D4c)
+  return true;
+}
 
 void setNavVisible(bool on) {
   if (on == s_nav) return;

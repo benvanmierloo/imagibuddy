@@ -3,6 +3,7 @@
 #include "../ui.h"                 // art primitives + geometry accessors
 #include "../ui/drink.h"            // the drink glass
 #include "../ui/icons.h"            // the 40 px wish pictures
+#include "../ui/rooms.h"            // the arrow tabs' size: the thought bubble keeps clear of them
 #include "../species/registry.h"   // activeSpecies() — specs + anchors from the descriptor
 #include <math.h>
 #include <stdio.h>
@@ -94,6 +95,17 @@ lv_obj_t* s_bub[BUBBLES]; int s_bubKind[BUBBLES] = {0};   // r (3/4) or -3 (pop 
 
 const void* s_thoughtSrc = nullptr;   // the picture the thought bubble shows (const image in flash)
 
+// The cloud's shape (thoughtDraw): its lobes reach 52 px either side of the centre, 34 up and 42 down; the
+// connector dots lead 55 px out on the head's side. The box is 112 x 92 with the centre at (56, 35), so the
+// dots fit on either side when the cloud is mirrored.
+const int SCR_W = 320;
+const int CLOUD_REACH = 52, CLOUD_DOTS = 55, CLOUD_UP = 34, CLOUD_DOWN = 42;
+const int CLOUD_HYST = 12;            // a flipped cloud comes back when its right side has this much to spare
+bool s_thoughtLeft = false;           // mirrored: the cloud sits left of the head, its dots point right
+int s_thoughtCx = 0, s_thoughtCy = 0; // where it was last placed (the tap target, the debug tap)
+bool s_thoughtOn = false;
+lv_obj_t* s_thoughtTap = nullptr;     // its touch target (buildThoughtTap)
+
 lv_area_t coords(lv_event_t* e) {
   lv_area_t a;
   lv_obj_get_coords(static_cast<lv_obj_t*>(lv_event_get_target(e)), &a);
@@ -101,7 +113,7 @@ lv_area_t coords(lv_event_t* e) {
 }
 
 // Object boxes: glass 20x26 centred; Z 16x22
-// top-left; thought cloud 110x92 anchored (+56,+35); butterfly 31x20 (+15,+9);
+// top-left; thought cloud 112x92 anchored (+56,+35); butterfly 31x20 (+15,+9);
 // bubble 9x9 centred.
 void glassDraw(lv_event_t* e) { DrawCtx dc = draw::ctx(e); const lv_area_t a = coords(e); drawDrink(dc, a.x1 + 10, a.y1 + 13, s_glassFill); }
 void zDraw(lv_event_t* e) {
@@ -115,8 +127,9 @@ void thoughtDraw(lv_event_t* e) {
   draw::fillCircle(dc, x - 32, y + 13, 20, 0xFFFF);
   draw::fillCircle(dc, x + 32, y + 13, 20, 0xFFFF);
   draw::fillCircle(dc, x,      y + 22, 20, 0xFFFF);
-  draw::fillCircle(dc, x - 42, y + 42,  6, 0xFFFF);   // connector dots down-left to the head
-  draw::fillCircle(dc, x - 52, y + 52,  3, 0xFFFF);
+  const int side = s_thoughtLeft ? 1 : -1;             // the connector dots lead down to the head: left of the cloud, or right of it when mirrored
+  draw::fillCircle(dc, x + side * 42, y + 42,  6, 0xFFFF);
+  draw::fillCircle(dc, x + side * 52, y + 52,  3, 0xFFFF);
 }
 void flyDraw(lv_event_t* e) { DrawCtx dc = draw::ctx(e); const lv_area_t a = coords(e); drawButterfly(dc, a.x1 + 15, a.y1 + 9, s_flyFlap); }
 void bubDraw(lv_event_t* e) {
@@ -137,6 +150,41 @@ void setSrc(lv_obj_t* img, const void*& cur, const void* src) {
   lv_image_set_src(img, src);
 }
 
+// The cloud's centre x (grove-and-rooms D7). It sits up-right of the head (a.dreamCx). The arrow tabs fill
+// x < TAB_W and x > 320 - TAB_W for y 86-142, which the cloud's height always crosses, so its visible shape
+// stays inside x TAB_W..320 - TAB_W. When the right side would reach the right tab it flips to the left of
+// the head (mirrored about the head's centre; the mouth's when the head isn't known), as the speech bubble
+// does, and stays there until the right side has CLOUD_HYST px to spare (a breathing head must not flicker it).
+int thoughtCx(const SpeciesAnchors& a) {
+  const int rightMax = SCR_W - rooms::TAB_W - CLOUD_REACH;                     // the right lobe ends at cx + 52
+  if (a.dreamCx <= rightMax - (s_thoughtLeft ? CLOUD_HYST : 0)) {
+    s_thoughtLeft = false;
+    const int leftMin = rooms::TAB_W + CLOUD_DOTS;                              // the dots end at cx - 55
+    return a.dreamCx < leftMin ? leftMin : a.dreamCx;
+  }
+  int hx = a.mouthX, hy = 0, hw = 0;
+  petHeadAnchor(hx, hy, hw);                                                    // leaves hx alone when unknown
+  const int cx = 2 * hx - a.dreamCx;                                            // a.dreamCx = hx + hw + 21
+  const int lo = rooms::TAB_W + CLOUD_REACH;                                    // the left lobe ends at cx - 52
+  const int hi = SCR_W - rooms::TAB_W - CLOUD_DOTS;                             // the dots end at cx + 55
+  s_thoughtLeft = true;
+  return cx < lo ? lo : cx > hi ? hi : cx;
+}
+
+// The wish's touch target: the cloud's body (not the connector dots over the face), moved with it.
+void placeThoughtTap(bool on) {
+  if (!s_thoughtTap) return;
+  if (on) {
+    moveTo(s_thoughtTap, s_thoughtCx - CLOUD_REACH, s_thoughtCy - CLOUD_UP);
+    draw::show(s_thoughtTap, true);
+  } else {
+    draw::show(s_thoughtTap, false);
+  }
+}
+
+anim::ThoughtTapFn s_thoughtTapCb = nullptr;
+void onThoughtTap(lv_event_t*) { if (s_thoughtTapCb) s_thoughtTapCb(); }
+
 }  // namespace
 
 namespace anim {
@@ -147,7 +195,7 @@ void buildForeground(lv_obj_t* parent) {
   s_glass = draw::obj(parent, 0, 0, 20, 26, glassDraw);  draw::show(s_glass, false);
   s_zBox = draw::obj(parent, 0, 0, 16, 22, zDraw);
   draw::show(s_zBox, false);
-  s_thought = draw::obj(parent, 0, 0, 110, 92, thoughtDraw);
+  s_thought = draw::obj(parent, 0, 0, 112, 92, thoughtDraw);
   s_thoughtImg = lv_image_create(s_thought);   // placed from the picture's own size (showThought)
   draw::show(s_thought, false);
   s_fly = draw::obj(parent, 0, 0, 31, 20, flyDraw);  draw::show(s_fly, false);
@@ -238,9 +286,12 @@ void showSleepZ(bool active, uint32_t sinceStart) {
 // The picture (a wish icon, the species' food or a daydream) draws straight from
 // flash (a const image), so the bubble allocates and decodes nothing. It is centred
 // on the cloud's middle from its own size: 40 px wishes and 64 px dreams alike.
-bool showThought(bool show, const void* img) {
-  if (!show || !img) {   // hidden, or no art -> no bubble
+bool showThought(bool show, const void* img, bool tappable) {
+  if (!show || !img) {   // hidden, or no art -> no bubble (and no touch target)
     draw::show(s_thought, false);
+    placeThoughtTap(false);
+    s_thoughtOn = false;
+    s_thoughtLeft = false;   // the next bubble starts from the preferred side
     return false;
   }
   if (img != s_thoughtSrc) {
@@ -248,12 +299,40 @@ bool showThought(bool show, const void* img) {
     const lv_image_header_t& h = static_cast<const lv_image_dsc_t*>(img)->header;
     moveTo(s_thoughtImg, 56 - (int)h.w / 2, 35 - (int)h.h / 2);
   }
-  const SpeciesAnchors a = pet_view::anchors();   // up-right of the live head
-  moveTo(s_thought, a.dreamCx - 56, a.dreamCy - 35);
-  pet_view::lookAt(a.dreamCx, a.dreamCy, pet_view::LOOK_DREAM);   // glance at the bubble
+  const SpeciesAnchors a = pet_view::anchors();   // up-right of the live head, clear of the tabs
+  const bool wasLeft = s_thoughtLeft;
+  s_thoughtCx = thoughtCx(a);
+  s_thoughtCy = a.dreamCy;
+  moveTo(s_thought, s_thoughtCx - 56, s_thoughtCy - 35);
+  if (wasLeft != s_thoughtLeft) lv_obj_invalidate(s_thought);   // the dots changed side
+#ifdef DEBUG_KEYS
+  if (!s_thoughtOn || wasLeft != s_thoughtLeft) printf("[bubble] cloud centre %d,%d, %s of the head\n", s_thoughtCx, s_thoughtCy, s_thoughtLeft ? "left" : "right");
+#endif
+  pet_view::lookAt(s_thoughtCx, s_thoughtCy, pet_view::LOOK_DREAM);   // glance at the bubble
   draw::show(s_thought, true);
+  s_thoughtOn = true;
+  placeThoughtTap(tappable);
   return true;
 }
+
+void buildThoughtTap(lv_obj_t* parent, ThoughtTapFn cb) {
+  s_thoughtTapCb = cb;
+  s_thoughtTap = lv_obj_create(parent);
+  lv_obj_remove_style_all(s_thoughtTap);            // transparent: nothing to draw
+  lv_obj_set_size(s_thoughtTap, 2 * CLOUD_REACH, CLOUD_UP + CLOUD_DOWN);
+  lv_obj_set_flag(s_thoughtTap, LV_OBJ_FLAG_SCROLLABLE, false);
+  lv_obj_set_flag(s_thoughtTap, LV_OBJ_FLAG_CLICKABLE, true);
+  lv_obj_add_event_cb(s_thoughtTap, onThoughtTap, LV_EVENT_PRESSED, nullptr);
+  draw::show(s_thoughtTap, false);
+}
+
+#ifdef DEBUG_KEYS
+bool thoughtCentre(int& x, int& y) {
+  x = s_thoughtCx;
+  y = s_thoughtCy;
+  return s_thoughtOn;
+}
+#endif
 
 const void* wishPicture(Wish w) {
   switch (w) {

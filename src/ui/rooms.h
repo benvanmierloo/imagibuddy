@@ -33,6 +33,11 @@ void onChange(ChangeFn fn);         // called after every room change (main.cpp'
 void go(int i, bool anim);
 int current();
 
+// A move by the child's own choice (a tab tap, a shortcut; D4c, D7): go(i) and the room's name in the badge
+// for ~1.2 s. Does nothing and returns false when room i is already shown (or out of range). The caller
+// checks that navigation is allowed (main.cpp navAllowed()); a tab checks it through setNavVisible.
+bool goByChoice(int i);
+
 // Navigation rests (D2): while off, the tabs AND the dots are hidden (the dots would overlap the
 // bath bar) and a tab press does nothing. go() still works: the automatic moves (D8) use it.
 // main.cpp pushes navAllowed() here, only when it changes.

@@ -5,6 +5,7 @@
 
 #include "render/draw.h"
 #include "ui/icons.h"
+#include "ui/rooms.h"
 #include "ui/theme.h"
 
 namespace fx {
@@ -193,18 +194,39 @@ void headAnchor(int& x, int& y, int& hw) {
   x = 200; y = 60; hw = 0;                           // no pet drawn: a sensible spot, never off-screen
 }
 
+// Where the bubble goes beside the head at height y (sets the tail side): the preferred right side, else
+// mirrored to the left. Within the arrow tabs' band (grove-and-rooms D7) its x stays between the tabs' inner
+// edges, elsewhere between the screen edges. Returns false when it fits on neither side inside the band.
+bool sideAt(int y, int ax, int hw, int w, int h, int& x) {
+  const bool band = y < rooms::TAB_Y + rooms::TAB_H && y + h > rooms::TAB_Y;
+  const int lo = band ? rooms::TAB_W : 2, hi = band ? SCR_W - rooms::TAB_W : SCR_W - 2;
+  x = ax + hw + TAIL_W;                              // beside the head on the right (the tail fills the gap)
+  s_tailRight = false;
+  if (x + w <= hi) return true;
+  x = ax - hw - TAIL_W - w;                          // mirror to the left
+  s_tailRight = true;
+  if (x >= lo) return true;
+  x = x < lo ? lo : x;
+  if (x > hi - w) x = hi - w;
+  return !band;
+}
+
 void placeBubble(int ax, int ay, int hw) {
   s_lastAx = ax; s_lastAy = ay; s_lastHw = hw;
   const int w = s_bw, h = s_bh;
-  int x = ax + hw + TAIL_W;                          // beside the head on the right (the tail fills the gap)
-  s_tailRight = false;
-  if (x + w > SCR_W - 2) { x = ax - hw - TAIL_W - w; s_tailRight = true; }   // mirror to the left
-  if (x > SCR_W - 2 - w) x = SCR_W - 2 - w;
-  if (x < 2) x = 2;
   int y = ay - 6;
   if (y > BTN_TOP - h) y = BTN_TOP - h;
   if (y < BAR_BOTTOM) y = BAR_BOTTOM;
+  int x;
+  if (!sideAt(y, ax, hw, w, h, x)) {                 // no side clear of the tabs: sit above their band, not on the face
+    y = rooms::TAB_Y - h;
+    if (y < BAR_BOTTOM) y = BAR_BOTTOM;
+    sideAt(y, ax, hw, w, h, x);
+  }
   lv_obj_set_pos(s_bub, x, y);
+#ifdef DEBUG_KEYS
+  printf("[fx] bubble %d,%d %dx%d tail %s (head %d,%d half %d)\n", x, y, w, h, s_tailRight ? "right" : "left", ax, ay, hw);
+#endif
   int ty = ay + 4 - TAIL_H / 2;                      // the tail aims at the head's top, inside the bubble's edge
   if (ty < y + 3) ty = y + 3;
   if (ty > y + h - TAIL_H - 3) ty = y + h - TAIL_H - 3;

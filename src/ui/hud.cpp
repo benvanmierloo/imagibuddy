@@ -45,6 +45,8 @@ lv_obj_t* s_badgeLbl = nullptr;
 lv_obj_t* s_icon[4];
 lv_obj_t* s_track[4];
 lv_obj_t* s_fill[4];
+lv_obj_t* s_tap[4];                         // each meter's touch area (D7): transparent, above the bar
+MeterTapFn s_tapFn = nullptr;
 
 int8_t s_fillPx[4] = {-1, -1, -1, -1};    // cached fill length; -1 = never painted
 int8_t s_level[4] = {-1, -1, -1, -1};     // cached MeterLevel; -1 = never painted
@@ -143,6 +145,17 @@ lv_obj_t* barObj(lv_obj_t* parent, int x, int w) {
   return o;
 }
 
+// Meter i's touch area: its slot plus half of the gaps on each side (the first starts 3 px before its
+// slot, the last runs to the screen edge), so the row has no dead strip between the meters.
+void tapArea(int i, int& x, int& w) {
+  x = RIGHT_X + i * (METER_W + METER_GAP) - METER_GAP / 2;
+  w = i == 3 ? SCR_W - x : METER_W + METER_GAP;
+}
+
+void onMeterPress(lv_event_t* e) {
+  if (s_tapFn) s_tapFn((int)(intptr_t)lv_event_get_user_data(e));
+}
+
 void setText(lv_obj_t* l, const char* t) {
   const char* now = lv_label_get_text(l);
   if (!t) t = "";
@@ -183,7 +196,7 @@ void build(lv_obj_t* screen) {
     lv_image_set_src(s_icon[i], NEED_ICON[i]);
     lv_obj_set_pos(s_icon[i], gx, LOCAL + CY - ICON_W / 2);
     // Track + fill: plain objects without children, created once; only the fill's
-    // width / colour / hidden flag change afterwards (the bar never takes touches).
+    // width / colour / hidden flag change afterwards (the bar itself never takes touches).
     s_track[i] = barObj(s_bar, gx + TRACK_X, TRACK_W);
     lv_obj_add_style(s_track[i], &theme::meterTrack, 0);   // day / night colour comes from the theme
     s_fill[i] = barObj(s_bar, gx + TRACK_X, TRACK_W);          // after the track: draws over it
@@ -191,8 +204,32 @@ void build(lv_obj_t* screen) {
     lv_obj_set_style_radius(s_fill[i], TRACK_H / 2, 0);
     lv_obj_add_flag(s_fill[i], LV_OBJ_FLAG_HIDDEN);        // until the first setNeeds paints it
   }
+  // The meters' touch areas last: above the bar and its icons, a pressed meter takes the touch (D7).
+  for (int i = 0; i < 4; i++) {
+    int x, w;
+    tapArea(i, x, w);
+    lv_obj_t* o = lv_obj_create(screen);
+    lv_obj_remove_style_all(o);                         // transparent: nothing to draw or invalidate
+    lv_obj_set_pos(o, x, 0);
+    lv_obj_set_size(o, w, TAP_H);
+    lv_obj_set_flag(o, LV_OBJ_FLAG_SCROLLABLE, false);
+    lv_obj_set_flag(o, LV_OBJ_FLAG_CLICKABLE, true);
+    lv_obj_add_event_cb(o, onMeterPress, LV_EVENT_PRESSED, (void*)(intptr_t)i);
+    s_tap[i] = o;
+  }
   relayout();
 }
+
+void onMeterTap(MeterTapFn fn) { s_tapFn = fn; }
+
+#ifdef DEBUG_KEYS
+void debugMeterCentre(int meter, int& x, int& y) {
+  int tx, w;
+  tapArea(meter < 0 ? 0 : meter > 3 ? 3 : meter, tx, w);
+  x = tx + w / 2;
+  y = TAP_H / 2;
+}
+#endif
 
 void setName(const char* name) { if (s_bar) { setText(s_name, name); relayout(); } }
 
@@ -207,6 +244,9 @@ void setAge(const char* age) {
 void setVisible(bool visible) {
   if (!s_bar) return;
   if (visible) lv_obj_remove_flag(s_bar, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(s_bar, LV_OBJ_FLAG_HIDDEN);
+  for (int i = 0; i < 4; i++) {   // a hidden bar takes no touches either (the egg screen)
+    if (visible) lv_obj_remove_flag(s_tap[i], LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(s_tap[i], LV_OBJ_FLAG_HIDDEN);
+  }
 }
 
 namespace {

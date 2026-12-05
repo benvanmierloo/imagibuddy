@@ -13,9 +13,21 @@
 namespace hud {
 
 constexpr int HEIGHT = 26;   // visible height; chrome-free scene area starts below it
+constexpr int TAP_H = 34;    // the meters' touch height (y 0-33), taller than the bar: still above every pose box (y >= 38)
 
 // Build the bar on `screen`, after the scene (so it draws over it).
 void build(lv_obj_t* screen);
+
+// The four meters are shortcuts (grove-and-rooms D7): a press in a meter's touch area calls fn(meter) with
+// 0 tummy, 1 drink, 2 fun, 3 clean. Each area is its 46 px slot plus half of the 6 px gaps (the row is
+// gapless: x 109-320 in four tiles, the first three 52 px wide), y 0-TAP_H-1. They are transparent screen
+// children above the bar (the bar ends at y 25, and LVGL looks into a parent's children only inside the
+// parent), hidden with setVisible. The name, the age and the badge never take touches.
+typedef void (*MeterTapFn)(int meter);
+void onMeterTap(MeterTapFn fn);
+#ifdef DEBUG_KEYS
+void debugMeterCentre(int meter, int& x, int& y);   // the middle of a meter's touch area (a synthetic tap)
+#endif
 
 void setName(const char* name);    // LONG_DOT: shrinks first, never pushes the meters
 void setAge(const char* age);      // null / empty hides it (hatch-and-grow fills it)

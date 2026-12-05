@@ -84,9 +84,9 @@ screen
 │       ├─ pet rig        container + slot lv_images (the active species' parts)
 │       ├─ worn gift, foreground pool  food / snack image, glass (ui/drink), sleep Z's, thought cloud+image (wish or daydream), play butterfly, bubbles
 │       ├─ ball (rotating lv_image), kite, fx particles + speech bubble
-│       ├─ pet hit object, bath sponge + bar + bubbles, bedtime blanket + lamp
+│       ├─ pet hit object, wish touch target (above it), bath sponge + bar + bubbles, bedtime blanket + lamp
 │       └─ room tabs ×2 (32×56 px, y 86-142) and dots ×5 (y 30)   (ui/rooms)
-├─ controls: top bar (`hud`: 4 meters, each a 12 px icon + a track and a fill `lv_obj`), action bar (six hit containers, each a 36 px circle; FEED and DRINK also hold a hidden rest `lv_arc`)
+├─ controls: top bar (`hud`: 4 meters, each a 12 px icon + a track and a fill `lv_obj`; four transparent touch areas above it), action bar (six hit containers, each a 36 px circle; FEED and DRINK also hold a hidden rest `lv_arc`)
 └─ lv_layer_top: the animal picker (built on open, deleted on close)
 ```
 
@@ -118,12 +118,27 @@ screen
   and dots hidden) only on a change, and pins the view to the Grove for an egg, school or grandma's.
   **Automatic moves** (D8) are instant, log `[rooms] auto -> N (why)` and never show the room name: that pin;
   a game ending, back to the room it started from; a lit wake from Dark (see Power).
+  **Shortcuts** (D7): a tap on a wish bubble or a heart meter moves to the room that helps, through one
+  `shortcutTo(room, kind, what)` in `main.cpp`: nothing while `navAllowed()` is false, nothing when already in that
+  room, no care action, and the room's name in the badge like a tab tap (`rooms::goByChoice`). Logs
+  `[rooms] shortcut wish|meter <what> -> N`. The wish is `anim::buildThoughtTap`'s transparent object, built right
+  after the pet hit object on the overlay (so above it), placed by `showThought` over the cloud's body and shown
+  only for a wish: a daydream, a speech bubble or a hidden cloud has no target, so that press falls through (to the
+  pet's own tap, as before). It ignores a press while a cuddle session is open (a rub that lifted and pressed
+  again over the cloud stays a cuddle). The meters are four transparent `hud` touch areas, direct screen children
+  above the bar (LVGL looks into a parent's children only inside the parent, and the bar ends at y 25): y 0-33 and
+  gapless from x 109 to the edge, tummy and drink to the Kitchen, fun to the Games corner, clean to the Bathroom;
+  the name, age and badge take no touches, and `hud::setVisible` hides the areas with the bar. A tab press still
+  wins over a wish (the tabs are above it), and the bubbles keep clear of the tabs (below).
 - **Pooled movers/effects**: a fixed pool created at boot; "animating" = `lv_obj_set_pos` or a
   hidden-flag toggle (LVGL invalidates old + new areas). Foreground objects are created after the
   pet, so they cross the pet's area with no split code.
-- **The thought bubble** (books-tricks-wishes D8): one 110×92 custom-draw cloud + one `lv_image`.
-  `anim::showThought(show, img)` takes any const image and centres it on the cloud from the image's
-  own size (40 px wishes and food, 64 px daydreams), no scaling; the pet glances at it. `main.cpp`'s
+- **The thought bubble** (books-tricks-wishes D8): one 112×92 custom-draw cloud + one `lv_image`.
+  `anim::showThought(show, img, tappable)` takes any const image and centres it on the cloud from the image's
+  own size (40 px wishes and food, 64 px daydreams), no scaling; the pet glances at it. The cloud sits up-right
+  of the head but stays clear of the arrow tabs (grove-and-rooms D7): when its right side would pass x 236 it
+  flips to the head's left with its connector dots mirrored (and stays flipped until the right side has 12 px
+  to spare), and the centre is clamped to x 87-236 on the head's right, 84-233 on its left. `tappable` (a wish) also shows its touch target. `main.cpp`'s
   `bubbleTick` picks the picture: a wish (`Pet::wish()`, below 40: the species' food or the 40 px
   `icon_wish_glass/ball/soap/medicine`; 3.8 s on, 12 s gap) else, while Happy, the next daydream
   (`Species::dreams`, 20 s gap). It pauses (and hides at once) for an egg, sleep, away, eating, play,
@@ -430,7 +445,8 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   `hud::setName(const char*)`, `hud::setAge(const char*)`, `hud::setBadge(const char*)` (null or
   empty hides age/badge; the name shrinks first, the four care meters never move),
   `hud::setNeeds(const uint8_t v[4], uint8_t lowThreshold)` (hunger, thirst, fun, hygiene; a low
-  need's icon also hops) and `hud::tick(now)` for the hop.
+  need's icon also hops) and `hud::tick(now)` for the hop. `hud::onMeterTap(fn)` makes each meter a shortcut
+  (`fn(0..3)`, see Rooms).
 - **Care meters** (need-pacing D6): each need is a 12 px icon (`need_*_12`) + a 30×8 px bar in a 46 px
   slot (the width the meters always had, so the bar layout and the name truncation did not change). The bar
   is a track and a fill, both plain childless `lv_obj`s (radius 4) created once. `core/meter.h` (pure,
@@ -445,7 +461,8 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   kite) and `fx::buildBanner(screen)` (after the action bar). Then:
   `fx::burst(Particle, x, y, n, spread = 30, Motion = Auto)` (Heart/Star rise, Spark twinkles,
   Flake/Petal/Leaf fall; a burst takes free slots, then evicts ambient ones),
-  `fx::say(icon16, text = nullptr)` + `fx::speaking()` (2.5 s picture bubble beside the head),
+  `fx::say(icon16, text = nullptr)` + `fx::speaking()` (2.5 s picture bubble beside the head; where it crosses the
+  arrow tabs' band y 86-142 it stays inside x 32-288, flipping sides, and when neither side fits it sits above the band),
   `fx::banner(text, Burst = None, holdMs = 1700)` (queue of 3, texts to 48 bytes, wraps to two
   lines, 4th request logged and dropped), `fx::tick(now)` (once per loop, before
   `lv_timer_handler()`), `fx::pause(on, now)` (the picker), `fx::clear()` (species swap, the pet

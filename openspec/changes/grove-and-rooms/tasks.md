@@ -76,8 +76,8 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
 
 ## 5. Shortcuts to the room that helps
 
-- [ ] 5.1 Make the wish bubble a clickable object on the overlay, above the pet hit object. A tap moves to the granting room: food or drink → Kitchen, ball → Games corner, soap or medicine → Bathroom. Daydreams are not tappable. Keep the bubble clear of the tab band. Verify on device: tapping a drink wish in the Bedroom shows the Kitchen and nothing is drunk; a daydream tap does nothing.
-- [ ] 5.2 Make the four `hud` meter slots clickable, with hit areas of their slot width × y 0–33, leading to their room. The name, age and badge stay non-clickable. All shortcuts do nothing while `navAllowed()` is false. Verify on device:
+- [x] 5.1 Make the wish bubble a clickable object on the overlay, above the pet hit object. A tap moves to the granting room: food or drink → Kitchen, ball → Games corner, soap or medicine → Bathroom. Daydreams are not tappable. Keep the bubble clear of the tab band. Verify on device: tapping a drink wish in the Bedroom shows the Kitchen and nothing is drunk; a daydream tap does nothing.
+- [x] 5.2 Make the four `hud` meter slots clickable, with hit areas of their slot width × y 0–33, leading to their room. The name, age and badge stay non-clickable. All shortcuts do nothing while `navAllowed()` is false. Verify on device:
   - each meter lands in its room and nothing is eaten;
   - a tap on the name does nothing;
   - a meter tap during a bath does nothing.
@@ -306,3 +306,28 @@ Stories are committed once they compile, `bun native` passes and the agent's ser
   - Not verified by serial: a real finger (all taps were synthetic `dbgTap`s; they don't set the held-finger state, so the BOOK hold was not tested on this bar and the bath was ended by a second press, not scrubbed).
   - The debug keys left the panda at H100 T50 F100 C50, no poop, well and home (an `A`/`H` round trip after the sick test), and gave it a few play points.
   - The plain `bun upload` build is on the board at the end. It boots (no crash signature) with `objects built` 91424 B free, largest block 38900, `first frame` 90496; the panda is at H99 T48 F99 C50, no poop.
+
+- **Story 5:**
+  - The wish bubble: tap a drink or food wish and the Kitchen shows, with the room's name in the badge; a ball wish leads to the Games corner and a soap or medicine wish to the Bathroom. Check the target feels right: the whole cloud body (not the dots), so a tap on the cloud over the pet's face is a shortcut, not a hop.
+  - The meters: tap each of the four, and a tap in the gaps between them (the touch areas are gapless). The name, age and badge do nothing.
+  - A bubble never covers an arrow tab. The thought cloud keeps x 32-288 and flips to the head's left (its connector dots mirrored) when its right side would pass the right tab. A speech bubble does the same in the tab band y 86-142, and when neither side fits it sits above the band (a kid-sized pet with a long text). Check these with a hopping or dancing pet, and a baby or kid with a wish.
+
+  Serial-verified (DEBUG_KEYS + POWER_NO_SLEEP, panda; the new `*` + digit key taps through LVGL's real pointer path):
+  - Drink wish, forced with `N`, `D` (morning appetite) and `f` (Hunger 100, Thirst 30), then `z`: in the Bedroom `[bubble] wish drink`, the tap at 215,86 logs `shortcut wish drink -> 3`, `[rooms] 0 -> 3`, `[actionbar] page 3`. `i` before and after: H100 T30 F98 C50 both times, nothing drunk. A second tap in the Kitchen: `shortcut wish drink: already in 3`, no move.
+  - A wish showing in the Kitchen and the Grove: `<` and `>` still log `tab -> 2` and `tab -> 3`: the tabs stay above it.
+  - The tap at 215,86 reaches the wish object, not the pet hit object under it: no `[play] trick` line.
+  - Daydream (all needs up after `d`, `z`): `[bubble] dream 1`, a tap on the cloud centre (215,85) logs no `shortcut` line, the room stays 3, and `[play] trick wink`: the press fell through to the pet's own tap, as it did before. After `y` (a speech bubble) `*0` logs `no thought bubble shown`: there is no target.
+  - Meters from the Grove, taps at x 135, 187, 239, 292 (y 17): tummy → 3, drink while in 3 → `already in 3`, fun → 4, clean → 1, fun → 4, drink → 3, clean → 1, tummy → 3. `i` before and after: H100 T79 F98 C50 both times. The name (30,17): only `synthetic tap`, no `shortcut`, `i` unchanged.
+  - Bath (`c`): `[play] mode 1`, `nav off`; the fun and tummy meters log `shortcut meter fun ignored: nav off` and `... tummy ignored: nav off`, and the room stays. After `c` again: `nav on` and the fun meter moves to 4.
+  - 15 shortcuts in a row (rooms 3, 4, 1) allocate nothing of their own: free heap fell 82324 → 81700 B and the largest block 31732 → 30708 over the run, but a capture with no taps at all, only the first daydream, fell the same (82800 → 81456, 31732 → 30708).
+  - Heap (debug build): `controls` 98988 (story 4: 100372), `objects built` 83840 B free against 85196, largest block 32756 against 34804: the wish touch target and four meter areas cost about 1.4 KB (5 objects, ~270 B each). `first frame` 82.8-82.9 KB, largest 31732.
+  - The speech bubble's placement is logged in a debug build: `[fx] bubble 2,58 151x28 tail right (head 156,85 half 37)` for the kid-stage panda's long text (`y`): no side fits between the tabs at the head's height, so it sits at y 58, above the band (it used to sit at y 79, over the left tab).
+
+  Notes:
+  - The wish bubble is the thought cloud in `anim/engine.cpp` (`s_thought`), not an `fx` object: `fx` only does the speech bubble, the particles and the banner. The cloud and the touch target are built in `engine.cpp` (`anim::buildThoughtTap`, created after `pethit::build`), and `showThought` got a defaulted `tappable` argument so the sim's call is unchanged. The cloud box is now 112 px wide, so its mirrored dots fit.
+  - The press, not the release, takes the shortcut (like the tabs). The target is the cloud body, 104 × 76 px at (cx-52, cy-34); the cloud is only tappable while it shows a wish. A press while a cuddle session is open is ignored (`shortcut wish ... ignored: a cuddle is going on`): on the resistive panel a rub that lifts and presses again over the cloud must stay a cuddle. Not exercised by serial (the synthetic tap holds still).
+  - The meter areas are gapless: slot 46 px plus half of the 6 px gaps, x 109-161, 161-213, 213-265, 265-320 (the last runs to the screen edge), y 0-33 (34 px). They are screen children above the bar: LVGL looks into a parent's children only inside the parent, and the bar ends at y 25. The first starts at x 109, past the left cluster's end (x 106), so the name, age and badge never overlap one.
+  - `rooms::goByChoice(i)` is the tab's "go and flash the room's name" step, now shared with the shortcuts. `shortcutTo` in `main.cpp` is the one gate: `navAllowed()`, already there, then go. The ignored cases are logged too, so "did nothing" can be told from "the tap never arrived".
+  - Not verified: the cloud's flip itself on the board (the pet's head never gets near x 236 at rest; the sim, with the head anchor shifted by a temporary hack, shows the flip, the mirrored dots and the clamp), a real finger, the Play and Clean wishes (the mapping is a three-way choice in `onWishTap`; forcing them needs hours of decay), the medicine wish (`A` then `H` cures the pet), the egg screen hiding the meter areas (`hud::setVisible`; `E` would reset the child's pets), and a wish tap during a rub.
+  - The sim: `pet_view_shim.cpp` gained `petHeadAnchor` (engine.cpp calls it to mirror the cloud about the head). `sim:shots` and the plain `bun run sim` still build.
+  - The plain `bun upload` build is on the board at the end. It boots (no crash signature) with `objects built` 89800 B free (story 4: 91424), largest block 38900, `first frame` 89052 (90496); the panda is at H99 T77 F97 C50, no poop, well and home.

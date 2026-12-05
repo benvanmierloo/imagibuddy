@@ -2280,6 +2280,53 @@ static void cuddleTick(uint32_t now) {
   pethit::enable(canTouchPet());
 }
 
+// --- shortcuts to the room that helps (grove-and-rooms D7) ---
+// A tap on a wish bubble or on a heart meter moves to the room that fixes it. It performs no care action
+// and does nothing while navAllowed() is false; already in that room: nothing either. It is the child's own
+// choice, so the room's name shows in the badge like after a tab tap (rooms::goByChoice).
+static void shortcutTo(int room, const char* kind, const char* what) {
+  if (!navAllowed()) { Serial.printf("[rooms] shortcut %s %s ignored: nav off\n", kind, what); return; }
+  if (rooms::current() == room) { Serial.printf("[rooms] shortcut %s %s: already in %d\n", kind, what, room); return; }
+  Serial.printf("[rooms] shortcut %s %s -> %d\n", kind, what, room);
+  rooms::goByChoice(room);
+}
+
+// The wish bubble's touch target (anim::buildThoughtTap, shown only for a wish): food and drink to the
+// Kitchen, the ball to the Games corner, soap and medicine to the Bathroom. A rub that lifted and pressed
+// again over the bubble is still a cuddle (the bridge window), never a shortcut.
+static void onWishTap() {
+  const Wish w = s_bubble.what;
+  if (!s_bubble.active || w == Wish::None) return;
+  if (s_cdDown || s_cdSession) { Serial.printf("[rooms] shortcut wish %s ignored: a cuddle is going on\n", WISH_NAME[(int)w]); return; }
+  const int room = (w == Wish::Food || w == Wish::Drink) ? rooms::KITCHEN : w == Wish::Play ? rooms::GAMES : rooms::BATHROOM;
+  shortcutTo(room, "wish", WISH_NAME[(int)w]);
+}
+
+// A heart meter (hud::onMeterTap): 0 tummy and 1 drink to the Kitchen, 2 fun to the Games corner, 3 clean
+// to the Bathroom.
+static void onMeterTap(int meter) {
+  static const char* const NAME[4] = {"tummy", "drink", "fun", "clean"};
+  static const uint8_t ROOM[4] = {rooms::KITCHEN, rooms::KITCHEN, rooms::GAMES, rooms::BATHROOM};
+  if (meter < 0 || meter > 3) return;
+  shortcutTo(ROOM[meter], "meter", NAME[meter]);
+}
+
+#ifdef DEBUG_KEYS
+// DEBUG_KEYS '*' then '0'..'5': a synthetic tap (LVGL's real pointer path) on the thought bubble's centre (0: a
+// wish or a daydream, whatever shows), a meter's touch area (1 tummy, 2 drink, 3 fun, 4 clean) or the name (5).
+static bool s_dbgShortKey = false;
+static void dbgShortcutTap(int k) {
+  int x = 30, y = hud::TAP_H / 2;   // 5: the name, at the top left
+  if (k == 0) {
+    if (!anim::thoughtCentre(x, y)) { Serial.println("[rooms] debug tap: no thought bubble shown"); return; }
+    Serial.printf("[rooms] debug tap on the thought bubble (%s)\n", s_bubble.what == Wish::None ? "daydream" : WISH_NAME[(int)s_bubble.what]);
+  } else if (k <= 4) {
+    hud::debugMeterCentre(k - 1, x, y);
+  }
+  dbgTap(x, y);
+}
+#endif
+
 // The room bars (candy-redesign D5, grove-and-rooms D3): one list, each button tagged with its room's
 // page (page = rooms::Room) and listed left to right; ids are ui::Btn. The Grove has two pages: home
 // (the star widget's strip, then animals) and away (call-home, animals); the animals button sits on both.
@@ -2675,6 +2722,7 @@ void setup() {
   fx::build(ov);                       // particle pool + speech bubble, in front of the pet
   pethit::build(ov, onPetEdge);        // the pet touch layer: above the pet + effects, below every control (D1)
   pethit::setBox(spriteX(), spriteY(), spriteW(), spriteH());
+  anim::buildThoughtTap(ov, onWishTap);   // the wish bubble's touch target: above the pet hit object (D7)
   bath::build(ov);                     // sponge + progress bar + bubbles (hidden): above the pet hit object
   bedtime::build(ov, onLamp);          // blanket + lamp (hidden): beside the bath objects
   rooms::build(ov);                    // room backdrops (on their tiles), then the tabs + dots: top of the overlay
@@ -2683,6 +2731,7 @@ void setup() {
   logHeap("foreground objects");
   ui::buildControls(scr);
   hud::build(scr);                     // top bar: name, age, badge, heart meters
+  hud::onMeterTap(onMeterTap);         // the meters' touch areas (y 0-33): shortcuts to their room (D7)
   refreshHudName();
   logHeap("controls");
   actionbar::reserveLeft(rooms::GROVE, STAR_STRIP_W);   // the Grove's star widget (story 6.4); animals gets the rest
@@ -2785,6 +2834,11 @@ void loop() {
       if (c >= '1' && c <= '6') { dbgBarTap(c - '0'); continue; }
     }
     if (c == '#') { s_dbgBarKey = true; continue; }
+    if (s_dbgShortKey) {                  // '*' + a digit: tap the thought bubble (0), a meter (1-4) or the name (5)
+      s_dbgShortKey = false;
+      if (c >= '0' && c <= '5') { dbgShortcutTap(c - '0'); continue; }
+    }
+    if (c == '*') { s_dbgShortKey = true; continue; }
     if (c == 'Z') powerApply(s_idle.skip(millis()));          // next idle stage now (Awake > Dozing > Dimmed; Dark in group 4)
     else if (grownups::debugKey(c)) {}         // T virtual BOOT, Y open, C cancel
     else if (c == 'O') grownups::openSettingsConfirm();   // as after a 3 s gear hold
@@ -3164,7 +3218,7 @@ void loop() {
   const bool playing = play_.active;
   anim::showEat(eat.active, now - eat.start, (Consume)eat.kind);
   anim::showSleepZ(slp.active, now - slp.start);
-  anim::showThought(s_bubble.active && !fx::speaking(), thought);
+  anim::showThought(s_bubble.active && !fx::speaking(), thought, s_bubble.what != Wish::None);   // only a wish is tappable (D7)
   anim::showButterfly(playing && play_.kind == PLAY_BUTTERFLY, now - play_.start, PLAY_MS[PLAY_BUTTERFLY]);
   anim::showBubbles(playing && play_.kind == PLAY_BUBBLES, now - play_.start);
   showKite(playing && play_.kind == PLAY_KITE, now - play_.start);

@@ -48,3 +48,14 @@ bool simTakeLook(int& x, int& y) {
 }
 
 }  // namespace pet_view
+
+// pet_view.cpp's live head anchor over the sim's rig (engine.cpp mirrors the thought bubble about the head
+// when its right side would reach the arrow tab; the sim shows no tabs but the bubble moves the same).
+bool petHeadAnchor(int& x, int& y, int& halfW) {
+  RigAnchors r;
+  if (!app::rig().anchors(r)) return false;
+  x = r.headX;
+  y = r.headY;
+  halfW = r.headHalfW;
+  return true;
+}
