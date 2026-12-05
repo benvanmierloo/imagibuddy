@@ -84,7 +84,7 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
 
 ## 6. Grove rules, stars and saving
 
-- [ ] 6.1 Add the hardware-free `src/core/grove.{h,cpp}` with `groveDay`, `earn`, `score`, `level` and `flowers` (design D12: a wake-to-wake day, and `earn` scores before it resets and reports a new star). Add it to `[env:native]` in `platformio.ini`. Add about 7 small Unity tests in `test/`:
+- [x] 6.1 Add the hardware-free `src/core/grove.{h,cpp}` with `groveDay`, `earn`, `score`, `level` and `flowers` (design D12: a wake-to-wake day, and `earn` scores before it resets and reports a new star). Add it to `[env:native]` in `platformio.ini`. Add about 7 small Unity tests in `test/`:
   - three stars credit once across repeated `score` calls;
   - two stars credit nothing;
   - a tuck-in at 00:20 and a meal at 06:50 belong to the previous evening's day;
