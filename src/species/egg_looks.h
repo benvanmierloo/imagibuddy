@@ -15,3 +15,4 @@ constexpr EggLook EGG_FLAMINGO  = {rgb565(0xFF, 0x9F, 0xC4), rgb565(0xFF, 0xD6, 
 constexpr EggLook EGG_CHEETAH   = {rgb565(0xF2, 0xBC, 0x4A), rgb565(0x2A, 0x20, 0x1A), EggPattern::Spots};      // golden, black spots
 constexpr EggLook EGG_DUCK      = {rgb565(0xFF, 0xF3, 0x9E), rgb565(0x86, 0xC8, 0xEC), EggPattern::Speckles};   // pale yellow, light-blue speckles
 constexpr EggLook EGG_PANDA     = {rgb565(0xFA, 0xFA, 0xFA), rgb565(0x22, 0x22, 0x28), EggPattern::Patches};    // white, black patches
+constexpr EggLook EGG_DRAGON    = {rgb565(0xDC, 0x48, 0x34), rgb565(0xFA, 0xE2, 0xAA), EggPattern::Speckles};   // red, cream speckles

@@ -154,9 +154,10 @@ static const FoodItem <X>_SNACK = { &<X>_PROP_SNACK, 32, 32 };   // the treat: s
 
 The SNACK button (and the `x` debug key) drops this, the FEED button drops the food, so they must
 look different at a glance: panda apple (meal bamboo), groundhog strawberry (clover), giraffe carrot
-(acacia), flamingo watermelon (shrimp), cheetah fish (steak), duck corn (bread). Cut from
-`img/<name>/objects/snack.png` (the `snack` `[[prop]]`, size 32). The six shipped snacks (and the
-giraffe's acacia) are drawn in code by `tools/pixel_props.py`: add a function there and run
+(acacia), flamingo watermelon (shrimp), cheetah fish (steak), duck corn (bread), dragon toasted
+marshmallow (chili pepper). Cut from `img/<name>/objects/snack.png` (the `snack` `[[prop]]`, size 32).
+The first six snacks (and the giraffe's acacia) are drawn in code by `tools/pixel_props.py` (the
+dragon's whole art set by `tools/draw_dragon.py`): add a function there and run
 `.venv/bin/python tools/pixel_props.py` (`--preview out.png` to look), or generate the art like the
 food. Drawn art must fill the prop box minus the 2 px margin exactly (28 px for a snack, 36 for a
 food), so the cut downscales by a whole number and keeps every pixel.

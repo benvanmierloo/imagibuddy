@@ -29,7 +29,7 @@ imagibuddy/
 │   ├── species/
 │   │   ├── species.h       #   Species / AnimSpec / AnimSet / Biome / FoodItem types + Capability
 │   │   ├── registry.{h,cpp}#   built-in species list + active-species accessor/swap
-│   │   └── giraffe, groundhog, flamingo, cheetah, duck, panda .cpp   # each animal as data (descriptor + anims + biome)
+│   │   └── giraffe, groundhog, flamingo, cheetah, duck, panda, dragon .cpp   # each animal as data (descriptor + anims + biome)
 │   ├── anim/
 │   │   ├── engine.{h,cpp}  #   data-driven animation engine + foreground composers (eat/sleep/…)
 │   │   └── pet_view.{h,cpp}#   the one seam every pet write goes through (attaches the rig, owns the arena)

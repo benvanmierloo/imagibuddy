@@ -32,6 +32,7 @@
 #include "art/groundhog_props.h"
 #include "art/flamingo_props.h"
 #include "art/giraffe_props.h"
+#include "art/dragon_props.h"
 #include "ui/drink.h"              // the drink glass (anim::showEat draws the same)
 #include "render/draw.h"
 #include "species/egg_looks.h"
@@ -57,6 +58,9 @@ namespace pet_view { bool simTakeLook(int& x, int& y); }   // pet_view_shim.cpp
 #endif
 #ifdef SIM_HAVE_FLAMINGO
 #include "art/flamingo_parts.h"
+#endif
+#ifdef SIM_HAVE_DRAGON
+#include "art/dragon_parts.h"
 #endif
 
 namespace {
@@ -94,6 +98,9 @@ const SimSpecies SPECIES[] = {
 #endif
 #ifdef SIM_HAVE_FLAMINGO
   {"flamingo", &FLAMINGO_PARTSET, 150, 160, 85, 34, 165, 0x5DFB, 0x4657, 0x08C6, 0x0946, EGG_FLAMINGO, &FLAMINGO_PROP_FOOD, &FLAMINGO_PROP_SNACK}, // lagoon
+#endif
+#ifdef SIM_HAVE_DRAGON
+  {"dragon", &DRAGON_PARTSET, 150, 160, 85, 34, 165, 0x965F, 0x8373, 0x1066, 0x20E6, EGG_DRAGON, &DRAGON_PROP_FOOD, &DRAGON_PROP_SNACK},     // peaks
 #endif
 };
 const int SPECIES_COUNT = sizeof(SPECIES) / sizeof(SPECIES[0]);

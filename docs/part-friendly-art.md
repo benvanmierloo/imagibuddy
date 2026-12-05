@@ -4,8 +4,8 @@ Every animal is drawn by the pet rig (`src/rig/`) from **parts** that `tools/cut
 of its pose PNGs (`img/<name>/*.png`). The cut reads the poses; the rig then moves the parts: eyes
 follow the finger, the head leans and breathes, the mouth opens on touch, the eyes blink.
 
-None of this needs special art. All six shipped animals were cut from poses drawn with no thought
-for parts. But **art drawn to this template cuts cleanly with a short config**, and each rule below
+None of this needs special art. The first six animals were cut from poses drawn with no thought
+for parts (the dragon, drawn in code by `tools/draw_dragon.py`, follows this template). But **art drawn to this template cuts cleanly with a short config**, and each rule below
 is there because it enables one specific cut method or rig behavior. The rule says which.
 
 Use this together with [`PET_PROMPT.md`](./PET_PROMPT.md) (the generation prompt, which already

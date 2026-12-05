@@ -1,0 +1,379 @@
+# Cut config for the dragon ("draco"). Read by tools/cut_parts.py:
+#
+#   bun run cutparts dragon
+#
+# Boxes / seeds / lines are SOURCE px on img/dragon/happy.png (1120x1176). The
+# art is drawn in code by tools/draw_dragon.py on a 72x76 grid padded by 4 and
+# saved x14, so art (x, y) is source ((x + 4) * 14, (y + 4) * 14). Every pose is
+# on the same canvas, so registration is exact. See tools/parts/cheetah.toml and
+# docs/development-guide.md "Cut parts" for every key.
+#
+# Anatomy: a big round head on a round body, with wings, side fins and a tail.
+# The head's outline closes under the chin, so a `line` split follows it and
+# rises at the sides between the fins (head) and the wing tips (body). The fins
+# are the ears (ears_up spreads them); the tail curls out on the right and
+# swaps for the tail_left tail on the tail tic. The whole eye (outline, white,
+# pupil) is the moving part, like the cheetah's, so a blink shows a lash line
+# on plain skin. Sick is a head tint overlay (the art tints only the head).
+
+species     = "dragon"
+reference   = "happy"
+target_h    = 150
+arena_bytes = 72000
+box_feet    = [75, 157]
+
+palette_sources = ["happy", "blink", "excited"]
+palette_extra = ["sick_skin", "dirty", "reading", "kick2", "thirsty", "sleepy", "sad"]
+
+# ---------------------------------------------------------------------------
+[base]
+split = "line"
+# Under the chin, rising at the sides between the fins and the wing tips.
+line = [[56, 455], [168, 455], [182, 469], [266, 483], [322, 504], [350, 539],
+        [406, 595], [476, 624], [560, 627], [644, 624], [714, 595], [770, 539],
+        [798, 504], [854, 483], [938, 469], [952, 455], [1064, 455]]
+# The head can rise 2 (breath) + 3 (excited hop) px: the body band covers 6.
+overlap_px = 6
+overlap_colour = [220, 72, 52]     # the red skin behind the chin
+
+[[base.paint]]
+mask   = "pupil_l"
+dilate = 2
+clip   = "face"
+colour = [220, 72, 52]             # the red skin
+[[base.paint]]
+mask   = "pupil_r"
+dilate = 2
+clip   = "face"
+colour = [220, 72, 52]
+
+# ---------------------------------------------------------------------------
+# Where each eye may travel (the look range is measured in these).
+[masks.eyezone_l]
+source = "happy"
+box    = [364, 305, 560, 504]
+select = "A > 128"
+
+[masks.eyezone_r]
+source = "happy"
+box    = [560, 305, 756, 504]
+select = "A > 128"
+
+# ---------------------------------------------------------------------------
+[[part]]
+role   = "body"
+method = "base"
+ram    = true
+
+[[part]]
+role   = "head"
+method = "base"
+ram    = true
+
+[[part]]
+role   = "pupil_l"                 # the whole eye: outline, white, pupil
+source = "happy"
+method = "feature"
+within = "eyezone_l"
+box    = [378, 315, 546, 497]
+select = "(L < 60) | (L > 240)"
+seed   = "L > 240"
+fill_holes = true
+ram    = true
+
+[[part]]
+role   = "pupil_r"
+source = "happy"
+method = "feature"
+within = "eyezone_r"
+box    = [574, 315, 742, 497]
+select = "(L < 60) | (L > 240)"
+seed   = "L > 240"
+fill_holes = true
+ram    = true
+
+[[part]]
+role   = "closed_l"
+source = "blink"
+method = "feature"
+box    = [378, 364, 546, 462]
+select = "L < 60"
+ram    = true
+
+[[part]]
+role   = "closed_r"
+source = "blink"
+method = "feature"
+box    = [574, 364, 742, 462]
+select = "L < 60"
+ram    = true
+
+# Mouths: the box under the nostrils. Each covers the head's smile completely.
+[[part]]
+role   = "mouth_smile"
+source = "happy"
+method = "region"
+within = "face"
+box    = [448, 504, 672, 600]
+ram    = true
+
+[[part]]
+role   = "mouth_open"
+source = "excited"
+method = "region"
+within = "face"
+box    = [448, 504, 672, 600]
+ram    = true
+
+# ---------------------------------------------------------------------------
+# Expression eyes (brows / tear included).
+[[part]]
+role   = "eyes_star_l"
+source = "excited"
+method = "region"
+within = "face"
+box    = [364, 266, 553, 497]
+ram    = true
+
+[[part]]
+role   = "eyes_star_r"
+source = "excited"
+method = "region"
+within = "face"
+box    = [567, 266, 756, 497]
+ram    = true
+
+[[part]]
+role   = "eyes_sad_l"
+source = "sad"
+method = "region"
+within = "face"
+box    = [364, 266, 553, 497]
+extra  = [[385, 490, 441, 560]]   # the tear
+
+[[part]]
+role   = "eyes_sad_r"
+source = "sad"
+method = "region"
+within = "face"
+box    = [567, 266, 756, 497]
+
+[[part]]
+role   = "eyes_hungry_l"
+source = "hungry"
+method = "region"
+within = "face"
+box    = [364, 266, 553, 497]
+
+[[part]]
+role   = "eyes_hungry_r"
+source = "hungry"
+method = "region"
+within = "face"
+box    = [567, 266, 756, 497]
+
+[[part]]
+role   = "eyes_tired_l"
+source = "thirsty"
+method = "region"
+within = "face"
+box    = [364, 266, 553, 497]
+
+[[part]]
+role   = "eyes_tired_r"
+source = "thirsty"
+method = "region"
+within = "face"
+box    = [567, 266, 756, 497]
+
+[[part]]
+role   = "eyes_bored_l"
+source = "bored"
+method = "region"
+within = "face"
+box    = [364, 266, 553, 497]
+
+[[part]]
+role   = "eyes_bored_r"
+source = "bored"
+method = "region"
+within = "face"
+box    = [567, 266, 756, 497]
+
+[[part]]
+role   = "eyes_read_l"
+source = "reading"
+method = "region"
+within = "face"
+box    = [364, 266, 553, 497]
+
+[[part]]
+role   = "eyes_read_r"
+source = "reading"
+method = "region"
+within = "face"
+box    = [567, 266, 756, 497]
+
+# Expression mouths.
+[[part]]
+role   = "mouth_grin"
+source = "happy3"
+method = "region"
+within = "face"
+box    = [448, 504, 672, 600]
+ram    = true
+
+[[part]]
+role   = "mouth_frown"
+source = "sad"
+method = "region"
+within = "face"
+box    = [448, 504, 672, 600]
+
+[[part]]
+role   = "mouth_wavy"
+source = "sick"
+method = "region"
+within = "face"
+box    = [448, 504, 672, 600]
+
+[[part]]
+role   = "mouth_o"
+source = "hungry"
+method = "region"
+within = "face"
+box    = [448, 504, 672, 600]
+
+[[part]]
+role   = "mouth_tongue"
+source = "thirsty"
+method = "region"
+within = "face"
+box    = [448, 504, 672, 600]
+
+[[part]]
+role   = "mouth_flat"
+source = "bored"
+method = "region"
+within = "face"
+box    = [448, 504, 672, 600]
+
+# ---------------------------------------------------------------------------
+# Overlays.
+[[part]]
+role   = "sweat"
+source = "thirsty"
+method = "overlay"
+box    = [756, 126, 854, 238]
+min_blob = 2
+
+[[part]]
+role   = "sick_face"               # the head + fin tint and its sweat drop
+source = "sick_skin"               # sick without eyes: the tint runs under the moving eyes
+method = "overlay"
+box    = [126, 56, 994, 630]
+
+[[part]]
+role   = "dirt_face"
+source = "dirty"
+method = "overlay"
+box    = [308, 168, 868, 616]
+min_blob = 2
+
+[[part]]
+role   = "dirt_body"
+source = "dirty"
+method = "overlay"
+box    = [252, 616, 868, 1064]
+attach = "body"
+min_blob = 2
+
+[[part]]
+role   = "fly"
+source = "dirty"
+method = "overlay"
+box    = [70, 84, 294, 322]
+min_blob = 1
+
+[[part]]
+role   = "book"                    # the book and the arms holding it
+source = "reading"
+method = "overlay"
+box    = [308, 672, 812, 924]
+attach = "body"
+
+[[part]]
+role   = "sleep_gear"              # mask + nightcap
+source = "sleepy"
+method = "overlay"
+box    = [224, 56, 924, 490]
+
+# The fins (the ears): spread on the ear tic. ears_up rotates them, so the
+# measured shift came out uneven (-8 / -6) on mirrored art: set by hand.
+[[part]]
+role   = "ear_l"
+method = "appendage"
+box    = [133, 182, 329, 462]
+tic    = [0, -7]
+
+[[part]]
+role   = "ear_r"
+method = "appendage"
+box    = [791, 182, 987, 462]
+tic    = [0, -7]
+
+# The resting tail (right) and the tail_left tail (shown by the tail tic).
+[[part]]
+role   = "tail"
+method = "appendage"
+box    = [770, 749, 1036, 1064]
+exclude = [[700, 616, 896, 819]]   # the wing's lower edge
+attach = "body"
+# The box starts right of the leg, so only tail is cut: no join band, or a
+# stub would show by the foot while tail_alt swaps in.
+join_px = 0
+
+[[part]]
+role   = "tail_alt"
+source = "tail_left"
+method = "appendage"
+box    = [56, 749, 476, 1064]          # into the leg: only what differs (the tail) is kept
+exclude = [[224, 616, 420, 819]]
+attach = "body"
+
+# Kick bodies (same canvas, registered exactly).
+[[part]]
+role   = "body_kick1"
+source = "kick1"
+method = "variant_body"
+
+[[part]]
+role   = "body_kick2"
+source = "kick2"
+method = "variant_body"
+
+# ---------------------------------------------------------------------------
+# Props: drawn by tools/draw_dragon.py (the ball is the panda's).
+[[prop]]
+role   = "food"                # a chili pepper
+size   = 40
+
+[[prop]]
+role   = "snack"               # a toasted marshmallow
+size   = 32
+
+[[prop]]
+role   = "ball"
+size   = 80
+
+[[prop]]
+role   = "dream1"              # a smiling star
+size   = 64
+
+[[prop]]
+role   = "dream2"              # a rainbow
+size   = 64
+
+[[prop]]
+role   = "dream3"              # a crown
+size   = 64
