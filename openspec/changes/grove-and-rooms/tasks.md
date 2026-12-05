@@ -94,15 +94,15 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
   - good-care days never decrease.
 
   Verify: `bun native` passes.
-- [ ] 6.2 Add `src/io/grove_save.{h,cpp}`: the versioned `grove` key with the global `poweredOnMin` no-clock counter. It is saved at most every 15 min and in power-saving's save-before-sleep step, with defaults when absent (design D12, D13). Compute the grove day from the local time and the wake time, or from `poweredOnMin` when the clock is unknown. Call `score` at the wake transition, at boot and on species activation. Verify: the serial log prints `[grove] <species> day=… stars=… good=…` at boot, and the values survive a reboot and a dark sleep.
-- [ ] 6.3 Hook the stars at the existing care points in `src/main.cpp`:
+- [x] 6.2 Add `src/io/grove_save.{h,cpp}`: the versioned `grove` key with the global `poweredOnMin` no-clock counter. It is saved at most every 15 min and in power-saving's save-before-sleep step, with defaults when absent (design D12, D13). Compute the grove day from the local time and the wake time, or from `poweredOnMin` when the clock is unknown. Call `score` at the wake transition, at boot and on species activation. Verify: the serial log prints `[grove] <species> day=… stars=… good=…` at boot, and the values survive a reboot and a dark sleep.
+- [x] 6.3 Hook the stars at the existing care points in `src/main.cpp`:
   - meal → tummy;
   - a counted game, quick play or cuddle session → fun;
   - bath complete → clean;
   - `tuckIn` → bedtime.
 
   On a new star, pop a star particle from the pet in the current room. Verify on device: a meal in the Kitchen pops a star there; a second meal doesn't.
-- [ ] 6.4 Draw the Grove page's star widget (design D10): four 56 × 44 px targets, each a star with its 14 px picture, gold when earned and pale with an outline otherwise, and the flower mark on the third. A tap on a star moves to its room. The slot sparkles if a star is earned while the Grove is shown. Verify on device:
+- [x] 6.4 Draw the Grove page's star widget (design D10): four 56 × 44 px targets, each a star with its 14 px picture, gold when earned and pale with an outline otherwise, and the flower mark on the third. A tap on a star moves to its room. The slot sparkles if a star is earned while the Grove is shown. Verify on device:
   - a meal and a bath turn the bowl and soap stars gold;
   - tapping the moon star shows the Bedroom;
   - a swap to another animal shows that animal's own stars.
@@ -331,3 +331,38 @@ Stories are committed once they compile, `bun native` passes and the agent's ser
   - Not verified: the cloud's flip itself on the board (the pet's head never gets near x 236 at rest; the sim, with the head anchor shifted by a temporary hack, shows the flip, the mirrored dots and the clamp), a real finger, the Play and Clean wishes (the mapping is a three-way choice in `onWishTap`; forcing them needs hours of decay), the medicine wish (`A` then `H` cures the pet), the egg screen hiding the meter areas (`hud::setVisible`; `E` would reset the child's pets), and a wish tap during a rub.
   - The sim: `pet_view_shim.cpp` gained `petHeadAnchor` (engine.cpp calls it to mirror the cloud about the head). `sim:shots` and the plain `bun run sim` still build.
   - The plain `bun upload` build is on the board at the end. It boots (no crash signature) with `objects built` 89800 B free (story 4: 91424), largest block 38900, `first frame` 89052 (90496); the panda is at H99 T77 F97 C50, no poop, well and home.
+
+- **Story 6:**
+  - The Grove's star strip on the panel, by day and at night: four stars left of the animals button, gold with a cream face and the full-colour bowl / ball / soap / moon, or cream with a grey outline and a faded picture; the flower mark at the third star's top right. The sim shows it (`bun run sim -- --page 2 --stars 5`, `--night`, `--star-sparkle 2`); check it reads on every biome's ground.
+  - A meal in the Kitchen: three small stars rise from the pet with the hearts. A second meal on the same day: hearts only.
+  - Earned while the Grove is shown (a cuddle session or a tuck-in there): the slot twinkles for about a second.
+  - A real finger on each star: the Kitchen, the Games corner, the Bathroom, the Bedroom, with the room's name in the badge. Nothing while bathing, at school or at grandma's.
+
+  Serial-verified (DEBUG_KEYS, panda; new keys `@`+digit star tap, `+` good-care day, `%` bath scrub, `i` prints `[grove]`):
+  - First boot: `[grove] no record -> fresh`, then one `[grove] <species> day=20792 stars=0x0 good=0 lvl=0 reveal=0 ... (boot)` line per animal.
+  - Kitchen `#1` (a taken meal) → `[grove] star tummy: earned` and `panda ... stars=0x1 ... (star)`. A second taken meal (`F` `F` `f`) → `star tummy: already today`, no pop.
+  - Bathroom `#1` (bath), `%` (scrub) → `star clean: earned` before `[play] bath complete`, `stars=0x5`. The bath's own completion had not been reached by serial before (story 4 ended it with a second press).
+  - In the Grove: `i` → `bar stars 0x5`. `@4` → `[rooms] shortcut star bedtime -> 0`, Bedroom; `@1` → `shortcut star tummy -> 3`, Kitchen.
+  - Swap `-` to the duck: `duck ... stars=0x0 (swap)`, `bar stars 0x0`. `p` in the Grove → `star fun: earned, pop + slot sparkle`, `stars=0x2`; again → `already today`. `s` back: `panda ... stars=0x5 (swap)`, `bar stars 0x5`.
+  - Reboot (`--reset`): `panda ... stars=0x5`, `duck ... stars=0x2 good=1`. Dark sleep (built without POWER_NO_SLEEP, `Z` three times, woken by BOOT): the counter, last written at 1 min, read 3 min at the next reset: only the dark entry's save wrote it. The stars stayed.
+  - Offline (`-DDEBUG_OFFLINE`, the real record): boot logs `panda day=20792 stars=0x5`, the calendar day carried by the day clock, not a small counter day. `N` then `D` → `[care] morning appetite`, then `panda ... (wake)`, scored at the wake transition. `f` → `star tummy: already today`. Duck `v` (catch 3) → `star fun: already today` at the round's end (the `gameFinish` hook). `s` back: `panda ... stars=0x5`.
+  - Frame time, Grove idle with the profiler (`0`), bar on / off (`4`) in one run (a night scene): 26.7-33.7 ms on, 26.3-31.5 ms off, 26.9-30.3 ms on again (4.0-5.1 areas). The widget never showed among the costly draws. The frame time is the same with the bar hidden. The rise over story 4's 22.9-26.3 ms was not isolated.
+  - Heap (debug build): `action bar` 87444 → `star widget` 87116 B (one object, 328 B); `objects built` 83168 (story 5: 83840), largest block 32756 (unchanged); `first frame` 82268, largest 30708 (story 5: 31732). The `grove` NVS handle is about 300 B (`controls` 98988 → 98684, before the widget exists). Nothing per frame:
+    - 135 s in the Grove with the widget shown, no profiler: `first frame` 82040 → `minute` 80684 → `minute` 80684. The first drop is the same one-off drop as in story 5.
+    - Two swaps bracketing an earn, a twinkle and `+`: 80672 → 80592.
+  - Plain build: widget 340 B, `objects built` 89216 (story 5: 89800), largest 36852 (38900), `first frame` 88312 (89052).
+
+  Notes:
+  - Design deviation (D13): the record also holds the day clock (`grove::DayClock`, 12 B: anchor day, the counter and minutes into that grove day when the clock was last known, the last day fed), so it is 84 B: `{magic 'G', ver 1, pad[2], poweredOnMin, DayClock, GroveState[8]}`. `grove::dayNow` never returns a day below the last one fed. Without a clock it counts whole days of powered-on time from the last known grove day, so a boot without network time after calendar days no longer falls back to small counter days. Before any clock it uses `noClockDay`. A returning clock resumes the calendar. Native tests cover these cases, plus three stars and then an offline boot, credited once after 24 h.
+  - Scoring also runs whenever the fed day changes (the minute tick). Without a clock there is no wake edge, so this is what closes a day.
+  - The pictures are the need pictures re-cut at 14 px by `tools/ui_icons.py` (`icon_star_bowl/ball/soap/moon_14`, +2.3 KB flash). The stars themselves are drawn shapes. An earned star has a cream face behind the picture; without it the yellow moon was lost on gold.
+  - The star pop is three `fx` star particles rising from the head. It fires before a bath's or a game's own bursts (the pool has 8 slots; extras are dropped). The slot twinkle is drawn inside the widget: fx particles live on the overlay, under the bar.
+  - `+` writes a good-care day directly (with the reveal pending) and changes no day number. Story 7 can use it.
+  - The first offline day ends at the wake time, as with a clock: the day clock keeps the minutes into the grove day. So it can be shorter than 24 h after the last clock reading. Later offline days are 24 h of powered-on time.
+  - Not verified by serial:
+    - a real finger;
+    - a cuddle session and a tuck-in earning a star: not run. A tuck-in on the panda would make a third star, which would credit a debug-made good-care day tomorrow;
+    - a day change and a credit on device: they need a real wake time or 24 h powered on. The native tests cover them (`dayNow`, three stars and then an offline boot);
+    - the real Games corner and bedtime-lamp buttons: their hooks sit next to the ones the debug keys use.
+  - The debug keys left the panda with the tummy and clean stars today (not a good-care day). Its needs are about H100 T80 F42 C45 with no poop, after three `F` hours, the forced morning appetite, a meal and drinks. The duck has the fun star and a debug-made good-care day with its reveal pending (from `+`). Story 7's banner will play for it once.
+  - The plain `bun upload` build is on the board at the end. It boots (no crash signature), and its `[grove]` lines match the above.

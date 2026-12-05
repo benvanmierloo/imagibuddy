@@ -179,6 +179,88 @@ void test_calendar_then_no_clock_keeps_the_open_day_and_credits_once(void) {
   TEST_ASSERT_EQUAL_UINT16(1, g.goodDays);
 }
 
+// --- dayNow: the one day number fed to the rules (calendar or powered-on counter, never back) ---
+
+static DayClock freshClock() { DayClock c = {}; return c; }
+
+void test_day_now_without_a_clock_after_calendar_days_advances_after_24h_powered_on(void) {
+  DayClock c = freshClock();
+  const uint32_t p0 = 5000;                                           // the global counter at the last clock reading
+  const uint16_t cal = dayNow(c, p0, true, at(0, 15, 0), WAKE);       // 15:00 on Dec 5: 8 h into the grove day
+  TEST_ASSERT_EQUAL_UINT16(DEC5, cal);
+  // a reboot without network time: the same day, not a small no-clock day
+  TEST_ASSERT_EQUAL_UINT16(cal, dayNow(c, p0 + 1, false, 0, WAKE));
+  TEST_ASSERT_EQUAL_UINT16(cal, dayNow(c, p0 + 16 * 60 - 1, false, 0, WAKE));   // 06:59 the next morning
+  TEST_ASSERT_EQUAL_UINT16(cal + 1, dayNow(c, p0 + 16 * 60, false, 0, WAKE));   // 07:00: the next day
+  TEST_ASSERT_EQUAL_UINT16(cal + 1, dayNow(c, p0 + 24 * 60, false, 0, WAKE));   // 24 h powered on: a day later
+  TEST_ASSERT_EQUAL_UINT16(cal + 2, dayNow(c, p0 + 40 * 60, false, 0, WAKE));
+  // the record survives a power cut as one struct (counter and anchor saved together)
+  DayClock saved = c;
+  TEST_ASSERT_EQUAL_UINT16(cal + 2, dayNow(saved, p0 + 40 * 60 + 5, false, 0, WAKE));
+}
+
+void test_day_now_never_steps_back(void) {
+  DayClock c = freshClock();
+  const uint16_t cal = dayNow(c, 100, true, at(0, 9, 0), WAKE);
+  uint16_t prev = cal;
+  // clock lost, found, the wake time moved later (the calendar day steps back), the clock stepping back,
+  // the counter lost (a fresh counter below the anchor)
+  struct Step { uint32_t pmin; bool known; int64_t local; int wake; };
+  const Step steps[] = {
+    {200, false, 0, WAKE}, {300, true, at(0, 10, 0), WAKE}, {400, true, at(0, 10, 0), 11 * 60},
+    {500, true, at(-3, 12, 0), WAKE}, {10, false, 0, WAKE}, {3000, false, 0, WAKE}, {3100, true, at(0, 12, 0), WAKE},
+  };
+  for (unsigned i = 0; i < sizeof(steps) / sizeof(steps[0]); i++) {
+    const uint16_t d = dayNow(c, steps[i].pmin, steps[i].known, steps[i].local, steps[i].wake);
+    TEST_ASSERT_TRUE(d >= prev);
+    TEST_ASSERT_TRUE(d >= 1);
+    prev = d;
+  }
+  // never-known clock: the counter's own days, from 1 (never the "never" 0)
+  DayClock n = freshClock();
+  TEST_ASSERT_EQUAL_UINT16(1, dayNow(n, 0, false, 0, WAKE));
+  TEST_ASSERT_EQUAL_UINT16(1, dayNow(n, 1439, false, 0, WAKE));
+  TEST_ASSERT_EQUAL_UINT16(2, dayNow(n, 1440, false, 0, WAKE));
+  TEST_ASSERT_EQUAL_UINT16(2, dayNow(n, 5, false, 0, WAKE));          // a counter that went back: still day 2
+  // saturates, never wraps
+  DayClock s = freshClock();
+  s.anchorDay = 65530; s.anchorMin = 0;
+  TEST_ASSERT_EQUAL_UINT16(DAY_MAX, dayNow(s, 1440 * 30, false, 0, WAKE));
+}
+
+void test_day_now_clock_returning_resumes_the_calendar(void) {
+  DayClock c = freshClock();
+  // no clock for three powered-on days from the very first boot
+  TEST_ASSERT_EQUAL_UINT16(3, dayNow(c, 3 * 1440 - 1, false, 0, WAKE));
+  // the clock arrives: calendar days (far larger) take over
+  TEST_ASSERT_EQUAL_UINT16(DEC5, dayNow(c, 3 * 1440, true, at(0, 12, 0), WAKE));
+  // a later clock-known boot after the device was off for two days: the calendar, not the counter
+  TEST_ASSERT_EQUAL_UINT16(DEC5 + 2, dayNow(c, 3 * 1440 + 10, true, at(2, 12, 0), WAKE));
+  // lost again, then found: the calendar resumes where it really is
+  dayNow(c, 3 * 1440 + 20, false, 0, WAKE);
+  TEST_ASSERT_EQUAL_UINT16(DEC5 + 5, dayNow(c, 3 * 1440 + 30, true, at(5, 8, 0), WAKE));
+}
+
+void test_three_stars_then_a_no_clock_boot_credit_once_after_24h(void) {
+  // End to end: three stars on a calendar day, then a boot without network time; a day of powered-on
+  // time later the old day is credited exactly once, whatever the number of scores (boots, wakes).
+  DayClock c = freshClock();
+  GroveState g = fresh();
+  const uint32_t p0 = 20000;
+  const uint16_t cal = dayNow(c, p0, true, at(0, 18, 0), WAKE);
+  threeStars(g, cal);
+  for (uint32_t m = 1; m < 13 * 60; m += 60)                        // the evening and night, rebooting offline
+    TEST_ASSERT_FALSE(score(g, dayNow(c, p0 + m, false, 0, WAKE)));
+  TEST_ASSERT_EQUAL_UINT16(0, g.goodDays);
+  TEST_ASSERT_TRUE(score(g, dayNow(c, p0 + 24 * 60, false, 0, WAKE)));
+  for (int i = 0; i < 4; i++) TEST_ASSERT_FALSE(score(g, dayNow(c, p0 + 24 * 60 + i, false, 0, WAKE)));
+  TEST_ASSERT_EQUAL_UINT16(1, g.goodDays);
+  TEST_ASSERT_EQUAL_UINT16(cal, g.lastCredited);
+  // a new star on the new (no-clock) day starts it fresh
+  TEST_ASSERT_TRUE(earn(g, STAR_TUMMY, dayNow(c, p0 + 25 * 60, false, 0, WAKE)));
+  TEST_ASSERT_EQUAL_UINT8(STAR_TUMMY, starsToday(g, cal + 1));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_three_stars_credit_once_across_repeated_scores);
@@ -190,5 +272,9 @@ int main(int, char**) {
   RUN_TEST(test_good_days_never_decrease);
   RUN_TEST(test_fresh_state_and_no_clock_days_credit_correctly);
   RUN_TEST(test_calendar_then_no_clock_keeps_the_open_day_and_credits_once);
+  RUN_TEST(test_day_now_without_a_clock_after_calendar_days_advances_after_24h_powered_on);
+  RUN_TEST(test_day_now_never_steps_back);
+  RUN_TEST(test_day_now_clock_returning_resumes_the_calendar);
+  RUN_TEST(test_three_stars_then_a_no_clock_boot_credit_once_after_24h);
   return UNITY_END();
 }

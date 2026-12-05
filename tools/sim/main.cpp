@@ -22,6 +22,7 @@
 //                 [--rest feed|drink,STEP ...]   (a resting care button: greyed out, ring at STEP x 15 degrees; 24 = normal)
 //                 [--page N] [--not-now ID ...]   (the room bar, grove-and-rooms D3: 0 Bedroom 1 Bathroom 2 Grove 3 Kitchen
 //                                                  (default) 4 Games corner 5 Grove away; a pale "not now" button by ui::Btn id)
+//                 [--stars MASK [--star-sparkle SLOT]]   (the Grove's care stars, D10: bits 1 tummy 2 fun 4 clean 8 bedtime; use --page 2)
 //                 [--date M-D] [--birthday M-D] [--child NAME] [--lang nl|en]   (seasons / special days / birthday)
 //                 [--stage 1..4 [--gift BIT]]   (life stage size: baby kid teen grown; the worn gift: 1 bow 2 star 4 tiara 8 sweatband 16 nightcap 32 chef; default = the stage's own)
 //                 [--egg WARMTH]   (the egg screen, hatch-and-grow: cracks at 33 / 66 / 90)
@@ -190,6 +191,7 @@ int main(int argc, char** argv) {
   int bedtime = 0;                                  // 1 = bedtime open, 2 = the blanket already laid
   bool sleepBlanket = false;
   int barPage = -1, nNotNow = 0, notNow[3];
+  int starMask = -1, starSparkle = -1;   // --stars, --star-sparkle
   const char* game = nullptr;
   bool catchGame = false;
   int memoryGame = 0, memSolve = 0, memFlip = -1;   // memoryGame 1 = open
@@ -281,6 +283,8 @@ int main(int argc, char** argv) {
     else if (!strcmp(a, "--bath")) { if (!(v = next()) || sscanf(v, "%d,%d,%d", &bathPct, &bathX, &bathY) < 1) return usage(a); }
     else if (!strcmp(a, "--bedtime")) { bedtime = 1; if (i + 1 < argc && !strcmp(argv[i + 1], "lay")) { bedtime = 2; i++; } }
     else if (!strcmp(a, "--sleep-blanket")) sleepBlanket = true;
+    else if (!strcmp(a, "--stars")) { if (!(v = next())) return usage(a); starMask = atoi(v); }
+    else if (!strcmp(a, "--star-sparkle")) { if (!(v = next())) return usage(a); starSparkle = atoi(v); }
     else if (!strcmp(a, "--page")) { if (!(v = next()) || (barPage = atoi(v)) < 0 || barPage > 5) return usage(a); }
     else if (!strcmp(a, "--not-now")) { if (nNotNow >= 3 || !(v = next())) return usage(a); notNow[nNotNow++] = atoi(v); }
     else if (!strcmp(a, "--catch")) catchGame = true;
@@ -356,6 +360,7 @@ int main(int argc, char** argv) {
   if (nh[0] >= 0) app::setNeeds(nh[0], nh[1], nh[2], nh[3]);
   for (int r = 0; r < nRests; r++) app::setRest(restId[r], restStep[r]);
   if (barPage >= 0) app::setBarPage(barPage);
+  if (starMask >= 0 || starSparkle >= 0) app::setStars(starMask < 0 ? 0 : starMask, starSparkle, s_fakeMs);
   for (int k = 0; k < nNotNow; k++) app::setNotNow(notNow[k]);
   app::setHudText(hudName, hudAge, hudBadge);
   if (burstKind >= 0) { if (burstAtX >= 0) app::fxBurstAt(burstKind, 3, burstAtX, burstAtY); else app::fxBurst(burstKind, 4); }

@@ -47,7 +47,7 @@ file(GLOB RIG_SOURCES CONFIGURE_DEPENDS ${SRC}/rig/*.cpp)
 # The candy chrome (candy-redesign): theme, action bar, icons and the Fredoka fonts
 # are LVGL-only, so the sim builds the real files and can look-check them.
 file(GLOB UI_FONTS CONFIGURE_DEPENDS ${SRC}/ui/fonts/*.c)
-set(UI_SOURCES ${SRC}/ui/theme.cpp ${SRC}/ui/actionbar.cpp ${SRC}/ui/hud.cpp ${SRC}/ui/fx.cpp ${SRC}/ui/decor.cpp ${SRC}/ui/egg.cpp ${SRC}/ui/namepad.cpp ${SRC}/ui/gift.cpp ${SRC}/ui/bath.cpp ${SRC}/ui/bedtime.cpp ${SRC}/ui/gameshell.cpp ${SRC}/ui/catchgame.cpp ${SRC}/ui/memorygame.cpp ${SRC}/ui/pethit.cpp ${SRC}/ui/drink.cpp ${SRC}/core/play.cpp ${SRC}/play/tricks.cpp ${SRC}/core/life.cpp ${SRC}/core/care.cpp ${SRC}/core/season.cpp ${SRC}/core/text.cpp ${SRC}/ui/icons.c
+set(UI_SOURCES ${SRC}/ui/theme.cpp ${SRC}/ui/actionbar.cpp ${SRC}/ui/stars.cpp ${SRC}/ui/hud.cpp ${SRC}/ui/fx.cpp ${SRC}/ui/decor.cpp ${SRC}/ui/egg.cpp ${SRC}/ui/namepad.cpp ${SRC}/ui/gift.cpp ${SRC}/ui/bath.cpp ${SRC}/ui/bedtime.cpp ${SRC}/ui/gameshell.cpp ${SRC}/ui/catchgame.cpp ${SRC}/ui/memorygame.cpp ${SRC}/ui/pethit.cpp ${SRC}/ui/drink.cpp ${SRC}/core/play.cpp ${SRC}/play/tricks.cpp ${SRC}/core/life.cpp ${SRC}/core/care.cpp ${SRC}/core/season.cpp ${SRC}/core/text.cpp ${SRC}/ui/icons.c
     ${SRC}/render/draw.cpp ${UI_FONTS})
 # The firmware's foreground effects (src/anim/engine.cpp: the thought bubble) with the real species
 # descriptors and procedural art; pet_view_shim.cpp stands in for anim/pet_view.cpp over the sim's rig.

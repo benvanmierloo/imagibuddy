@@ -11,6 +11,7 @@
 #include "rig/face_icon.h"       // the picker tiles' faces (firmware: openPicker)
 #include "ui/theme.h"            // the real candy chrome (candy-redesign groups 1-2)
 #include "ui/actionbar.h"
+#include "ui/stars.h"
 #include "ui/icons.h"
 #include "ui/hud.h"
 #include "ui/fx.h"
@@ -242,8 +243,12 @@ bool begin(bool parts_in_ram) {
   hud::build(scr);
   hud::setName(s_sp->name);
   hud::setNeeds(s_needs, 30);
-  actionbar::reserveLeft(rooms::GROVE, 4 * 56);   // the Grove's star strip (main.cpp STAR_STRIP_W)
+  actionbar::reserveLeft(rooms::GROVE, stars::W);   // the Grove's star strip (main.cpp STAR_STRIP_W)
   actionbar::build(scr, SIM_ACTIONS, sizeof(SIM_ACTIONS) / sizeof(SIM_ACTIONS[0]), onAction);
+  {
+    const Rect strip = actionbar::reservedRect(rooms::GROVE);
+    actionbar::setWidget(rooms::GROVE, stars::build(scr, strip.x, strip.y, nullptr));   // the Grove's care stars (D10)
+  }
   if (lv_obj_t* f = buildFaceIcon(actionbar::circle(ui::BTN_ANIMALS), s_sp->parts, 28)) lv_obj_align(f, LV_ALIGN_CENTER, 0, -1);
   actionbar::setPage(rooms::KITCHEN);      // --page N shows another room's bar
   bath::build(scr);                        // sponge + bar + bubbles (hidden), under the egg screen
@@ -367,6 +372,7 @@ void tick(const RigInput& in0) {
   fx::tick(in.now_ms);
   hud::tick(in.now_ms);
   actionbar::tick(in.now_ms);
+  stars::tick(in.now_ms);
 }
 
 void setNeeds(int hunger, int thirst, int fun, int hygiene) {
@@ -375,6 +381,7 @@ void setNeeds(int hunger, int thirst, int fun, int hygiene) {
 }
 void setRest(int id, int step) { actionbar::setRest((uint8_t)id, (uint8_t)step); }
 void setBarPage(int page) { actionbar::setPage(page); }
+void setStars(int mask, int sparkle, uint32_t now_ms) { stars::set((uint8_t)mask); if (sparkle >= 0) stars::sparkle(sparkle, now_ms); }
 void setNotNow(int id) { actionbar::setAvailable((uint8_t)id, false); }
 void setHudText(const char* name, const char* age, const char* badge) {
   if (name) hud::setName(name);

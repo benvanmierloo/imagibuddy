@@ -40,6 +40,9 @@ constexpr uint8_t onPage(int p) { return (uint8_t)(1u << p); }
 // Before build(): page p keeps its leftmost px (y 196..240) free for a widget; its buttons share the rest.
 void reserveLeft(int page, int px);
 Rect reservedRect(int page);       // {0,0,0,0} when the page reserves nothing
+// The widget that fills page p's reserved strip (the Grove's stars): shown exactly while page p is shown
+// and the bar is visible (setPage / setVisible), hidden otherwise. One widget per page; null removes it.
+void setWidget(int page, lv_obj_t* widget);
 
 // Build the bar on `screen` (after the scene, so it draws over it), every button hidden until setPage().
 // A page with more than six actions logs "[actionbar] page P: too many actions" and keeps the first six.

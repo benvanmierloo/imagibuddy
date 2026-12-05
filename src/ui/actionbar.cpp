@@ -37,6 +37,7 @@ int s_n = 0;
 int s_page = -1;
 bool s_visible = true;
 int16_t s_reserve[MAX_PAGES] = {};
+lv_obj_t* s_widget[MAX_PAGES] = {};   // a page's reserved-strip widget (setWidget)
 lv_event_cb_t s_onPress = nullptr;
 
 constexpr uint32_t NUDGE_MS = 300;
@@ -133,7 +134,20 @@ void applyShown(Slot& s) {
   if (!on) lv_obj_remove_state(s.circle, LV_STATE_PRESSED);   // hidden mid-press (a game starting): no stuck sink
 }
 
+// The reserved-strip widgets follow their page and the bar's visibility (a hidden object takes no touches).
+void applyWidgets() {
+  for (int p = 0; p < MAX_PAGES; p++)
+    if (s_widget[p]) lv_obj_set_hidden(s_widget[p], !(s_visible && s_page == p));
+}
+
 }  // namespace
+
+void setWidget(int page, lv_obj_t* widget) {
+  if (page < 0 || page >= MAX_PAGES) return;
+  if (s_widget[page] && s_widget[page] != widget) lv_obj_set_hidden(s_widget[page], true);
+  s_widget[page] = widget;
+  applyWidgets();
+}
 
 void reserveLeft(int page, int px) {
   if (page < 0 || page >= MAX_PAGES) return;
@@ -257,6 +271,7 @@ void setPage(int p) {
     if (placeOn(k, p, x, w)) moveSlot(s, x, w);
     applyShown(s);
   }
+  applyWidgets();
   printf("[actionbar] page %d\n", p);
 }
 
@@ -283,6 +298,7 @@ void setVisible(bool visible) {
   if (visible == s_visible) return;
   s_visible = visible;
   for (int k = 0; k < s_n; k++) applyShown(s_slot[k]);
+  applyWidgets();
 }
 
 void setRest(uint8_t id, uint8_t step) {

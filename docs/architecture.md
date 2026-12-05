@@ -86,7 +86,7 @@ screen
 │       ├─ ball (rotating lv_image), kite, fx particles + speech bubble
 │       ├─ pet hit object, wish touch target (above it), bath sponge + bar + bubbles, bedtime blanket + lamp
 │       └─ room tabs ×2 (32×56 px, y 86-142) and dots ×5 (y 30)   (ui/rooms)
-├─ controls: top bar (`hud`: 4 meters, each a 12 px icon + a track and a fill `lv_obj`; four transparent touch areas above it), action bar (six hit containers, each a 36 px circle; FEED and DRINK also hold a hidden rest `lv_arc`)
+├─ controls: top bar (`hud`: 4 meters, each a 12 px icon + a track and a fill `lv_obj`; four transparent touch areas above it), action bar (six hit containers, each a 36 px circle; FEED and DRINK also hold a hidden rest `lv_arc`), the Grove page's star widget (`ui/stars`, one custom-draw object, §12b)
 └─ lv_layer_top: the animal picker (built on open, deleted on close)
 ```
 
@@ -228,20 +228,22 @@ behind `-DDEBUG_KEYS` only.
 
 ## 5. Persistence (AD-8)
 
-NVS namespace `"giraffe"` holds three independently versioned blobs, one feature each (they never
-read or write each other); grown-up settings live in a fourth place:
+NVS namespace `"giraffe"` holds four independently versioned blobs, one feature each (they never
+read or write each other); grown-up settings live in a fifth place:
 
 | Key | Module | Content |
 |---|---|---|
 | `"pet"` | `io/save` | `SAVE_MAGIC = 0x6A`, v2, 104 B: active species id, last-seen UTC, one care block per registry slot (needs, poop, weight, sick/away/tucked flags, timers). A v1 (`0x69`) save is migrated once (its old `dead` flag becomes `away`). |
 | `"life"` | `io/save` | `LIFE_MAGIC = 0x4C`, v1: one record per slot (kind Unstarted/Egg/Hatched, stage, celebrated, egg warmth, name, style counters, gifts; 40 B each). |
 | `"play"` | `io/play_save` | `PLAY_MAGIC = 0x50`, v2 (36 B): per slot play points, learned-trick bitmask (seven bits), best catch count, counted books. A v1 record (28 B, no books) migrates once on load (`[play] v1 -> v2`, books 0); anything else starts fresh. |
+| `"grove"` | `io/grove_save` | `0x47` (`'G'`), v1 (84 B): the global powered-on minute counter, the day clock (`grove::DayClock`: anchor day, the counter and minutes into that grove day when the clock was last known, the last day fed), and one `grove::GroveState` per slot (good-care days, the stars' day and bits, last credited day, pending reveal; 8 B each). Written at once on a star, a credit, the `+` debug key (story 7: a played reveal); the counter and day clock alone at most every 15 min and before dark / a restart. Absent or unknown → fresh. |
 | namespace `"setup"`, key `"cfg"` | `io/settings` | `MAGIC = 0x53`, v1: Wi-Fi, child name, birthday, language, sky city, time zone, school schedule and breaks. Read once at boot; written only by setup mode and the dev seed. |
 
 On boot the active id is validated against the registry (unknown → default species, no boot-loop);
 each animal's block is independent. Restore is as-is: the boot catch-up (`runCatchUp`, §12) applies
 the elapsed time afterwards. Care and play writes are throttled to once per 5 s (plus immediate writes
-on swap and game end); a heartbeat keeps last-seen at most 5 min stale. Registry slots are
+on swap and game end); a heartbeat keeps last-seen at most 5 min stale. The grove record's minute counter is
+saved at most every 15 min (a power cut loses at most that much powered-on time, never a star or a credit). Registry slots are
 append-only (the blobs index by slot). A factory reset erases the whole NVS.
 
 ## 6. Key invariants (keep true)
@@ -258,7 +260,7 @@ append-only (the blobs index by slot). A factory reset erases the whole NVS.
 10. **The picker tile is the animal's face**, drawn from its part set (`rig/face_icon`, scaled, straight from flash). Built on `lv_layer_top()` on open, deleted on close; scene hidden; LVGL flex 4-column row-wrap grid, "more" paginates.
 11. **Every invalidated area costs a full scene pass**, whatever its size (measured: six tiny sleep-Z areas a frame cost ~20 ms). Several small movers changing every frame are expensive: group them in one object and invalidate only on whole-pixel changes (the sleep Z's: one box, 10 fps steps, 48 → 26 ms frames).
 12. **No opacity / transform / scale styles on the rig container, a parent of it, or any widget with children** (no PSRAM: LVGL would malloc a full-area draw layer). Scale only per `lv_image`; move in whole pixels at scale 256. Effects allocate nothing at runtime and take their motion from the loop clock (no `lv_anim`).
-13. **One versioned NVS blob per feature** (§5); neither touches another. Life records migrate forward, never reset; registry slots are append-only. A pet's stage only ever rises (`life::refresh`), so a wrong clock can't shrink it.
+13. **One versioned NVS blob per feature** (§5); none touches another. Life records migrate forward, never reset; registry slots are append-only. A pet's stage only ever rises (`life::refresh`), so a wrong clock can't shrink it.
 14. **Species swap is latched** and applied only at the top of `loop()` (§4); the arena is never reallocated.
 
 ## 7. Hardware (pinout)
@@ -614,6 +616,33 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   Settings come back via the picker's gear (3 s hold) or BOOT (3 s). Factory reset = `settings::factoryReset()`
   (`nvs_flash_erase()` + restart), from BOOT held 10 s or the page's reset form. `[env:gift]` injects no
   credentials; the developer `.env` only seeds `SEED_*` values.
+
+## 12b. The grove's care stars (grove-and-rooms D10, D12, D13)
+
+- **Rules in core** (`core/grove`, `test_grove`): `earn` (score the old day first, then start the new one, then set
+  the star; true = new today), `score` (credits `starsDay` once: over, three or more stars, later than
+  `lastCredited`), `starsToday` (the UI reads this, never `stars`: an old day's stars stay until the next earn),
+  `level` / `flowers`. Day 0 is "never". Nothing decrements `goodDays`, so levels never fall.
+- **One day number** (`grove::dayNow`, fed by `grove_save::today`): the calendar's wake-to-wake `groveDay` while the
+  clock is known, which also anchors the powered-on counter (day, counter, minutes into the day); with no clock,
+  the anchor day plus whole days of powered-on time (rolls over near the wake time if the device stayed on), or
+  `noClockDay` before any clock. It never returns less than the last day fed (saved), so a boot without network
+  time after calendar days cannot fall back to small counter days; a returning clock resumes the calendar.
+- **When it is scored** (active animal only): at boot (every animal logged), the wake transition (`takeWake`), a
+  swap (`applySpeciesSwap`, after `loadActive`), and whenever the fed day changes (checked in the minute tick, which
+  also advances the counter, dark gaps included). `earn` scores too. A credit sets `pendingReveal` (story 7 plays it).
+- **Star hooks** in `main.cpp`, one `earnStar(Star)`: a taken meal (FEED, `f`); fun from quick play (`p`), a
+  counted catch / memory round (`gameFinish`) and a cuddle session (`creditCuddleSession`); a completed bath; a
+  tuck-in (`onLamp`, `b`; only when `tucked()`). Story 8's visits and kick call it too. A new star pops three star
+  particles up from the pet in the current room, before the action's own bursts (the pool has 8 slots), and
+  twinkles its slot when the Grove's bar is shown.
+- **The widget** (`ui/stars`): one 224 x 44 custom-draw object in the Grove page's reserved strip, owned by
+  `actionbar::setWidget` (shown only with that page and a visible bar). Four 56 px targets, a manual hit test on x;
+  a tap goes through `shortcutTo` (Kitchen, Games corner, Bathroom, Bedroom). Each star is five triangles over a
+  disc (an outline star, then the fill), gold with a cream face and the full-colour 14 px picture
+  (`icon_star_*_14`, the need pictures re-cut by `tools/ui_icons.py`), or cream with a grey outline and the picture
+  at ~43 %; the third has a flower mark. Culled per slot; invalidated per slot only when the stars change and for
+  the ~0.9 s twinkle (7 invalidations).
 
 ## 13. Play (play-and-games)
 

@@ -69,6 +69,7 @@ void setNeeds(int hunger, int thirst, int fun, int hygiene);     // hearts + the
 void setHudText(const char* name, const char* age, const char* badge);   // null = leave as is
 void setRest(int id, int step);          // a resting care button (need-pacing D5): ids 0 feed, 1 drink; step 0..24
 void setBarPage(int page);               // the action bar's page (grove-and-rooms D3): rooms::Room, 5 = the Grove while away
+void setStars(int mask, int sparkle, uint32_t now_ms);   // the Grove's care stars (D10): earned bits, a slot twinkling (-1 none)
 void setNotNow(int id);                  // a "not now" (pale) button, by ui::Btn id
 void showBath(int pct, int sx, int sy, uint32_t now_ms);   // the sponge bath: a bar at pct, the sponge at (sx, sy) (play-and-games 3)
 void showBedtime(bool lay);              // bedtime: blanket (folded, or laid on the pet) + lamp (play-and-games 4)

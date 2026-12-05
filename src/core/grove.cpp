@@ -62,4 +62,28 @@ uint16_t noClockDay(uint32_t poweredOnMin) {
   return d > DAY_MAX ? DAY_MAX : (uint16_t)d;
 }
 
+uint16_t dayNow(DayClock& c, uint32_t poweredOnMin, bool clockKnown, int64_t localMinutes, int wakeMin) {
+  uint32_t d;
+  if (clockKnown) {
+    d = groveDay(localMinutes, wakeMin);
+    if (d >= c.lastDay) {                                  // re-anchor (not on a calendar behind the last day)
+      int64_t into = (localMinutes - wakeMin) % 1440;
+      if (into < 0) into += 1440;
+      c.anchorDay  = (uint16_t)d;
+      c.anchorMin  = poweredOnMin;
+      c.anchorInto = (uint16_t)into;
+    }
+  } else if (c.anchorDay) {
+    const uint32_t since = poweredOnMin >= c.anchorMin ? poweredOnMin - c.anchorMin : 0;
+    d = c.anchorDay + (since + c.anchorInto) / 1440;
+  } else {
+    d = noClockDay(poweredOnMin);
+  }
+  if (d < c.lastDay) d = c.lastDay;
+  if (d > DAY_MAX) d = DAY_MAX;
+  if (d < 1) d = 1;
+  c.lastDay = (uint16_t)d;
+  return (uint16_t)d;
+}
+
 }  // namespace grove

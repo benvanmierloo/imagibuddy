@@ -12,8 +12,8 @@
 // Only ever grows: nothing in here decrements goodDays, and a day number that steps back can
 // never take progress away or credit a day twice. The cost is that the open day stays open until
 // `today` passes starsDay: after calendar days (~20000) a boot without network time yields small
-// no-clock days, so no new day starts until the clock returns. The caller (io/grove_save) must
-// feed a day that never steps back across its two sources; this module cannot tell them apart.
+// no-clock days, so no new day starts until the clock returns. So the caller (io/grove_save) feeds
+// dayNow(), which never steps back across its two sources (score/earn alone cannot tell them apart).
 namespace grove {
 
 enum Star : uint8_t { STAR_TUMMY = 1, STAR_FUN = 2, STAR_CLEAN = 4, STAR_BED = 8 };
@@ -73,5 +73,27 @@ uint16_t groveDay(int64_t localMinutes, int wakeMin);
 // The grove day with no network time: 24 h of powered-on time, counted from 1 (poweredOnMin / 1440 + 1),
 // so the first day is 1, not the "never" 0. poweredOnMin is the global counter in the grove record.
 uint16_t noClockDay(uint32_t poweredOnMin);
+
+// The day the save layer feeds the rules: one number that never steps back across its two sources
+// (the calendar's groveDay, ~20000, and the powered-on counter). Saved in the grove record.
+//
+// While the clock is known, each call anchors the counter to the calendar: the grove day, the
+// counter's value and how far into that grove day it is. While the clock is unknown, the day is the
+// anchor day plus whole days of powered-on time since the grove day began (so a device that stays on
+// rolls over near the wake time, as with a clock); before any clock was ever seen it is noClockDay().
+// When the clock returns, calendar days resume (they are never behind a powered-on count, which only
+// runs while the device is on). Whatever the sources say, the result is never below the last day
+// returned (a wake time moved later, a clock stepped back): the open day just stays open.
+struct DayClock {
+  uint32_t anchorMin;    // poweredOnMin when the clock was last known
+  uint16_t anchorDay;    // the grove day then (0 = the clock was never known)
+  uint16_t anchorInto;   // minutes into that grove day then (0..1439)
+  uint16_t lastDay;      // the last day returned (0 = none yet)
+  uint16_t pad;
+};
+static_assert(sizeof(DayClock) == 12, "DayClock is a saved layout (grove NVS record)");
+
+// localMinutes and wakeMin as for groveDay(); ignored while !clockKnown. Never 0, saturates at DAY_MAX.
+uint16_t dayNow(DayClock& c, uint32_t poweredOnMin, bool clockKnown, int64_t localMinutes, int wakeMin);
 
 }  // namespace grove

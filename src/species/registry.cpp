@@ -12,6 +12,8 @@ extern const Species DRAGON;
 
 static const Species* const SPECIES[] = { &GIRAFFE, &GROUNDHOG, &FLAMINGO, &CHEETAH, &DUCK, &PANDA, &DRAGON };
 static const int SPECIES_N = sizeof(SPECIES) / sizeof(SPECIES[0]);
+// The saved blobs (pet, life, play, grove) each hold 8 slots indexed by registry position.
+static_assert(sizeof(SPECIES) / sizeof(SPECIES[0]) <= 8, "the save blobs hold 8 species slots");
 
 // Default species on a fresh device (no valid save). The on-device picker + NVS
 // persistence (Epic 4) choose the active species thereafter; boot restores the
