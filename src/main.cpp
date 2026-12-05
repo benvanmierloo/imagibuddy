@@ -18,6 +18,7 @@
 #include "rig/face_icon.h"   // picker tiles: each species' face from its parts
 #include "core/care.h"
 #include "core/power.h"
+#include "core/rest.h"
 #include "core/setup_rules.h"
 #include "care_config.h"
 #include "io/settings.h"
@@ -809,6 +810,12 @@ static bool refused(Refuse what) {
   return true;
 }
 
+// Care button rests (need-pacing D4): a TAKEN meal or snack rests FEED and the snack button (one
+// shared rest), a taken drink rests DRINK. Never started by a refusal, an away no-op or the debug
+// keys (they stay ungated, for testing). Runtime only, not saved: a restart clears them. Started
+// with onButton's fresh millis(), which is never ahead of the next loop pass's `now`.
+static Rest s_feedRest, s_drinkRest;
+
 // --- backlight + idle chain (power-saving D2-D4, D9) ---
 // power::Idle (core) decides the stage; main applies it: doze = s_dozing (no look), dim = backlight 28 +
 // LVGL refresh 200 ms + loop delay 20 ms. Every backlight write logs "[power] backlight N".
@@ -1461,7 +1468,7 @@ static void doContext(uint32_t now) {
   switch (s_ctx) {
     case Ctx::Snack:
       if (refused(Refuse::Snack)) break;
-      if (pet.snack()) { startEat(now, (int)Consume::Snack); careNote(life::CareKind::Snack); }
+      if (pet.snack()) { s_feedRest.start(now, FEED_REST_MS); startEat(now, (int)Consume::Snack); careNote(life::CareKind::Snack); }
       break;
     case Ctx::Meds:  pet.medicine(); break;
     case Ctx::Home:  pet.callHome(); logCare("home"); break;
@@ -2194,11 +2201,11 @@ static void cuddleTick(uint32_t now) {
 // The action bar (candy-redesign D5): one entry per round button, in order. Later
 // changes edit this table (context slot, extra actions); ids are ui::Btn.
 static const ActionDef ACTIONS[] = {
-  {ui::BTN_FEED,  &icon_bowl, theme::MINT},
-  {ui::BTN_DRINK, &icon_drop, theme::SKY_CANDY},
+  {ui::BTN_FEED,  &icon_bowl, theme::MINT, true},        // rests after a meal / snack (need-pacing D4)
+  {ui::BTN_DRINK, &icon_drop, theme::SKY_CANDY, true},   // rests after a drink
   {ui::BTN_PLAY,  &icon_ball, theme::PLAY_PINK},
   {ui::BTN_CLEAN, &icon_soap, theme::LAVENDER},
-  {ui::BTN_CTX,   &icon_treat, theme::PEACH},   // context slot: icon follows applyContext()
+  {ui::BTN_CTX,   &icon_treat, theme::PEACH, true},      // context slot: icon follows applyContext(); the snack rests
   {ui::BTN_BOOK,  &icon_book, theme::SUN},
 };
 
@@ -2303,6 +2310,14 @@ static void onLamp() {
   bedtime::showSleeping(pet.tucked() && pet.nightSleeping(), petBox());   // ... the blanket stays on the sleeping pet
 }
 
+// The rest a button obeys (need-pacing D4): FEED and the snack button share the feed rest, DRINK has
+// its own; every other button (and the context button showing house / medicine / moon) never rests.
+static Rest* restFor(int b) {
+  if (b == ui::BTN_FEED || (b == ui::BTN_CTX && s_ctx == Ctx::Snack)) return &s_feedRest;
+  if (b == ui::BTN_DRINK) return &s_drinkRest;
+  return nullptr;
+}
+
 // One handler for all six buttons (LV_EVENT_PRESSED = the press edge): care
 // actions and the BOOK read. All of them rest while the pet is away.
 static void onButton(lv_event_t* e) {
@@ -2313,20 +2328,26 @@ static void onButton(lv_event_t* e) {
     setMode(s_mode == Mode::Bedtime ? Mode::Normal : Mode::Bedtime);
     return;
   }
+  // The resting gate (need-pacing D4): at home, a press on a resting FEED / DRINK / snack button only
+  // wiggles it - no bath end, no refusal bubble, no say. Away is handled below as before (no wiggle).
+  if (pet.presence() == Presence::Home) {
+    const Rest* r = restFor(b);
+    if (r && !r->ready(now)) { actionbar::nudge((uint8_t)b); return; }
+  }
   if (b != ui::BTN_CLEAN) setMode(Mode::Normal);      // any other button ends a bath first, then acts (D2)
   if (b == ui::BTN_CTX) { doContext(now); return; }   // HOME works while away; the others rest
   if (pet.presence() != Presence::Home) return;       // BOOK hold -> picker still works (loop)
   switch (b) {
     case ui::BTN_BOOK:  startRead(false); return;     // instant on press, like the others; counted when it ends (books D3)
-    case ui::BTN_FEED:                                // away -> (resting gate: need-pacing group 4) -> refusal -> the meal
+    case ui::BTN_FEED:                                // (resting gate above) -> refusal -> the meal -> its rest
       if (refused(Refuse::Meal)) return;
       wakeFromStageNap("care");
-      if (pet.meal()) { startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); }
+      if (pet.meal()) { s_feedRest.start(now, FEED_REST_MS); startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); }
       break;
     case ui::BTN_DRINK:
       if (refused(Refuse::Drink)) return;
       wakeFromStageNap("care");
-      if (pet.drink()) { startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); }
+      if (pet.drink()) { s_drinkRest.start(now, DRINK_REST_MS); startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); }
       break;
     case ui::BTN_PLAY:                                // the play menu (mini-games); a sleeping pet only answers sleepily
       if (s_eggOn) break;
@@ -2992,6 +3013,18 @@ void loop() {
 
   applyContext();
 
+  // Care button rests (need-pacing D4/D5): the ring follows the rest in REST_STEPS coarse steps
+  // (actionbar touches LVGL only on a step change). The context button rests only while it offers the
+  // snack; as house / medicine / moon it looks normal.
+  s_feedRest.clearIfReady(now);
+  s_drinkRest.clearIfReady(now);
+  {
+    const uint8_t feedStep = s_feedRest.progress(now, actionbar::REST_STEPS);
+    actionbar::setRest(ui::BTN_FEED, feedStep);
+    actionbar::setRest(ui::BTN_DRINK, s_drinkRest.progress(now, actionbar::REST_STEPS));
+    actionbar::setRest(ui::BTN_CTX, s_ctx == Ctx::Snack ? feedStep : actionbar::REST_STEPS);
+  }
+
   // The sponge bath (D3): leaving home or the egg screen ends it; a full scrub applies the one core clean.
   if (s_mode == Mode::Bath) {
     if (!home || s_eggOn) {
@@ -3093,6 +3126,7 @@ void loop() {
   decor::tick(now, !s_dimmed && !s_dark);    // the day's greeting banner: first time the screen is bright (picker is closed here)
   fx::tick(now);                  // particles, bubble, banner (loop clock; no lv_anim)
   hud::tick(now);                 // the low-need hop
+  actionbar::tick(now);           // a resting button's wiggle (loop clock; no lv_anim)
   lvglPass();                     // input (button events) + render what changed (nothing while dark)
 
   delay(s_loopDelay);

@@ -50,14 +50,14 @@ Each numbered group is one story. For each: build it, `bun upload`, check it on 
 
 ## 4. Feed and drink rests
 
-- [ ] 4.1 Add `src/core/rest.h` (`Rest` with `start`, `ready` and `progress(now, steps)`, wrap-safe) and the rest lengths `FEED_REST_MS = 300000` and `DRINK_REST_MS = 180000` (design D4). Add a native suite covering:
+- [x] 4.1 Add `src/core/rest.h` (`Rest` with `start`, `ready` and `progress(now, steps)`, wrap-safe) and the rest lengths `FEED_REST_MS = 300000` and `DRINK_REST_MS = 180000` (design D4). Add a native suite covering:
   - ready before any start
   - not ready at 10 s
   - ready at exactly the length
   - progress 0 → 24 across the rest
   - `millis()` wrap-around
-- [ ] 4.2 In `src/ui/actionbar.{h,cpp}`, build one hidden `lv_arc` ring per button at boot. Add `setRest(id, step)` (faded circle, icon at 50% `image_opa`, arc angle `step × 15°`; normal again at 24, touching LVGL only on a step change), `nudge(id)` and `tick(now)` for the 300 ms `translate_x` wiggle (design D5). Add a sim flag `--rest BTN,STEP` (e.g. `--rest feed,8`) to `tools/sim/main.cpp` and the dev guide's sim section, so a resting button can be shot headless. Watch the heap and frame time in the sim and the `[rig]` lines on the device: the arcs are new LVGL objects.
-- [ ] 4.3 In `src/main.cpp`, own a FEED rest (shared by FEED and the snack context button) and a DRINK rest. Start them only after a taken action, and gate `onButton` (a press while resting = `nudge`, nothing else). Each loop, push `progress()` to `actionbar::setRest` for FEED, DRINK and the context button while it shows the snack. The debug keys stay ungated.
+- [x] 4.2 In `src/ui/actionbar.{h,cpp}`, build one hidden `lv_arc` ring per button at boot. Add `setRest(id, step)` (faded circle, icon at 50% `image_opa`, arc angle `step × 15°`; normal again at 24, touching LVGL only on a step change), `nudge(id)` and `tick(now)` for the 300 ms `translate_x` wiggle (design D5). Add a sim flag `--rest BTN,STEP` (e.g. `--rest feed,8`) to `tools/sim/main.cpp` and the dev guide's sim section, so a resting button can be shot headless. Watch the heap and frame time in the sim and the `[rig]` lines on the device: the arcs are new LVGL objects.
+- [x] 4.3 In `src/main.cpp`, own a FEED rest (shared by FEED and the snack context button) and a DRINK rest. Start them only after a taken action, and gate `onButton` (a press while resting = `nudge`, nothing else). Each loop, push `progress()` to `actionbar::setRest` for FEED, DRINK and the context button while it shows the snack. The debug keys stay ungated.
 - [ ] 4.4 Sim and device check: a sim shot with FEED mid-rest shows the faded button and a partial ring. On the device, mashing FEED after a meal only wiggles the button, the ring fills over 5 min, and DRINK's over 3 min. A refused meal leaves FEED ready.
 
 ## 5. Colour-bar meters

@@ -85,6 +85,7 @@ bun run sim -- --shot /tmp/sick.png --emotion sick                # an emotion (
 bun run sim -- --shot /tmp/baby.png --baby --pointer 300,120      # baby proportions, eyes right
 bun run sim -- --shot /tmp/mid.png --frames 30 --toggle-at 20     # mid grown-up -> baby tween
 bun run sim -- --shot /tmp/d.png --species duck --emotion sad     # another species
+bun run sim -- --shot /tmp/r.png --rest feed,8                    # FEED resting, its ring a third full
 bun run sim -- --list-emotions                                    # the accepted emotion names
 bun run sim -- --list-species                                     # the species the sim was built with
 bun run sim:shots                                                 # the whole set, panda -> tools/sim/shots/
@@ -108,6 +109,7 @@ bun run sim:shots all                                             # every cut sp
 | `--play eat\|kick\|dream` | start that animation at frame 0 (frame F is at (F+1)×33 ms); `dream` is the real thought bubble with the species' daydream `--dream N` (default 0) |
 | `--wish food\|drink\|play\|clean\|meds` | the real thought bubble with that wish's picture (the species' food, or a 40 px wish icon) |
 | `--idle POSE` | play an idle look / tic by pose name (unknown names are ignored) |
+| `--rest feed\|drink\|ctx,STEP` | that care button is resting (need-pacing): faded, icon at 50 %, its ring filled to STEP × 15° (0..24; 24 = normal). Repeatable, e.g. `--rest feed,8 --rest drink,20` |
 | `--date M-D` | the date the firmware would read from the clock: shows that day's season / special-day decor and greeting |
 | `--birthday M-D`, `--child NAME`, `--lang nl\|en` | the birthday (set before `--date`), the name for the birthday banner, the UI language |
 | `--in-ram 0\|1` | copy the RAM tier into a 72,000 B arena (default 1), or draw everything from the const data |

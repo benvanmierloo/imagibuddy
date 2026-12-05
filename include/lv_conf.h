@@ -79,13 +79,13 @@
 #define LV_USE_FLEX 1
 #define LV_USE_GRID 1
 
-// Widgets: image, label, button, bar. Everything else off.
+// Widgets: image, label, button, bar, arc. Everything else off.
 #define LV_USE_IMAGE 1
 #define LV_USE_LABEL 1
 #define LV_USE_BUTTON 1
 #define LV_USE_BAR 1
 #define LV_USE_ANIMIMG 0
-#define LV_USE_ARC 0
+#define LV_USE_ARC 1   // the care buttons' rest rings (src/ui/actionbar.cpp, need-pacing D5)
 #define LV_USE_ARCLABEL 0
 #define LV_USE_BUTTONMATRIX 1   // the naming keypad (src/ui/namepad.cpp); lv_keyboard + lv_textarea stay off
 #define LV_USE_CALENDAR 0

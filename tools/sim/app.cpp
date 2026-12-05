@@ -152,8 +152,8 @@ lv_obj_t* rect(lv_obj_t* parent, int32_t x, int32_t y, int32_t w, int32_t h) {
 
 // Same table as ACTIONS[] in src/main.cpp (ids = ui::Btn).
 const ActionDef SIM_ACTIONS[] = {
-  {0, &icon_bowl, theme::MINT}, {1, &icon_drop, theme::SKY_CANDY}, {2, &icon_ball, theme::PLAY_PINK},
-  {3, &icon_soap, theme::LAVENDER}, {4, &icon_treat, theme::PEACH}, {5, &icon_book, theme::SUN},
+  {0, &icon_bowl, theme::MINT, true}, {1, &icon_drop, theme::SKY_CANDY, true}, {2, &icon_ball, theme::PLAY_PINK},
+  {3, &icon_soap, theme::LAVENDER}, {4, &icon_treat, theme::PEACH, true}, {5, &icon_book, theme::SUN},
 };
 uint8_t s_needs[4] = {100, 70, 40, 20};   // hunger thirst fun hygiene: the last one is low (its icon hops)
 bool rigHead(int& x, int& y, int& hw) {   // the speech bubble anchors on the rig's live head
@@ -344,12 +344,14 @@ void tick(const RigInput& in0) {
   decor::tick(in.now_ms, true);
   fx::tick(in.now_ms);
   hud::tick(in.now_ms);
+  actionbar::tick(in.now_ms);
 }
 
 void setNeeds(int hunger, int thirst, int fun, int hygiene) {
   s_needs[0] = (uint8_t)hunger; s_needs[1] = (uint8_t)thirst; s_needs[2] = (uint8_t)fun; s_needs[3] = (uint8_t)hygiene;
   hud::setNeeds(s_needs, 30);
 }
+void setRest(int id, int step) { actionbar::setRest((uint8_t)id, (uint8_t)step); }
 void setHudText(const char* name, const char* age, const char* badge) {
   if (name) hud::setName(name);
   if (age) hud::setAge(age);

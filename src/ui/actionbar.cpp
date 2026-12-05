@@ -16,9 +16,29 @@ struct Slot {
   Rect hit;
   lv_obj_t* circle;
   lv_obj_t* img;
+  uint32_t bgHex;
+  lv_obj_t* arc;        // the rest ring (ActionDef.rests), else null
+  uint8_t restStep;     // last step shown (REST_STEPS = normal)
+  bool nudgePending;    // nudge() asked; tick() starts it on the loop clock
+  uint32_t nudgeAt;     // loop clock at the wiggle's start (0 = none running)
+  int8_t dx;            // translate_x shown now
 };
 Slot s_slot[MAX_ACTIONS];
 int s_n = 0;
+
+constexpr uint32_t NUDGE_MS = 300;
+constexpr lv_opa_t FADE_MIX = LV_OPA_40;   // a resting circle: 40 % candy, 60 % cream (lv_color_mix, no opacity)
+
+lv_color_t faded(lv_color_t c) { return lv_color_mix(c, theme::col(theme::CREAM), FADE_MIX); }
+
+// The circle's colours for the normal or the resting look (bg, its pressed shade, the rim).
+void paintCircle(const Slot& s, bool resting) {
+  const lv_color_t bg = theme::col(s.bgHex), rimC = theme::rim(s.bgHex);
+  const lv_color_t b = resting ? faded(bg) : bg;
+  lv_obj_set_style_bg_color(s.circle, b, 0);
+  lv_obj_set_style_bg_color(s.circle, lv_color_darken(b, LV_OPA_20), LV_STATE_PRESSED);
+  lv_obj_set_style_border_color(s.circle, resting ? faded(rimC) : rimC, 0);
+}
 
 // The hit container is the clickable object; it forwards its pressed state to
 // the circle so the visible bubble sinks and darkens while the finger is down.
@@ -65,9 +85,6 @@ void build(lv_obj_t* screen, const ActionDef* defs, int n, lv_event_cb_t onPress
     lv_obj_add_style(c, &theme::btnLatched, LV_STATE_CHECKED);
     lv_obj_set_size(c, CIRCLE, CIRCLE);
     lv_obj_set_pos(c, (w - CIRCLE) / 2, CIRCLE_CY - CIRCLE / 2 - TOP);
-    lv_obj_set_style_bg_color(c, theme::col(d.bgHex), 0);
-    lv_obj_set_style_bg_color(c, lv_color_darken(theme::col(d.bgHex), LV_OPA_20), LV_STATE_PRESSED);
-    lv_obj_set_style_border_color(c, theme::rim(d.bgHex), 0);
     lv_obj_set_flag(c, LV_OBJ_FLAG_CLICKABLE, false);
     lv_obj_set_scrollable(c, false);
 
@@ -76,16 +93,45 @@ void build(lv_obj_t* screen, const ActionDef* defs, int n, lv_event_cb_t onPress
     lv_obj_align(img, LV_ALIGN_CENTER, 0, -1);   // the 3 px rim sits below the icon's optical centre
     lv_obj_set_flag(img, LV_OBJ_FLAG_CLICKABLE, false);
 
+    // The rest ring (need-pacing D5): a child of the hit container, NOT of the circle (the circle has
+    // a child, so no layered styles on it; and the ring must not sink with the pressed circle).
+    // Hidden until setRest(); no knob, not clickable (presses land on the hit container).
+    lv_obj_t* arc = nullptr;
+    if (d.rests) {
+      arc = lv_arc_create(hit);
+      lv_obj_remove_style_all(arc);   // drops the theme + local size/pos: set after
+      lv_obj_set_size(arc, RING, RING);
+      lv_obj_set_pos(arc, (w - RING) / 2, CIRCLE_CY - RING / 2 - TOP);
+      lv_obj_set_clickable(arc, false);
+      lv_obj_set_scrollable(arc, false);
+      lv_arc_set_rotation(arc, 270);    // 0 degrees = 12 o'clock; angles grow clockwise
+      lv_arc_set_bg_angles(arc, 0, 360);
+      lv_arc_set_angles(arc, 0, 0);
+      lv_obj_set_style_arc_width(arc, 3, LV_PART_MAIN);
+      lv_obj_set_style_arc_color(arc, theme::col(theme::INK), LV_PART_MAIN);
+      lv_obj_set_style_arc_opa(arc, LV_OPA_20, LV_PART_MAIN);   // low-contrast track (a per-primitive blend, no layer)
+      lv_obj_set_style_arc_width(arc, 3, LV_PART_INDICATOR);
+      lv_obj_set_style_arc_color(arc, theme::rim(d.bgHex), LV_PART_INDICATOR);
+      lv_obj_set_style_arc_opa(arc, LV_OPA_COVER, LV_PART_INDICATOR);
+      lv_obj_set_style_arc_rounded(arc, true, LV_PART_INDICATOR);
+      lv_obj_set_hidden(arc, true);
+      // Seed the props setRest / tick change later, so those only overwrite (a new local prop reallocs).
+      lv_obj_set_style_translate_x(c, 0, 0);
+      lv_obj_set_style_image_opa(img, LV_OPA_COVER, 0);
+    }
+
     lv_obj_add_event_cb(hit, forwardPress, LV_EVENT_ALL, c);
     lv_obj_add_event_cb(hit, onPress, LV_EVENT_PRESSED, (void*)(intptr_t)d.id);
 
-    s_slot[i] = {d.id, {(int16_t)x0, (int16_t)TOP, (int16_t)w, (int16_t)hitH}, c, img};
+    s_slot[i] = {d.id, {(int16_t)x0, (int16_t)TOP, (int16_t)w, (int16_t)hitH}, c, img, d.bgHex, arc, REST_STEPS,
+                 false, 0, 0};
+    paintCircle(s_slot[i], false);
   }
 }
 
 void setIcon(uint8_t id, const lv_image_dsc_t* icon) {
   Slot* s = find(id);
-  if (s && icon) lv_image_set_src(s->img, icon);
+  if (s && icon) lv_image_set_src(s->img, icon);   // a local image_opa (resting) stays on the image
 }
 
 void setLatched(uint8_t id, bool latched) {
@@ -100,6 +146,44 @@ void setVisible(bool visible) {
     lv_obj_t* hit = lv_obj_get_parent(s_slot[i].circle);
     if (visible) lv_obj_remove_flag(hit, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(hit, LV_OBJ_FLAG_HIDDEN);
+  }
+}
+
+void setRest(uint8_t id, uint8_t step) {
+  Slot* s = find(id);
+  if (!s) return;
+  if (!s->arc) {
+    static bool logged = false;
+    if (!logged) { logged = true; printf("[actionbar] setRest: button %u has no rest ring\n", (unsigned)id); }
+    return;
+  }
+  if (step > REST_STEPS) step = REST_STEPS;
+  if (step == s->restStep) return;   // LVGL only on a step change (coarse invalidation)
+  const bool wasResting = s->restStep < REST_STEPS, resting = step < REST_STEPS;
+  s->restStep = step;
+  if (resting) lv_arc_set_angles(s->arc, 0, step * (360 / REST_STEPS));
+  if (resting == wasResting) return;
+  paintCircle(*s, resting);
+  lv_obj_set_style_image_opa(s->img, resting ? LV_OPA_50 : LV_OPA_COVER, 0);   // the image has no children: no layer
+  lv_obj_set_hidden(s->arc, !resting);
+}
+
+void nudge(uint8_t id) {
+  Slot* s = find(id);
+  if (s) s->nudgePending = true;
+}
+
+void tick(uint32_t now) {
+  static const int8_t WIGGLE[4] = {-2, 2, -2, 0};   // one per quarter of NUDGE_MS
+  for (int i = 0; i < s_n; i++) {
+    Slot& s = s_slot[i];
+    if (s.nudgePending) { s.nudgePending = false; s.nudgeAt = now ? now : 1; }   // (a press mid-wiggle restarts it)
+    if (!s.nudgeAt) continue;
+    const uint32_t t = now - s.nudgeAt;
+    int8_t dx = 0;
+    if (t < NUDGE_MS) dx = WIGGLE[t * 4 / NUDGE_MS];
+    else s.nudgeAt = 0;
+    if (dx != s.dx) { s.dx = dx; lv_obj_set_style_translate_x(s.circle, dx, 0); }
   }
 }
 
