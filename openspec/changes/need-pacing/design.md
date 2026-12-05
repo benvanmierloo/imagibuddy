@@ -104,10 +104,10 @@ See proposal.md for why. This is how the code stands on `main` (2026-12-05).
 - **Theme:**
   - `METER_OK`: candy green, close to mint-deep but lighter, ~`0x3cbe6e`.
   - `METER_MID`: `SUN`.
-  - `METER_LOW`: `HEART` pink `0xff4f9a`.
+  - `METER_LOW`: a clear red, ~`0xf0505a`.
   - Tracks: `0xd6dce8` by day and `NAVY_ACCENT` by night. The night chrome restyles the tracks with the bar.
 - `setNeeds` sets the fill width and colour only when the pixel width or level changes. Hunger at 1 point per 4 min moves the bar 1 px about every 13 min.
-- **Why pink for low and not red:** the earlier rule (no alarming colour) came from the kindness goal. The bubblegum pink is already in the palette, reads as "low" next to green and yellow, and keeps the palette rule intact. It is easy to swap if the device test says otherwise.
+- **Why red for low:** the maintainer compared red and the theme's bubblegum pink in mockups and chose red. Pink is the old filled-heart colour, which meant "full", and red reads most clearly as "low" on the small screen. This reverses the earlier "no alarming colour" rule on purpose. The red joins the theme as a meter colour, so the palette rule still holds.
 
 **D7. The numbers, for reference** (teen or grown-up; a weekend is 13 world-h awake, a school day ~7.75)
 
@@ -137,4 +137,4 @@ See proposal.md for why. This is how the code stands on `main` (2026-12-05).
 
 ## Open Questions
 
-- Exact candy green for `METER_OK` and the night track tone: settle on the device by looking at it. Neither changes the spec or the tasks.
+- Exact candy green for `METER_OK`, the exact red for `METER_LOW` and the night track tone: settle on the device by looking at it. Neither changes the spec or the tasks.

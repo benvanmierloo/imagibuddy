@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Care bar meters
-The top bar SHALL show four meters: tummy (Hunger), drink (Thirst), Fun and clean (Hygiene), each the need's icon and a rounded bar on a faint track. The fill length SHALL be proportional to the 0–100 value; above 0 it shows at least a small stub, at 0 only the track. The fill SHALL be green from 60, yellow from 30 to 59 and pink below 30. Below the low threshold the icon SHALL also wiggle gently. The meters SHALL update whenever a value changes.
+The top bar SHALL show four meters: tummy (Hunger), drink (Thirst), Fun and clean (Hygiene), each the need's icon and a rounded bar on a faint track. The fill length SHALL be proportional to the 0–100 value; above 0 it shows at least a small stub, at 0 only the track. The fill SHALL be green from 60, yellow from 30 to 59 and red below 30. Below the low threshold the icon SHALL also wiggle gently. The meters SHALL update whenever a value changes.
 
 #### Scenario: Meter goes low
 - **WHEN** the Hunger value drops below the low threshold
-- **THEN** the tummy bar turns pink, its length matches the value, and the tummy icon starts to wiggle gently
+- **THEN** the tummy bar turns red, its length matches the value, and the tummy icon starts to wiggle gently
 
 #### Scenario: Meter refills
 - **WHEN** FEED is pressed and Hunger rises to 100
@@ -13,11 +13,11 @@ The top bar SHALL show four meters: tummy (Hunger), drink (Thirst), Fun and clea
 
 #### Scenario: Colours at the boundaries
 - **WHEN** the four needs are 29, 30, 59 and 60
-- **THEN** their bars are pink, yellow, yellow and green
+- **THEN** their bars are red, yellow, yellow and green
 
 #### Scenario: Empty and almost empty
 - **WHEN** Hygiene is 0 and Fun is 1
-- **THEN** the clean meter shows only the empty track, and the Fun meter shows a small pink stub
+- **THEN** the clean meter shows only the empty track, and the Fun meter shows a small red stub
 
 #### Scenario: Progress is visible
 - **WHEN** Hunger falls from 100 to 90
