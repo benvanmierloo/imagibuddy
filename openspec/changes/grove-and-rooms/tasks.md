@@ -148,7 +148,7 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
 
 ## 10. Docs and integration
 
-- [ ] 10.1 Update `docs/architecture.md` for:
+- [x] 10.1 Update `docs/architecture.md` for:
   - the rooms tileview with the pet on a non-clickable overlay;
   - the action-bar pages and the "not now" look;
   - the shortcuts and the automatic moves;
