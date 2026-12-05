@@ -69,12 +69,12 @@ The working tree holds the uncommitted mock (`PetRig::setBodyWidth`, sim `--widt
     the catch game hits the mouth, so neither follows the width (they never used the stage box); a follow-up if the bath
     feels tight on a round pet. `[care]` lines gain `w%.2f` (the width target): `caught up`/`snack`/`meal` print before
     the width is applied, so only `change` and `state` (`i`) show the applied width.
-- [ ] 4.3 Device check: from weight 20, snack until ~32 (`x`, meals in between): the body widens smoothly after each
+- [x] 4.3 Device check: from weight 20, snack until ~32 (`x`, meals in between): the body widens smoothly after each
   snack past 22, head unchanged. Swap to another animal and back: each keeps its own width. `p` a few times: it slims a
   little. Reboot: the width comes back from the saved weight.
   - Serial part PASS 2026-12-05 (kid panda): every `[care] change` `w` matched `care::bodyWidth` from 12 to 40; swap to
-    the duck (23, w1.01) and back kept each width; `p`×3 slimmed 40 → 37; reboot restored w1.21. Open for Ben: the
-    on-screen look (smooth widening, head unchanged) and the groundhog's lip.
+    the duck (23, w1.01) and back kept each width; `p`×3 slimmed 40 → 37; reboot restored w1.21. On-screen look
+    checked off by Ben 2026-12-05.
 
 ## 5. Frame time
 
