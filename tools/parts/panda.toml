@@ -39,8 +39,11 @@ ring_px    = 24                # outline ring grown around the filled face
 ears_max_y = 420               # everything opaque above this is head (ears)
 shoulder_y = 640               # below this, only black outline joins the head ring
 body_top_y = 600               # nothing above this is body
-neck_top_y = 560               # neck fill under the chin starts here
-neck_inset = 4                 # device px the neck fill stays inside the body edge
+# The neck fill hides behind the head, but the rig widens the body (up to 1.25) and not the head.
+# It starts about 10 px above the chin's lowest row (enough for a 5 px bob) and stays 10 px inside
+# the body edge, so at 1.25 it still sits inside the head: no dark wedges beside the chin.
+neck_top_y = 640               # neck fill under the chin starts here
+neck_inset = 10                # device px the neck fill stays inside the body edge
 neck_colour = [40, 40, 40]     # body colour behind the chin
 outline_colour = [16, 16, 16]  # shoulder-top edge colour
 

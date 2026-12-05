@@ -7,8 +7,8 @@
 extern "C" {
 #endif
 
-#define PANDA_PARTS_RAM_BYTES   65556u   /* everyday tier, padded (arena) */
-#define PANDA_PARTS_TOTAL_BYTES 211668u   /* every part's pixels (flash) */
+#define PANDA_PARTS_RAM_BYTES   62220u   /* everyday tier, padded (arena) */
+#define PANDA_PARTS_TOTAL_BYTES 201603u   /* every part's pixels (flash) */
 
 extern const PartSet PANDA_PARTSET;
 

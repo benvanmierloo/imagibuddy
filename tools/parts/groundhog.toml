@@ -34,6 +34,10 @@ split = "line"
 line = [[150, 560], [300, 572], [525, 598], [750, 572], [900, 560]]
 # The head can rise 2 (breath) + 3 (excited hop) px: the body band covers 6.
 overlap_px = 6
+# The rig widens the body up to 1.25 (visible weight) while the head stays: past 5 rows the band
+# stops where its stretched column would leave the head, so no shelf shows beside the chin.
+overlap_stretch = 1.25
+overlap_min_px = 5                 # every column keeps 5 band rows: covers breath 2 + hop 3 at 1.0
 # The seam crosses the fur shading: a repeated top row would show as streaks
 # when the head lifts, so the band is flat mid-brown fur (outline edges kept).
 overlap_colour = [176, 114, 46]

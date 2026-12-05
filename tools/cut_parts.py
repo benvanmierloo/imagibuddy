@@ -657,12 +657,27 @@ class Cutter:
         between the body and a head pixel within reach (another pose's body
         may stop short of the reference head). `overlap_colour` recolours the
         band's inside (its left/right edge pixels keep the repeated outline).
-        In place."""
+        `overlap_stretch` (the widest body the rig draws, e.g. 1.25): past
+        `overlap_min_px` (default 3, the excited hop) rows, a column's band stops where its
+        stretched position would no longer sit under the head, so a widened
+        body shows no shelf beside the chin. In place."""
         b = self.cfg["base"]
         n = int(b.get("overlap_px", 3))
         hs = self._head_s
         op = body_rgba[..., 3] > 0
         band = np.zeros_like(op)
+        stretch = float(b.get("overlap_stretch", 1.0))
+        keep = int(b.get("overlap_min_px", 3))
+        if stretch > 1.0:
+            if not bridge:                    # the base body fixes the feet column the rig stretches about
+                cols = np.nonzero((keep_largest(body_rgba)[..., 3] > 0).any(0))[0]
+                self._feet_col = int(cols.min() + (cols.max() + 1 - cols.min()) // 2)
+            fx = self._feet_col
+
+            def hidden(y, x):                 # the stretched column x still sits under head pixels on row y
+                x0 = int(np.floor(fx + (x - fx) * stretch + 1e-6))
+                x1 = int(np.ceil(fx + (x + 1 - fx) * stretch - 1e-6))
+                return x0 >= 0 and bool(hs[y, x0:x1].all())
         for x in range(op.shape[1]):
             ys = np.nonzero(op[:, x])[0]
             if len(ys) == 0:
@@ -677,6 +692,8 @@ class Cutter:
             for k in range(1, n + 1):
                 y = top - k
                 if y < 0 or op[y, x] or not (hs[y, x] or y > reach):
+                    break
+                if stretch > 1.0 and k > keep and not hidden(y, x):
                     break
                 body_rgba[y, x] = body_rgba[top, x]
                 band[y, x] = True
