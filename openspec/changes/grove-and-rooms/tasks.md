@@ -1,69 +1,178 @@
 # Tasks
 
-Prerequisites on `main`: `candy-redesign`, `kind-care-rules`, `hatch-and-grow` and `play-and-games`. Each numbered group is one story: build it, `bun upload`, verify it on the device, and commit it. Light checks only.
+Every prerequisite change is archived on `main`. Each numbered group is one story: build it, `bun upload`, verify it on the device, and commit it. Light checks only. Stories 1–7 stand on their own; story 8 (grove play) and story 9 (swipe) come last.
 
 ## 1. Rooms skeleton and slide measurement
 
-- [ ] 1.1 Set `LV_USE_TILEVIEW 1` in `include/lv_conf.h`. In `ui::buildScene` (`src/ui.cpp`), create a horizontal 5-tile `lv_tileview` with drag scrolling off, and make the existing scene tree the Grove tile's children. Add the overlay container above it, and move the pet, foreground pool, kick ball, kite and `play-and-games` objects there from `src/main.cpp` (design D1). Verify on device: the grove scene, pet, eating, play and kick look exactly as before.
-- [ ] 1.2 Add `src/ui/rooms.{h,cpp}` with plain-coloured placeholder backdrops, the arrow tabs (at least 32×56 px, the inward one only at the ends), the dots, and the room name shown briefly in the top-bar status slot through `tr()`. Add NL/EN `ui-text` entries for the room names (Slaapkamer, Badkamer, Tuin, Keuken, Spelhoek). The name shows in Dutch by default. The tabs call `lv_tileview_set_tile_by_index` with animation on. Verify on device: tapping the tabs reaches all five rooms in order (Bedroom, Bathroom, Grove, Kitchen, Games corner) with their Dutch names shown, the ends don't wrap, and the pet stays put while rooms change.
-- [ ] 1.3 Measure. Log each frame's time during a Grove→Kitchen slide and the total slide time, plus `logHeap` after the build. Keep the animation only if every frame is under about 45 ms and the slide is under 400 ms; otherwise switch to `LV_ANIM_OFF`. Record the numbers in the commit message. Verify: the serial log shows the frame times, and the chosen mode matches the rule.
+- [ ] 1.1 Set `LV_USE_TILEVIEW 1` in `include/lv_conf.h`. In `ui::buildScene` (`src/ui.cpp`), create a horizontal 5-tile `lv_tileview` with drag scrolling off, and make the existing scene tree, including the decor layer, the Grove tile's children. Add a non-clickable overlay container above it, with no opacity or transform style, and move these there from `src/main.cpp` (design D1):
+  - the pet and the foreground pool;
+  - the kick ball and the kite;
+  - the pet hit object, the sponge, the blanket and the lamp.
 
-## 2. Swipes, taps and navigation rules
+  Verify on device: the grove scene, pet, eating, bath, bedtime and kick look exactly as before. A test tap on a clickable object placed on the Grove tile (outside the pet) is received through the overlay.
+- [ ] 1.2 Add `src/ui/rooms.{h,cpp}` with:
+  - plain-coloured placeholder backdrops;
+  - the arrow tabs (32 × 56 px at y 86–142, the neighbour's picture, the inward one only at the ends);
+  - the dots at y 30;
+  - `rooms::go(i, anim)`;
+  - the room name shown about 1.2 s in the top-bar badge through `tr()`, with NL/EN `ui-text` entries (Slaapkamer, Badkamer, Tuin, Keuken, Spelhoek).
 
-- [ ] 2.1 Add the full-screen world-input object at the bottom of the overlay (design D2). On release, a swipe (`|dx| ≥ 60` and `|dx| > 2|dy|`) moves one room, with the 160 ms re-press bridge; a tap under 10 px is passed to a grove hit-test stub. Verify on device: a swipe across the sky changes room; a 20 px wobble doesn't; a long rub that starts on the pet never changes room.
-- [ ] 2.2 Add `navAllowed()` and pinning. Navigation is off and the tabs are hidden in the Bath, Bedtime, Menu and game modes. A tuck-in pins the view to the Bedroom; egg, away and school pin it to the Grove. Verify on device: in a bath, a swipe moves only the sponge; after the lamp tap the view sits in the Bedroom with no tabs; using the care-rules `DEBUG_KEYS` to send the pet to grandma's returns the view to the Grove.
+  Verify on device: tapping the tabs reaches all five rooms in order (Bedroom, Bathroom, Grove, Kitchen, Games corner) with their Dutch names shown, the ends don't wrap, and the pet stays put while rooms change.
+- [ ] 1.3 Measure. Log each frame's time during a Grove→Kitchen slide and the total slide time, plus `logHeap` after the build. Keep the animation only if every frame is under about 45 ms and the slide is under 400 ms; otherwise `rooms::go` uses `LV_ANIM_OFF`. Record the numbers in the commit message. Verify: the serial log shows the frame times, and the chosen mode matches the rule.
 
-## 3. Indoor rooms and per-room poop
+## 2. When rooms rest, and where the view goes
 
-- [ ] 3.1 Draw the four indoor backdrops in `src/ui/rooms.cpp` (design D4): the wall and floor in theme day/night colours, the window with `SKY_COLOR` and the sun or moon, and the furniture, culled against the clip area. `setSkyPhase` invalidates them. Verify on device with `DAYNIGHT_DEMO 1`: every room's window and chrome follow the phase, and no furniture covers the pet.
+- [ ] 2.1 Add `navAllowed()` (design D2). It is false in the Bath, Bedtime-open, Catch and Memory modes, for an egg, and while away or at school. While it is false, hide the tabs. A tucked-in, sleeping pet keeps navigation. Verify on device:
+  - in a bath, the tabs are gone and taps where they were do nothing;
+  - after the lamp tap, the tabs are back, and the Kitchen is reachable for a night meal, which the pet eats before sleeping again.
+- [ ] 2.2 Add the automatic moves (design D8), all instant:
+  - egg, away or school starting → Grove;
+  - the screen lighting from dark (tap, BOOT or schedule) → Grove for an egg, away or school; otherwise Bedroom in the night window and Grove outside it;
+  - a game ending → its start room.
+
+  Verify on device:
+  - with the care-rules `DEBUG_KEYS`, sending the pet to grandma's from the Kitchen shows the Grove;
+  - a dark device in the Kitchen woken by tap at 16:00 shows the Grove;
+  - the bedtime schedule wake (fast-forwarded with the debug keys) shows the Bedroom;
+  - a tap on the dark screen at night while the pet is at grandma's shows the Grove with call-home.
+
+## 3. Indoor rooms, per-room poop, outdoor-only scenery
+
+- [ ] 3.1 Draw the four indoor backdrops in `src/ui/rooms.cpp` (design D4), culled against the clip area:
+  - the wall and floor in theme day/night colours;
+  - the window with `SKY_COLOR` and the sun or moon;
+  - the furniture.
+
+  `setSkyPhase` invalidates them. Verify on device with `DAYNIGHT_DEMO 1`: every room's window and chrome follow the phase, and no furniture covers the pet or the tabs.
 - [ ] 3.2 Give each tile its own four poop objects, with the Grove keeping the existing `s_poop` in its layer, and have `ui::setPoops` show the count in every tile (design D5). Verify on device with `DEBUG_KEYS` `o`: the poop appears in every room at the same spots, and grass is still in front of the poop in the grove.
-- [ ] 3.3 Run `ui::animateScenery()` only while the Grove tile is on screen (design D6). Verify on device: indoors, the serial log shows that the scenery isn't animating, and returning to the Grove shows clouds and grass moving.
+- [ ] 3.3 Run `ui::animateScenery()` and the season's ambient drift only while the Grove tile is on screen (design D6). Verify on device:
+  - indoors, the serial log shows that the scenery isn't animating;
+  - with a winter debug date, no snow shows in the Kitchen;
+  - returning to the Grove shows clouds, grass and snow moving.
 
-## 4. Per-room action bars and care in its room
+## 4. Room bars and care in its room
 
-- [ ] 4.1 Build the five room bars with `candy-redesign`'s list-driven builder, extended to return a bar handle so several bars can coexist, and show only the current one (design D3). The Kitchen has meal, drink and snack. The Bathroom has bath and medicine. The Bedroom has bedtime and BOOK, with BOOK's hold-for-picker using its touch area. The Games corner has catch, memory and quick play. The Grove has the stars widget placeholder plus the animals button, or call-home while away. Remove `kind-care-rules`' single context control. Verify on device: each room shows exactly its buttons, every button's touch area is at least 56×44 px, and inapplicable buttons rest (medicine when well, bedtime by day).
-- [ ] 4.2 Wire care into its room. The bath and its sponge run in the Bathroom. Bedtime's lamp and blanket show only in the Bedroom, with the bed drawn behind the pet. Meals, drinks and snacks are given in the Kitchen. Games start from the Games corner, switch instantly to the Grove's sky for catch (design D4b), and return to the corner. Verify on device: a full bath, a bedtime, a snack and a catch round each happen in their room, and the catch round shows the biome sky and then returns to the corner.
-- [ ] 4.3 Picker and meter links. The Grove's animals button and the Bedroom's BOOK hold open the picker, but only in Normal mode. Tapping a heart meter moves to its room (tummy and drink → Kitchen, fun → Games corner, clean → Bathroom) without performing an action. Verify on device: each meter lands in its room and nothing is eaten; the picker opens from the Grove in one tap.
-- [ ] 4.4 Update `README.md`'s controls description and the `docs/` controls layout notes (`docs/architecture.md` §10 action bar) for rooms and per-room bars. Verify: `grep -rn "Five actions\|5 action buttons" README.md docs/` finds only the updated text.
+- [ ] 4.1 Add pages to `src/ui/actionbar.*` (design D3): `ActionDef.page`, per-page even layout and hit areas, and `setPage`. Ids stay global, so `setRest`, `nudge`, `setLatched` and `setIcon` keep working. Build the pages in `src/main.cpp`:
+  - Kitchen: meal, drink, snack;
+  - Bathroom: bath, medicine;
+  - Bedroom: bedtime, BOOK;
+  - Games corner: catch, memory, quick play;
+  - Grove: a star-widget placeholder and animals;
+  - Grove-away: call-home and animals.
 
-## 5. Grove rules, stars and saving
+  Draw three new 20 px icons (catch, memory cards, sun) with `bun run icons:draw` and compile them with `bun run icons`. The animals button shows the active animal's face (`rig/face_icon`).
 
-- [ ] 5.1 Add the hardware-free `src/core/grove.{h,cpp}` with `groveDay`, `earn`, `score`, `level` and `flowers` (design D8: a wake-to-wake day, and `earn` scores before it resets). Add it to `[env:native]` in `platformio.ini`. Add about 6 small Unity tests in `test/`:
+  Remove the context button and the PLAY → menu path from the room UI. Verify on device: each room shows exactly its buttons, every touch area is at least 56 × 44 px, and need-pacing's rest rings still fill on FEED and DRINK.
+- [ ] 4.2 Add the "not now" look, `actionbar::setAvailable(id, bool)`: pale colours by recolouring with no opacity, no ring, a wiggle on press, and the pet's sun or heart bubble. Drive it for bedtime outside the night window and medicine while well. Verify on device: by day the Bedroom's bedtime button is pale and wiggles with a sun bubble, while a resting DRINK in the Kitchen is grey with its ring.
+- [ ] 4.3 Wire care into its room:
+  - the bath and its sponge run in the Bathroom;
+  - bedtime's lamp and blanket run in the Bedroom, with the bed drawn behind the pet;
+  - meals, drinks and snacks are given in the Kitchen;
+  - catch switches instantly to the Grove's sky and back (design D4b);
+  - quick play's rotation drops the kick.
+
+  Verify on device: a full bath, a bedtime, a snack and a catch round each happen in their room, and the catch round shows the biome sky and then returns to the corner.
+- [ ] 4.4 Update `README.md`'s controls description and `docs/architecture.md` §10 (action bar) for rooms and per-room pages. Verify: `grep -rn "Five actions\|5 action buttons\|context button" README.md docs/` finds only the updated text.
+
+## 5. Shortcuts to the room that helps
+
+- [ ] 5.1 Make the wish bubble a clickable object on the overlay, above the pet hit object. A tap moves to the granting room: food or drink → Kitchen, ball → Games corner, soap or medicine → Bathroom. Daydreams are not tappable. Keep the bubble clear of the tab band. Verify on device: tapping a drink wish in the Bedroom shows the Kitchen and nothing is drunk; a daydream tap does nothing.
+- [ ] 5.2 Make the four `hud` meter slots clickable, with hit areas of their slot width × y 0–33, leading to their room. The name, age and badge stay non-clickable. All shortcuts do nothing while `navAllowed()` is false. Verify on device:
+  - each meter lands in its room and nothing is eaten;
+  - a tap on the name does nothing;
+  - a meter tap during a bath does nothing.
+
+## 6. Grove rules, stars and saving
+
+- [ ] 6.1 Add the hardware-free `src/core/grove.{h,cpp}` with `groveDay`, `earn`, `score`, `level` and `flowers` (design D12: a wake-to-wake day, and `earn` scores before it resets and reports a new star). Add it to `[env:native]` in `platformio.ini`. Add about 7 small Unity tests in `test/`:
   - three stars credit once across repeated `score` calls;
   - two stars credit nothing;
   - a tuck-in at 00:20 and a meal at 06:50 belong to the previous evening's day;
   - a star earned on a new day first credits a good old day;
+  - `earn` reports a star as new only once per day;
   - levels arrive at 1, 3, 5 and 8;
   - good-care days never decrease.
 
   Verify: `bun native` passes.
-- [ ] 5.2 Add `src/io/grove_save.{h,cpp}`: the versioned `grove` key with the global `poweredOnMin` no-clock counter, saved at most every 15 min, and defaults when absent (design D8, D9). Compute the grove day from the local time and the care-rules wake time, or from `poweredOnMin` when the clock is unknown. Call `score` at the wake transition, at boot and on species activation. Verify: the serial log prints `[grove] <species> day=… stars=… good=…` at boot, and the values survive a reboot.
-- [ ] 5.3 Hook the stars at the existing care points in `src/main.cpp`: meal → tummy; a counted game, quick play or cuddle session → fun; bath complete → clean; `tuckIn` → bedtime. Fill the Grove bar's stars widget, with a sparkle when a star is earned on the Grove. Verify on device: a meal and a bath fill two stars in the Grove bar, and a swap to another animal shows that animal's own stars.
+- [ ] 6.2 Add `src/io/grove_save.{h,cpp}`: the versioned `grove` key with the global `poweredOnMin` no-clock counter. It is saved at most every 15 min and in power-saving's save-before-sleep step, with defaults when absent (design D12, D13). Compute the grove day from the local time and the wake time, or from `poweredOnMin` when the clock is unknown. Call `score` at the wake transition, at boot and on species activation. Verify: the serial log prints `[grove] <species> day=… stars=… good=…` at boot, and the values survive a reboot and a dark sleep.
+- [ ] 6.3 Hook the stars at the existing care points in `src/main.cpp`:
+  - meal → tummy;
+  - a counted game, quick play or cuddle session → fun;
+  - bath complete → clean;
+  - `tuckIn` → bedtime.
 
-## 6. Unlocks in every biome
+  On a new star, pop a star particle from the pet in the current room. Verify on device: a meal in the Kitchen pops a star there; a second meal doesn't.
+- [ ] 6.4 Draw the Grove page's star widget (design D10): four 56 × 44 px targets, each a star with its 14 px picture, gold when earned and pale with an outline otherwise, and the flower mark on the third. A tap on a star moves to its room. The slot sparkles if a star is earned while the Grove is shown. Verify on device:
+  - a meal and a bath turn the bowl and soap stars gold;
+  - tapping the moon star shows the Bedroom;
+  - a swap to another animal shows that animal's own stars.
 
-- [ ] 6.1 Add the optional `const GroveLayout* grove` to `Biome` in `src/species/species.h`, null by default, and leave the existing initializers unedited. Add `src/ui/grove.{h,cpp}` with the default treehouse (own trunk), swing, pond (`SKY_COLOR` fill) and flowers draw functions, inserted after the trees and after the grass respectively (design D7). Add a `DEBUG_KEYS` `G` key (+1 good-care day) for verification. Verify on device: pressing `G` eight times on the panda, the duck and the flamingo shows flowers, then a pond at 3, a swing at 5 and a treehouse at 8; nothing covers the pet or a poop; grass sways in front of the swing; the pond darkens at night.
-- [ ] 6.2 Add the tap reactions (the swing sways, the pond ripples, a flower wiggles) through the world-input hit-test. Verify on device: each reacts to a tap, and the needs and stars are unchanged.
-- [ ] 6.3 Add the morning reveal, with the NL/EN `ui-text` entries for "Je tuin groeit!" and the unlock names (design D4c): when `pendingReveal` is set and the pet is awake, home and in Normal mode, show the banner, then a burst at the newest unlock when the Grove is shown, then clear the flag and save. Verify on device with the care-rules `DEBUG_KEYS` fast-forward through a night after earning 3 stars: the banner shows once at wake and doesn't repeat after a reboot.
-- [ ] 6.4 Tune the default positions per horizon on all six animals, and add a `GroveLayout` only for a biome whose props clash. Verify on device: a full grove in each of the six biomes looks clear of the pet, the poop and the bar.
+## 7. Unlocks in every biome and the reveal
 
-## 7. Docs and integration
+- [ ] 7.1 Add the optional `const GroveLayout* grove` to `Biome` in `src/species/species.h`, null by default, and leave the existing initializers unedited. Add `src/ui/grove.{h,cpp}` with the default treehouse (own trunk), swing, pond (`SKY_COLOR` fill) and flowers draw functions. Insert them after the trees and after the grass respectively (design D9). Add a `DEBUG_KEYS` `G` key (+1 good-care day) for verification. Verify on device: pressing `G` eight times on the panda, the duck and the flamingo shows:
+  - flowers, then a pond at 3, a swing at 5 and a treehouse at 8;
+  - nothing covering the pet, a poop or a tab;
+  - grass swaying in front of the swing;
+  - the pond darkening at night.
+- [ ] 7.2 Add the morning reveal, with the NL/EN `ui-text` entries for "Je tuin groeit!" and the unlock names (design D4c, D13). When `pendingReveal` is set, wait for the first touch after the screen lights, with the pet awake, home and in Normal mode. Then show the banner, play the burst at the newest unlock when the Grove is shown, and clear and save the flag. Verify on device with the care-rules `DEBUG_KEYS` fast-forward through a night after earning 3 stars:
+  - an untouched schedule wake shows nothing;
+  - the first tap shows the banner once;
+  - it doesn't repeat after a reboot.
+- [ ] 7.3 Tune the default positions per horizon on all six animals, including the ball spot. Add a `GroveLayout` only for a biome whose props clash. Verify on device: a full grove in each of the six biomes looks clear of the pet, the poop, the tabs and the bar.
 
-- [ ] 7.1 Update `CLAUDE.md`:
-  - the rooms tileview with the pet on an overlay;
-  - the world-input object owns swipes, while drags on the pet are cuddles;
-  - five prebuilt bars, no allocation on room change;
-  - the grove rules are core and credit once per day, and levels never decrease;
-  - the `grove` NVS key;
-  - the optional `GroveLayout`;
-  - the new test count.
+## 8. Grove play
 
-  Verify: `CLAUDE.md` mentions each one and the test count matches `bun native`.
-- [ ] 7.2 30-minute soak. Move through all rooms 50 times and do one care action in each, run a game, swap animals, and do a full grove via `G`. Verify on device: no reboot or freeze, the `[heap]` minute logs stay flat, and the grove, stars and rooms are right after a power cycle.
+- [ ] 8.1 The ball in the grass (design D11): a scaled `lv_image` of the kick-ball prop at the layout's ball spot, only for `CAP_KICK` animals. A tap runs `PLAY_KICK` as a play and earns the fun star; the resting ball hides during the kick. Verify on device:
+  - the cheetah kicks from the grass and its Fun rises;
+  - the duck shows no ball;
+  - quick play never kicks.
+- [ ] 8.2 Unlock visits (design D11). For an awake, well, home, idle pet, a tap on the pond, swing or treehouse starts a ~3 s visit:
+  - whole-pixel hops toward the anchor, clamped on screen;
+  - a pose series: sway, splash particles, or wave;
+  - hops back.
+
+  It runs through `pet_view` with priority kick > visit > tic > emotion, and counts as a quick play. Otherwise the unlock only reacts (sway or ripple), and flowers wiggle. Verify on device:
+  - each visit plays and returns the pet to its spot;
+  - Fun rises and the fun star is earned;
+  - a tap while the pet sleeps only ripples the pond.
+- [ ] 8.3 Show-off tricks (design D11): in the Grove, a happy, awake, idle, home pet that knows a trick performs one at random about every 45–90 s. This never happens indoors, while a bubble shows, or once the doze has begun, and it changes nothing. Verify on device: a panda that knows wink shows off within 2 minutes idle in the Grove and never in the Kitchen; tapping the pet still performs a trick in every room.
+
+## 9. Optional swipe
+
+- [ ] 9.1 Only after stories 1–5 have been used on the device. Add the full-screen world-input object at the bottom of the overlay (design D2). On release, a drag with `|dx| ≥ 60` and `|dx| > 2|dy|` moves one room if `navAllowed()`, with the 160 ms re-press bridge. Verify on device:
+  - a swipe across the sky changes room;
+  - a 20 px wobble doesn't;
+  - a long rub that starts on the pet, or a drag starting on a grove unlock, never changes room.
+
+  If swipes misfire on the resistive panel, drop this story and say so in the change.
+
+## 10. Docs and integration
+
+- [ ] 10.1 Update `docs/architecture.md` for:
+  - the rooms tileview with the pet on a non-clickable overlay;
+  - the action-bar pages and the "not now" look;
+  - the shortcuts and the automatic moves;
+  - the grove rules in core, crediting once per day, with levels that never decrease;
+  - the `grove` NVS key and the optional `GroveLayout`;
+  - visits as a `pet_view` writer.
+
+  Keep `CLAUDE.md` a map: add a row only if a new doc owns something, and no counts. Verify: `docs/architecture.md` mentions each item, and `bun native` passes.
+- [ ] 10.2 30-minute soak:
+  - move through all rooms 50 times and do one care action in each;
+  - run a game, swap animals, and do a full grove via `G`;
+  - let the device go dark and wake twice.
+
+  Verify on device: no reboot or freeze, the `[heap]` minute logs stay flat, and the grove, stars and rooms are right after a power cycle.
 
 ## Workflow follow-up
 
-- Before archiving, re-copy `touch-controls` "Action buttons" from `openspec/specs/touch-controls/spec.md`, which will hold `play-and-games`' version by then, and re-apply this change's per-room edits.
-- **If `kind-care-rules` has been archived,** add a MODIFIED `care-rules` "Every care action is reachable" delta that says each action is reachable in its room, and drop the duplicate wording from `world-rooms`.
-- **If `play-and-games` has been archived,** do the same for `mini-games` "Play menu": the Games corner bar replaces the panel.
+- Just before archiving, re-copy every MODIFIED block from `openspec/specs/`, in case another change edited it since, and re-apply this change's edits:
+  - `touch-controls`: "Action buttons" and "Accurate touch mapping";
+  - `care-rules`: "Every care action is reachable" and "Care while away or at school";
+  - `mini-games`: "Play menu" and "When games are available";
+  - `power-saving`: "The screen dims and slows after the doze", "A tap wakes a dark screen" and "The schedule wakes the screen";
+  - `ui-theme`: "List-driven action bar";
+  - `pet-rig`: "Gaze during play and daydreams" and "Kick on the rig";
+  - `visual-feedback`: "Bubble stays on-screen".
+- If story 9 is dropped, remove the "Optional swipe" requirement from `world-rooms`.
 - Run `openspec validate grove-and-rooms --strict`, then archive after the user has verified on the device.
