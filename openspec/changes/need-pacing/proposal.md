@@ -17,7 +17,7 @@ On top of that, nothing stops a child from mashing FEED or DRINK to keep everyth
 - **Fun and Hygiene are unchanged:** Fun 1 point per 4.8 min, play +25; poop every 70 min, −15 Hygiene, clean +40.
 - **Morning appetite:** when the pet wakes in the morning, Hunger and Thirst drop to 25 if they are higher. It wakes with the hungry face (thirsty right after breakfast) and the food wish. A boot after a power-off that spanned a wake time counts as waking.
 - **"I'm full" and "I'm not thirsty":** at Hunger 80 or more, the pet refuses a meal and a snack. At Thirst 80 or more, it refuses a drink. It says so in a speech bubble (NL/EN), and nothing changes: no need change, no reward burst, no care point, no weight. A refusal does not wake a sleeping pet.
-- **FEED and DRINK cool down:** after a meal or a snack, FEED and the snack button rest for 5 min. After a drink, DRINK rests for 3 min. A resting button looks faded, and a ring around it fills back up as the time passes. A press on a resting button does nothing, except a small wiggle of the button.
+- **FEED and DRINK cool down:** after a meal or a snack, FEED and the snack button rest for 5 min. After a drink, DRINK rests for 3 min. A resting button is greyed out, and a ring around it, in the button's colour, fills back up as the time passes. A press on a resting button does nothing, except a small wiggle of the button.
 - **Colour-bar meters replace the hearts:** each need shows its icon and a short rounded bar whose length is the value. The bar is green from 60, yellow from 30 to 59, and red below 30. Low needs keep the gentle icon wiggle. **This reverses an earlier rule** that meters never turn red or use an alarming colour: the maintainer chose red because it reads most clearly as "low" on the small screen.
 
 ## Capabilities
@@ -40,7 +40,7 @@ None.
   - New pure cooldown helper.
 - **UI:**
   - `src/ui/hud.cpp`: bars instead of hearts.
-  - `src/ui/actionbar.*`: a per-button rest state (faded icon plus progress ring).
+  - `src/ui/actionbar.*`: a per-button rest state (greyed-out button plus a coloured progress ring).
   - `src/ui/theme.h`: three meter colours.
   - `src/main.cpp`: wiring for refusal, cooldown, the morning-appetite edge and the boot check.
   - String table: two new texts in NL and EN.

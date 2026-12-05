@@ -85,11 +85,12 @@ See proposal.md for why. This is how the code stands on `main` (2026-12-05).
 - **The button gate in `onButton`:** if the rest is not ready, call `actionbar::nudge(id)` and return. The snack context button checks the FEED rest.
 
 **D5. Rest visuals in `actionbar`.**
-- Per button, create once at boot an `lv_arc` (42 px, 3 px wide, theme ink at low contrast on the track, the button's rim colour on the indicator) as a child of the hit container, centred on the circle. It starts hidden.
+- Per button, create once at boot an `lv_arc` (42 px, 3 px wide, theme ink at low contrast on the track, a saturated sibling of the button's candy colour on the indicator: `theme::ringFor`, green / blue / orange) as a child of the hit container, centred on the circle. It starts hidden.
 - `actionbar::setRest(id, uint8_t step)`, with `step` from 0 to `REST_STEPS = 24`. While `step < 24`:
   - the arc shows with angle `step × 15°`;
-  - the circle's bg is set to a faded mix of its candy colour and cream;
-  - the icon image gets `image_opa` 50%. Allowed by invariant 12: the image has no children.
+  - the button is greyed out: the circle's bg and rim switch to the theme greys (`REST_GREY`, `REST_GREY_RIM`; plain colours, no opacity);
+  - the icon image is recoloured 80% toward `REST_GREY_ICON` (`image_recolor_opa`). Allowed by invariant 12: the image has no children.
+  - *Why grey, not faded (decided on the device):* a candy-to-cream fade did not read as "not available"; a grey button with the timer ring in colour does.
 - At 24 the arc hides and the styles reset. `setRest` only touches LVGL when the step changes, so a 5 min rest invalidates the arc ~24 times (every 12.5 s) and a 3 min rest every 7.5 s.
 - `actionbar::nudge(id)`: a 300 ms left-right wiggle of the circle via `translate_x` (−2, +2, −2, 0) in whole pixels, driven by `actionbar::tick(now)` from the loop clock. No `lv_anim`, as invariant 12 requires.
 - *Alternatives:*

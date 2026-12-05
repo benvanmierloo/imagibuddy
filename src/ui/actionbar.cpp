@@ -27,17 +27,15 @@ Slot s_slot[MAX_ACTIONS];
 int s_n = 0;
 
 constexpr uint32_t NUDGE_MS = 300;
-constexpr lv_opa_t FADE_MIX = LV_OPA_40;   // a resting circle: 40 % candy, 60 % cream (lv_color_mix, no opacity)
+constexpr lv_opa_t ICON_GREY = LV_OPA_80;   // a resting icon: recoloured 80 % toward REST_GREY_ICON
 
-lv_color_t faded(lv_color_t c) { return lv_color_mix(c, theme::col(theme::CREAM), FADE_MIX); }
-
-// The circle's colours for the normal or the resting look (bg, its pressed shade, the rim).
+// The circle's colours for the normal or the resting (greyed-out) look: bg, its pressed shade, the rim.
+// Plain colour swaps, no opacity (the circle has a child).
 void paintCircle(const Slot& s, bool resting) {
-  const lv_color_t bg = theme::col(s.bgHex), rimC = theme::rim(s.bgHex);
-  const lv_color_t b = resting ? faded(bg) : bg;
+  const lv_color_t b = resting ? theme::col(theme::REST_GREY) : theme::col(s.bgHex);
   lv_obj_set_style_bg_color(s.circle, b, 0);
   lv_obj_set_style_bg_color(s.circle, lv_color_darken(b, LV_OPA_20), LV_STATE_PRESSED);
-  lv_obj_set_style_border_color(s.circle, resting ? faded(rimC) : rimC, 0);
+  lv_obj_set_style_border_color(s.circle, resting ? theme::col(theme::REST_GREY_RIM) : theme::rim(s.bgHex), 0);
 }
 
 // The hit container is the clickable object; it forwards its pressed state to
@@ -111,13 +109,14 @@ void build(lv_obj_t* screen, const ActionDef* defs, int n, lv_event_cb_t onPress
       lv_obj_set_style_arc_color(arc, theme::col(theme::INK), LV_PART_MAIN);
       lv_obj_set_style_arc_opa(arc, LV_OPA_20, LV_PART_MAIN);   // low-contrast track (a per-primitive blend, no layer)
       lv_obj_set_style_arc_width(arc, 3, LV_PART_INDICATOR);
-      lv_obj_set_style_arc_color(arc, theme::rim(d.bgHex), LV_PART_INDICATOR);
+      lv_obj_set_style_arc_color(arc, theme::ringFor(d.bgHex)   /* in colour on the grey circle */, LV_PART_INDICATOR);
       lv_obj_set_style_arc_opa(arc, LV_OPA_COVER, LV_PART_INDICATOR);
       lv_obj_set_style_arc_rounded(arc, true, LV_PART_INDICATOR);
       lv_obj_set_hidden(arc, true);
       // Seed the props setRest / tick change later, so those only overwrite (a new local prop reallocs).
       lv_obj_set_style_translate_x(c, 0, 0);
-      lv_obj_set_style_image_opa(img, LV_OPA_COVER, 0);
+      lv_obj_set_style_image_recolor(img, theme::col(theme::REST_GREY_ICON), 0);
+      lv_obj_set_style_image_recolor_opa(img, LV_OPA_TRANSP, 0);
     }
 
     lv_obj_add_event_cb(hit, forwardPress, LV_EVENT_ALL, c);
@@ -131,7 +130,7 @@ void build(lv_obj_t* screen, const ActionDef* defs, int n, lv_event_cb_t onPress
 
 void setIcon(uint8_t id, const lv_image_dsc_t* icon) {
   Slot* s = find(id);
-  if (s && icon) lv_image_set_src(s->img, icon);   // a local image_opa (resting) stays on the image
+  if (s && icon) lv_image_set_src(s->img, icon);   // a local image recolour (resting) stays on the image
 }
 
 void setLatched(uint8_t id, bool latched) {
@@ -164,7 +163,7 @@ void setRest(uint8_t id, uint8_t step) {
   if (resting) lv_arc_set_angles(s->arc, 0, step * (360 / REST_STEPS));
   if (resting == wasResting) return;
   paintCircle(*s, resting);
-  lv_obj_set_style_image_opa(s->img, resting ? LV_OPA_50 : LV_OPA_COVER, 0);   // the image has no children: no layer
+  lv_obj_set_style_image_recolor_opa(s->img, resting ? ICON_GREY : LV_OPA_TRANSP, 0);   // greyed icon (no children: no layer)
   lv_obj_set_hidden(s->arc, !resting);
 }
 

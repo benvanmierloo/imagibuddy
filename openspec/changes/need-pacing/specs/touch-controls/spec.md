@@ -24,11 +24,11 @@ The top bar SHALL show four meters: tummy (Hunger), drink (Thirst), Fun and clea
 - **THEN** the tummy bar is visibly shorter than it was
 
 ### Requirement: Care buttons rest after use
-After a meal or a snack, FEED and the snack button SHALL rest for 5 minutes. After a drink, DRINK SHALL rest for 3 minutes. A refused meal, snack or drink SHALL NOT start a rest. A resting button SHALL look faded, with a ring around it that fills as the rest passes; when the ring is full the button looks normal again. A press on a resting button SHALL do nothing except a small wiggle of that button. Rests SHALL use real time and SHALL NOT be saved.
+After a meal or a snack, FEED and the snack button SHALL rest for 5 minutes. After a drink, DRINK SHALL rest for 3 minutes. A refused meal, snack or drink SHALL NOT start a rest. A resting button SHALL be greyed out (grey circle, grey icon) so it reads as not available, with a ring around it in the button's colour that fills as the rest passes; when the ring is full the button looks normal again. A press on a resting button SHALL do nothing except a small wiggle of that button. Rests SHALL use real time and SHALL NOT be saved.
 
 #### Scenario: Feed, then mash
 - **WHEN** the child gives a meal and presses FEED again 10 seconds later
-- **THEN** the second press does nothing except a small wiggle of FEED, which is faded with a nearly empty ring
+- **THEN** the second press does nothing except a small wiggle of FEED, which is greyed out with a nearly empty coloured ring
 
 #### Scenario: Ready again
 - **WHEN** 5 minutes have passed since the last meal

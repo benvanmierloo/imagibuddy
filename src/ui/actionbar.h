@@ -36,8 +36,8 @@ void setIcon(uint8_t id, const lv_image_dsc_t* icon);   // e.g. the context slot
 void setLatched(uint8_t id, bool latched);              // white ring while a mode (bath, bedtime) is on
 void setVisible(bool visible);                          // the egg screen replaces the controls (hatch-and-grow D6)
 // Care button rests (need-pacing D5). `step` 0..REST_STEPS: below REST_STEPS the button looks
-// resting (circle and rim faded toward cream, icon at 50 %, the ring filled clockwise from 12
-// o'clock to step x 15 degrees); at REST_STEPS it looks normal. LVGL is touched only when the
+// resting (greyed out: grey circle and rim, icon recoloured grey; the ring, in the button's colour,
+// filled clockwise from 12 o'clock to step x 15 degrees); at REST_STEPS it looks normal. LVGL is touched only when the
 // step changes, so a rest invalidates the ring REST_STEPS times. Only a button built with
 // ActionDef.rests has a ring; any other id logs once and is ignored.
 void setRest(uint8_t id, uint8_t step);

@@ -504,14 +504,15 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
     or say anything) → `setMode(Normal)` → `refused()` → `wakeFromStageNap` → the action → start the rest.
   - **Ring** (`ui/actionbar`): a button built with `ActionDef::rests` (FEED, DRINK, the context button) gets a
     hidden `lv_arc` at boot (`RING` 42 px, 3 px wide, rounded, no knob, not clickable; ink at 20 % for the track,
-    the button's rim colour for the indicator; `LV_USE_ARC` is on in `include/lv_conf.h` for it). It is a child
+    `theme::ringFor` (a saturated green / blue / orange of the button's colour) for the indicator; `LV_USE_ARC` is on in `include/lv_conf.h` for it). It is a child
     of the **hit container**, not of the circle: the circle has a child (invariant 12), and the ring must not
     sink with the pressed circle. Each loop `main` pushes `Rest::progress(now, REST_STEPS)` (24 steps, 15° each)
     through `actionbar::setRest(id, step)`. Below 24 the ring shows, filled clockwise from 12 o'clock, the
-    circle's bg and rim are mixed toward cream (`lv_color_mix`, 40 % colour: a plain colour, no opacity) and the icon's
-    `image_opa` is 50 % (the image has no children, so invariant 12 holds). At 24 the ring hides and the normal
+    button is greyed out: the circle's bg and rim switch to `theme::REST_GREY` / `REST_GREY_RIM` (plain colours, no
+    opacity) and the icon is recoloured 80 % toward `REST_GREY_ICON` (`image_recolor_opa`; the image has no
+    children, so invariant 12 holds). At 24 the ring hides and the normal
     look returns. LVGL is touched only when the step changes (every 12.5 s over 5 min, 7.5 s over 3 min), in
-    line with invariant 11; `translate_x` and `image_opa` are seeded at build so later writes overwrite instead
+    line with invariant 11; `translate_x` and the image recolour are seeded at build so later writes overwrite instead
     of allocating. `nudge(id)` + `actionbar::tick(now)` give a 300 ms wiggle of the circle (`translate_x`
     -2, +2, -2, 0 px, whole pixels like the pressed sink) from the loop clock, no `lv_anim`. Sim: `--rest feed|drink|ctx,STEP`.
 - **Context button:** HOME (away/school) > MEDS (sick) > BED (night, untucked) > SNACK. BED opens bedtime

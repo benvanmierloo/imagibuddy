@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Shared candy palette
-Every on-screen control SHALL take its colours from one shared theme: bubblegum pink, mint, sunshine yellow, cream/white surfaces and dark ink text. The theme SHALL also hold the three care-meter fills (a candy green, the sunshine yellow and a clear red) and the meter track. No control SHALL use its own hard-coded colours outside the theme. This covers the top bar, meters, buttons, speech bubble, banner, state message and species picker.
+Every on-screen control SHALL take its colours from one shared theme: bubblegum pink, mint, sunshine yellow, cream/white surfaces and dark ink text. The theme SHALL also hold the three care-meter fills (a candy green, the sunshine yellow and a clear red) and the meter track, plus the greys of a resting care button and the colours of its rest ring. No control SHALL use its own hard-coded colours outside the theme. This covers the top bar, meters, buttons, speech bubble, banner, state message and species picker.
 
 #### Scenario: Controls share the palette
 - **WHEN** the main screen and the species picker are each shown in daytime

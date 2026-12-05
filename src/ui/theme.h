@@ -41,8 +41,24 @@ constexpr uint32_t METER_MID   = SUN;        // sunshine yellow (30-59)
 constexpr uint32_t METER_LOW   = 0xf0505a;   // clear red (< 30)
 constexpr uint32_t METER_TRACK_DAY   = 0xc8d2e6;   // track on the cream bar
 constexpr uint32_t METER_TRACK_NIGHT = NAVY_ACCENT;   // track on the navy bar
+// A resting care button (need-pacing D5): greyed out while its ring (in the button's colour) refills.
+constexpr uint32_t REST_GREY      = 0xd4d6dc;   // circle
+constexpr uint32_t REST_GREY_RIM  = 0xa7abb5;   // its rim
+constexpr uint32_t REST_GREY_ICON = 0x8e929c;   // the icon, recoloured toward this grey
+constexpr uint32_t RING_GREEN     = METER_OK;   // the rest ring on FEED (mint) ...
+constexpr uint32_t RING_BLUE      = 0x3d9df2;   // ... on DRINK (sky)
+constexpr uint32_t RING_ORANGE    = 0xff9433;   // ... on the snack (peach)
 
 inline lv_color_t col(uint32_t hex) { return lv_color_hex(hex); }
+// The saturated sibling of a pastel button colour, for its rest ring (darkened rim colour otherwise).
+inline lv_color_t ringFor(uint32_t bgHex) {
+  switch (bgHex) {
+    case MINT:      return lv_color_hex(RING_GREEN);
+    case SKY_CANDY: return lv_color_hex(RING_BLUE);
+    case PEACH:     return lv_color_hex(RING_ORANGE);
+    default:        return lv_color_darken(lv_color_hex(bgHex), LV_OPA_40);
+  }
+}
 inline lv_color_t rim(uint32_t hex) { return lv_color_darken(lv_color_hex(hex), LV_OPA_20); }   // button rim
 
 // Fonts (three sizes only).
