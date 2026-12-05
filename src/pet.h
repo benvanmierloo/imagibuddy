@@ -51,6 +51,7 @@ public:
 
   static constexpr uint8_t  MEAL_AMOUNT        = 100;   // a meal fills the tummy (Hunger -> 100)
   static constexpr uint8_t  DRINK_AMOUNT       = 50;    // +Thirst
+  static constexpr uint8_t  FULL_AT            = 80;    // Hunger/Thirst >= this: the pet refuses a meal or snack / a drink
   static constexpr uint8_t  PLAY_AMOUNT        = 25;    // +Fun
   static constexpr uint8_t  SNACK_FUN          = 15;    // snack: +Fun, +Hunger, +weight
   static constexpr uint8_t  SNACK_HUNGER       = 10;
@@ -105,10 +106,17 @@ public:
   // WISH_THRESHOLD (ties -> earlier StatId, like emotion()); else None.
   Wish wish() const;
 
-  // Care actions. Each clamps its stat at 100 and triggers the Excited window.
-  void meal();    // Hunger -> 100, weight unchanged
-  void snack();   // +Fun, +Hunger, +weight
-  void drink();
+  // A full tummy refuses a meal or snack; a quenched pet refuses a drink (need-pacing D2). Pure stat checks:
+  // callers (main) test these FIRST so nothing visual starts, then call the action. Away is checked by the action.
+  bool refusesFood()  const { return hunger() >= FULL_AT; }
+  bool refusesDrink() const { return thirst() >= FULL_AT; }
+
+  // Care actions. Each clamps its stat at 100 and triggers the Excited window. meal/snack/drink return
+  // true when taken; false = a no-op (away) or a refusal (refusesFood/refusesDrink): then NOTHING changes,
+  // there is no careHook (no Excited, no wake of a sleeper, no recovery count).
+  bool meal();    // Hunger -> 100, weight unchanged
+  bool snack();   // +Fun, +Hunger, +weight
+  bool drink();
   void play();
   void clean();   // removes all poop + restores Hygiene
   void addFun(uint8_t n);   // a cuddle (play-and-games D8b): clamped +Fun; not a care action, no weight, not a play

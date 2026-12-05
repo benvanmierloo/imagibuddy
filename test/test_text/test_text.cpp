@@ -1,5 +1,6 @@
 #include <unity.h>
 #include <stdio.h>
+#include <string.h>
 #include "core/text.h"
 #include "core/font_range.h"
 
@@ -75,6 +76,21 @@ void test_every_text_is_valid_utf8_in_font_range(void) {
   }
 }
 
+// need-pacing D2: the refusal texts go through fx::say, which clips at 18 characters (all ASCII here, so bytes = characters).
+void test_refusal_texts_fit_the_speech_bubble(void) {
+  const Lang langs[] = {Lang::EN, Lang::NL};
+  for (Lang l : langs) {
+    setLanguage(l);
+    TEST_ASSERT_TRUE(strlen(tr(TextId::SayFull)) <= 18);
+    TEST_ASSERT_TRUE(strlen(tr(TextId::SayNotThirsty)) <= 18);
+  }
+  TEST_ASSERT_EQUAL_STRING("Ik zit vol!", tr(TextId::SayFull));
+  TEST_ASSERT_EQUAL_STRING("Ik heb geen dorst!", tr(TextId::SayNotThirsty));
+  setLanguage(Lang::EN);
+  TEST_ASSERT_EQUAL_STRING("I'm full!", tr(TextId::SayFull));
+  TEST_ASSERT_EQUAL_STRING("I'm not thirsty!", tr(TextId::SayNotThirsty));
+}
+
 int main(int, char**) {
   s_bootLang = language();
   UNITY_BEGIN();
@@ -82,5 +98,6 @@ int main(int, char**) {
   RUN_TEST(test_empty_dutch_falls_back_to_english);
   RUN_TEST(test_play_templates_in_both_languages);
   RUN_TEST(test_every_text_is_valid_utf8_in_font_range);
+  RUN_TEST(test_refusal_texts_fit_the_speech_bubble);
   return UNITY_END();
 }

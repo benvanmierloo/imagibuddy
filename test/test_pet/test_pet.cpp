@@ -34,15 +34,15 @@ static void test_stage_rate_leaves_sick_timer() {
 
 // A stage nap pauses the world like night sleep, shows Sleepy, and a care action ends it.
 static void test_stage_nap_pauses_and_wakes() {
-  Pet p;
+  Pet p(60);                                         // below FULL_AT, so the meal is taken
   p.update(Pet::EXCITED_MS);                         // settle past the Excited window
   p.setStageNap(true);
   TEST_ASSERT_TRUE(p.nightSleeping());
   TEST_ASSERT_FALSE(p.napping());                    // not the clock-unknown nap
   TEST_ASSERT_EQUAL(Emotion::Sleepy, p.emotion());
   p.update(FUN_MS * 5);
-  TEST_ASSERT_EQUAL_UINT8(100, p.hunger());          // meters hold
-  p.meal();
+  TEST_ASSERT_EQUAL_UINT8(60, p.hunger());           // meters hold
+  TEST_ASSERT_TRUE(p.meal());
   TEST_ASSERT_FALSE(p.stageNapping());
   TEST_ASSERT_FALSE(p.nightSleeping());
 }
@@ -101,12 +101,12 @@ void test_meal(void) {
 
 void test_meal_clamp(void) {
   Pet p(100);
-  p.meal();
+  p.meal();                                       // (refused at 100; Hunger can't pass 100 either way)
   TEST_ASSERT_EQUAL_UINT8(100, p.hunger());
 }
 
 void test_meal_partial_clamp(void) {
-  Pet p(90);
+  Pet p(Pet::FULL_AT - 1);                        // 79: the last Hunger a meal is taken at
   p.meal();
   TEST_ASSERT_EQUAL_UINT8(100, p.hunger());
 }
@@ -190,7 +190,7 @@ void test_play(void) {
 }
 
 void test_drink_play_clamp(void) {
-  Pet a(100, 90);   a.drink(); TEST_ASSERT_EQUAL_UINT8(100, a.thirst());
+  Pet a(100, Pet::FULL_AT - 1); a.drink(); TEST_ASSERT_EQUAL_UINT8(100, a.thirst());   // 79: the last Thirst a drink is taken at
   Pet b(100, 100, 90); b.play(); TEST_ASSERT_EQUAL_UINT8(100, b.fun());
 }
 
@@ -229,6 +229,94 @@ void test_snack_and_play_weight(void) {
   s.weight = Pet::WEIGHT_MIN; p.restore(s);
   p.play();
   TEST_ASSERT_EQUAL_UINT8(Pet::WEIGHT_MIN, p.weight());     // clamped low
+}
+
+// ---- refusal: a full tummy / a quenched pet (need-pacing D2) ----
+
+void test_meal_refused_when_full(void) {
+  Pet p(85, 100, 40);
+  const uint8_t w = p.weight();
+  TEST_ASSERT_TRUE(p.refusesFood());
+  TEST_ASSERT_FALSE(p.meal());
+  TEST_ASSERT_EQUAL_UINT8(85, p.hunger());
+  TEST_ASSERT_EQUAL_UINT8(40, p.fun());
+  TEST_ASSERT_EQUAL_UINT8(w, p.weight());
+  ASSERT_EMOTION(Emotion::Happy, p);              // no careHook: no Excited window either
+}
+
+void test_meal_line_is_80(void) {
+  Pet a(Pet::FULL_AT - 1);                        // 79: eaten
+  TEST_ASSERT_FALSE(a.refusesFood());
+  TEST_ASSERT_TRUE(a.meal());
+  TEST_ASSERT_EQUAL_UINT8(100, a.hunger());
+  Pet b(Pet::FULL_AT);                            // 80: refused
+  TEST_ASSERT_TRUE(b.refusesFood());
+  TEST_ASSERT_FALSE(b.meal());
+  TEST_ASSERT_EQUAL_UINT8(80, b.hunger());
+}
+
+void test_snack_refused_when_full(void) {
+  Pet p(90, 100, 40);
+  const uint8_t w = p.weight();
+  TEST_ASSERT_FALSE(p.snack());
+  TEST_ASSERT_EQUAL_UINT8(40, p.fun());
+  TEST_ASSERT_EQUAL_UINT8(90, p.hunger());
+  TEST_ASSERT_EQUAL_UINT8(w, p.weight());
+  Pet q(Pet::FULL_AT - 1, 100, 40);               // just below the line: taken
+  TEST_ASSERT_TRUE(q.snack());
+  TEST_ASSERT_EQUAL_UINT8(55, q.fun());
+  TEST_ASSERT_EQUAL_UINT8(89, q.hunger());
+}
+
+void test_drink_refused_when_not_thirsty(void) {
+  Pet p(100, Pet::FULL_AT);
+  TEST_ASSERT_TRUE(p.refusesDrink());
+  TEST_ASSERT_FALSE(p.drink());
+  TEST_ASSERT_EQUAL_UINT8(80, p.thirst());
+  ASSERT_EMOTION(Emotion::Happy, p);
+  Pet q(100, Pet::FULL_AT - 1);
+  TEST_ASSERT_FALSE(q.refusesDrink());
+  TEST_ASSERT_TRUE(q.drink());
+  TEST_ASSERT_EQUAL_UINT8(100, q.thirst());
+}
+
+// A refusal is no care action: it does not count toward recovery, so a sick pet stays sick.
+void test_refused_meals_do_not_cure(void) {
+  Pet p;
+  CareState s = p.state();
+  s.hunger = 90; s.sick = true; s.sickCares = 0;
+  p.restore(s);
+  TEST_ASSERT_TRUE(p.sick());
+  TEST_ASSERT_FALSE(p.meal());
+  TEST_ASSERT_TRUE(p.sick());
+  TEST_ASSERT_FALSE(p.meal());                    // two refusals: still not cured
+  TEST_ASSERT_TRUE(p.sick());
+  TEST_ASSERT_EQUAL_UINT8(0, p.state().sickCares);
+  TEST_ASSERT_EQUAL_UINT8(90, p.hunger());
+  TEST_ASSERT_FALSE(p.drink());                   // Thirst is 100 too: refused as well
+  TEST_ASSERT_TRUE(p.sick());
+  p.update(Pet::EXCITED_MS);
+  ASSERT_EMOTION(Emotion::Sick, p);               // never Excited
+}
+
+// A refusal does not wake a night-sleeping pet (no careHook, so no wake window).
+void test_refused_meal_keeps_night_sleep(void) {
+  Pet p(90);
+  p.setNight(true);
+  p.sleepNow();
+  TEST_ASSERT_TRUE(p.nightSleeping());
+  TEST_ASSERT_FALSE(p.meal());
+  TEST_ASSERT_TRUE(p.nightSleeping());
+  TEST_ASSERT_FALSE(p.snack());
+  TEST_ASSERT_TRUE(p.nightSleeping());
+  TEST_ASSERT_FALSE(p.drink());                   // Thirst 100: refused
+  TEST_ASSERT_TRUE(p.nightSleeping());
+  ASSERT_EMOTION(Emotion::Sleepy, p);
+  Pet q(60);                                      // a taken meal at night still wakes it
+  q.setNight(true);
+  q.sleepNow();
+  TEST_ASSERT_TRUE(q.meal());
+  TEST_ASSERT_FALSE(q.nightSleeping());
 }
 
 // ---- poop mechanic ----
@@ -413,7 +501,8 @@ void test_day_sick_goes_to_grandma_and_call_home(void) {
   TEST_ASSERT_TRUE(p.presence() == Presence::Grandma);
   const CareState gone = p.state();
   p.update(FUN_MS * 500);                       // the world is paused while away
-  p.meal(); p.snack(); p.play(); p.clean();     // and care is a no-op
+  TEST_ASSERT_FALSE(p.meal()); TEST_ASSERT_FALSE(p.snack()); TEST_ASSERT_FALSE(p.drink());   // (hungry and thirsty: not a refusal)
+  p.play(); p.clean();                          // and care is a no-op
   TEST_ASSERT_EQUAL_UINT8(gone.hunger, p.hunger());
   TEST_ASSERT_EQUAL_UINT8(gone.poop, p.poopCount());
   TEST_ASSERT_EQUAL_UINT8(w, p.weight());
@@ -638,6 +727,12 @@ int main(int, char**) {
   RUN_TEST(test_drink_play_clamp);
   RUN_TEST(test_clean_restores_hygiene);
   RUN_TEST(test_snack_and_play_weight);
+  RUN_TEST(test_meal_refused_when_full);
+  RUN_TEST(test_meal_line_is_80);
+  RUN_TEST(test_snack_refused_when_full);
+  RUN_TEST(test_drink_refused_when_not_thirsty);
+  RUN_TEST(test_refused_meals_do_not_cure);
+  RUN_TEST(test_refused_meal_keeps_night_sleep);
   RUN_TEST(test_poop_spawns_on_timer);
   RUN_TEST(test_poop_count_caps);
   RUN_TEST(test_poop_spawn_drops_hygiene);

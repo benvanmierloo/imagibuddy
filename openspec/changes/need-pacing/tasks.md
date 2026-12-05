@@ -20,15 +20,15 @@ Each numbered group is one story. For each: build it, `bun upload`, check it on 
 
 ## 2. "I'm full" and "I'm not thirsty"
 
-- [ ] 2.1 In `src/pet.{h,cpp}`, add `FULL_AT = 80`, `refusesFood()` and `refusesDrink()`. Make `meal()`, `snack()` and `drink()` return `bool` and do nothing (no `careHook`) when refused (design D2). Add native tests:
+- [x] 2.1 In `src/pet.{h,cpp}`, add `FULL_AT = 80`, `refusesFood()` and `refusesDrink()`. Make `meal()`, `snack()` and `drink()` return `bool` and do nothing (no `careHook`) when refused (design D2). Add native tests:
   - Hunger 85 meal → unchanged, false
   - Hunger 79 meal → 100
   - Hunger 90 snack → Fun, Hunger and weight unchanged
   - Thirst 80 drink → unchanged
   - a sick pet with Hunger 90 stays sick after a refused meal, and two refused meals don't cure it
   - a refused meal at night keeps `nightSleeping()` true
-- [ ] 2.2 Add `TextId::SayFull` ("Ik zit vol!" / "I'm full!") and `TextId::SayNotThirsty` ("Ik heb geen dorst!" / "I'm not thirsty!") to the string table. Verify: `test_text` passes and both texts are ≤ 18 characters.
-- [ ] 2.3 In `src/main.cpp`, check the refusal first for FEED, DRINK, the context snack and the debug keys `f` (meal), `x` (snack) and `d` (drink). On refusal, `fx::say(need icon 16, text)` and return before `wakeFromStageNap`, `careNote`, the eat or drink animation and the reward (design D2). Log `[care] refused meal|snack|drink`.
+- [x] 2.2 Add `TextId::SayFull` ("Ik zit vol!" / "I'm full!") and `TextId::SayNotThirsty` ("Ik heb geen dorst!" / "I'm not thirsty!") to the string table. Verify: `test_text` passes and both texts are ≤ 18 characters.
+- [x] 2.3 In `src/main.cpp`, check the refusal first for FEED, DRINK, the context snack and the debug keys `f` (meal), `x` (snack) and `d` (drink). On refusal, `fx::say(need icon 16, text)` and return before `wakeFromStageNap`, `careNote`, the eat or drink animation and the reward (design D2). Log `[care] refused meal|snack|drink`.
 - [ ] 2.4 Device check (`f`, `d` or the buttons): feed twice. The second press shows "Ik zit vol!" with no eat animation and no hearts. Drink twice from a low Thirst (the second is taken if Thirst is still < 80). Drink at Thirst ≥ 80 shows "Ik heb geen dorst!".
 
 ## 3. Morning appetite

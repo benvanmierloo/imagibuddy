@@ -81,6 +81,8 @@ const Entry kText[] = {
   /* TrickWiggle  */ {"%s learned to wiggle!", "%s kan nu wiebelen!"},
   /* TrickJump    */ {"%s learned the big jump!", "%s kan nu hoog springen!"},
   /* PlaySleeping */ {"Shh... sleeping", "Sst... slapen"},
+  /* SayFull      */ {"I'm full!", "Ik zit vol!"},
+  /* SayNotThirsty*/ {"I'm not thirsty!", "Ik heb geen dorst!"},
   /* GrewKid      */ {"%s is a kid now!", "%s is nu een kind!"},
   /* GrewTeen     */ {"%s is a teenager now!", "%s is nu een tiener!"},
   /* GrewAdult    */ {"%s is all grown up!", "%s is nu volwassen!"},

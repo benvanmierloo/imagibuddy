@@ -788,6 +788,20 @@ static void rewardFor(Reward r, uint8_t poops = 0) {
   }
 }
 
+// A full tummy or a quenched pet refuses (need-pacing D2). EVERY feeding path (FEED, DRINK, the snack
+// context button, debug keys f/x/d) asks this FIRST, before wakeFromStageNap, careNote, the eat/drink
+// animation and the reward, so a refusal starts nothing: the pet only says so, and Pet changed nothing.
+// Away is not a refusal (the action is a no-op there and says nothing).
+enum class Refuse : uint8_t { Meal, Snack, Drink };
+static bool refused(Refuse what) {
+  if (pet.presence() != Presence::Home) return false;
+  const bool drink = what == Refuse::Drink;
+  if (!(drink ? pet.refusesDrink() : pet.refusesFood())) return false;
+  fx::say(drink ? &icon_need_thirst_16 : &icon_need_hunger_16, tr(drink ? TextId::SayNotThirsty : TextId::SayFull));
+  logCare(what == Refuse::Meal ? "refused meal" : what == Refuse::Snack ? "refused snack" : "refused drink");
+  return true;
+}
+
 // --- backlight + idle chain (power-saving D2-D4, D9) ---
 // power::Idle (core) decides the stage; main applies it: doze = s_dozing (no look), dim = backlight 28 +
 // LVGL refresh 200 ms + loop delay 20 ms. Every backlight write logs "[power] backlight N".
@@ -1439,8 +1453,8 @@ static void applyContext() {
 static void doContext(uint32_t now) {
   switch (s_ctx) {
     case Ctx::Snack:
-      pet.snack(); startEat(now, (int)Consume::Snack);
-      if (pet.presence() == Presence::Home) careNote(life::CareKind::Snack);
+      if (refused(Refuse::Snack)) break;
+      if (pet.snack()) { startEat(now, (int)Consume::Snack); careNote(life::CareKind::Snack); }
       break;
     case Ctx::Meds:  pet.medicine(); break;
     case Ctx::Home:  pet.callHome(); logCare("home"); break;
@@ -2297,8 +2311,16 @@ static void onButton(lv_event_t* e) {
   if (pet.presence() != Presence::Home) return;       // BOOK hold -> picker still works (loop)
   switch (b) {
     case ui::BTN_BOOK:  startRead(false); return;     // instant on press, like the others; counted when it ends (books D3)
-    case ui::BTN_FEED:  wakeFromStageNap("care"); pet.meal();  startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); break;
-    case ui::BTN_DRINK: wakeFromStageNap("care"); pet.drink(); startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); break;
+    case ui::BTN_FEED:                                // away -> (resting gate: need-pacing group 4) -> refusal -> the meal
+      if (refused(Refuse::Meal)) return;
+      wakeFromStageNap("care");
+      if (pet.meal()) { startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); }
+      break;
+    case ui::BTN_DRINK:
+      if (refused(Refuse::Drink)) return;
+      wakeFromStageNap("care");
+      if (pet.drink()) { startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); }
+      break;
     case ui::BTN_PLAY:                                // the play menu (mini-games); a sleeping pet only answers sleepily
       if (s_eggOn) break;
       if (pet.nightSleeping()) fx::say(&icon_moon, tr(TextId::PlaySleeping));
@@ -2661,7 +2683,7 @@ void loop() {
         Serial.printf("[play] DEBUG: counted read %s\n", ok ? (s_read.ignoreGap ? "started" : "joins a pending read") : "refused");
       }
       else if (c == 'm') { pet.medicine(); logCare("medicine"); }
-      else if (c == 'x' && homeNow) { pet.snack(); startEat(now, (int)Consume::Snack); logCare("snack"); }
+      else if (c == 'x' && homeNow) { if (!refused(Refuse::Snack) && pet.snack()) { startEat(now, (int)Consume::Snack); logCare("snack"); } }
       else if (c == 'D') { s_dbgNight = 0; pet.setNight(false); logCare("forced day"); }
       else if (c == 'N') { s_dbgNight = 1; pet.setNight(true);  logCare("forced night"); }
       else if (c == 'K') runCatchUp((int64_t)time(nullptr) - 8 * 3600, "K (8 h)");
@@ -2690,8 +2712,8 @@ void loop() {
         feedSchool(s_timeSynced, 0, 0, 0);
         logCare(s_dbgSchool == 1 ? "forced school" : "forced no school");
       }
-      else if (c == 'f' && homeNow) { pet.meal();  startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); }
-      else if (c == 'd' && homeNow) { pet.drink(); startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); }
+      else if (c == 'f' && homeNow) { if (!refused(Refuse::Meal) && pet.meal()) { startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); } }
+      else if (c == 'd' && homeNow) { if (!refused(Refuse::Drink) && pet.drink()) { startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); } }
       else if (c == 'p' && homeNow) { pet.play();  startPlay(now); rewardFor(Reward::Play); }
       else if (c == 'k' && homeNow && playKindSupported(PLAY_KICK)) { s_playKind = PLAY_KICK; startPlay(now); }
       else if (c == 'c' && homeNow) setMode(s_mode == Mode::Bath ? Mode::Normal : Mode::Bath);   // the bath (was the instant clean)

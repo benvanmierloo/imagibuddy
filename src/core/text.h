@@ -32,6 +32,8 @@ enum class TextId : uint16_t {
   PlayCatch, PlayMemory, PlayQuick, PlayCaught, PlayAllPairs, PlayNewBest, PlayTryAgain,
   PlayHihi, PlayScrub, PlaySqueaky, TrickFlip, TrickDance,
   TrickWink, TrickBow, TrickPeekaboo, TrickWiggle, TrickJump, PlaySleeping,
+  // need-pacing D2: the pet's say() bubble when a meal/snack or a drink is refused (each <= 18 characters, fx::say's clip)
+  SayFull, SayNotThirsty,
   // growing up (hatch-and-grow group 5): the party banners take the pet's name (%s);
   // AgeFmt takes the day number ("dag 1"; no stage word, the top bar has no room for it)
   GrewKid, GrewTeen, GrewAdult, AgeFmt,

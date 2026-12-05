@@ -87,16 +87,28 @@ void Pet::addWeight(int delta) {
   weight_ = (uint8_t)(w < WEIGHT_MIN ? WEIGHT_MIN : w > WEIGHT_MAX ? WEIGHT_MAX : w);
 }
 
-void Pet::meal()  { if (presence() != Presence::Home) return; add(StatId::Hunger, MEAL_AMOUNT); careHook(); }
-void Pet::drink() { if (presence() != Presence::Home) return; add(StatId::Thirst, DRINK_AMOUNT); careHook(); }
+// meal/snack/drink: false when away or refused (need-pacing D2: a refusal changes nothing and is no care action).
+bool Pet::meal() {
+  if (presence() != Presence::Home || refusesFood()) return false;
+  add(StatId::Hunger, MEAL_AMOUNT);
+  careHook();
+  return true;
+}
+bool Pet::drink() {
+  if (presence() != Presence::Home || refusesDrink()) return false;
+  add(StatId::Thirst, DRINK_AMOUNT);
+  careHook();
+  return true;
+}
 void Pet::play()  { if (presence() != Presence::Home) return; add(StatId::Fun, PLAY_AMOUNT); addWeight(-(int)PLAY_WEIGHT); careHook(); }
 
-void Pet::snack() {
-  if (presence() != Presence::Home) return;
+bool Pet::snack() {
+  if (presence() != Presence::Home || refusesFood()) return false;
   add(StatId::Fun, SNACK_FUN);
   add(StatId::Hunger, SNACK_HUNGER);
   addWeight(SNACK_WEIGHT);
   careHook();
+  return true;
 }
 
 void Pet::addFun(uint8_t n) {
