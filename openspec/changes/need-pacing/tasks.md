@@ -20,16 +20,16 @@ Each numbered group is one story. For each: build it, `bun upload`, check it on 
 
 ## 2. "I'm full" and "I'm not thirsty"
 
-- [x] 2.1 In `src/pet.{h,cpp}`, add `FULL_AT = 80`, `refusesFood()` and `refusesDrink()`. Make `meal()`, `snack()` and `drink()` return `bool` and do nothing (no `careHook`) when refused (design D2). Add native tests:
+- [x] 2.1 In `src/pet.{h,cpp}`, add `FULL_AT = 80`, `refusesFood()`, `refusesSnack()` (Hunger 100) and `refusesDrink()`. Make `meal()`, `snack()` and `drink()` return `bool` and do nothing (no `careHook`) when refused (design D2). Add native tests:
   - Hunger 85 meal → unchanged, false
   - Hunger 79 meal → 100
-  - Hunger 90 snack → Fun, Hunger and weight unchanged
+  - Hunger 100 snack → Fun, Hunger and weight unchanged; Hunger 90 snack → taken (Hunger 100)
   - Thirst 80 drink → unchanged
   - a sick pet with Hunger 90 stays sick after a refused meal, and two refused meals don't cure it
   - a refused meal at night keeps `nightSleeping()` true
 - [x] 2.2 Add `TextId::SayFull` ("Ik zit vol!" / "I'm full!") and `TextId::SayNotThirsty` ("Ik heb geen dorst!" / "I'm not thirsty!") to the string table. Verify: `test_text` passes and both texts are ≤ 18 characters.
 - [x] 2.3 In `src/main.cpp`, check the refusal first for FEED, DRINK, the context snack and the debug keys `f` (meal), `x` (snack) and `d` (drink). On refusal, `fx::say(need icon 16, text)` and return before `wakeFromStageNap`, `careNote`, the eat or drink animation and the reward (design D2). Log `[care] refused meal|snack|drink`.
-- [ ] 2.4 Device check (`f`, `d` or the buttons): feed twice. The second press shows "Ik zit vol!" with no eat animation and no hearts. Drink twice from a low Thirst (the second is taken if Thirst is still < 80). Drink at Thirst ≥ 80 shows "Ik heb geen dorst!".
+- [x] 2.4 Device check (`f`, `d` or the buttons): feed twice. The second press shows "Ik zit vol!" with no eat animation and no hearts. Drink twice from a low Thirst (the second is taken if Thirst is still < 80). Drink at Thirst ≥ 80 shows "Ik heb geen dorst!".
 
 ## 3. Morning appetite
 
@@ -58,8 +58,8 @@ Each numbered group is one story. For each: build it, `bun upload`, check it on 
   - progress 0 → 24 across the rest
   - `millis()` wrap-around
 - [x] 4.2 In `src/ui/actionbar.{h,cpp}`, build one hidden `lv_arc` ring per button at boot. Add `setRest(id, step)` (greyed-out circle and icon, ring in the button's colour, arc angle `step × 15°`; normal again at 24, touching LVGL only on a step change), `nudge(id)` and `tick(now)` for the 300 ms `translate_x` wiggle (design D5). Add a sim flag `--rest BTN,STEP` (e.g. `--rest feed,8`) to `tools/sim/main.cpp` and the dev guide's sim section, so a resting button can be shot headless. Watch the heap and frame time in the sim and the `[rig]` lines on the device: the arcs are new LVGL objects.
-- [x] 4.3 In `src/main.cpp`, own a FEED rest (shared by FEED and the snack context button) and a DRINK rest. Start them only after a taken action, and gate `onButton` (a press while resting = `nudge`, nothing else). Each loop, push `progress()` to `actionbar::setRest` for FEED, DRINK and the context button while it shows the snack. The debug keys stay ungated.
-- [ ] 4.4 Sim and device check: a sim shot with FEED mid-rest shows the greyed-out button and a partial coloured ring. On the device, mashing FEED after a meal only wiggles the button, the ring fills over 5 min, and DRINK's over 3 min. A refused meal leaves FEED ready.
+- [x] 4.3 In `src/main.cpp`, own a FEED rest and a DRINK rest (the snack never rests). Start them only after a taken action, and gate `onButton` (a press while resting = `nudge`, nothing else). Each loop, push `progress()` to `actionbar::setRest` for FEED and DRINK. The debug keys stay ungated.
+- [x] 4.4 Sim and device check: a sim shot with FEED mid-rest shows the greyed-out button and a partial coloured ring. On the device, mashing FEED after a meal only wiggles the button, the ring fills over 5 min, and DRINK's over 3 min. A refused meal leaves FEED ready.
 
 ## 5. Colour-bar meters
 

@@ -111,13 +111,14 @@ public:
   // A full tummy refuses a meal or snack; a quenched pet refuses a drink (need-pacing D2). Pure stat checks:
   // callers (main) test these FIRST so nothing visual starts, then call the action. Away is checked by the action.
   bool refusesFood()  const { return hunger() >= FULL_AT; }
+  bool refusesSnack() const { return hunger() >= 100; }    // a treat fits until the tummy is completely full
   bool refusesDrink() const { return thirst() >= FULL_AT; }
 
   // Care actions. Each clamps its stat at 100 and triggers the Excited window. meal/snack/drink return
-  // true when taken; false = a no-op (away) or a refusal (refusesFood/refusesDrink): then NOTHING changes,
+  // true when taken; false = a no-op (away) or a refusal (refusesFood/refusesSnack/refusesDrink): then NOTHING changes,
   // there is no careHook (no Excited, no wake of a sleeper, no recovery count).
   bool meal();    // Hunger -> 100, weight unchanged
-  bool snack();   // +Fun, +Hunger, +weight
+  bool snack();   // +Fun, +Hunger, +weight; refused only at Hunger 100
   bool drink();
   void play();
   void clean();   // removes all poop + restores Hygiene

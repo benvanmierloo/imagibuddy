@@ -812,14 +812,14 @@ enum class Refuse : uint8_t { Meal, Snack, Drink };
 static bool refused(Refuse what) {
   if (pet.presence() != Presence::Home) return false;
   const bool drink = what == Refuse::Drink;
-  if (!(drink ? pet.refusesDrink() : pet.refusesFood())) return false;
+  if (!(drink ? pet.refusesDrink() : what == Refuse::Snack ? pet.refusesSnack() : pet.refusesFood())) return false;
   fx::say(drink ? &icon_need_thirst_16 : &icon_need_hunger_16, tr(drink ? TextId::SayNotThirsty : TextId::SayFull));
   logCare(what == Refuse::Meal ? "refused meal" : what == Refuse::Snack ? "refused snack" : "refused drink");
   return true;
 }
 
-// Care button rests (need-pacing D4): a TAKEN meal or snack rests FEED and the snack button (one
-// shared rest), a taken drink rests DRINK. Never started by a refusal, an away no-op or the debug
+// Care button rests (need-pacing D4): a TAKEN meal rests FEED, a taken drink rests DRINK. The snack
+// never rests (only a completely full tummy refuses it). Never started by a refusal, an away no-op or the debug
 // keys (they stay ungated, for testing). Runtime only, not saved: a restart clears them. Started
 // with onButton's fresh millis(), which is never ahead of the next loop pass's `now`.
 static Rest s_feedRest, s_drinkRest;
@@ -1474,7 +1474,7 @@ static void doContext(uint32_t now) {
   switch (s_ctx) {
     case Ctx::Snack:
       if (refused(Refuse::Snack)) break;
-      if (pet.snack()) { s_feedRest.start(now, FEED_REST_MS); startEat(now, (int)Consume::Snack); careNote(life::CareKind::Snack); }
+      if (pet.snack()) { startEat(now, (int)Consume::Snack); careNote(life::CareKind::Snack); }
       break;
     case Ctx::Meds:  pet.medicine(); break;
     case Ctx::Home:  pet.callHome(); logCare("home"); break;
@@ -2207,11 +2207,11 @@ static void cuddleTick(uint32_t now) {
 // The action bar (candy-redesign D5): one entry per round button, in order. Later
 // changes edit this table (context slot, extra actions); ids are ui::Btn.
 static const ActionDef ACTIONS[] = {
-  {ui::BTN_FEED,  &icon_bowl, theme::MINT, true},        // rests after a meal / snack (need-pacing D4)
+  {ui::BTN_FEED,  &icon_bowl, theme::MINT, true},        // rests after a meal (need-pacing D4)
   {ui::BTN_DRINK, &icon_drop, theme::SKY_CANDY, true},   // rests after a drink
   {ui::BTN_PLAY,  &icon_ball, theme::PLAY_PINK},
   {ui::BTN_CLEAN, &icon_soap, theme::LAVENDER},
-  {ui::BTN_CTX,   &icon_treat, theme::PEACH, true},      // context slot: icon follows applyContext(); the snack rests
+  {ui::BTN_CTX,   &icon_treat, theme::PEACH},            // context slot: icon follows applyContext(); never rests
   {ui::BTN_BOOK,  &icon_book, theme::SUN},
 };
 
@@ -2316,10 +2316,10 @@ static void onLamp() {
   bedtime::showSleeping(pet.tucked() && pet.nightSleeping(), stagePetBox());   // ... the blanket stays on the sleeping pet
 }
 
-// The rest a button obeys (need-pacing D4): FEED and the snack button share the feed rest, DRINK has
-// its own; every other button (and the context button showing house / medicine / moon) never rests.
+// The rest a button obeys (need-pacing D4): FEED and DRINK each have their own; every other button,
+// the snack included, never rests.
 static Rest* restFor(int b) {
-  if (b == ui::BTN_FEED || (b == ui::BTN_CTX && s_ctx == Ctx::Snack)) return &s_feedRest;
+  if (b == ui::BTN_FEED) return &s_feedRest;
   if (b == ui::BTN_DRINK) return &s_drinkRest;
   return nullptr;
 }
@@ -3020,16 +3020,11 @@ void loop() {
   applyContext();
 
   // Care button rests (need-pacing D4/D5): the ring follows the rest in REST_STEPS coarse steps
-  // (actionbar touches LVGL only on a step change). The context button rests only while it offers the
-  // snack; as house / medicine / moon it looks normal.
+  // (actionbar touches LVGL only on a step change).
   s_feedRest.clearIfReady(now);
   s_drinkRest.clearIfReady(now);
-  {
-    const uint8_t feedStep = s_feedRest.progress(now, actionbar::REST_STEPS);
-    actionbar::setRest(ui::BTN_FEED, feedStep);
-    actionbar::setRest(ui::BTN_DRINK, s_drinkRest.progress(now, actionbar::REST_STEPS));
-    actionbar::setRest(ui::BTN_CTX, s_ctx == Ctx::Snack ? feedStep : actionbar::REST_STEPS);
-  }
+  actionbar::setRest(ui::BTN_FEED, s_feedRest.progress(now, actionbar::REST_STEPS));
+  actionbar::setRest(ui::BTN_DRINK, s_drinkRest.progress(now, actionbar::REST_STEPS));
 
   // The sponge bath (D3): leaving home or the egg screen ends it; a full scrub applies the one core clean.
   if (s_mode == Mode::Bath) {

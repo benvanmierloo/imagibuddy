@@ -19,7 +19,7 @@
 //                 [--play eat|snack|drink|kick|dream [--dream N]] [--wish food|drink|play|clean|meds] [--idle POSE] [--trick flip|dance|wink|bow|peekaboo|wiggle|jump --trick-t MS] [--faces] [--picker-names]
 //                 [--namepad [PREFILL] [--accents]]   (the naming keypad: empty, typed, or the accent pad)
 //                 [--needs H,T,F,C] [--name N] [--age A] [--badge B]      (top bar, candy-redesign)
-//                 [--rest feed|drink|ctx,STEP ...]   (a resting care button: faded, ring at STEP x 15 degrees; 24 = normal)
+//                 [--rest feed|drink,STEP ...]   (a resting care button: greyed out, ring at STEP x 15 degrees; 24 = normal)
 //                 [--date M-D] [--birthday M-D] [--child NAME] [--lang nl|en]   (seasons / special days / birthday)
 //                 [--stage 1..4 [--gift BIT]]   (life stage size: baby kid teen grown; the worn gift: 1 bow 2 star 4 tiara 8 sweatband 16 nightcap 32 chef; default = the stage's own)
 //                 [--egg WARMTH]   (the egg screen, hatch-and-grow: cracks at 33 / 66 / 90)
@@ -259,11 +259,11 @@ int main(int argc, char** argv) {
       if (wish < 0) return usage(a);
     }
     else if (!strcmp(a, "--needs")) { if (!(v = next()) || sscanf(v, "%d,%d,%d,%d", &nh[0], &nh[1], &nh[2], &nh[3]) != 4) return usage(a); }
-    else if (!strcmp(a, "--rest")) {   // a resting care button (need-pacing D5): feed|drink|ctx,STEP (0..24)
+    else if (!strcmp(a, "--rest")) {   // a resting care button (need-pacing D5): feed|drink,STEP (0..24)
       char btn[8];
       if (nRests >= 3 || !(v = next()) || sscanf(v, "%7[a-z],%d", btn, &restStep[nRests]) != 2 ||
           restStep[nRests] < 0 || restStep[nRests] > 24) return usage(a);
-      restId[nRests] = !strcmp(btn, "feed") ? 0 : !strcmp(btn, "drink") ? 1 : !strcmp(btn, "ctx") ? 4 : -1;   // SIM_ACTIONS ids
+      restId[nRests] = !strcmp(btn, "feed") ? 0 : !strcmp(btn, "drink") ? 1 : -1;   // SIM_ACTIONS ids
       if (restId[nRests] < 0) return usage(a);
       nRests++;
     }

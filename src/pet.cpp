@@ -103,7 +103,7 @@ bool Pet::drink() {
 void Pet::play()  { if (presence() != Presence::Home) return; add(StatId::Fun, PLAY_AMOUNT); addWeight(-(int)PLAY_WEIGHT); careHook(); }
 
 bool Pet::snack() {
-  if (presence() != Presence::Home || refusesFood()) return false;
+  if (presence() != Presence::Home || refusesSnack()) return false;
   add(StatId::Fun, SNACK_FUN);
   add(StatId::Hunger, SNACK_HUNGER);
   addWeight(SNACK_WEIGHT);

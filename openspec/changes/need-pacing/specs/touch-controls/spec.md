@@ -24,7 +24,7 @@ The top bar SHALL show four meters: tummy (Hunger), drink (Thirst), Fun and clea
 - **THEN** the tummy bar is visibly shorter than it was
 
 ### Requirement: Care buttons rest after use
-After a meal or a snack, FEED and the snack button SHALL rest for 5 minutes. After a drink, DRINK SHALL rest for 3 minutes. A refused meal, snack or drink SHALL NOT start a rest. A resting button SHALL be greyed out (grey circle, grey icon) so it reads as not available, with a ring around it in the button's colour that fills as the rest passes; when the ring is full the button looks normal again. A press on a resting button SHALL do nothing except a small wiggle of that button. Rests SHALL use real time and SHALL NOT be saved.
+After a meal, FEED SHALL rest for 5 minutes. After a drink, DRINK SHALL rest for 3 minutes. The snack button SHALL never rest. A refused meal or drink SHALL NOT start a rest. A resting button SHALL be greyed out (grey circle, grey icon) so it reads as not available, with a ring around it in the button's colour that fills as the rest passes; when the ring is full the button looks normal again. A press on a resting button SHALL do nothing except a small wiggle of that button. Rests SHALL use real time and SHALL NOT be saved.
 
 #### Scenario: Feed, then mash
 - **WHEN** the child gives a meal and presses FEED again 10 seconds later
@@ -34,9 +34,13 @@ After a meal or a snack, FEED and the snack button SHALL rest for 5 minutes. Aft
 - **WHEN** 5 minutes have passed since the last meal
 - **THEN** FEED looks normal and a press gives a meal (or a refusal, if the pet is still full)
 
-#### Scenario: Snack shares the rest
-- **WHEN** the child gives a snack and the context button then offers a snack again
-- **THEN** both FEED and the snack button are resting until 5 minutes after the snack
+#### Scenario: The snack never rests
+- **WHEN** the child gives a meal at Hunger 50 and then presses the snack button
+- **THEN** FEED is resting, the snack button looks normal, and the pet says it is full (Hunger is 100)
+
+#### Scenario: Snacks until full
+- **WHEN** Hunger is 70 and the child presses the snack button three times
+- **THEN** each snack is taken (Hunger 80, 90, 100), with no rest between them
 
 #### Scenario: Drink rests on its own
 - **WHEN** the child gives a drink and then presses FEED

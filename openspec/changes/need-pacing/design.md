@@ -61,7 +61,7 @@ See proposal.md for why. This is how the code stands on `main` (2026-12-05).
 - **Why it is safe:** the accumulators are runtime-only, as `accum_` was, so old saves load unchanged.
 
 **D2. Refusal lives in `Pet`.**
-- `Pet::FULL_AT = 80`. `refusesFood()` is `hunger() >= FULL_AT`; `refusesDrink()` is `thirst() >= FULL_AT`. Both only matter at home.
+- `Pet::FULL_AT = 80`. `refusesFood()` is `hunger() >= FULL_AT`; `refusesDrink()` is `thirst() >= FULL_AT`. `refusesSnack()` is `hunger() >= 100`: a treat fits until the tummy is completely full (decided on the device). All only matter at home.
 - `meal()`, `snack()` and `drink()` return `bool` (true = taken). When refused they return false and do nothing, so there is no `careHook()`: no wake, no recovery count, no Excited.
 - `main` checks the predicate *before* `wakeFromStageNap`, `careNote`, the eat or drink animation, the reward and the rest. On refusal it calls `fx::say(icon_need_hunger_16 | icon_need_thirst_16, tr(...))` and returns.
 - New `TextId`s, both within 18 characters:
@@ -79,13 +79,13 @@ See proposal.md for why. This is how the code stands on `main` (2026-12-05).
 
 **D4. Rests are pure timers in `core`, owned by `main`.**
 - `src/core/rest.h`: `struct Rest { uint32_t startMs, lenMs; }` with `start(now, len)`, `ready(now)` (wrap-safe, `lenMs == 0` = ready) and `progress(now, steps)` (0..steps, rounded down).
-- `FEED_REST_MS = 300000` (FEED and snack share one `Rest`) and `DRINK_REST_MS = 180000`.
+- `FEED_REST_MS = 300000` (FEED only) and `DRINK_REST_MS = 180000`. The snack never rests (decided on the device: a grey snack button after a meal was confusing, and the refusal at 100 is limit enough).
 - A rest starts only after an action was taken, never on a refusal or a no-op (away).
 - `millis()` keeps running through the dark device's light sleep, so a rest is real time. Rests are not saved, as the spec says.
-- **The button gate in `onButton`:** if the rest is not ready, call `actionbar::nudge(id)` and return. The snack context button checks the FEED rest.
+- **The button gate in `onButton`:** if the rest is not ready, call `actionbar::nudge(id)` and return. Only FEED and DRINK have a rest (and a ring).
 
 **D5. Rest visuals in `actionbar`.**
-- Per button, create once at boot an `lv_arc` (42 px, 3 px wide, theme ink at low contrast on the track, a saturated sibling of the button's candy colour on the indicator: `theme::ringFor`, green / blue / orange) as a child of the hit container, centred on the circle. It starts hidden.
+- Per button, create once at boot an `lv_arc` (42 px, 3 px wide, theme ink at low contrast on the track, a saturated sibling of the button's candy colour on the indicator: `theme::ringFor`, green / blue) as a child of the hit container, centred on the circle. It starts hidden.
 - `actionbar::setRest(id, uint8_t step)`, with `step` from 0 to `REST_STEPS = 24`. While `step < 24`:
   - the arc shows with angle `step × 15°`;
   - the button is greyed out: the circle's bg and rim switch to the theme greys (`REST_GREY`, `REST_GREY_RIM`; plain colours, no opacity);

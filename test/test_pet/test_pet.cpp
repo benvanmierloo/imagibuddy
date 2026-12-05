@@ -255,17 +255,21 @@ void test_meal_line_is_80(void) {
   TEST_ASSERT_EQUAL_UINT8(80, b.hunger());
 }
 
+// A treat fits until the tummy is completely full: taken at 90 (clamped to 100), refused only at 100.
 void test_snack_refused_when_full(void) {
-  Pet p(90, 100, 40);
+  Pet p(100, 100, 40);
   const uint8_t w = p.weight();
   TEST_ASSERT_FALSE(p.snack());
   TEST_ASSERT_EQUAL_UINT8(40, p.fun());
-  TEST_ASSERT_EQUAL_UINT8(90, p.hunger());
+  TEST_ASSERT_EQUAL_UINT8(100, p.hunger());
   TEST_ASSERT_EQUAL_UINT8(w, p.weight());
-  Pet q(Pet::FULL_AT - 1, 100, 40);               // just below the line: taken
+  Pet q(90, 100, 40);                             // above the meal's line: a snack is still taken
+  const uint8_t qw = q.weight();
   TEST_ASSERT_TRUE(q.snack());
   TEST_ASSERT_EQUAL_UINT8(55, q.fun());
-  TEST_ASSERT_EQUAL_UINT8(89, q.hunger());
+  TEST_ASSERT_EQUAL_UINT8(100, q.hunger());
+  TEST_ASSERT_EQUAL_UINT8(qw + Pet::SNACK_WEIGHT, q.weight());
+  TEST_ASSERT_FALSE(q.meal());                    // ... while a meal at 90 is refused
 }
 
 void test_drink_refused_when_not_thirsty(void) {
@@ -306,8 +310,6 @@ void test_refused_meal_keeps_night_sleep(void) {
   p.sleepNow();
   TEST_ASSERT_TRUE(p.nightSleeping());
   TEST_ASSERT_FALSE(p.meal());
-  TEST_ASSERT_TRUE(p.nightSleeping());
-  TEST_ASSERT_FALSE(p.snack());
   TEST_ASSERT_TRUE(p.nightSleeping());
   TEST_ASSERT_FALSE(p.drink());                   // Thirst 100: refused
   TEST_ASSERT_TRUE(p.nightSleeping());

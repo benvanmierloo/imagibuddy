@@ -78,7 +78,7 @@ screen
 │   ├─ pet rig        container + slot lv_images (the active species' parts)
 │   ├─ foreground pool  food / snack image, glass (ui/drink), sleep Z's, thought cloud+image (wish or daydream), play butterfly, bubbles
 │   └─ ball (rotating lv_image), kite, clean sparkles
-├─ controls: top bar (`hud`: 4 meters, each a 12 px icon + a track and a fill `lv_obj`), action bar (six hit containers, each a 36 px circle; FEED, DRINK and the context button also hold a hidden rest `lv_arc`)
+├─ controls: top bar (`hud`: 4 meters, each a 12 px icon + a track and a fill `lv_obj`), action bar (six hit containers, each a 36 px circle; FEED and DRINK also hold a hidden rest `lv_arc`)
 └─ lv_layer_top: the animal picker (built on open, deleted on close)
 ```
 
@@ -468,8 +468,8 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   need's own interval (the catch-up floor stays 25), and the wish (< 40), low (< 30) and sad (< 15) lines are
   unchanged. A meal sets Hunger to 100, a drink adds 50 Thirst, play adds 25 Fun. No save change: the
   accumulators are runtime-only, so old saves load as they were.
-- **Refusal** (need-pacing D2): `Pet::FULL_AT = 80`. `refusesFood()` (Hunger ≥ 80) and `refusesDrink()`
-  (Thirst ≥ 80) are pure stat checks; `meal()`, `snack()` and `drink()` return `bool` (true = taken, false =
+- **Refusal** (need-pacing D2): `Pet::FULL_AT = 80`. `refusesFood()` (Hunger ≥ 80), `refusesSnack()` (Hunger 100: a treat
+  fits until the tummy is completely full) and `refusesDrink()` (Thirst ≥ 80) are pure stat checks; `meal()`, `snack()` and `drink()` return `bool` (true = taken, false =
   away or refused) and a refusal changes nothing, so there is **no `careHook()`**: no Excited window, no wake of
   a sleeper, no recovery count (a sick pet stays sick, a refused meal at night keeps `nightSleeping()`). In
   `main.cpp` `refused(Refuse::Meal|Snack|Drink)` is asked **first** on every feeding path (FEED, DRINK, the
@@ -492,19 +492,18 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
     a wake time lies in `(lastSeen, now]`; false for an unknown last-seen, no night or now ≤ last-seen.
     `runCatchUp` applies the rule after `pet.catchUp()` and before the save when it is true and the animal is
     hatched (`[care] morning appetite (boot)`). The clock-unknown and grandma early returns skip it.
-- **Rests** (need-pacing D4, D5): after a *taken* meal or snack FEED and the snack context button rest for
-  5 min (one shared `Rest`, `FEED_REST_MS`); after a taken drink DRINK rests for 3 min (`DRINK_REST_MS`).
+- **Rests** (need-pacing D4, D5): after a *taken* meal FEED rests for 5 min (`FEED_REST_MS`); after a taken
+  drink DRINK rests for 3 min (`DRINK_REST_MS`). The snack never rests.
   `core/rest.h` is a pure, wrap-safe timer on the `millis()` clock (`start`, `ready`, `progress(now, steps)`,
   `clearIfReady`; `test_rest`); `millis()` keeps running through light sleep, so a rest is real time. `main`
-  owns the two (`s_feedRest`, `s_drinkRest`; `restFor(button)` maps a button to its rest, and the context
-  button only while it shows SNACK). They are runtime-only (a restart clears them) and start only after a taken
+  owns the two (`s_feedRest`, `s_drinkRest`; `restFor(button)` maps FEED and DRINK to their rest). They are runtime-only (a restart clears them) and start only after a taken
   action: never on a refusal, an away no-op or a debug key (the keys ignore rests too).
   - **Press order** in `onButton`: BED context (bedtime toggle) → the **rest gate** (at home, a resting
-    FEED/DRINK/snack press only calls `actionbar::nudge` and returns: it does not end a bath, show a refusal
+    FEED/DRINK press only calls `actionbar::nudge` and returns: it does not end a bath, show a refusal
     or say anything) → `setMode(Normal)` → `refused()` → `wakeFromStageNap` → the action → start the rest.
-  - **Ring** (`ui/actionbar`): a button built with `ActionDef::rests` (FEED, DRINK, the context button) gets a
+  - **Ring** (`ui/actionbar`): a button built with `ActionDef::rests` (FEED, DRINK) gets a
     hidden `lv_arc` at boot (`RING` 42 px, 3 px wide, rounded, no knob, not clickable; ink at 20 % for the track,
-    `theme::ringFor` (a saturated green / blue / orange of the button's colour) for the indicator; `LV_USE_ARC` is on in `include/lv_conf.h` for it). It is a child
+    `theme::ringFor` (a saturated green / blue of the button's colour) for the indicator; `LV_USE_ARC` is on in `include/lv_conf.h` for it). It is a child
     of the **hit container**, not of the circle: the circle has a child (invariant 12), and the ring must not
     sink with the pressed circle. Each loop `main` pushes `Rest::progress(now, REST_STEPS)` (24 steps, 15° each)
     through `actionbar::setRest(id, step)`. Below 24 the ring shows, filled clockwise from 12 o'clock, the
@@ -514,7 +513,7 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
     look returns. LVGL is touched only when the step changes (every 12.5 s over 5 min, 7.5 s over 3 min), in
     line with invariant 11; `translate_x` and the image recolour are seeded at build so later writes overwrite instead
     of allocating. `nudge(id)` + `actionbar::tick(now)` give a 300 ms wiggle of the circle (`translate_x`
-    -2, +2, -2, 0 px, whole pixels like the pressed sink) from the loop clock, no `lv_anim`. Sim: `--rest feed|drink|ctx,STEP`.
+    -2, +2, -2, 0 px, whole pixels like the pressed sink) from the loop clock, no `lv_anim`. Sim: `--rest feed|drink,STEP`.
 - **Context button:** HOME (away/school) > MEDS (sick) > BED (night, untucked) > SNACK. BED opens bedtime
   (`ui/bedtime`), which tucks the pet in and dims the screen; an untucked night makes the morning Grumpy.
 - **Boot catch-up** (`care::catchUpWorldMs` + `Pet::catchUp`, only with a synced clock): night 0, school 1/4, capped at 4 world-hours, never below 25.

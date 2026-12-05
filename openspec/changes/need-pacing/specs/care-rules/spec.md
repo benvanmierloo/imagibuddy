@@ -12,15 +12,19 @@ The FEED action SHALL be a meal: it SHALL set Hunger to 100 and leave weight unc
 - **THEN** Hunger stays 85 and the pet says it is full
 
 ### Requirement: Snack adds happiness and weight
-A snack SHALL add 15 Fun, 10 Hunger and 2 weight, each clamped to its range. When Hunger is 80 or more, the pet SHALL refuse the snack (see "Full or not thirsty pets refuse").
+A snack SHALL add 15 Fun, 10 Hunger and 2 weight, each clamped to its range. Unlike a meal, a snack SHALL be taken until Hunger is 100; only at Hunger 100 SHALL the pet refuse it (see "Full or not thirsty pets refuse").
 
 #### Scenario: Snack
 - **WHEN** Fun is 40, Hunger is 50, weight is 20 and the child gives a snack
 - **THEN** Fun is 55, Hunger is 60 and weight is 22
 
-#### Scenario: Snack refused when full
+#### Scenario: A snack still fits after a meal
 - **WHEN** Fun is 40, Hunger is 90, weight is 20 and the child gives a snack
-- **THEN** Fun stays 40, Hunger stays 90, weight stays 20 and the pet says it is full
+- **THEN** Fun is 55, Hunger is 100 and weight is 22
+
+#### Scenario: Snack refused when completely full
+- **WHEN** Fun is 40, Hunger is 100, weight is 20 and the child gives a snack
+- **THEN** Fun stays 40, Hunger stays 100, weight stays 20 and the pet says it is full
 
 ### Requirement: Tuck in and lights out
 During the night window, a tuck-in care action SHALL put the pet to sleep at once and turn the lights out: the screen dims at once. A tap SHALL restore full brightness, and normal idle dimming then applies. A care action at night SHALL still wake the pet for 5 minutes, then it SHALL sleep again. Outside the night window, the tuck-in action SHALL NOT be offered. The world SHALL be paused at night whether or not the pet is tucked in.
