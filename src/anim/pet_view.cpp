@@ -317,16 +317,35 @@ void tick(uint32_t now, bool touchDown, int tx, int ty) {
 
 bool onRig() { return s_rigOn; }
 
-void setProportions(float body, float head, float eye, uint32_t tweenMs, uint32_t now) {
-  RigProportions p;
-  p.body = body; p.head = head; p.eye = eye;
+// The stage proportions and the body width are kept apart (visible-weight D4) and pushed together,
+// so a stage change keeps the width and a width change keeps the stage. The rig tweens from its
+// current shape, so a change mid-tween starts where the pet is.
+static RigProportions s_stage;    // last stage proportions (its width is unused)
+static float s_width = 1.f;       // last body width (the target, not the tweening value)
+static void pushProportions(uint32_t tweenMs, uint32_t now) {
+  RigProportions p = s_stage;
+  p.width = s_width;
   s_rig.setProportions(p, tweenMs, now);
 }
+
+void setProportions(float body, float head, float eye, uint32_t tweenMs, uint32_t now) {
+  s_stage.body = body; s_stage.head = head; s_stage.eye = eye;
+  pushProportions(tweenMs, now);
+}
+
+void setBodyWidth(float w, uint32_t tweenMs, uint32_t now) {
+  if (w == s_width) return;   // unchanged: leave a running stage tween alone
+  s_width = w;
+  pushProportions(tweenMs, now);
+}
+
+float bodyWidth() { return s_width; }
 
 #ifdef DEBUG_KEYS
 void toggleBaby(uint32_t now) {
   s_baby = !s_baby;
-  s_rig.setProportions(s_baby ? PetRig::BABY : PetRig::GROWN_UP, 600, now);
+  s_stage = s_baby ? PetRig::BABY : PetRig::GROWN_UP;
+  pushProportions(600, now);
   Serial.printf("[rig] proportions -> %s\n", s_baby ? "baby" : "grown-up");
   s_anchorNext = now;   // log the head anchor through the whole tween
 }

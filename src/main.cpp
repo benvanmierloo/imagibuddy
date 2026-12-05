@@ -168,12 +168,14 @@ static Mode s_mode = Mode::Normal;
 static bool inGameMode() { return s_mode == Mode::Catch || s_mode == Mode::Memory; }
 static Rect petBox() { return Rect{(int16_t)spriteX(), (int16_t)spriteY(), (int16_t)spriteW(), (int16_t)spriteH()}; }
 static float s_bodyScale = 1.f;   // the pet's drawn size (life stage): the catch zone (play D6), the blanket
-// The pet as drawn at its life stage: the sprite box shrunk toward the feet by the body scale.
+static const uint32_t WIDTH_TWEEN_MS = 600;   // a weight change widens / slims the body this smoothly (visible-weight D4)
+// The pet as drawn at its life stage: the sprite box shrunk toward the feet by the body scale, and
+// widened about the feet x by the body width target (weight, visible-weight D5).
 static Rect stagePetBox() {
   const PartSet* ps = activeSpecies().parts;
   const int fx = spriteX() + (ps && ps->boxFeetX >= 0 ? ps->boxFeetX : spriteW() / 2);
   const int fy = spriteY() + (ps && ps->boxFeetY >= 0 ? ps->boxFeetY : spriteH());
-  return scaledAbout(petBox(), fx, fy, s_bodyScale);
+  return stageBoxAbout(petBox(), fx, fy, s_bodyScale, pet_view::bodyWidth());
 }
 #ifdef DEBUG_KEYS
 static bool s_dbgMemSolve = false;   // DEBUG_KEYS 'j': solve the memory board (all pairs) on the next loop
@@ -497,9 +499,10 @@ static const char* EMO_NAME[] = {"happy", "hungry", "sad", "excited", "sleepy", 
                                  "thirsty", "bored", "dirty", "grumpy"};
 static void logCare(const char* tag) {
   const CareState c = pet.state();
-  Serial.printf("[care] %s H%u T%u F%u C%u poop%u weight%u sick%u away%u cares%u zero%um sick%um "
+  Serial.printf("[care] %s H%u T%u F%u C%u poop%u weight%u w%.2f sick%u away%u cares%u zero%um sick%um "
                 "night%u tucked%u missed%u at=%s emo=%s\n",
-                tag, c.hunger, c.thirst, c.fun, c.hygiene, c.poop, c.weight, c.sick, c.away, c.sickCares,
+                tag, c.hunger, c.thirst, c.fun, c.hygiene, c.poop, c.weight, (double)pet_view::bodyWidth(), c.sick,
+                c.away, c.sickCares,
                 c.zeroMin, c.sickMin, pet.night(), c.tucked, c.missedBedtime,
                 PRESENCE_NAME[(int)pet.presence()], EMO_NAME[(int)pet.emotion()]);
 }
@@ -1011,7 +1014,8 @@ static void applyStageProfile(uint32_t now) {
   const life::StageProfile p = life::stageProfile(r.kind == (uint8_t)life::Kind::Hatched ? (life::Stage)r.celebrated
                                                                                         : life::Stage::Egg);
   s_bodyScale = p.body;
-  pet_view::setProportions(p.body, p.head, p.eyeBoost, 0, now);
+  pet_view::setBodyWidth(care::bodyWidth(pet.weight()), 0, now);   // this animal's own width, at once
+  pet_view::setProportions(p.body, p.head, p.eyeBoost, 0, now);    // (keeps the width just set)
   gift::wear(r.kind == (uint8_t)life::Kind::Hatched ? life::wornGift(r.gifts) : 0, now, false);
   updateAgeSlot();
 }
@@ -3745,7 +3749,12 @@ void loop() {
       cs.zeroMin != lastCare.zeroMin || cs.sickMin != lastCare.sickMin || cs.sickCares != lastCare.sickCares ||
       cs.tucked != lastCare.tucked || cs.missedBedtime != lastCare.missedBedtime) {
     if (cs.weight != lastCare.weight || cs.sick != lastCare.sick || cs.away != lastCare.away ||
-        cs.tucked != lastCare.tucked || cs.missedBedtime != lastCare.missedBedtime) logCare("change");
+        cs.tucked != lastCare.tucked || cs.missedBedtime != lastCare.missedBedtime) {
+      // Snack, play or drift: the body widens / slims smoothly (visible-weight D4). Before the log, so
+      // the [care] line shows the new width.
+      if (cs.weight != lastCare.weight) pet_view::setBodyWidth(care::bodyWidth(cs.weight), WIDTH_TWEEN_MS, now);
+      logCare("change");
+    }
     lastCare = cs;
     save::markDirty();
   }

@@ -77,8 +77,13 @@ void setFeetOverride(bool on, int x, int y);
 bool onRig();   // is a part set attached? (always, for a shipped species)
 
 // The life-stage proportions (hatch-and-grow D8, life::stageProfile): body / head /
-// eye scales, tweened over tweenMs (0 = instantly, e.g. the hatch and boot).
+// eye scales, tweened over tweenMs (0 = instantly, e.g. the hatch and boot). Keeps the body width.
 void setProportions(float body, float head, float eye, uint32_t tweenMs, uint32_t now);
+
+// The body width from weight (visible-weight D4, care::bodyWidth; 1.0 = as cut), tweened over
+// tweenMs on top of the stage proportions, which it keeps. An unchanged width is a no-op.
+void setBodyWidth(float w, uint32_t tweenMs, uint32_t now);
+float bodyWidth();   // the width target last set (stagePetBox uses it, design D5)
 
 #ifdef DEBUG_KEYS
 // Dev preset (design D10): toggle the spike's baby proportions (600 ms tween).

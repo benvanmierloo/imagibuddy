@@ -445,13 +445,15 @@ static void sceneBusy(bool game, bool toGrove) {
   if (game) ui::setScenery(false);
 }
 void showBath(int pct, int sx, int sy, uint32_t now_ms) { sceneBusy(false, false); bath::debugShow(pct, sx, sy, now_ms); }
-// The pet as drawn (main.cpp stagePetBox): the sprite box shrunk toward the feet by the body scale.
+// The pet as drawn (a copy of main.cpp stagePetBox; both scale with stageBoxAbout): the sprite box
+// shrunk toward the feet by the body scale and widened about the feet x by the body width target.
 static Rect stagePetBox() {
   const PartSet* ps = s_sp->parts;
   const int fx = s_sp->x + (ps && ps->boxFeetX >= 0 ? ps->boxFeetX : s_sp->w / 2);
   const int fy = s_sp->y + (ps && ps->boxFeetY >= 0 ? ps->boxFeetY : s_sp->h);
-  return scaledAbout(Rect{(int16_t)s_sp->x, (int16_t)s_sp->y, (int16_t)s_sp->w, (int16_t)s_sp->h}, fx, fy,
-                     s_rig.proportionsTarget().body);
+  const RigProportions t = s_rig.proportionsTarget();
+  return stageBoxAbout(Rect{(int16_t)s_sp->x, (int16_t)s_sp->y, (int16_t)s_sp->w, (int16_t)s_sp->h}, fx, fy, t.body,
+                       t.width);
 }
 void showBedtime(bool lay) { sceneBusy(false, false); bedtime::debugShow(stagePetBox(), lay); }
 void showSleepBlanket() { bedtime::showSleeping(true, stagePetBox()); }

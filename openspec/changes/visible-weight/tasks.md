@@ -56,12 +56,17 @@ The working tree holds the uncommitted mock (`PetRig::setBodyWidth`, sim `--widt
 
 ## 4. Weight shows on the device
 
-- [ ] 4.1 `src/anim/pet_view.{h,cpp}`: keep the stage proportions and the width separately; `setProportions` keeps the
+- [x] 4.1 `src/anim/pet_view.{h,cpp}`: keep the stage proportions and the width separately; `setProportions` keeps the
   width; new `setBodyWidth(w, tweenMs, now)` (design D4). Verify: `bun compile`.
-- [ ] 4.2 `src/main.cpp`: apply `care::bodyWidth(pet.weight())` with no tween in `applyStageProfile()` and with a
+- [x] 4.2 `src/main.cpp`: apply `care::bodyWidth(pet.weight())` with no tween in `applyStageProfile()` and with a
   600 ms tween in the care-state-changed block when weight changed; widen `stagePetBox()` about the feet by the width
   target (design D5). Log the width in `logCare`. Verify: `bun compile`; sim `--width 1.25 --sleep-blanket` shows the
   blanket covering the body.
+  - Done (sim + compile): the sim's blanket box is a copy of `stagePetBox()` sharing `stageBoxAbout()` (src/ui/rect.h),
+    so the shot proves the box formula, not the firmware call path. The bath uses `petBox()` (the full sprite box) and
+    the catch game hits the mouth, so neither follows the width (they never used the stage box); a follow-up if the bath
+    feels tight on a round pet. `[care]` lines gain `w%.2f` (the width target): `caught up`/`snack`/`meal` print before
+    the width is applied, so only `change` and `state` (`i`) show the applied width.
 - [ ] 4.3 Device check: from weight 20, snack until ~32 (`x`, meals in between): the body widens smoothly after each
   snack past 22, head unchanged. Swap to another animal and back: each keeps its own width. `p` a few times: it slims a
   little. Reboot: the width comes back from the saved weight.
