@@ -12,7 +12,7 @@
   does a plain blit; any other value is a transformed draw. Architecture §6: scale only per `lv_image`, never on the
   container or a parent.
 - Stage proportions are applied in `main.cpp` (`applyStageProfile`, the party tween) through
-  `pet_view::setProportions`. `stagePetBox()` (blanket, bath, catch zone, grove visits) scales the sprite box about the
+  `pet_view::setProportions`. `stagePetBox()` (blanket, grove visits) scales the sprite box about the
   feet by `s_bodyScale`.
 - A working mock (`PetRig::setBodyWidth`, sim `--width F`) is in the working tree, uncommitted. It proved the look and
   found two rig details: the neck's x offset must widen with the body, and a rider part (the dragon's tail) must move by
@@ -72,8 +72,9 @@ The snack widening therefore starts at the snack tap and runs during the eat ani
 
 ### D5. The pet's box follows the width
 `stagePetBox()` additionally scales its x extent about the feet x by the current width, so the blanket covers a round
-pet and the bath, catch zone and grove-visit placement use the drawn shape. It reads the width target (not the
-tweening value): these consumers already use the stage target.
+pet and the grove-visit placement uses the drawn shape. It reads the width target (not the tweening value): these
+consumers already use the stage target. *Found during apply:* the bath uses `petBox()` (the full grown-up sprite box)
+and the catch game hits the mouth, so neither ever used the stage box and neither follows the width.
 
 ### D6. Panda shoulders are fixed in the cut, not the rig
 At 1.25 the panda's neck fill and shoulder outline (the strip `[base]` adds under the chin: `neck_top_y`, `body_top_y`,

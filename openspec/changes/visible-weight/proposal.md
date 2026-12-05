@@ -19,7 +19,7 @@ instead of being removed.
   Boot catch-up applies the drift too.
 - **Rig: a body-width axis.** The rig gets a fourth proportion, body width, tweened with the other proportions. Only the
   body slot, its dirt overlay and the held book are stretched sideways; a part riding on the side of the body keeps its body-side edge glued to
-  the widened body. The pet's box (blanket, bath, catch zone, grove visits) follows the width.
+  the widened body. The pet's box (blanket, grove visits) follows the width.
 - **Frame time.** A widened or narrowed body is a scaled draw. The grown-up budget for that case is set to the baby
   budget, and weights 18..22 keep the grown-up's plain-blit path.
 - **Panda shoulders.** At 1.25 the panda body's top corners, normally hidden behind the head, poke out beside the chin.
