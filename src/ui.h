@@ -10,8 +10,8 @@
 // The scene is an LVGL object tree (design D4), created ONCE at boot and only
 // moved / shown / invalidated afterwards. Back to front (spec "Layered scene
 // order"): sky+ground+stars layer, sun/moon, trees layer, clouds, birds,
-// critters, poop, grass layer — then (created by main/anim) the pet image and
-// the foreground effects — then the controls.
+// critters, poop, grass layer (all on the Grove tile) — then (created by main/anim,
+// on the overlay) the pet image and the foreground effects — then the controls.
 
 // Live sky/ground colours for the current phase, from the active biome palette.
 extern uint16_t SKY_COLOR;
@@ -31,8 +31,17 @@ inline int horizonY() { return activeSpecies().geom.horizonY; }
 namespace ui {
 
 // --- scene ---
-void buildScene(lv_obj_t* screen);   // sceneRoot + every layer/mover up to the grass
-lv_obj_t* sceneRoot();               // parent for the pet + foreground (hidden while the picker is up)
+// The world (grove-and-rooms D1): sceneRoot holds a horizontal 5-tile tileview (the rooms, see
+// ui/rooms.h; the Grove tile holds the scenery below) and, above it, the overlay: a plain
+// non-clickable full-screen container for everything that must not slide (pet, foreground,
+// effects, pet hit object, sponge, blanket, lamp, room tabs and dots). Presses outside the
+// overlay's clickable children fall through to the tile below.
+void buildScene(lv_obj_t* screen);   // sceneRoot, tileview, Grove tile layers up to the grass, overlay
+lv_obj_t* sceneRoot();               // the whole world (tiles + overlay): hidden while the picker / keypad / memory board cover it
+lv_obj_t* tileview();                // the rooms' tileview (scrolled only by rooms::go)
+lv_obj_t* roomTile(int room);        // one room's tile (rooms::Room order); the Grove tile = groveTile()
+lv_obj_t* groveTile();               // parent of the grove scenery (sky, trees, decor, movers, poop, grass)
+lv_obj_t* overlay();                 // parent of the pet + foreground and every other non-sliding object
 void onSpeciesChanged();             // re-latch per-biome state + repaint (after a swap)
 void repaint();                      // invalidate the whole scene (phase change, swap)
 void setPhase(uint32_t now);         // breeze phase for grass/clouds/birds/critters

@@ -110,7 +110,7 @@
 #define LV_USE_TEXTAREA 0
 #define LV_USE_TABLE 0
 #define LV_USE_TABVIEW 0
-#define LV_USE_TILEVIEW 0
+#define LV_USE_TILEVIEW 1   // the five rooms (grove-and-rooms D1): ui::buildScene, ui/rooms
 #define LV_USE_WIN 0
 
 // No bundled display/input drivers: we flush through our own TFT_eSPI.

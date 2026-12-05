@@ -90,6 +90,11 @@ const Entry kText[] = {
   /* PickGearHint */ {"Settings: hold for 3 s", "Instellingen: houd 3 s vast"},
   /* PickEggAsk   */ {"Hatch this egg? It takes a few minutes.", "Dit ei uitbroeden? Dat duurt een paar minuutjes."},
   /* PickEggYes   */ {"Yes!", "Ja!"},
+  /* RoomBedroom  */ {"Bedroom", "Slaapkamer"},
+  /* RoomBathroom */ {"Bathroom", "Badkamer"},
+  /* RoomGrove    */ {"Grove", "Tuin"},
+  /* RoomKitchen  */ {"Kitchen", "Keuken"},
+  /* RoomGames    */ {"Games corner", "Spelhoek"},
 };
 static_assert(sizeof(kText) / sizeof(kText[0]) == (unsigned)TextId::Count,
               "kText must have exactly one row per TextId");

@@ -1,6 +1,7 @@
 #include "ui.h"
 #include "ui/theme.h"
 #include "ui/decor.h"
+#include "ui/rooms.h"
 #include <math.h>
 #if __has_include("src/core/lv_obj_event_private.h")
 #include "src/core/lv_obj_event_private.h"   // lv_cover_check_info_t: the sky claims its area
@@ -27,7 +28,11 @@ static uint32_t s_phase = 0;     // breeze phase (ms)
 static const Biome* biome() { return activeSpecies().biome; }
 
 // ---------------------------------------------------------------- objects
-static lv_obj_t* s_root;
+static lv_obj_t* s_root;           // the world: tileview + overlay (hidden as one)
+static lv_obj_t* s_tv;             // the rooms' tileview
+static lv_obj_t* s_tile[rooms::COUNT];
+static lv_obj_t* s_grove;          // = s_tile[rooms::GROVE]: parent of every layer below
+static lv_obj_t* s_overlay;        // the non-sliding layer (pet, foreground, tabs ...)
 static lv_obj_t* s_sky;            // sky/ground + stars
 static lv_obj_t* s_cel;            // sun / moon
 static lv_obj_t* s_trees;          // biome tree hook
@@ -234,32 +239,71 @@ static void poopDraw(lv_event_t* e) { DrawCtx dc = draw::ctx(e); const lv_area_t
 // ---------------------------------------------------------------- scene API
 namespace ui {
 
+// A bare container that never scrolls, shows no scrollbar and takes no press (a press on it
+// falls through to what is below, or to the screen).
+static void bare(lv_obj_t* o) {
+  lv_obj_set_flag(o, LV_OBJ_FLAG_SCROLLABLE, false);
+  lv_obj_set_flag(o, LV_OBJ_FLAG_CLICKABLE, false);
+  lv_obj_set_scrollbar_mode(o, LV_SCROLLBAR_MODE_OFF);
+}
+
 void buildScene(lv_obj_t* screen) {
   lv_obj_set_style_bg_opa(screen, LV_OPA_TRANSP, 0);   // the sky layer paints every pixel
-  s_root  = draw::obj(screen, 0, 0, SCR_W, SCR_H);
-  s_sky   = draw::obj(s_root, 0, 0, SCR_W, SCR_H, skyDraw);
+  s_root = draw::obj(screen, 0, 0, SCR_W, SCR_H);
+
+  // The rooms (grove-and-rooms D1): a horizontal 5-tile tileview. The finger never drags it
+  // (not scrollable); rooms::go scrolls it. remove_style_all drops the theme's opaque screen
+  // style and the tiles' local pct position / size, so those are set again in pixels
+  // (lv_tileview_set_tile_by_index finds a tile by its x).
+  s_tv = lv_tileview_create(s_root);
+  lv_obj_remove_style_all(s_tv);
+  lv_obj_set_pos(s_tv, 0, 0);
+  lv_obj_set_size(s_tv, SCR_W, SCR_H);
+  bare(s_tv);
+  for (int i = 0; i < rooms::COUNT; i++) {
+    s_tile[i] = lv_tileview_add_tile(s_tv, (uint8_t)i, 0, LV_DIR_HOR);
+    lv_obj_remove_style_all(s_tile[i]);
+    lv_obj_set_pos(s_tile[i], i * SCR_W, 0);
+    lv_obj_set_size(s_tile[i], SCR_W, SCR_H);
+    bare(s_tile[i]);
+  }
+  s_grove = s_tile[rooms::GROVE];
+
+  // The grove: the scene tree as it always was, at the same coordinates, on its tile.
+  s_sky   = draw::obj(s_grove, 0, 0, SCR_W, SCR_H, skyDraw);
   lv_obj_add_event_cb(s_sky, skyCover, LV_EVENT_COVER_CHECK, nullptr);
   int cx, cy; celBox(s_celX, s_celY, cx, cy);
-  s_cel   = draw::obj(s_root, cx, cy, CEL_W, CEL_H, celDraw);
-  s_trees = draw::obj(s_root, 0, 0, SCR_W, SCR_H, treesDraw);
-  decor::build(s_root);   // seasons / birthday layer + props: behind the clouds, poop, grass and the pet
-  for (int i = 0; i < 2; i++) { s_cloud[i] = draw::obj(s_root, -100, CLOUD_Y[i] - 3, CLOUD_W, CLOUD_H, cloudDraw); draw::show(s_cloud[i], false); }
+  s_cel   = draw::obj(s_grove, cx, cy, CEL_W, CEL_H, celDraw);
+  s_trees = draw::obj(s_grove, 0, 0, SCR_W, SCR_H, treesDraw);
+  decor::build(s_grove);   // seasons / birthday layer + props: behind the clouds, poop, grass and the pet
+  for (int i = 0; i < 2; i++) { s_cloud[i] = draw::obj(s_grove, -100, CLOUD_Y[i] - 3, CLOUD_W, CLOUD_H, cloudDraw); draw::show(s_cloud[i], false); }
   for (int i = 0; i < 3; i++) {
-    s_bird[i] = draw::obj(s_root, -100, BIRD_Y[i] - 3, BIRD_W, BIRD_H);
+    s_bird[i] = draw::obj(s_grove, -100, BIRD_Y[i] - 3, BIRD_W, BIRD_H);
     lv_obj_add_event_cb(s_bird[i], birdDraw, LV_EVENT_DRAW_MAIN, (void*)(intptr_t)i);
     draw::show(s_bird[i], false);
   }
-  for (int i = 0; i < MAX_FF; i++) { s_ff[i] = draw::obj(s_root, 0, 0, FF_W, FF_W, ffDraw); draw::show(s_ff[i], false); }
-  s_flutter = draw::obj(s_root, -100, 0, FLUT_W, FLUT_H, flutterDraw); draw::show(s_flutter, false);
+  for (int i = 0; i < MAX_FF; i++) { s_ff[i] = draw::obj(s_grove, 0, 0, FF_W, FF_W, ffDraw); draw::show(s_ff[i], false); }
+  s_flutter = draw::obj(s_grove, -100, 0, FLUT_W, FLUT_H, flutterDraw); draw::show(s_flutter, false);
   for (int i = 0; i < Pet::MAX_POOP; i++) {
-    s_poop[i] = draw::obj(s_root, POOP_X[i] - 13, POOP_Y[i] - 15, POOP_W, POOP_H, poopDraw);
+    s_poop[i] = draw::obj(s_grove, POOP_X[i] - 13, POOP_Y[i] - 15, POOP_W, POOP_H, poopDraw);
     draw::show(s_poop[i], false);
   }
-  s_grass = draw::obj(s_root, 0, 0, SCR_W, SCR_H, grassDraw);
+  s_grass = draw::obj(s_grove, 0, 0, SCR_W, SCR_H, grassDraw);
+
+  // The overlay: above every tile, a plain container (no style at all: no background, no
+  // opacity, no transform, §6 rule 12), not clickable, so presses fall through to the tile.
+  s_overlay = draw::obj(s_root, 0, 0, SCR_W, SCR_H);
+  bare(s_overlay);
+
+  lv_tileview_set_tile_by_index(s_tv, rooms::GROVE, 0, LV_ANIM_OFF);   // boot shows the Grove
   onSpeciesChanged();
 }
 
 lv_obj_t* sceneRoot() { return s_root; }
+lv_obj_t* tileview() { return s_tv; }
+lv_obj_t* roomTile(int room) { return room >= 0 && room < rooms::COUNT ? s_tile[room] : nullptr; }
+lv_obj_t* groveTile() { return s_grove; }
+lv_obj_t* overlay() { return s_overlay; }
 
 void repaint() { if (s_root) lv_obj_invalidate(s_root); }
 

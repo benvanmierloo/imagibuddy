@@ -13,8 +13,9 @@
 // WiFi never synced) nothing seasonal shows.
 namespace decor {
 
-// Boot: `sceneRoot` is ui::sceneRoot(); call right after the trees layer so the
-// decor sits behind clouds, poop, grass and the pet.
+// Boot: `sceneRoot` is ui::groveTile() (the decor belongs to the grove, never drawn
+// indoors); call right after the trees layer so the decor sits behind clouds, poop,
+// grass and the pet.
 void build(lv_obj_t* sceneRoot);
 void setHorizon(int y);                  // the sky / ground split (snow drifts line it); per species
 

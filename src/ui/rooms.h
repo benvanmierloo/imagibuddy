@@ -1,0 +1,36 @@
+#pragma once
+#include <stdint.h>
+#include <lvgl.h>
+
+// The five rooms (grove-and-rooms D1, D2, D4c): one tile each in ui::tileview(), in this order,
+// with the Grove (home) in the middle. The ends don't wrap. Rooms change only through go():
+// the arrow tabs call it, and later the shortcuts and the automatic moves.
+//
+// Heap rules: the backdrops, the two tabs and the dots are created once in build(); a room
+// change only scrolls the tileview and shows / hides / restyles them. No allocation.
+namespace rooms {
+
+enum Room : uint8_t { BEDROOM, BATHROOM, GROVE, KITCHEN, GAMES, COUNT };
+
+typedef void (*ChangeFn)(int from, int to);
+
+// After ui::buildScene and every other overlay object (the tabs and dots sit on top of the
+// overlay). Builds the indoor backdrops on their tiles and the tabs + dots on the overlay.
+void build(lv_obj_t* overlay);
+void onChange(ChangeFn fn);         // called after every room change (main.cpp's hook for later stories)
+
+// Show room i (clamped to 0..COUNT-1, no wrap). anim = slide if the measured slide allows it
+// (see rooms.cpp), else instant. Updates the tabs and dots. The room name is shown only for
+// a tab tap (go is also called by code, which shows no name).
+void go(int i, bool anim);
+int current();
+
+#ifdef DEBUG_KEYS
+// Story-1 measurement (grove-and-rooms 1.3): the next animated go() logs each frame's render
+// time and the total slide time over serial. The tap-through probe: a small clickable object
+// on the Grove tile (outside the pet), shown on demand; returns its centre.
+lv_obj_t* debugProbe(bool show, int& cx, int& cy);
+void debugTabCentre(bool right, int& cx, int& cy);   // where a tab sits (for a synthetic tap)
+#endif
+
+}  // namespace rooms

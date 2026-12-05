@@ -24,9 +24,9 @@ enum class Burst : uint8_t { None, Hearts, Stars, Sparks };   // what a banner s
 // species descriptor as fallback (design D7); the simulator installs the rig's own.
 typedef bool (*HeadAnchorFn)(int& x, int& y, int& halfW);
 
-// Boot-time construction. `sceneParent` is ui::sceneRoot() (the particles and the
-// bubble draw in front of the pet, behind the HUD / buttons, and hide with the
-// scene while the picker is up); create them AFTER the kite. buildBanner() takes
+// Boot-time construction. `sceneParent` is ui::overlay() (the particles and the
+// bubble draw in front of the pet, behind the HUD / buttons, stay put while rooms
+// change, and hide with the scene while the picker is up); create them AFTER the kite. buildBanner() takes
 // the screen and runs AFTER the action bar so the banner draws over the buttons.
 void build(lv_obj_t* sceneParent);
 void buildBanner(lv_obj_t* screen);

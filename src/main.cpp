@@ -39,6 +39,7 @@
 #include "ui/catchgame.h"
 #include "ui/memorygame.h"
 #include "ui/pethit.h"
+#include "ui/rooms.h"
 #include "core/play.h"
 #include "play/tuning.h"
 #include <esp_random.h>
@@ -1929,7 +1930,38 @@ static void lvglPass() {
   if (!s_dark) lv_timer_handler();
 }
 
+// The rooms (grove-and-rooms): the hook every room change calls. Story 1 only logs it; the room
+// bars, poop and scenery hang off it in later stories.
+static void onRoomChange(int from, int to) {
+  Serial.printf("[rooms] %d -> %d\n", from, to);
+}
+
+#ifdef DEBUG_KEYS
+// A synthetic finger (DEBUG_KEYS '<' '>' '|'): touchRead reports a press at (x, y) until the deadline,
+// then one release, so a tap runs LVGL's real pointer path (hit search, PRESSED, CLICKED).
+static int s_dbgTapX = 0, s_dbgTapY = 0;
+static uint32_t s_dbgTapUntil = 0;
+static bool s_dbgTapUp = false;
+static void dbgTap(int x, int y) {
+  s_dbgTapX = x; s_dbgTapY = y;
+  s_dbgTapUntil = millis() + 120;
+  s_dbgTapUp = false;
+  Serial.printf("[rooms] synthetic tap at %d,%d\n", x, y);
+}
+#endif
+
 static void touchRead(lv_indev_t*, lv_indev_data_t* d) {
+#ifdef DEBUG_KEYS
+  if (s_dbgTapUntil) {
+    d->point.x = s_dbgTapX;
+    d->point.y = s_dbgTapY;
+    if ((int32_t)(millis() - s_dbgTapUntil) < 0) { d->state = LV_INDEV_STATE_PRESSED; return; }
+    d->state = LV_INDEV_STATE_RELEASED;   // one release report, then back to the panel
+    if (s_dbgTapUp) s_dbgTapUntil = 0;
+    s_dbgTapUp = true;
+    return;
+  }
+#endif
   if (s_swallowTouch) {                 // the tap that woke a dark screen (D6): only wakes, never acts
     int x, y;
     const uint32_t now = millis();
@@ -2532,30 +2564,37 @@ void setup() {
   theme::init();                        // shared styles + fonts, before any control is built
   ui::buildScene(scr);
   logHeap("scene objects");
-  pet_view::begin(ui::sceneRoot(), s_arena, s_arena ? ARENA_BYTES : 0);   // rig objects after the scene
+  // Everything that must not slide with the rooms lives on the overlay (grove-and-rooms D1), in
+  // this order: pet, gift, foreground pool, ball, kite, effects, pet hit object, sponge + bath bar,
+  // blanket + lamp, then the room tabs and dots on top.
+  lv_obj_t* ov = ui::overlay();
+  pet_view::begin(ov, s_arena, s_arena ? ARENA_BYTES : 0);   // rig objects after the scene
   pet_view::onSpeciesChanged();                          // place; attach the rig (parts into the arena)
   logHeap("rig attached");
   gift::setHeadAnchor(petHeadAnchor);
-  gift::build(ui::sceneRoot());        // the worn gift: on the pet, behind every foreground effect (daydream, food, Z's, toys)
-  anim::buildForeground(ui::sceneRoot());
-  s_ballImg = lv_image_create(ui::sceneRoot());
+  gift::build(ov);                     // the worn gift: on the pet, behind every foreground effect (daydream, food, Z's, toys)
+  anim::buildForeground(ov);
+  s_ballImg = lv_image_create(ov);
   lv_image_set_pivot(s_ballImg, BALL_PX / 2, BALL_PX / 2);
   draw::show(s_ballImg, false);
-  s_kite = draw::obj(ui::sceneRoot(), 0, 0, 14, 17, kiteDraw);
+  s_kite = draw::obj(ov, 0, 0, 14, 17, kiteDraw);
   draw::show(s_kite, false);
   fx::seed(esp_random());
   fx::setHeadAnchor(headForFx);
-  fx::build(ui::sceneRoot());          // particle pool + speech bubble, in front of the pet
-  pethit::build(ui::sceneRoot(), onPetEdge);   // the pet touch layer: above the pet + effects, below every control (D1)
+  fx::build(ov);                       // particle pool + speech bubble, in front of the pet
+  pethit::build(ov, onPetEdge);        // the pet touch layer: above the pet + effects, below every control (D1)
   pethit::setBox(spriteX(), spriteY(), spriteW(), spriteH());
+  bath::build(ov);                     // sponge + progress bar + bubbles (hidden): above the pet hit object
+  bedtime::build(ov, onLamp);          // blanket + lamp (hidden): beside the bath objects
+  rooms::build(ov);                    // room backdrops (on their tiles), then the tabs + dots: top of the overlay
+  rooms::onChange(onRoomChange);
+  Serial.printf("[rooms] boot room %d, tileview scroll_x %d\n", rooms::current(), (int)lv_obj_get_scroll_x(ui::tileview()));
   logHeap("foreground objects");
   ui::buildControls(scr);
   hud::build(scr);                     // top bar: name, age, badge, heart meters
   refreshHudName();
   logHeap("controls");
   actionbar::build(scr, ACTIONS, sizeof(ACTIONS) / sizeof(ACTIONS[0]), onButton);
-  bath::build(scr);                    // sponge + progress bar + bubbles (hidden): over the controls, under the egg screen
-  bedtime::build(scr, onLamp);         // blanket + lamp (hidden): beside the bath objects
   catch_game::build(scr);              // the five falling items (hidden): under the game close control
   gameshell::build(scr, onGameClose);  // the game close control + placeholder title (hidden)
   egg::build(scr);                     // egg screen overlay (hidden): over the controls, under the banner
@@ -2687,6 +2726,25 @@ void loop() {
     else if (c == 'P' && !s_pickerOpen && !s_eggOn && !namepad::isOpen()) openPicker();
     else if (c == 'B' && s_pickerOpen) closePicker();
     else if (c == 'h') logHeap("probe");
+    else if (c == ']' || c == '[') rooms::go(rooms::current() + (c == ']' ? 1 : -1), true);   // one room (logs the change's frame times)
+    else if (c == '>' || c == '<') { int x, y; rooms::debugTabCentre(c == '>', x, y); dbgTap(x, y); }   // tap a tab
+    else if (c == '|') {                  // tap-through probe: a clickable object on the Grove tile, under the overlay
+      static bool on = false;
+      on = !on;
+      int x, y;
+      lv_obj_t* probe = rooms::debugProbe(on, x, y);
+      if (on) {
+        lv_obj_update_layout(lv_screen_active());
+        lv_point_t pt = {(int32_t)x, (int32_t)y};
+        lv_obj_t* hit = lv_indev_search_obj(lv_screen_active(), &pt);
+        lv_obj_t* par = hit ? lv_obj_get_parent(hit) : nullptr;
+        Serial.printf("[rooms] hit search at %d,%d: %s (parent: %s); overlay clickable %d\n", x, y,
+                      hit == probe ? "the probe" : hit ? "another object" : "nothing",
+                      par == ui::groveTile() ? "the Grove tile" : par == ui::overlay() ? "the overlay" : "other",
+                      (int)lv_obj_has_flag(ui::overlay(), LV_OBJ_FLAG_CLICKABLE));
+        dbgTap(x, y);
+      }
+    }
     else if (c == 'G') { save::writeNow(pet); setupmode::restartInto(setupmode::Intent::Settings); }
     else if (c == 'U') { save::writeNow(pet); setupmode::restartInto(setupmode::Intent::FirstTime); }
     else if (c == '!') { Serial.println("[power] DEBUG: abort (a crash at night must boot dark)"); Serial.flush(); abort(); }

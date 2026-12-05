@@ -4,13 +4,13 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
 
 ## 1. Rooms skeleton and slide measurement
 
-- [ ] 1.1 Set `LV_USE_TILEVIEW 1` in `include/lv_conf.h`. In `ui::buildScene` (`src/ui.cpp`), create a horizontal 5-tile `lv_tileview` with drag scrolling off, and make the existing scene tree, including the decor layer, the Grove tile's children. Add a non-clickable overlay container above it, with no opacity or transform style, and move these there from `src/main.cpp` (design D1):
+- [x] 1.1 Set `LV_USE_TILEVIEW 1` in `include/lv_conf.h`. In `ui::buildScene` (`src/ui.cpp`), create a horizontal 5-tile `lv_tileview` with drag scrolling off, and make the existing scene tree, including the decor layer, the Grove tile's children. Add a non-clickable overlay container above it, with no opacity or transform style, and move these there from `src/main.cpp` (design D1):
   - the pet and the foreground pool;
   - the kick ball and the kite;
   - the pet hit object, the sponge, the blanket and the lamp.
 
   Verify on device: the grove scene, pet, eating, bath, bedtime and kick look exactly as before. A test tap on a clickable object placed on the Grove tile (outside the pet) is received through the overlay.
-- [ ] 1.2 Add `src/ui/rooms.{h,cpp}` with:
+- [x] 1.2 Add `src/ui/rooms.{h,cpp}` with:
   - plain-coloured placeholder backdrops;
   - the arrow tabs (32 × 56 px at y 86–142, the neighbour's picture, the inward one only at the ends);
   - the dots at y 30;
@@ -18,7 +18,7 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
   - the room name shown about 1.2 s in the top-bar badge through `tr()`, with NL/EN `ui-text` entries (Slaapkamer, Badkamer, Tuin, Keuken, Spelhoek).
 
   Verify on device: tapping the tabs reaches all five rooms in order (Bedroom, Bathroom, Grove, Kitchen, Games corner) with their Dutch names shown, the ends don't wrap, and the pet stays put while rooms change.
-- [ ] 1.3 Measure. Log each frame's time during a Grove→Kitchen slide and the total slide time, plus `logHeap` after the build. Keep the animation only if every frame is under about 45 ms and the slide is under 400 ms; otherwise `rooms::go` uses `LV_ANIM_OFF`. Record the numbers in the commit message. Verify: the serial log shows the frame times, and the chosen mode matches the rule.
+- [x] 1.3 Measure. Log each frame's time during a Grove→Kitchen slide and the total slide time, plus `logHeap` after the build. Keep the animation only if every frame is under about 45 ms and the slide is under 400 ms; otherwise `rooms::go` uses `LV_ANIM_OFF`. Record the numbers in the commit message. Verify: the serial log shows the frame times, and the chosen mode matches the rule.
 
 ## 2. When rooms rest, and where the view goes
 
@@ -176,3 +176,20 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
   - `visual-feedback`: "Bubble stays on-screen".
 - If story 9 is dropped, remove the "Optional swipe" requirement from `world-rooms`.
 - Run `openspec validate grove-and-rooms --strict`, then archive after the user has verified on the device.
+
+## Open device checks (implemented and committed; for the maintainer to look at)
+
+Stories are committed once they compile, `bun native` passes and the agent's serial checks pass. Their visual "Verify on device" items are collected here until the maintainer has looked.
+
+- **Story 1:**
+  - The grove scene, pet, eating, bath, bedtime and kick look exactly as before.
+  - The tab and dot look.
+  - Tab taps reach all five rooms with their Dutch names, and the pet stays put.
+
+  Serial-verified: tap fall-through to a Grove-tile object, tab taps through all rooms, no wrap.
+
+  Notes:
+  - Rooms switch instantly. The measured slide was 140–158 ms per full-screen frame and 470–540 ms in total, against the 45 ms and 400 ms limits.
+  - The grove layers draw at absolute x, so a slide would need tile offsets added.
+  - Check whether the picker leaves the heap fragmented: the largest block went from 38.9 KB to 21.5 KB after opening it, with no baseline from the old firmware.
+  - A mode entered from a debug key ends at once, because loop()'s `now` is older than the mode's stamp. This is a debug-key quirk, not a regression.

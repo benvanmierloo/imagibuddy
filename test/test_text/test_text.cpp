@@ -91,6 +91,17 @@ void test_refusal_texts_fit_the_speech_bubble(void) {
   TEST_ASSERT_EQUAL_STRING("I'm not thirsty!", tr(TextId::SayNotThirsty));
 }
 
+// grove-and-rooms D4c: the room names, in rooms::Room order (Bedroom, Bathroom, Grove, Kitchen, Games corner).
+void test_room_names_in_both_languages(void) {
+  const TextId ids[] = {TextId::RoomBedroom, TextId::RoomBathroom, TextId::RoomGrove, TextId::RoomKitchen, TextId::RoomGames};
+  const char* nl[] = {"Slaapkamer", "Badkamer", "Tuin", "Keuken", "Spelhoek"};
+  const char* en[] = {"Bedroom", "Bathroom", "Grove", "Kitchen", "Games corner"};
+  setLanguage(Lang::NL);
+  for (int i = 0; i < 5; i++) TEST_ASSERT_EQUAL_STRING(nl[i], tr(ids[i]));
+  setLanguage(Lang::EN);
+  for (int i = 0; i < 5; i++) TEST_ASSERT_EQUAL_STRING(en[i], tr(ids[i]));
+}
+
 int main(int, char**) {
   s_bootLang = language();
   UNITY_BEGIN();
@@ -98,6 +109,7 @@ int main(int, char**) {
   RUN_TEST(test_empty_dutch_falls_back_to_english);
   RUN_TEST(test_play_templates_in_both_languages);
   RUN_TEST(test_every_text_is_valid_utf8_in_font_range);
+  RUN_TEST(test_room_names_in_both_languages);
   RUN_TEST(test_refusal_texts_fit_the_speech_bubble);
   return UNITY_END();
 }

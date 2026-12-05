@@ -21,6 +21,10 @@ void setName(const char* name);    // LONG_DOT: shrinks first, never pushes the 
 void setAge(const char* age);      // null / empty hides it (hatch-and-grow fills it)
 void setVisible(bool visible);     // the whole bar (the egg screen hides it)
 void setBadge(const char* badge);  // null / empty hides it; a sun-coloured pill ("school")
+// A short-lived badge text (a room's name on arrival, grove-and-rooms D4c), shown for `ms` and
+// then the badge goes back to what setBadge last set. Ignored while setBadge's badge shows
+// (the room name never replaces "school"); a later setBadge ends it at once. Expires in tick().
+void flashBadge(const char* text, uint32_t ms);
 
 // Hunger, thirst, fun, hygiene (0-100). The bar length is proportional to v and its
 // colour follows the level (core/meter.h: green from 60, yellow from 30, red below

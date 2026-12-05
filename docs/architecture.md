@@ -69,15 +69,23 @@ invalidated afterwards (`draw::obj`, `draw::show`). Back to front:
 
 ```
 screen
-├─ scene root (ui::sceneRoot — hidden while the picker is up)
-│   ├─ sky layer      custom draw: sky / ground split at horizonY, stars
-│   ├─ celestial      sun/moon (moved along the arc)
-│   ├─ trees layer    custom draw: biome tree hook per TreePos
-│   ├─ clouds ×2, birds ×3, fireflies ×12, wandering butterfly, poops ×4   (pooled movers)
-│   ├─ grass layer    custom draw: swaying blades (behind the pet, so they show around its legs)
-│   ├─ pet rig        container + slot lv_images (the active species' parts)
-│   ├─ foreground pool  food / snack image, glass (ui/drink), sleep Z's, thought cloud+image (wish or daydream), play butterfly, bubbles
-│   └─ ball (rotating lv_image), kite, clean sparkles
+├─ scene root (ui::sceneRoot — the whole world, hidden while the picker / keypad / memory board is up)
+│   ├─ tileview (ui::tileview — 5 room tiles; not draggable, scrolled only by rooms::go; grove-and-rooms D1)
+│   │   ├─ Bedroom, Bathroom tiles   placeholder backdrop (ui/rooms)
+│   │   ├─ Grove tile (ui::groveTile)
+│   │   │   ├─ sky layer      custom draw: sky / ground split at horizonY, stars
+│   │   │   ├─ celestial      sun/moon (moved along the arc)
+│   │   │   ├─ trees layer    custom draw: biome tree hook per TreePos
+│   │   │   ├─ decor layer + props (seasons, birthday)
+│   │   │   ├─ clouds ×2, birds ×3, fireflies ×12, wandering butterfly, poops ×4   (pooled movers)
+│   │   │   └─ grass layer    custom draw: swaying blades (behind the pet, so they show around its legs)
+│   │   └─ Kitchen, Games corner tiles   placeholder backdrop (ui/rooms)
+│   └─ overlay (ui::overlay — plain, not clickable: presses fall through to the tile; nothing on it slides)
+│       ├─ pet rig        container + slot lv_images (the active species' parts)
+│       ├─ worn gift, foreground pool  food / snack image, glass (ui/drink), sleep Z's, thought cloud+image (wish or daydream), play butterfly, bubbles
+│       ├─ ball (rotating lv_image), kite, fx particles + speech bubble
+│       ├─ pet hit object, bath sponge + bar + bubbles, bedtime blanket + lamp
+│       └─ room tabs ×2 (32×56 px, y 86-142) and dots ×5 (y 30)   (ui/rooms)
 ├─ controls: top bar (`hud`: 4 meters, each a 12 px icon + a track and a fill `lv_obj`), action bar (six hit containers, each a 36 px circle; FEED and DRINK also hold a hidden rest `lv_arc`)
 └─ lv_layer_top: the animal picker (built on open, deleted on close)
 ```
@@ -86,6 +94,11 @@ screen
   `LV_EVENT_DRAW_MAIN` through `DrawCtx` + the `draw::` primitives. LVGL calls them once per
   invalidated area per 24-row chunk, so every primitive **culls against the clip area**
   (spike: 185 ms → 45 ms busy frame). No hand-compositing: LVGL clips, blends and orders.
+- **Rooms** (grove-and-rooms D1): `rooms::go(i, anim)` (`src/ui/rooms.*`) is the only way the tileview moves,
+  and it switches instantly. A measured slide redrew the whole screen every frame at 140-158 ms a frame
+  (3-4 frames, 470-540 ms in all), far over the 45 ms / 400 ms limit; an instant switch is one such frame.
+  Grove layers draw at absolute screen x, which is right only because the Grove tile is either at x 0 or off
+  screen: a future slide would need the tile's offset in those callbacks.
 - **Pooled movers/effects**: a fixed pool created at boot; "animating" = `lv_obj_set_pos` or a
   hidden-flag toggle (LVGL invalidates old + new areas). Foreground objects are created after the
   pet, so they cross the pet's area with no split code.

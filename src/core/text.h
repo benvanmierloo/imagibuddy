@@ -41,6 +41,8 @@ enum class TextId : uint16_t {
   PickGearHint,
   // the picker's confirm before an unhatched animal's egg starts (the egg screen has no way back until it hatches)
   PickEggAsk, PickEggYes,
+  // grove-and-rooms D4c: the room names, in rooms::Room order (shown briefly in the top bar's badge)
+  RoomBedroom, RoomBathroom, RoomGrove, RoomKitchen, RoomGames,
   Count
 };
 

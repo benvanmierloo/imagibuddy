@@ -1,5 +1,6 @@
 #include "ui/hud.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "core/meter.h"
@@ -51,6 +52,9 @@ bool s_low[4] = {false, false, false, false};
 uint32_t s_lowSince[4];
 int8_t s_hop[4] = {0, 0, 0, 0};
 uint32_t s_now = 0;
+char s_badgeKeep[32] = "";                  // what setBadge set (the flash restores it)
+char s_badgeShown[32] = "";                 // what the badge shows (the label's own text may end in "...")
+uint32_t s_flashUntil = 0;                  // 0 = no flash showing
 
 const lv_image_dsc_t* const NEED_ICON[4] = {&icon_need_hunger_12, &icon_need_thirst_12,
                                             &icon_need_fun_12, &icon_need_clean_12};
@@ -80,7 +84,7 @@ void relayout() {
   if (!s_bar) return;
   const char* name = lv_label_get_text(s_name);
   const char* age = lv_label_get_text(s_age);
-  const char* badge = lv_label_get_text(s_badgeLbl);
+  const char* badge = s_badgeShown;
   const int nameFull = textW(name, theme::font14());
   const int ageFull = textW(age, theme::font12());
   const int badgeFull = textW(badge, theme::font12());
@@ -97,13 +101,27 @@ void relayout() {
 
   const int nh = lv_font_get_line_height(theme::font14());
   const int ah = lv_font_get_line_height(theme::font12());
+  // A flashed badge (a room's name) has the whole left cluster for its moment: the name and age
+  // hide (their size and text stay as they were: a LONG_DOT label rewrites its text to fit its width).
+  const bool flash = s_flashUntil && badgeFull;
+  lv_obj_set_flag(s_name, LV_OBJ_FLAG_HIDDEN, flash);
+  if (flash) lv_obj_add_flag(s_age, LV_OBJ_FLAG_HIDDEN);
+  else if (ageFull) lv_obj_remove_flag(s_age, LV_OBJ_FLAG_HIDDEN);
+  if (flash) {
+    badgeW = badgeFull + 12 < LEFT_W ? badgeFull + 12 : LEFT_W;
+    lv_obj_set_size(s_badge, badgeW, 16);
+    lv_obj_set_pos(s_badge, LEFT_X, LOCAL + CY - 8);
+    lv_obj_set_size(s_badgeLbl, badgeW - 12, ah);
+    lv_obj_center(s_badgeLbl);
+    return;
+  }
   lv_obj_set_size(s_name, nameW, nh);
   lv_obj_set_pos(s_name, LEFT_X, LOCAL + CY - nh / 2);
   int x = LEFT_X + nameW;
   if (badgeW) {   // the badge sits right after the name, then the age
     lv_obj_set_size(s_badge, badgeW, 16);
     lv_obj_set_pos(s_badge, x + GAP, LOCAL + CY - 8);
-    lv_obj_set_width(s_badgeLbl, badgeW - 12);
+    lv_obj_set_size(s_badgeLbl, badgeW - 12, ah);   // one line: a long badge ends in "...", it never wraps
     lv_obj_center(s_badgeLbl);
     x += GAP + badgeW;
   }
@@ -191,12 +209,28 @@ void setVisible(bool visible) {
   if (visible) lv_obj_remove_flag(s_bar, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(s_bar, LV_OBJ_FLAG_HIDDEN);
 }
 
-void setBadge(const char* badge) {
-  if (!s_bar) return;
+namespace {
+void showBadge(const char* badge) {
+  snprintf(s_badgeShown, sizeof(s_badgeShown), "%s", badge ? badge : "");
   setText(s_badgeLbl, badge);
   const bool on = badge && *badge;
   if (on) lv_obj_remove_flag(s_badge, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(s_badge, LV_OBJ_FLAG_HIDDEN);
   relayout();
+}
+}  // namespace
+
+void setBadge(const char* badge) {
+  if (!s_bar) return;
+  snprintf(s_badgeKeep, sizeof(s_badgeKeep), "%s", badge ? badge : "");
+  s_flashUntil = 0;
+  showBadge(s_badgeKeep);
+}
+
+void flashBadge(const char* text, uint32_t ms) {
+  if (!s_bar || s_badgeKeep[0]) return;   // "school" (or any set badge) stays
+  const uint32_t now = lv_tick_get();
+  s_flashUntil = (now + ms) ? now + ms : 1;
+  showBadge(text);
 }
 
 void setNeeds(const uint8_t v[4], uint8_t lowThreshold) {
@@ -228,6 +262,10 @@ void setNeeds(const uint8_t v[4], uint8_t lowThreshold) {
 void tick(uint32_t now) {
   s_now = now;
   if (!s_bar) return;
+  if (s_flashUntil && (int32_t)(lv_tick_get() - s_flashUntil) >= 0) {   // the flash is over
+    s_flashUntil = 0;
+    showBadge(s_badgeKeep);
+  }
   for (int i = 0; i < 4; i++) {
     int8_t y = 0;
     if (s_low[i]) {
