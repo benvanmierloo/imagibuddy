@@ -102,6 +102,20 @@ void test_room_names_in_both_languages(void) {
   for (int i = 0; i < 5; i++) TEST_ASSERT_EQUAL_STRING(en[i], tr(ids[i]));
 }
 
+// grove-and-rooms D4c: the reveal banner and the unlock names (in grove::Unlock order), and banner + name fit
+// fx::banner's 48-byte text.
+void test_grove_texts_in_both_languages(void) {
+  const TextId ids[] = {TextId::GroveGrew, TextId::GroveFlowers, TextId::GrovePond, TextId::GroveSwing, TextId::GroveTreehouse};
+  const char* nl[] = {"Je tuin groeit!", "Bloemen", "Een vijver!", "Een schommel!", "Een boomhut!"};
+  const char* en[] = {"Your grove grew!", "Flowers", "A pond!", "A swing!", "A treehouse!"};
+  setLanguage(Lang::NL);
+  for (int i = 0; i < 5; i++) TEST_ASSERT_EQUAL_STRING(nl[i], tr(ids[i]));
+  for (int i = 1; i < 5; i++) TEST_ASSERT_TRUE(strlen(tr(TextId::GroveGrew)) + 1 + strlen(tr(ids[i])) < 48);
+  setLanguage(Lang::EN);
+  for (int i = 0; i < 5; i++) TEST_ASSERT_EQUAL_STRING(en[i], tr(ids[i]));
+  for (int i = 1; i < 5; i++) TEST_ASSERT_TRUE(strlen(tr(TextId::GroveGrew)) + 1 + strlen(tr(ids[i])) < 48);
+}
+
 int main(int, char**) {
   s_bootLang = language();
   UNITY_BEGIN();
@@ -110,6 +124,7 @@ int main(int, char**) {
   RUN_TEST(test_play_templates_in_both_languages);
   RUN_TEST(test_every_text_is_valid_utf8_in_font_range);
   RUN_TEST(test_room_names_in_both_languages);
+  RUN_TEST(test_grove_texts_in_both_languages);
   RUN_TEST(test_refusal_texts_fit_the_speech_bubble);
   return UNITY_END();
 }

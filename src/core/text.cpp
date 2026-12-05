@@ -95,6 +95,11 @@ const Entry kText[] = {
   /* RoomGrove    */ {"Grove", "Tuin"},
   /* RoomKitchen  */ {"Kitchen", "Keuken"},
   /* RoomGames    */ {"Games corner", "Spelhoek"},
+  /* GroveGrew    */ {"Your grove grew!", "Je tuin groeit!"},
+  /* GroveFlowers */ {"Flowers", "Bloemen"},
+  /* GrovePond    */ {"A pond!", "Een vijver!"},
+  /* GroveSwing   */ {"A swing!", "Een schommel!"},
+  /* GroveTreehouse */ {"A treehouse!", "Een boomhut!"},
 };
 static_assert(sizeof(kText) / sizeof(kText[0]) == (unsigned)TextId::Count,
               "kText must have exactly one row per TextId");

@@ -42,6 +42,7 @@
 #include "ui/pethit.h"
 #include "ui/rooms.h"
 #include "ui/stars.h"
+#include "ui/grove.h"
 #include "core/play.h"
 #include "play/tuning.h"
 #include <esp_random.h>
@@ -184,6 +185,7 @@ static bool     s_cdSession = false;    // a rub session is open (down, or lifte
 static void gameStart(Mode m);
 static void gameFinish(Mode m);
 static void groveScore(const char* why);   // the grove (grove-and-rooms D12): defined with earnStar
+static grove::Unlock s_revealBurst = grove::UNLOCK_COUNT;   // a played reveal's burst, waiting for the Grove to show
 // The rooms (grove-and-rooms D2, D8): defined with navAllowed() below the egg state.
 static void roomsSync();
 static bool viewPinned();
@@ -1230,6 +1232,7 @@ static void applySpeciesSwap(int idx) {
 
   // 1. cancel every in-flight animation + reset pose ownership (a pending party stays pending)
   s_party.active = false;
+  s_revealBurst = grove::UNLOCK_COUNT;   // the old animal's grove sparkle (its reveal itself has played and is saved)
   eat.active = play_.active = cln.active = slp.active = s_bubble.active = false;
   play_.nbx = play_.nby = -999;
   s_kickPose = -1;
@@ -1613,6 +1616,9 @@ static bool touchPoint(int& x, int& y) {
 // While dark nothing is rendered (lvglPass) and touchRead does not run.
 enum class DarkWake : uint8_t { Touch, Boot, Timer, Unconfirmed };
 static const char* const DARK_WAKE_NAME[] = {"touch", "boot", "timer", "unconfirmed"};
+#ifdef DEBUG_KEYS
+static bool s_dbgBootIsTouch = false;            // '5': the next BOOT wake from dark is classified as a touch
+#endif
 static const uint32_t SWALLOW_RELEASE_MS = 100;   // D6: the waking tap ends after a raw release this long
 static uint32_t s_swallowUpAt   = 0;              // raw release seen at (0 = finger still down)
 static uint32_t s_darkSleeps    = 0;              // light sleeps since boot (the log's #)
@@ -1895,6 +1901,13 @@ static DarkWake darkSleep() {
     else if (io0 == 0 || digitalRead(0) == LOW) w = DarkWake::Boot;
     else w = DarkWake::Unconfirmed;
   }
+#ifdef DEBUG_KEYS
+  if (w == DarkWake::Boot && s_dbgBootIsTouch) {   // '5': the shortest waking tap, for the reveal's check (D13)
+    s_dbgBootIsTouch = false;
+    w = DarkWake::Touch;
+    Serial.println("[power] DEBUG: this BOOT wake counts as a waking tap");
+  }
+#endif
   if (w == DarkWake::Unconfirmed) {
     s_unconfirmed++;
     // A sub-threshold press holding PENIRQ low rejects every sleep: log at most once a second.
@@ -1986,6 +1999,7 @@ static void onRoomChange(int from, int to) {
 static int s_dbgTapX = 0, s_dbgTapY = 0;
 static uint32_t s_dbgTapUntil = 0;
 static bool s_dbgTapUp = false;
+static bool s_dbgTouchDown = false;   // the synthetic finger is down (the reveal counts it as the child's touch)
 static void dbgTap(int x, int y) {
   s_dbgTapX = x; s_dbgTapY = y;
   s_dbgTapUntil = millis() + 120;
@@ -2009,7 +2023,8 @@ static void touchRead(lv_indev_t*, lv_indev_data_t* d) {
   if (s_dbgTapUntil) {
     d->point.x = s_dbgTapX;
     d->point.y = s_dbgTapY;
-    if ((int32_t)(millis() - s_dbgTapUntil) < 0) { d->state = LV_INDEV_STATE_PRESSED; return; }
+    if ((int32_t)(millis() - s_dbgTapUntil) < 0) { d->state = LV_INDEV_STATE_PRESSED; s_dbgTouchDown = true; return; }
+    s_dbgTouchDown = false;
     d->state = LV_INDEV_STATE_RELEASED;   // one release report, then back to the panel
     if (s_dbgTapUp) s_dbgTapUntil = 0;
     s_dbgTapUp = true;
@@ -2120,6 +2135,73 @@ static bool petAsleep() { return pet.napping() || pet.nightSleeping() || s_dozin
 // Cuddles, taps and the bath work only while the pet is at home and nothing modal covers it.
 static bool canTouchPet() {
   return pet.presence() == Presence::Home && !s_eggOn && !s_pickerOpen && s_mode == Mode::Normal && pet_view::visible();
+}
+
+// --- the morning reveal (grove-and-rooms D13) ---
+// A credited good-care day leaves the active animal's pendingReveal set. It plays at the child's touch: a
+// finger on the lit screen, the tap that woke a dark screen included (it still presses nothing; touchRead
+// keeps s_swallowTouch set until its release), with the pet hatched, awake, home, in Normal mode and not
+// busy. The check is level-triggered (a finger down now), so a screen that lit by itself and was never
+// touched shows nothing, however long it stays lit. Then: the banner names the newest unlock, a sparkle
+// burst plays at it if the Grove is shown (else the next time it is shown: revealBurstTick), and the flag is
+// cleared and saved at once, so a reboot never replays it.
+static const TextId UNLOCK_TEXT[grove::UNLOCK_COUNT] = {TextId::GroveFlowers, TextId::GrovePond, TextId::GroveSwing,
+                                                        TextId::GroveTreehouse};
+static const char* const UNLOCK_NAME[grove::UNLOCK_COUNT] = {"flowers", "pond", "swing", "treehouse"};
+
+// The sparkle at the unlock (the newest flower for flowers) and its reaction (sway, ripple, lit window, wiggle).
+static void revealBurstNow(grove::Unlock u, uint32_t now) {
+  const int nf = grove::flowers(grove_save::rec(activeSpeciesIndex()).goodDays);
+  const Rect r = u == grove::UNLOCK_FLOWERS ? grove_view::flowerRect(nf - 1) : grove_view::rect(u);
+  if (!r.w) { Serial.printf("[grove] reveal burst %s: not shown, dropped\n", UNLOCK_NAME[u]); return; }
+  const int cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  int spread = (r.w > r.h ? r.w : r.h) / 2;
+  if (spread < 24) spread = 24;
+  if (spread > 60) spread = 60;
+  fx::burst(fx::Particle::Spark, cx, cy, 6, (uint8_t)spread);
+  grove_view::react(u, now, nf - 1);
+  Serial.printf("[grove] reveal burst %s at %d,%d (box %d,%d %dx%d)\n", UNLOCK_NAME[u], cx, cy, r.x, r.y, r.w, r.h);
+}
+
+static void revealTick(uint32_t now, bool home) {
+  const int slot = activeSpeciesIndex();
+  grove::GroveState& g = grove_save::rec(slot);
+  if (!g.pendingReveal) return;
+  bool touch = s_touchDown || s_swallowTouch;
+#ifdef DEBUG_KEYS
+  touch = touch || s_dbgTouchDown;
+#endif
+  if (!touch || s_dark || s_mode != Mode::Normal || !home || s_party.active || s_eggOn || s_pickerOpen ||
+      namepad::isOpen() || activeLife().kind != (uint8_t)life::Kind::Hatched || petAsleep() || pet.stageNapping() ||
+      eat.active || play_.active || cln.active || slp.active || !pet_view::visible())
+    return;
+  const grove::Unlock u = grove::newest(g.goodDays);
+  char buf[48];
+  snprintf(buf, sizeof(buf), "%s %s", tr(TextId::GroveGrew), tr(UNLOCK_TEXT[u]));
+  fx::banner(buf);   // no banner burst: the pool's sparkles go to the unlock
+  const bool groveNow = rooms::current() == rooms::GROVE;
+  Serial.printf("[grove] reveal %s good=%u unlock=%s (%s): banner \"%s\", burst %s\n", activeSpecies().name,
+                (unsigned)g.goodDays, UNLOCK_NAME[u], s_swallowTouch ? "waking tap" : "touch", buf,
+                groveNow ? "now" : "when the Grove shows");
+  g.pendingReveal = 0;
+  grove_save::writeNow();
+  grove_save::log(slot, groveToday(), "revealed");
+  if (groveNow) { s_revealBurst = grove::UNLOCK_COUNT; revealBurstNow(u, now); }
+  else s_revealBurst = u;
+}
+
+// A reveal that played in another room sparkles its unlock once the Grove is really shown: lit, in Normal
+// mode (not a game on the Grove's sky), the scene not covered, the unlock drawn. Polled, so an automatic move
+// that passes through the Grove (a dark wake, a game's start) does not use it up.
+static void revealBurstTick(uint32_t now) {
+  if (s_revealBurst >= grove::UNLOCK_COUNT) return;
+  if (rooms::current() != rooms::GROVE || s_dark || s_mode != Mode::Normal || s_pickerOpen || s_eggOn ||
+      namepad::isOpen() || !grove_view::shown(s_revealBurst))
+    return;
+  const grove::Unlock u = s_revealBurst;
+  s_revealBurst = grove::UNLOCK_COUNT;
+  Serial.printf("[grove] reveal burst %s: the Grove is shown\n", UNLOCK_NAME[u]);
+  revealBurstNow(u, now);
 }
 
 static uint8_t s_freshTricks = 0;   // tricks the last addPlayPoint() just taught (cleared by announceTricks)
@@ -2799,6 +2881,7 @@ void setup() {
   // Object tree, back to front: scene, pet, foreground, controls; picker on top.
   lv_obj_t* scr = lv_screen_active();
   theme::init();                        // shared styles + fonts, before any control is built
+  grove_view::set(grove_save::rec(activeSpeciesIndex()).goodDays);   // kept until the scene builds them (D9)
   ui::buildScene(scr);
   logHeap("scene objects");
   // Everything that must not slide with the rooms lives on the overlay (grove-and-rooms D1), in
@@ -3087,6 +3170,13 @@ void loop() {
       else if (c == '%') {                    // a synthetic scrub for 4 s: completes a running bath through bath::tick
         s_dbgScrubUntil = s_mode == Mode::Bath ? now + 4000 : 0;
         Serial.printf("[play] DEBUG: scrub %s\n", s_dbgScrubUntil ? "4 s" : "ignored (no bath)");
+      }
+      else if (c == '5') { s_dbgBootIsTouch = true; Serial.println("[power] DEBUG: the next BOOT wake from dark counts as a waking tap"); }
+      else if (c == '^') {                    // hide / show the grove's unlocks (a same-animal frame-time A/B)
+        static bool shownU = true;
+        shownU = !shownU;
+        grove_view::setScenery(shownU && s_mode != Mode::Catch);
+        Serial.printf("[grove] DEBUG: unlocks %s\n", shownU ? "shown" : "hidden");
       }
       else if (c == '+') {                    // +1 good-care day for the active animal, reveal pending (story 7's unlocks)
         grove::GroveState& g = grove_save::rec(activeSpeciesIndex());
@@ -3448,6 +3538,8 @@ void loop() {
              !pet.nightSleeping() && !eat.active && !play_.active && !cln.active && pet_view::visible()) {
     startParty(now);
   }
+  revealTick(now, home);   // the morning reveal: at a touch, after a party (grove-and-rooms D13)
+  revealBurstTick(now);    // ... and its sparkle, once the Grove is shown when it played elsewhere
 
   lifeBehaviourTick(now, home);
 
@@ -3478,6 +3570,8 @@ void loop() {
 
   play_save::tick(now);
   grove_save::tick(now);  // the grove's minute counter + day clock (≤ once / 15 min; events are written at once)
+  grove_view::set(grove_save::rec(activeSpeciesIndex()).goodDays);   // the unlocks follow a credit, a swap, '+' (no-op unless changed)
+  grove_view::tick(now);  // an unlock's reaction (sway, ripple, lit window, wiggle)
   save::tick(now, pet);   // persist on change, throttled (≤ once / 5 s)
 
   pet_view::tick(now, s_touchDown, s_tx, s_ty);   // rig: breathe, blink, eyes follow the finger

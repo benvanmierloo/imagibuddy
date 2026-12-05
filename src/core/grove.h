@@ -64,6 +64,14 @@ uint8_t level(uint16_t goodDays);
 // min(goodDays, 8): one flower per good day.
 uint8_t flowers(uint16_t goodDays);
 
+// The four things a grove shows (D9), in the order they arrive. ui/grove draws them, the reveal names them.
+enum Unlock : uint8_t { UNLOCK_FLOWERS, UNLOCK_POND, UNLOCK_SWING, UNLOCK_TREEHOUSE, UNLOCK_COUNT };
+// Whether `u` shows at `goodDays` (flowers from 1, pond from 3, swing from 5, treehouse from 8).
+bool shows(Unlock u, uint16_t goodDays);
+// The newest unlock a reveal names at `goodDays` (D13): the pond at exactly 3, the swing at 5, the
+// treehouse at 8, else the flowers (a day that added only a flower, or nothing new past 8).
+Unlock newest(uint16_t goodDays);
+
 // The grove day for a local clock: the calendar day number (days since 1970-01-01) of (local time - wake time). localMinutes is minutes since the Unix epoch in local time
 // (UTC seconds + UTC offset, over 60); wakeMin is the care rules' wake time in minutes after
 // midnight. An evening, the night after it and the hours before the next wake time share one day.

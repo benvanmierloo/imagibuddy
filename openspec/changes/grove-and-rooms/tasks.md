@@ -109,12 +109,12 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
 
 ## 7. Unlocks in every biome and the reveal
 
-- [ ] 7.1 Add the optional `const GroveLayout* grove` to `Biome` in `src/species/species.h`, null by default, and leave the existing initializers unedited. Add `src/ui/grove.{h,cpp}` with the default treehouse (own trunk), swing, pond (`SKY_COLOR` fill) and flowers draw functions. Insert them after the trees and after the grass respectively (design D9). Add a `DEBUG_KEYS` `G` key (+1 good-care day) for verification. Verify on device: pressing `G` eight times on the panda, the duck and the flamingo shows:
+- [x] 7.1 Add the optional `const GroveLayout* grove` to `Biome` in `src/species/species.h`, null by default, and leave the existing initializers unedited. Add `src/ui/grove.{h,cpp}` with the default treehouse (own trunk), swing, pond (`SKY_COLOR` fill) and flowers draw functions. Insert them after the trees and after the grass respectively (design D9). Add a `DEBUG_KEYS` `G` key (+1 good-care day) for verification. (Done as `+`, added in story 6: `G` is "restart into Settings".) Verify on device: pressing `G` eight times on the panda, the duck and the flamingo shows:
   - flowers, then a pond at 3, a swing at 5 and a treehouse at 8;
   - nothing covering the pet, a poop or a tab;
   - grass swaying in front of the swing;
   - the pond darkening at night.
-- [ ] 7.2 Add the morning reveal, with the NL/EN `ui-text` entries for "Je tuin groeit!" and the unlock names (design D4c, D13). When `pendingReveal` is set, wait for the first touch after the screen lights, with the pet awake, home and in Normal mode. Then show the banner, play the burst at the newest unlock when the Grove is shown, and clear and save the flag. Verify on device with the care-rules `DEBUG_KEYS` fast-forward through a night after earning 3 stars:
+- [x] 7.2 Add the morning reveal, with the NL/EN `ui-text` entries for "Je tuin groeit!" and the unlock names (design D4c, D13). When `pendingReveal` is set, wait for the first touch after the screen lights, with the pet awake, home and in Normal mode. Then show the banner, play the burst at the newest unlock when the Grove is shown, and clear and save the flag. Verify on device with the care-rules `DEBUG_KEYS` fast-forward through a night after earning 3 stars:
   - an untouched schedule wake shows nothing;
   - the first tap shows the banner once;
   - it doesn't repeat after a reboot.
@@ -365,4 +365,46 @@ Stories are committed once they compile, `bun native` passes and the agent's ser
     - a day change and a credit on device: they need a real wake time or 24 h powered on. The native tests cover them (`dayNow`, three stars and then an offline boot);
     - the real Games corner and bedtime-lamp buttons: their hooks sit next to the ones the debug keys use.
   - The debug keys left the panda with the tummy and clean stars today (not a good-care day). Its needs are about H100 T80 F42 C45 with no poop, after three `F` hours, the forced morning appetite, a meal and drinks. The duck has the fun star and a debug-made good-care day with its reveal pending (from `+`). Story 7's banner will play for it once.
+  - The plain `bun upload` build is on the board at the end. It boots (no crash signature), and its `[grove]` lines match the above.
+
+- **Story 7:**
+  - Each biome's full grove (8 flowers, pond, swing, treehouse) on the panel, by day and at dusk / night: the treehouse with its own trunk and ladder at the left back, the swing between the pet and the right tab, the pond in the right corner below the tab, the flowers in the front strip. Nothing covers the pet, a poop, a tab, the top bar or the action bar. The look-check PNGs (scratch harness: the real `ui::buildScene`, rig and top bar, stand-ins for the tabs and the bar; not in the repo, and the scratchpad may be cleared): `/private/tmp/claude-501/s/239589102710/scratchpad/g7/day_sheet.png`, `/private/tmp/claude-501/s/239589102710/scratchpad/g7/night_sheet.png`, `/private/tmp/claude-501/s/239589102710/scratchpad/g7/misc_sheet.png` (night, dusk, the reactions), `/private/tmp/claude-501/s/239589102710/scratchpad/g7/g_giraffe.png`.
+  - The grass and reeds sway in front of the swing's legs and the pond; the pet stands in front of everything.
+  - The pond darkens with the sky at night (its water is `SKY_COLOR`, with a lighter rim). The wood, leaves and petals sink toward navy at dusk and night; the hut's window glows.
+  - The reveal banner reads "Je tuin groeit! Een schommel!" on one line (EN "Your grove grew! A treehouse!"), and the sparks land on the unlock.
+  - A real finger on a dark screen with a reveal pending: the screen lights, the tap presses nothing, the banner shows (`[grove] reveal ... (waking tap)`).
+  - 7.3 is open: the maintainer tunes the positions on the panel (see the notes).
+
+  Serial-verified (DEBUG_KEYS + POWER_NO_SLEEP, duck; the synthetic taps count as the child's finger, `+` for good-care days):
+  - Boot with the panda (good 0): `[grove] unlocks lvl=0 flowers=0`. `-` to the duck (good 1, reveal pending since story 6): `unlocks lvl=1 flowers=1`, no reveal until a tap. `|` (the probe tap) → `[grove] reveal duck good=1 unlock=flowers (touch): banner "Je tuin groeit! Bloemen", burst now`, `reveal=0 (revealed)`, `reveal burst flowers at 16,188`.
+  - `+` steps: `lvl=1 flowers=2`, `lvl=2 flowers=3` (pond), `flowers=4`, `lvl=3 flowers=5` (swing), `6`, `7`, `lvl=4 flowers=8` (treehouse).
+  - Pond (3): `]` to the Kitchen, `<` (tab): the room changes at the press, so the reveal played in the Grove, `burst now`, at the pond (300,175). Swing (5): `>` from the Grove → the reveal played in the Kitchen, `burst when the Grove shows`; `<` back → `reveal burst swing: the Grove is shown`, at 260,133. Treehouse (8): the same, burst at 48,99.
+  - Reboot (`--reset`): `duck ... good=8 lvl=4 reveal=0`, no reveal line. `+` (good 9, pending), then about 67 s untouched: nothing. The next tap (`|`) → `reveal duck good=9 unlock=flowers`, once.
+  - Dark wakes (DEBUG_KEYS without POWER_NO_SLEEP): `+` (good 10), `Z` three times → dark; a BOOT wake (`--boot`) → `[power] wake boot`, lit, and no reveal for 16 s, until `|` → the reveal. `+` (good 11), `5` (the next BOOT wake counts as a waking tap), `Z` x3, BOOT → `[power] wake touch`, then `reveal duck good=11 unlock=flowers (waking tap)` on the first lit pass, then `[power] wake tap released`.
+  - Frame time, Grove idle with the profiler (`0`), at the real NIGHT phase with fireflies, the duck in one run, the unlocks hidden and shown with the new `^` key: hidden 26.2-30.0 ms avg (mean of four 2 s windows 28.7), shown 28.6-35.0 ms (31.9; the 35.0 window had an 82 ms frame). So the full grove costs about 3 ms a frame here. The treehouse object is the only unlock among the costly draws (0.5-0.9 ms/frame, ~1.5-2 draws a frame): the birds and clouds cross its hut and canopy, the fireflies and the grass cluster its trunk. Earlier, with `POWER_NO_SLEEP`: the duck's full grove 28.5-31.8 ms, the panda's empty grove 25.7-29.4 ms.
+  - Heap, plain build against the story-6 plain build on the same board: `lvgl display` → `scene objects` 16212 → 17532 B (the four objects, about 1.3 KB); `objects built` 89240 → 87892, `first frame` 88332 → 87000. The largest block at `objects built` went from 38900 to 36852, and at `first frame` from 36852 to 34804. Nothing per frame: the debug build held 79176-79236 B free through the eight `+` presses, three reveals and their bursts.
+
+  Notes:
+  - Layout (7.3, first pass; every y is relative to the horizon, 165 in all seven biomes, so the numbers are for 165). Forbidden boxes: the pet x 85-234 y 34-193, the tabs x 0-31 / 288-319 y 86-141, the poop x 35-60 / 251-276 y 147-192, the top bar y < 26, the bar y >= 196. D9's treehouse (x 4-80) and swing (x 244-312) both crossed a tab, so:
+    - treehouse: trunk centre x 70 (trunk x 65-74, between the left poops and the pet), platform and hut at y 67-44, roof to y 32, canopy x 14-81 y 32-71: all above the left tab;
+    - swing: centre x 260, beam y 97, feet at x 236 / 284, y 169, seat y 135-138: between the pet and the right tab, the seat above the upper right poop (which sits between its legs);
+    - pond: centre 300, 175 (horizon + 10), 39 x 15 (x 281-319, y 168-182): right of the right poops, below the tab;
+    - flowers: x 16, 296, 241, 6, 284, 26, 308, 247 in the order they appear, feet at horizon + 27..29 (heads y ~183-189): left of the left poops, between the pet and the right poops, right of the right poops;
+    - the ball spot (story 8): 73, 183 (a ~20 px ball at x 63-83 y 173-193, in front of the trunk's foot).
+  - One biome layout: the savanna (giraffe) puts the pond at horizon + 17 (y 175-189), in front of the right acacia's foot (y 172) rather than over it; the right flowers then stand on its bank. The giraffe's two acacias were already mostly behind the tabs.
+  - Decor: the birthday cake (4,148) is below the treehouse canopy and left of the trunk, clear. The pumpkin (282,168) overlaps the pond (it is drawn in front of it). The bunting / lights string (y 28-56) hangs in front of the hut's roof and canopy.
+  - The giraffe and the groundhog are checked too: the registry has seven animals.
+  - The unlocks hide with the trees and grass in game mode (`ui::setScenery`).
+  - Night look (not in the design): the wood, leaves and petals dim toward navy at dusk and night, and the hut's window glows all night. So story 8's "the window lights up" reaction only shows by day.
+  - Past 8 good-care days nothing new appears, but each credited day still gets the reveal; it names the flowers ("Je tuin groeit! Bloemen") and sparkles the eighth flower.
+  - The deferred burst is polled (`revealBurstTick`): it plays once the Grove is current, lit, in Normal mode and the unlock shown, so a game's move to the Grove's sky or a dark wake's move does not use it up. Not traced through a real game on the device.
+  - New debug keys: `5` (the next BOOT wake from dark counts as a waking tap) and `^` (hide / show the unlocks for a frame-time A/B). The synthetic taps (`<` `>` `|` `#` `@` `*`) count as the child's finger for the reveal.
+  - The reveal's check is level-triggered (a finger down now: `s_touchDown`, or `s_swallowTouch` for the waking tap), not a "touched since lit" latch, so an unattended schedule wake can never play it. It waits for a growing-up party to finish. The banner has no burst of its own: six sparks go to the unlock (the pool has 8).
+  - The unlocks are not clickable yet (story 8). `grove_view::react` (sway, ripple, lit window, wiggle) runs at the reveal, and story 8's taps can call it; `rect` / `flowerRect` / `ballSpot` give the boxes.
+  - Not verified by serial:
+    - a real finger, and a real dark-screen waking tap (the BOOT wake classified as a touch stands in: the shortest possible tap);
+    - a schedule wake left untouched (the BOOT wake above takes the same lit-without-touch path);
+    - a credit by a real day change (story 6's native tests cover the credit; `+` stands in);
+    - the panel look of anything above.
+  - The board's records after the checks: the duck has 11 good-care days (reveal played), the fun star today; the panda 0 good-care days with the tummy and clean stars today, its needs as before (H94 T71 F38 C45, no missed bedtime, no morning appetite fired; a forced night (`N`) was on while it was active at the end of one run, until the next reset); the other five 0. The panda is active.
   - The plain `bun upload` build is on the board at the end. It boots (no crash signature), and its `[grove]` lines match the above.

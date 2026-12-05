@@ -643,6 +643,38 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   (`icon_star_*_14`, the need pictures re-cut by `tools/ui_icons.py`), or cream with a grey outline and the picture
   at ~43 %; the third has a flower mark. Culled per slot; invalidated per slot only when the stars change and for
   the ~0.9 s twinkle (7 invalidations).
+- **Unlocks** (`ui/grove`, namespace `grove_view`; D9): four custom-draw objects on the Grove tile, built once by
+  `ui::buildScene`. The treehouse (its own trunk, ladder and hut), the pond and the swing come right after the trees
+  layer, before the decor, clouds, critters, poop and grass, so the grass sways in front of the swing's legs and a
+  poop is never covered. The flowers (one object, up to 8) come right after the grass, behind the pet on the
+  overlay. `grove_view::set(goodDays)` shows them by `grove::shows` (flowers 1, pond 3, swing 5, treehouse 8;
+  one flower per good day); main calls it once before the scene is built and every loop pass with the active
+  animal's `goodDays` (a no-op unless it changed, then it invalidates and logs `[grove] unlocks lvl=L flowers=F`),
+  which covers a credit, a swap and the `+` key. Game mode hides them with the trees (`ui::setScenery`).
+  Drawn with plain rects, pills and Bresenham lines only (the direct-fill path; the roof is stepped rects, the pond
+  a scanline ellipse), each object sized to its own box. Nothing moves at rest: they redraw when the count, the
+  biome or the sky changes (the pond's water is the live `SKY_COLOR`, the wood, leaves and petals sink toward
+  navy at dusk and night, the hut's window lights up), or for a short reaction (`react` + `tick`: the swing
+  sways, the pond ripples, the window lights, a flower wiggles; story 8's taps and the reveal use it).
+  `rect(u)` / `flowerRect(i)` / `ballSpot` expose the boxes and the ball's rest spot for story 8.
+- **Layout per biome**: `Biome::grove` (`const GroveLayout*`, a trailing field, so initializers that leave it out
+  get null = `GROVE_DEFAULT` in `ui/grove.cpp`) holds the treehouse, swing and pond anchors, the ball spot, the 8
+  flower slots (in the order they appear), all y relative to `geom.horizonY`, and `GroveDrawFn draw[4]` overrides
+  (null = the default drawing; an override draws inside the default box, which is what is culled and
+  hit-tested). The default keeps clear of the pet's box (x 85-234), the arrow tabs (x 0-31 / 288-319, y 86-141),
+  the poop boxes (x 35-60 / 251-276, y 147-192), the top bar and the action bar (y >= 196). Only the savanna has
+  its own (the pond sits lower, in front of the right acacia's foot).
+- **The morning reveal** (D13, `revealTick` in `main.cpp`): a credit sets `pendingReveal`; it plays while a finger
+  is down on the lit screen (`s_touchDown`, or `s_swallowTouch` for the tap that woke a dark screen; in a
+  `DEBUG_KEYS` build also a synthetic tap) with a hatched pet that is awake, home, in Normal mode and not busy
+  (after a growing-up party). Level-triggered, so a screen that lit by itself and was never touched shows
+  nothing. The banner says "Je tuin groeit! <unlock>" (`grove::newest`: the pond at exactly 3, the swing at 5,
+  the treehouse at 8, else the flowers), with no banner burst; six sparks burst at the unlock (the newest flower
+  for flowers) and it reacts, at once if the Grove is shown, else once the Grove is really shown (`revealBurstTick`,
+  polled: lit, Normal mode, the unlock drawn, so a game's or a dark wake's move through the Grove does not use
+  it up; dropped on a swap). The flag is cleared and written at once, so a reboot never replays it. Logged:
+  `[grove] reveal <sp> good=G unlock=U (touch|waking tap): banner "...", burst now|when the Grove shows` and
+  `[grove] reveal burst U at X,Y`.
 
 ## 13. Play (play-and-games)
 

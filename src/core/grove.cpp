@@ -48,6 +48,19 @@ uint8_t flowers(uint16_t goodDays) {
   return goodDays < MAX_FLOWERS ? (uint8_t)goodDays : MAX_FLOWERS;
 }
 
+bool shows(Unlock u, uint16_t goodDays) {
+  return u < UNLOCK_COUNT && level(goodDays) >= (uint8_t)u + 1;
+}
+
+Unlock newest(uint16_t goodDays) {
+  switch (goodDays) {
+    case 3: return UNLOCK_POND;
+    case 5: return UNLOCK_SWING;
+    case 8: return UNLOCK_TREEHOUSE;
+    default: return UNLOCK_FLOWERS;
+  }
+}
+
 uint16_t groveDay(int64_t localMinutes, int wakeMin) {
   const int64_t m = localMinutes - wakeMin;
   int64_t d = m / 1440;

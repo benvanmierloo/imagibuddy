@@ -48,6 +48,17 @@ static const TreePos SAV_TREES[] = { {22, 172}, {298, 172} };
 static const Firefly SAV_FF[] = {
   {30,136}, {55,150}, {72,126}, {250,142}, {286,130}, {306,152},
 };
+// The grove (grove-and-rooms D9, 7.3): the default spots, but the pond sits lower (y 175-189 instead of 168-182),
+// in front of the right acacia's foot (y 172) rather than over it; the right flowers then stand on its bank.
+static const GroveLayout SAV_GROVE = {
+  /* treeX  */ 70,
+  /* swingX */ 260,
+  /* pond   */ 300, 17,
+  /* ball   */ 73, 18,
+  /* flowerX*/ {16, 296, 241, 6, 284, 26, 308, 247},
+  /* flowerDy*/ {28, 29, 27, 29, 28, 29, 27, 28},
+  /* draw   */ {nullptr, nullptr, nullptr, nullptr},
+};
 static const Biome SAVANNA = {
   { /* NIGHT     */ {0x08A6, 0x18E5},   // deep navy
     /* DAWN      */ {0x31AC, 0x2146},   // cool blue-violet, first light
@@ -61,6 +72,7 @@ static const Biome SAVANNA = {
   SAV_STARS, 9,
   SAV_TREES, 2, drawAcaciaTree,
   SAV_FF,    6,
+  &SAV_GROVE,
 };
 
 // The giraffe's own food (FR11): a leafy acacia twig, img/giraffe/objects/food.png

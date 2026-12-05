@@ -3,6 +3,7 @@
 #include "ui/decor.h"
 #include "ui/fx.h"
 #include "ui/rooms.h"
+#include "ui/grove.h"
 #include <math.h>
 #include <stdio.h>
 #if __has_include("src/core/lv_obj_event_private.h")
@@ -275,6 +276,7 @@ void buildScene(lv_obj_t* screen) {
   int cx, cy; celBox(s_celX, s_celY, cx, cy);
   s_cel   = draw::obj(s_grove, cx, cy, CEL_W, CEL_H, celDraw);
   s_trees = draw::obj(s_grove, 0, 0, SCR_W, SCR_H, treesDraw);
+  grove_view::buildBack(s_grove);   // the treehouse, pond and swing (D9): in front of the trees, behind everything below
   decor::build(s_grove);   // seasons / birthday layer + props: behind the clouds, poop, grass and the pet
   for (int i = 0; i < 2; i++) { s_cloud[i] = draw::obj(s_grove, -100, CLOUD_Y[i] - 3, CLOUD_W, CLOUD_H, cloudDraw); draw::show(s_cloud[i], false); }
   for (int i = 0; i < 3; i++) {
@@ -289,6 +291,7 @@ void buildScene(lv_obj_t* screen) {
     draw::show(s_poop[i], false);
   }
   s_grass = draw::obj(s_grove, 0, 0, SCR_W, SCR_H, grassDraw);
+  grove_view::buildFront(s_grove);  // the flowers (D9): in front of the grass, behind the pet (overlay)
 
   // The indoor tiles' poop (D5): the same spots, in each tile's own layer. rooms::build adds the
   // backdrops later and sends them to the back of the tile, so these draw above them.
@@ -346,6 +349,7 @@ void onSpeciesChanged() {
   }
   fitBand(s_grass, gy0, gy1);
   fitBand(s_trees, ty0, ty1);
+  grove_view::layout();   // the unlocks at this biome's layout and horizon
   for (int i = 0; i < MAX_BLADES; i++) s_bladeDx[i] = (bio && i < bio->grassN) ? (int8_t)bladeDxLive(bio->grass[i]) : 0;
   for (int i = 0; i < MAX_FF; i++) draw::show(s_ff[i], false);   // previous biome's fireflies; re-lit next tick
   repaint();
@@ -371,6 +375,7 @@ void setScenery(bool on) {
   s_sceneryOn = on;
   if (s_trees) draw::show(s_trees, on);
   if (s_grass) draw::show(s_grass, on);
+  grove_view::setScenery(on);   // the unlocks go with the trees and grass
   if (!on) {
     for (int i = 0; i < 2; i++) draw::show(s_cloud[i], false);
     for (int i = 0; i < 3; i++) draw::show(s_bird[i], false);

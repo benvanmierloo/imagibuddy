@@ -43,6 +43,8 @@ enum class TextId : uint16_t {
   PickEggAsk, PickEggYes,
   // grove-and-rooms D4c: the room names, in rooms::Room order (shown briefly in the top bar's badge)
   RoomBedroom, RoomBathroom, RoomGrove, RoomKitchen, RoomGames,
+  // grove-and-rooms D4c, D13: the morning reveal's banner and the unlock names, in grove::Unlock order
+  GroveGrew, GroveFlowers, GrovePond, GroveSwing, GroveTreehouse,
   Count
 };
 

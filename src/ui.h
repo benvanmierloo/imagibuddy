@@ -9,8 +9,8 @@
 
 // The scene is an LVGL object tree (design D4), created ONCE at boot and only
 // moved / shown / invalidated afterwards. Back to front (spec "Layered scene
-// order"): sky+ground+stars layer, sun/moon, trees layer, clouds, birds,
-// critters, poop, grass layer (all on the Grove tile) — then (created by main/anim,
+// order"): sky+ground+stars layer, sun/moon, trees layer, the grove's treehouse / pond / swing
+// (ui/grove), decor, clouds, birds, critters, poop, grass layer, the grove's flowers (all on the Grove tile) — then (created by main/anim,
 // on the overlay) the pet image and the foreground effects — then the controls.
 // Each indoor tile holds its backdrop (ui/interiors) and its own four poop objects.
 

@@ -106,6 +106,22 @@ void test_levels_arrive_at_1_3_5_and_8(void) {
   }
 }
 
+// D9/D13: what shows at each count, and the unlock a reveal names.
+void test_unlocks_show_by_level_and_the_reveal_names_the_newest(void) {
+  const uint16_t at_[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 30};
+  const Unlock   nw[]  = {UNLOCK_FLOWERS, UNLOCK_FLOWERS, UNLOCK_FLOWERS, UNLOCK_POND, UNLOCK_FLOWERS, UNLOCK_SWING,
+                          UNLOCK_FLOWERS, UNLOCK_FLOWERS, UNLOCK_TREEHOUSE, UNLOCK_FLOWERS, UNLOCK_FLOWERS};
+  for (unsigned i = 0; i < sizeof(at_) / sizeof(at_[0]); i++) {
+    const uint16_t d = at_[i];
+    TEST_ASSERT_EQUAL_INT(nw[i], newest(d));
+    TEST_ASSERT_EQUAL(d >= 1, shows(UNLOCK_FLOWERS, d));
+    TEST_ASSERT_EQUAL(d >= 3, shows(UNLOCK_POND, d));
+    TEST_ASSERT_EQUAL(d >= 5, shows(UNLOCK_SWING, d));
+    TEST_ASSERT_EQUAL(d >= 8, shows(UNLOCK_TREEHOUSE, d));
+    TEST_ASSERT_FALSE(shows(UNLOCK_COUNT, d));
+  }
+}
+
 void test_good_days_never_decrease(void) {
   GroveState g = fresh();
   uint16_t prev = 0;
@@ -269,6 +285,7 @@ int main(int, char**) {
   RUN_TEST(test_a_star_on_a_new_day_first_credits_a_good_old_day);
   RUN_TEST(test_earn_reports_a_star_as_new_once_per_day);
   RUN_TEST(test_levels_arrive_at_1_3_5_and_8);
+  RUN_TEST(test_unlocks_show_by_level_and_the_reveal_names_the_newest);
   RUN_TEST(test_good_days_never_decrease);
   RUN_TEST(test_fresh_state_and_no_clock_days_credit_correctly);
   RUN_TEST(test_calendar_then_no_clock_keeps_the_open_day_and_credits_once);

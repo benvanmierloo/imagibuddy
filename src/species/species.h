@@ -84,6 +84,25 @@ struct DrawCtx;
 struct PartSet;
 typedef void (*TreeDrawFn)(DrawCtx& dc, int x, int baseY);
 
+// The grove's unlocks (grove-and-rooms D9): ui/grove draws a treehouse, a swing, a pond and up to 8
+// flowers with shared default drawings at shared default spots (ui/grove.cpp GROVE_DEFAULT). A biome
+// whose props clash points Biome::grove at its own layout. Every y is relative to geom.horizonY, so
+// another horizon moves the whole grove with it. An override draw hook gets the unlock's anchor
+// (treehouse: trunk foot on the horizon; swing: centre between the feet; pond: centre; flower: the
+// stem's foot, called once per shown flower) and a reaction step (0 = at rest; the swing's sway, the
+// pond's ripple, the lit window, a flower's wiggle), and must stay inside the default drawing's box
+// (ui/grove.h), which is what is culled, invalidated and hit-tested.
+typedef void (*GroveDrawFn)(DrawCtx& dc, int x, int y, int step);
+struct GroveLayout {
+  int16_t treeX;                // treehouse trunk centre x
+  int16_t swingX;               // swing centre x
+  int16_t pondX;  int8_t pondDy;   // pond centre
+  int16_t ballX;  int8_t ballDy;   // the kick ball's rest centre (grove-and-rooms D11, story 8)
+  int16_t flowerX[8];           // flower slots, in the order they appear (one per good-care day)
+  int8_t  flowerDy[8];          // ... and each stem's foot below the horizon
+  GroveDrawFn draw[4];          // per unlock, indexed by grove::Unlock (flowers, pond, swing, treehouse); null = default
+};
+
 struct Biome {
   SkyColors palette[8];   // per-phase sky/ground, indexed by SkyPhase (NIGHT..DUSK)
   const Blade*   grass;     uint8_t grassN;
@@ -91,6 +110,8 @@ struct Biome {
   const TreePos* trees;     uint8_t treeN;
   TreeDrawFn     treeDraw;  // how to draw one tree (null => this world has no trees)
   const Firefly* fireflies; uint8_t ffN;
+  // Trailing, so the biome initializers that leave it out zero-initialize it: null = the default grove.
+  const GroveLayout* grove;
 };
 
 // The animal's egg (hatch-and-grow D16): pure data, drawn by one function in
