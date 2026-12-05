@@ -451,6 +451,11 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   and HOME returns it with every need at 50 or more. Needs, poop and sick timers run on world time:
   paused at night and at grandma's, 1/4 speed at school. `care::Schedule` (bedtime, wake, school days and
   hours, holiday ranges) comes from `core/care` defaults overridden by `settings`.
+- **Need decay** (need-pacing D1): each timed need loses 1 point per its own interval (`Pet::DECAY_MS`,
+  one runtime accumulator each, not saved): Hunger 4.0 min (empty in ~6 h 40), Thirst 2.7 min (~4 h 30),
+  Fun 4.8 min (~8 h). Hygiene has no timer; it drops 15 per poop tick (every 70 min). The stage factor
+  (`rateQ8_`: baby ×1.5, kid ×1.25) shortens every interval alike. A meal sets Hunger to 100, a drink adds 50
+  Thirst, play adds 25 Fun.
 - **Context button:** HOME (away/school) > MEDS (sick) > BED (night, untucked) > SNACK. BED opens bedtime
   (`ui/bedtime`), which tucks the pet in and dims the screen; an untucked night makes the morning Grumpy.
 - **Boot catch-up** (`care::catchUpWorldMs` + `Pet::catchUp`, only with a synced clock): night 0, school 1/4, capped at 4 world-hours, never below 25.

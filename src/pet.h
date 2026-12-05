@@ -43,10 +43,14 @@ public:
   static constexpr uint8_t  CRITICAL_THRESHOLD = 15;    // hunger < this => Sad
   static constexpr uint8_t  WISH_THRESHOLD     = 40;    // stat < this => the pet wishes for it (a gentle hint before the sad face)
   static constexpr uint8_t  DECAY_STEP         = 1;     // each stat loses this per interval
-  static constexpr uint32_t DECAY_INTERVAL_MS  = 288000; // 1 pt / 4.8 min => ~8 h to empty a full stat
+  // Per-need decay interval (need-pacing D1), indexed by StatId: 1 pt per interval of world time.
+  // Hunger 4.0 min (empty ~6 h 40), Thirst 2.7 min (~4 h 30), Fun 4.8 min (~8 h). Hygiene 0 = no
+  // timer (it only drops per poop tick). The decaying needs are the first DECAY_NEEDS StatIds.
+  static constexpr uint32_t DECAY_MS[STAT_COUNT] = {240000, 162000, 288000, 0};
+  static constexpr uint8_t  DECAY_NEEDS        = 3;     // Hunger, Thirst, Fun
 
   static constexpr uint8_t  MEAL_AMOUNT        = 100;   // a meal fills the tummy (Hunger -> 100)
-  static constexpr uint8_t  DRINK_AMOUNT       = 25;    // +Thirst
+  static constexpr uint8_t  DRINK_AMOUNT       = 50;    // +Thirst
   static constexpr uint8_t  PLAY_AMOUNT        = 25;    // +Fun
   static constexpr uint8_t  SNACK_FUN          = 15;    // snack: +Fun, +Hunger, +weight
   static constexpr uint8_t  SNACK_HUNGER       = 10;
@@ -170,14 +174,15 @@ public:
 
 private:
   void add(StatId s, uint8_t amount);   // clamp to 100 (no side effects)
-  uint32_t decayInterval() const { return (uint32_t)((uint64_t)DECAY_INTERVAL_MS * 256 / rateQ8_); }
+  // Need i's decay interval with the stage factor (i < DECAY_NEEDS).
+  uint32_t decayInterval(uint8_t i) const { return (uint32_t)((uint64_t)DECAY_MS[i] * 256 / rateQ8_); }
   uint32_t poopInterval() const { return (uint32_t)((uint64_t)POOP_INTERVAL_MS * 256 / rateQ8_); }
   void careHook();                      // shared by every care action: Excited window (+ recovery, later stories)
   void recover();                       // clear sick + both timers + the care counter
   void addWeight(int delta);            // clamp to WEIGHT_MIN..WEIGHT_MAX
 
   uint8_t  stats_[STAT_COUNT] = {100, 100, 100, 100};  // Hunger, Thirst, Fun, Hygiene
-  uint32_t accum_     = 0;          // carried time toward next decay step
+  uint32_t accum_[DECAY_NEEDS] = {}; // per need: carried world time toward its next decay step (not saved)
   uint32_t poopAccum_ = 0;          // carried time toward next poop spawn
   uint8_t  poop_      = 0;          // poop objects on screen, 0..MAX_POOP
   uint32_t sinceFeed_ = EXCITED_MS; // ms since last care action (drives Excited + Sleepy)

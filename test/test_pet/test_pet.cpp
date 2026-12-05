@@ -1,12 +1,17 @@
 #include <unity.h>
 #include "pet.h"
 
+// Per-need decay intervals (need-pacing D1), grown-up rate.
+static const uint32_t HUNGER_MS = Pet::DECAY_MS[int(StatId::Hunger)];
+static const uint32_t THIRST_MS = Pet::DECAY_MS[int(StatId::Thirst)];
+static const uint32_t FUN_MS    = Pet::DECAY_MS[int(StatId::Fun)];   // the slowest timer: every timed need steps at least once
+
 // hatch-and-grow D13: the stage rate shortens the decay/poop intervals (x1.5 baby, x1.25 kid)
 static void test_stage_rate_speeds_decay() {
   Pet a, b, c;
   b.setStageRateQ8(384);   // baby
   c.setStageRateQ8(320);   // kid
-  const uint32_t span = 3 * Pet::DECAY_INTERVAL_MS * 4;   // 12 grown-up decay steps
+  const uint32_t span = 12 * HUNGER_MS;   // 12 grown-up Hunger steps (divides evenly by x1.5 and x1.25)
   a.update(span); b.update(span); c.update(span);
   TEST_ASSERT_EQUAL_UINT8(100 - 12, a.hunger());
   TEST_ASSERT_EQUAL_UINT8(100 - 18, b.hunger());   // x1.5
@@ -35,7 +40,7 @@ static void test_stage_nap_pauses_and_wakes() {
   TEST_ASSERT_TRUE(p.nightSleeping());
   TEST_ASSERT_FALSE(p.napping());                    // not the clock-unknown nap
   TEST_ASSERT_EQUAL(Emotion::Sleepy, p.emotion());
-  p.update(Pet::DECAY_INTERVAL_MS * 5);
+  p.update(FUN_MS * 5);
   TEST_ASSERT_EQUAL_UINT8(100, p.hunger());          // meters hold
   p.meal();
   TEST_ASSERT_FALSE(p.stageNapping());
@@ -52,7 +57,7 @@ static int absDiff(int a, int b) { return a > b ? a - b : b - a; }
 static void test_stepped_gap_matches_one_second_steps() {
   const uint32_t gap = 6u * 3600 * 1000;
   Pet fine, coarse;
-  fine.load(20, 100, 100, 100, 0);       // hunger empties after ~96 min; sick 2 h later (~3 h 36 min)
+  fine.load(20, 100, 100, 100, 0);       // hunger empties after ~80 min; sick 2 h later (~3 h 20 min)
   coarse.load(20, 100, 100, 100, 0);
   fine.update(Pet::EXCITED_MS);          // settle past the Excited window, as main's pet has
   coarse.update(Pet::EXCITED_MS);
@@ -84,7 +89,7 @@ void tearDown(void) {}
 
 void test_decay_tick(void) {
   Pet p(80);
-  p.update(Pet::DECAY_INTERVAL_MS);
+  p.update(HUNGER_MS);
   TEST_ASSERT_EQUAL_UINT8(79, p.hunger());
 }
 
@@ -108,7 +113,7 @@ void test_meal_partial_clamp(void) {
 
 void test_decay_clamp_zero(void) {
   Pet p(0);
-  p.update(Pet::DECAY_INTERVAL_MS);
+  p.update(HUNGER_MS);
   TEST_ASSERT_EQUAL_UINT8(0, p.hunger());
 }
 
@@ -116,35 +121,66 @@ void test_decay_clamp_zero(void) {
 
 void test_thirst_decay_tick(void) {
   Pet p(100, 80);
-  p.update(Pet::DECAY_INTERVAL_MS);
+  p.update(THIRST_MS);
   TEST_ASSERT_EQUAL_UINT8(79, p.thirst());
 }
 
 void test_fun_decay_tick(void) {
   Pet p(100, 100, 80);
-  p.update(Pet::DECAY_INTERVAL_MS);
+  p.update(FUN_MS);
   TEST_ASSERT_EQUAL_UINT8(79, p.fun());
 }
 
 void test_hygiene_not_timed(void) {
   Pet p(100, 100, 100, 80);
-  p.update(Pet::DECAY_INTERVAL_MS);   // hygiene is not on the decay timer, only poop
+  p.update(FUN_MS);   // hygiene is not on the decay timer, only poop
   TEST_ASSERT_EQUAL_UINT8(80, p.hygiene());
 }
 
-void test_all_stats_decay_together(void) {
-  Pet p(50, 50, 50, 50);
-  p.update(Pet::DECAY_INTERVAL_MS);
-  TEST_ASSERT_EQUAL_UINT8(49, p.hunger());
-  TEST_ASSERT_EQUAL_UINT8(49, p.thirst());
-  TEST_ASSERT_EQUAL_UINT8(49, p.fun());
-  TEST_ASSERT_EQUAL_UINT8(50, p.hygiene());  // hygiene exempt from timed decay
+// care-rules "One step each": 4.8 min is one step for each of the three timers.
+void test_one_step_each_in_4_8_min(void) {
+  Pet p(80, 80, 80, 80);
+  p.update(288000);
+  TEST_ASSERT_EQUAL_UINT8(79, p.hunger());
+  TEST_ASSERT_EQUAL_UINT8(79, p.thirst());
+  TEST_ASSERT_EQUAL_UINT8(79, p.fun());
+  TEST_ASSERT_EQUAL_UINT8(80, p.hygiene());  // hygiene exempt from timed decay
+}
+
+// care-rules "Need decay rates": each need empties on its own pace, and not one interval sooner.
+static uint8_t needOf(const Pet& p, StatId id) {
+  switch (id) {
+    case StatId::Hunger:  return p.hunger();
+    case StatId::Thirst:  return p.thirst();
+    case StatId::Fun:     return p.fun();
+    case StatId::Hygiene: return p.hygiene();
+  }
+  return 0;
+}
+
+static void assertEmptiesIn(StatId id, uint32_t ms, uint16_t rateQ8 = 256) {
+  Pet p; p.setStageRateQ8(rateQ8);
+  const uint32_t iv = (uint32_t)((uint64_t)Pet::DECAY_MS[int(id)] * 256 / rateQ8);
+  p.update(ms - iv);
+  TEST_ASSERT_EQUAL_UINT8(1, needOf(p, id));   // one interval short: one point left
+  p.update(iv);
+  TEST_ASSERT_EQUAL_UINT8(0, needOf(p, id));
+}
+
+void test_hunger_empties_in_6h40(void) { assertEmptiesIn(StatId::Hunger, (6 * 60 + 40) * 60000UL); }
+void test_thirst_empties_in_4h30(void) { assertEmptiesIn(StatId::Thirst, (4 * 60 + 30) * 60000UL); }
+void test_fun_empties_in_8h(void)      { assertEmptiesIn(StatId::Fun,    8 * 3600000UL); }
+
+// A baby (x1.5) empties Hunger in 6 h 40 / 1.5 = 4 h 26 min 40 s.
+void test_baby_hunger_empties_1_5x_faster(void) {
+  assertEmptiesIn(StatId::Hunger, (6 * 60 + 40) * 60000UL * 2 / 3, 384);
+  Pet grown; grown.update((6 * 60 + 40) * 60000UL * 2 / 3);
+  TEST_ASSERT_EQUAL_UINT8(34, grown.hunger());   // a grown-up has a third left at that point
 }
 
 void test_drink(void) {
-  Pet p(100, 40);
-  p.drink();
-  TEST_ASSERT_EQUAL_UINT8(65, p.thirst());
+  Pet a(100, 30); a.drink(); TEST_ASSERT_EQUAL_UINT8(80, a.thirst());    // +50
+  Pet b(100, 70); b.drink(); TEST_ASSERT_EQUAL_UINT8(100, b.thirst());   // clamps
 }
 
 void test_play(void) {
@@ -376,7 +412,7 @@ void test_day_sick_goes_to_grandma_and_call_home(void) {
   p.update(1);
   TEST_ASSERT_TRUE(p.presence() == Presence::Grandma);
   const CareState gone = p.state();
-  p.update(Pet::DECAY_INTERVAL_MS * 500);       // the world is paused while away
+  p.update(FUN_MS * 500);                       // the world is paused while away
   p.meal(); p.snack(); p.play(); p.clean();     // and care is a no-op
   TEST_ASSERT_EQUAL_UINT8(gone.hunger, p.hunger());
   TEST_ASSERT_EQUAL_UINT8(gone.poop, p.poopCount());
@@ -419,7 +455,7 @@ void test_school_quarter_speed_and_home_early(void) {
 void test_night_sleep_pauses_world(void) {
   Pet p(50, 50, 50, 50);
   p.setNight(true);
-  p.update(Pet::NIGHT_WAKE_MS + Pet::DECAY_INTERVAL_MS * 50);  // asleep, lots of time
+  p.update(Pet::NIGHT_WAKE_MS + FUN_MS * 50);   // asleep, lots of time
   ASSERT_EMOTION(Emotion::Sleepy, p);
   TEST_ASSERT_EQUAL_UINT8(50, p.hunger());      // decay frozen while asleep
   TEST_ASSERT_EQUAL_UINT8(50, p.hygiene());
@@ -431,7 +467,7 @@ void test_night_wake_on_action(void) {
   p.setNight(true);
   p.meal();                                     // care action opens the wake window
   TEST_ASSERT_FALSE(p.nightSleeping());
-  p.update(Pet::DECAY_INTERVAL_MS);             // within the window → normal decay
+  p.update(HUNGER_MS);                          // within the window → normal decay
   TEST_ASSERT_EQUAL_UINT8(99, p.hunger());      // meal fills to 100, then - 1 decay
   p.update(Pet::NIGHT_WAKE_MS);                 // window elapses → back to sleep
   TEST_ASSERT_TRUE(p.nightSleeping());
@@ -443,7 +479,7 @@ void test_boot_at_night_sleeps_at_once(void) {
   TEST_ASSERT_FALSE(p.nightSleeping());         // the fresh wake window...
   p.sleepNow();                                 // ...is skipped by the boot (power-saving 6.2)
   TEST_ASSERT_TRUE(p.nightSleeping());
-  p.update(Pet::DECAY_INTERVAL_MS * 3);         // no need changes while it sleeps
+  p.update(FUN_MS * 3);                         // no need changes while it sleeps
   TEST_ASSERT_EQUAL_UINT8(50, p.hunger());
   TEST_ASSERT_EQUAL_UINT8(50, p.fun());
   TEST_ASSERT_FALSE(p.tucked());                // not a tuck-in, not care
@@ -451,7 +487,7 @@ void test_boot_at_night_sleeps_at_once(void) {
 
 void test_night_off_is_normal(void) {
   Pet p(50, 50, 50, 50);                        // nightMode defaults false
-  p.update(Pet::DECAY_INTERVAL_MS);
+  p.update(HUNGER_MS);
   TEST_ASSERT_FALSE(p.nightSleeping());
   TEST_ASSERT_EQUAL_UINT8(49, p.hunger());      // decays as usual
 }
@@ -491,6 +527,16 @@ void test_catch_up_floor_and_not_sick(void) {
   TEST_ASSERT_EQUAL_UINT8(55, p.hygiene());
   TEST_ASSERT_FALSE(p.sick());
   TEST_ASSERT_EQUAL_UINT16(0, p.state().zeroMin);
+}
+
+// Each need walks its own interval in the catch-up, and the floor still holds.
+void test_catch_up_per_need_steps_floor(void) {
+  Pet p(100, 100, 100, 100);
+  p.catchUp(4UL * 3600000);                     // 4 h: Hunger 60 steps, Thirst 88, Fun 50
+  TEST_ASSERT_EQUAL_UINT8(40, p.hunger());
+  TEST_ASSERT_EQUAL_UINT8(25, p.thirst());      // 100 - 88 = 12 -> floored at 25
+  TEST_ASSERT_EQUAL_UINT8(50, p.fun());
+  TEST_ASSERT_FALSE(p.sick());
 }
 
 // ---- persistence ----
@@ -582,7 +628,11 @@ int main(int, char**) {
   RUN_TEST(test_thirst_decay_tick);
   RUN_TEST(test_fun_decay_tick);
   RUN_TEST(test_hygiene_not_timed);
-  RUN_TEST(test_all_stats_decay_together);
+  RUN_TEST(test_one_step_each_in_4_8_min);
+  RUN_TEST(test_hunger_empties_in_6h40);
+  RUN_TEST(test_thirst_empties_in_4h30);
+  RUN_TEST(test_fun_empties_in_8h);
+  RUN_TEST(test_baby_hunger_empties_1_5x_faster);
   RUN_TEST(test_drink);
   RUN_TEST(test_play);
   RUN_TEST(test_drink_play_clamp);
@@ -620,6 +670,7 @@ int main(int, char**) {
   RUN_TEST(test_night_off_is_normal);
   RUN_TEST(test_missed_bedtime_grumpy_morning);
   RUN_TEST(test_catch_up_floor_and_not_sick);
+  RUN_TEST(test_catch_up_per_need_steps_floor);
   RUN_TEST(test_load_restores_state);
   RUN_TEST(test_load_clamps_corrupt);
   RUN_TEST(test_state_round_trip_and_clamp);

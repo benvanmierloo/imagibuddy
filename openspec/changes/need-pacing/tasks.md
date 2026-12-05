@@ -4,8 +4,8 @@ Each numbered group is one story. For each: build it, `bun upload`, check it on 
 
 ## 1. Per-need decay rates and a bigger drink
 
-- [ ] 1.1 In `src/pet.{h,cpp}`, replace `DECAY_INTERVAL_MS` and the shared `accum_` with per-need intervals (`DECAY_MS`: Hunger 240000, Thirst 162000, Fun 288000, Hygiene none) and one runtime accumulator per decaying need. Each interval gets the stage factor (design D1). Port `update()` and `catchUp()`; `catchUp()` keeps the floor of 25. Set `DRINK_AMOUNT = 50`.
-- [ ] 1.2 Update `test/test_pet` (and any other suite that uses `DECAY_INTERVAL_MS`) to the per-need constants. Add tests:
+- [x] 1.1 In `src/pet.{h,cpp}`, replace `DECAY_INTERVAL_MS` and the shared `accum_` with per-need intervals (`DECAY_MS`: Hunger 240000, Thirst 162000, Fun 288000, Hygiene none) and one runtime accumulator per decaying need. Each interval gets the stage factor (design D1). Port `update()` and `catchUp()`; `catchUp()` keeps the floor of 25. Set `DRINK_AMOUNT = 50`.
+- [x] 1.2 Update `test/test_pet` (and any other suite that uses `DECAY_INTERVAL_MS`) to the per-need constants. Add tests:
   - 6 h 40 empties Hunger from 100
   - 4 h 30 empties Thirst from 100
   - 8 h empties Fun from 100
@@ -15,7 +15,7 @@ Each numbered group is one story. For each: build it, `bun upload`, check it on 
   - catch-up of 4 h from 100 with per-need steps still floors at 25
 
   Verify: `bun native` passes.
-- [ ] 1.3 Grep the docs and README for the old "4.8 min / 8 h" and "+25 drink" claims about Hunger and Thirst, and fix them (`docs/architecture.md` care section). Verify: no doc quotes the old Hunger or Thirst rate.
+- [x] 1.3 Grep the docs and README for the old "4.8 min / 8 h" and "+25 drink" claims about Hunger and Thirst, and fix them (`docs/architecture.md` care section). Verify: no doc quotes the old Hunger or Thirst rate.
 - [ ] 1.4 Device check (`-DDEBUG_KEYS`): `i` (state), then `F` (+1 h), then `i` again. Over the hour Hunger drops 15, Thirst ~22 and Fun 12–13. `d` from a low Thirst adds 50.
 
 ## 2. "I'm full" and "I'm not thirsty"

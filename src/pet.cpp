@@ -1,5 +1,11 @@
 #include "pet.h"
 
+static_assert(int(StatId::Hygiene) == Pet::DECAY_NEEDS && Pet::DECAY_MS[int(StatId::Hygiene)] == 0,
+              "the timed needs are the StatIds before Hygiene; Hygiene has no decay timer");
+#if __cplusplus < 201703L
+constexpr uint32_t Pet::DECAY_MS[];   // pre-C++17: the odr-used array needs a definition
+#endif
+
 static uint32_t satAdd(uint32_t a, uint32_t b) {
   return (a > UINT32_MAX - b) ? UINT32_MAX : a + b;  // saturate, no overflow
 }
@@ -155,7 +161,7 @@ void Pet::callHome() {
     if (stats_[i] < HOME_MIN_NEED) stats_[i] = HOME_MIN_NEED;
   poop_ = 0;
   poopAccum_ = 0;
-  accum_ = 0;
+  for (uint32_t& a : accum_) a = 0;
   sick_ = false;
   sickCares_ = 0;
   zeroMs_ = 0;
@@ -202,13 +208,13 @@ void Pet::update(uint32_t elapsedMs) {
     hy = hy > POOP_SPAWN_PENALTY ? (uint8_t)(hy - POOP_SPAWN_PENALTY) : 0;
   }
 
-  // Hunger/Thirst/Fun decay on a shared accumulator. Hygiene is NOT timed —
-  // it only drops from poop, so its meter moves at a similar pace to the rest.
-  accum_ += worldMs;
-  while (accum_ >= decayInterval()) {
-    accum_ -= decayInterval();
-    for (uint8_t i = 0; i < STAT_COUNT; i++) {
-      if (i == int(StatId::Hygiene)) continue;
+  // Hunger/Thirst/Fun each decay on their own interval and accumulator (need-pacing D1).
+  // Hygiene is NOT timed: it only drops from poop.
+  for (uint8_t i = 0; i < DECAY_NEEDS; i++) {
+    const uint32_t iv = decayInterval(i);
+    accum_[i] += worldMs;
+    while (accum_[i] >= iv) {
+      accum_[i] -= iv;
       stats_[i] = stats_[i] > DECAY_STEP ? (uint8_t)(stats_[i] - DECAY_STEP) : 0;
     }
   }
@@ -251,11 +257,13 @@ void Pet::catchUp(uint32_t worldMs) {
     if (poop_ < MAX_POOP) poop_++;
     hy = floorSub(hy, POOP_SPAWN_PENALTY);
   }
-  const uint64_t a = (uint64_t)accum_ + worldMs;
-  const uint32_t steps = (uint32_t)(a / decayInterval());
-  accum_ = (uint32_t)(a % decayInterval());
-  for (uint8_t i = 0; i < STAT_COUNT; i++)
-    if (i != int(StatId::Hygiene)) stats_[i] = floorSub(stats_[i], steps * DECAY_STEP);
+  for (uint8_t i = 0; i < DECAY_NEEDS; i++) {   // each need walks its own interval
+    const uint32_t iv = decayInterval(i);
+    const uint64_t a = (uint64_t)accum_[i] + worldMs;
+    const uint32_t steps = (uint32_t)(a / iv);
+    accum_[i] = (uint32_t)(a % iv);
+    stats_[i] = floorSub(stats_[i], steps * DECAY_STEP);
+  }
 }
 
 // Asleep = the offline nap, or the night window with no care action recently

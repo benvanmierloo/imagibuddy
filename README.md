@@ -48,7 +48,7 @@ Rendered by the desktop simulator (`bun run sim`). Some screens are in Dutch, th
 
 ## What it does
 
-**Care.** Four heart meters (Hunger, Thirst, Fun, Hygiene) empty in about 8 hours awake, and poop appears about every 70 minutes. The buttons are FEED (the animal's meal), DRINK, PLAY, CLEAN, BOOK and a context button: HOME when the pet is away, MEDS when sick, BED at night, otherwise SNACK (the animal's own treat). Eleven emotions, each an expression on the pet.
+**Care.** Four heart meters (Hunger, Thirst, Fun, Hygiene) empty while the pet is awake: Thirst in about 4½ hours, Hunger in about 6 h 40, Fun and Hygiene in about 8 hours. Poop appears about every 70 minutes. The buttons are FEED (the animal's meal), DRINK, PLAY, CLEAN, BOOK and a context button: HOME when the pet is away, MEDS when sick, BED at night, otherwise SNACK (the animal's own treat). Eleven emotions, each an expression on the pet.
 
 **It never dies and never punishes.** Two hours at Hunger or Hygiene 0 makes it sick; medicine or two care actions make it better. After a day sick it stays at grandma's until you tap HOME, and it comes back with every need at 50 or more.
 
