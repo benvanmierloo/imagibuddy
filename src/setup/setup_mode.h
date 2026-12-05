@@ -3,7 +3,7 @@
 
 // Setup mode (first-time-setup D2): a separate boot path that never builds the
 // pet scene. It brings up the display + LVGL with its own small screens, opens the
-// ImagiGotchi access point and the setup page, and always leaves by esp_restart().
+// ImagiBuddy access point and the setup page, and always leaves by esp_restart().
 namespace setupmode {
 
 // Hardware bring-up owned by main (pins, calibration), lent to setup mode so the

@@ -1,4 +1,4 @@
-# ImagiGotchi
+# ImagiBuddy
 
 <a href="https://www.buymeacoffee.com/benvanmierloo"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
 
@@ -64,7 +64,7 @@ Rendered by the desktop simulator (`bun run sim`). Some screens are in Dutch, th
 
 **Power saving.** When nobody touches it, the screen dims after about 3 minutes and goes dark a minute later (light sleep, no reboot); a tap or BOOT wakes it at once. Dark is not off: the pet's day goes on under the normal rules, and the screen lights up by itself at wake time, bedtime and the end of school. Once a night it restarts quietly with the screen dark to correct the clock.
 
-**Setup mode (grown-ups).** The first boot turns the board into a WiFi access point (`ImagiGotchi-XXXX`) with QR codes for a bilingual setup page: home WiFi, the child's name and birthday, language, city, school days and hours, bedtime and holidays. Back to setup later: hold the picker's gear or BOOT for 3 s. **Factory reset:** hold BOOT 10 s, or use the page's reset form.
+**Setup mode (grown-ups).** The first boot turns the board into a WiFi access point (`ImagiBuddy-XXXX`) with QR codes for a bilingual setup page: home WiFi, the child's name and birthday, language, city, school days and hours, bedtime and holidays. Back to setup later: hold the picker's gear or BOOT for 3 s. **Factory reset:** hold BOOT 10 s, or use the page's reset form.
 
 ## Getting started
 
@@ -188,7 +188,7 @@ Layered, one-way dependencies (`main → {render, anim, rig, species, core} → 
 
 ## Fork and credits
 
-ImagiGotchi is by [Ben Van Mierloo](https://github.com/benvanmierloo). It started as a fork of Elliot Boney's original [Giraffegotchi](https://github.com/elliotboney/giraffegotchi) at commit `440a954`. Elliot made the original game, the first swappable-animal design and the art of the giraffe, groundhog, flamingo, cheetah and duck with their biomes and the day/night sky. Thank you, Elliot!
+ImagiBuddy is by [Ben Van Mierloo](https://github.com/benvanmierloo). It started as a fork of Elliot Boney's original [Giraffegotchi](https://github.com/elliotboney/giraffegotchi) at commit `440a954`. Elliot made the original game, the first swappable-animal design and the art of the giraffe, groundhog, flamingo, cheetah and duck with their biomes and the day/night sky. Thank you, Elliot!
 
 New since the fork: the panda, the pet rig (pets drawn from parts, compiled into the firmware instead of sprites in LittleFS), the LVGL 9.6 renderer, the kind care rules and world clock (upstream pets could die), setup mode (instead of WiFi and location in `.env`), the candy UI, hatching and growing up, play and games, Dutch, power saving and the desktop simulator. See `LICENSE`.
 

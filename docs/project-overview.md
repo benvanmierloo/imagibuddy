@@ -1,4 +1,4 @@
-# Project Overview — ImagiGotchi
+# Project Overview — ImagiBuddy
 
 _Updated 2026-12-04 · every animal on the pet rig; art compiled in._
 

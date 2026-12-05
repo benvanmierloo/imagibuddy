@@ -1,7 +1,7 @@
 # Adding an animal — AI-agent playbook
 
 A step-by-step contract for an **AI coding agent** (Claude Code, Cursor, etc.) asked to
-"add an animal" to ImagiGotchi. Follow it top to bottom. It encodes the architecture's hard
+"add an animal" to ImagiBuddy. Follow it top to bottom. It encodes the architecture's hard
 rules so you don't relearn them the painful way. The README has the human-facing version; this
 file is the one to load into an agent's context.
 

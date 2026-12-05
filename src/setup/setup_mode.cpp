@@ -116,11 +116,11 @@ void rescan() {   // D4: re-scan in AP+STA (may briefly drop a phone), then back
   logHeap("rescan");
 }
 
-// --- access point (D4): ImagiGotchi-XXXX, WPA2, fresh random password, 2 clients ---
+// --- access point (D4): ImagiBuddy-XXXX, WPA2, fresh random password, 2 clients ---
 void makeApIdentity() {
   uint8_t mac[6] = {0};
   esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
-  snprintf(s_apName, sizeof(s_apName), "ImagiGotchi-%02X%02X", mac[4], mac[5]);
+  snprintf(s_apName, sizeof(s_apName), "ImagiBuddy-%02X%02X", mac[4], mac[5]);
   static const char ALPHA[] = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";   // no 0/O/1/l/I
   for (int i = 0; i < 8; i++) s_apPass[i] = ALPHA[esp_random() % (sizeof(ALPHA) - 1)];
   s_apPass[8] = 0;
@@ -193,7 +193,7 @@ lv_obj_t* newScreen(Screen s) {
   s_root = draw::obj(lv_screen_active(), 0, 0, SCR_W, SCR_H);
   lv_obj_set_style_bg_opa(s_root, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(s_root, draw::col(BG), 0);
-  lv_obj_t* t = label(s_root, "ImagiGotchi", &fredoka_14, ACCENT);
+  lv_obj_t* t = label(s_root, "ImagiBuddy", &fredoka_14, ACCENT);
   lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 8);
   s_screen = s;
   return s_root;

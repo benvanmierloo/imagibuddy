@@ -1,4 +1,4 @@
-# CLAUDE.md — imagigotchi
+# CLAUDE.md — imagibuddy
 
 A kind, Tamagotchi-style digital pet for a child, on an ESP32 "Cheap Yellow Display" (ILI9341 240×320 +
 XPT2046 touch). PlatformIO / Arduino / C++, LVGL 9.6. Swappable animals: each is one `Species` descriptor

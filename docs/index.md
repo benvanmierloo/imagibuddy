@@ -1,4 +1,4 @@
-# ImagiGotchi — Documentation Index
+# ImagiBuddy — Documentation Index
 
 _Updated 2026-12-04 · every animal on the pet rig; art compiled in · entry point for AI-assisted development._
 

@@ -29,7 +29,7 @@ The first setup screen SHALL ask for the language, with two choices: Nederlands 
 - **THEN** the instructions on the screen and the setup page are in English
 
 ### Requirement: Protected setup access point
-In setup mode, the device SHALL open its own Wi-Fi access point named "ImagiGotchi-" plus a 4-character device code, protected by a random password made for this setup session. The screen, titled ImagiGotchi, SHALL show the network name, the password, and a QR code that joins it, with short numbered instructions.
+In setup mode, the device SHALL open its own Wi-Fi access point named "ImagiBuddy-" plus a 4-character device code, protected by a random password made for this setup session. The screen, titled ImagiBuddy, SHALL show the network name, the password, and a QR code that joins it, with short numbered instructions.
 
 #### Scenario: Join by camera
 - **WHEN** the grown-up scans the screen's QR code with a phone camera and accepts
@@ -37,7 +37,7 @@ In setup mode, the device SHALL open its own Wi-Fi access point named "ImagiGotc
 
 #### Scenario: Network name
 - **WHEN** a phone lists nearby Wi-Fi networks while the device is in setup mode
-- **THEN** it shows a network such as "ImagiGotchi-1A2B", matching the name on the screen
+- **THEN** it shows a network such as "ImagiBuddy-1A2B", matching the name on the screen
 
 #### Scenario: New password each session
 - **WHEN** setup mode is opened twice
