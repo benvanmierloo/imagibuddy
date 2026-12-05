@@ -21,8 +21,10 @@ The working tree holds the uncommitted mock (`PetRig::setBodyWidth`, sim `--widt
   Verify: `bun native` passes.
 - [x] 1.2 Update the care section of `docs/architecture.md` (the weight line) for the drift. Verify: the doc names the
   2 h world-time step toward 20.
-- [ ] 1.3 Device check: snack with `x` until weight ≥ 30 (if Hunger reaches 100, `F` once and go on), `i`, then
+- [x] 1.3 Device check: snack with `x` until weight ≥ 30 (if Hunger reaches 100, `F` once and go on), `i`, then
   `F` ×4, `i`. Weight is 2 lower than before the `F`s. Keep the `[care]` lines in the run notes.
+  - Done 2026-12-05 on the kid panda (night0, at=home): weight 32 → 30 over `F`×4. Run notes:
+    `openspec/runs/2026-12-05-visible-weight/device-checks.md`.
 
 ## 2. Body width in the rig and the mapping
 
@@ -70,6 +72,9 @@ The working tree holds the uncommitted mock (`PetRig::setBodyWidth`, sim `--widt
 - [ ] 4.3 Device check: from weight 20, snack until ~32 (`x`, meals in between): the body widens smoothly after each
   snack past 22, head unchanged. Swap to another animal and back: each keeps its own width. `p` a few times: it slims a
   little. Reboot: the width comes back from the saved weight.
+  - Serial part PASS 2026-12-05 (kid panda): every `[care] change` `w` matched `care::bodyWidth` from 12 to 40; swap to
+    the duck (23, w1.01) and back kept each width; `p`×3 slimmed 40 → 37; reboot restored w1.21. Open for Ben: the
+    on-screen look (smooth widening, head unchanged) and the groundhog's lip.
 
 ## 5. Frame time
 
