@@ -32,10 +32,10 @@ No more than 8 particles SHALL be alive at once, counting burst particles, clean
 - **THEN** the burst's hearts all appear, some flakes are briefly removed to make room, and the snowfall resumes once the burst ends
 
 ### Requirement: Care rewards sparkle
-Each action in the action list SHALL be able to name a reward burst, shown near the pet when the action succeeds: hearts for feeding and drinking, stars for play, sparkles for cleaning. An action that does nothing, for example because the pet is away, SHALL show no burst.
+Each action in the action list SHALL be able to name a reward burst, shown near the pet when the action succeeds: hearts for feeding and drinking, stars for play, sparkles for cleaning. An action that does nothing, for example because the pet is away, full or not thirsty, or the button is resting, SHALL show no burst.
 
 #### Scenario: Feeding earns hearts
-- **WHEN** the user presses the feeding action while the pet is home
+- **WHEN** the user presses the feeding action while the pet is home and Hunger is below 80
 - **THEN** hearts burst near the pet's mouth during the eat animation
 
 #### Scenario: Cleaning sparkles
@@ -45,6 +45,10 @@ Each action in the action list SHALL be able to name a reward burst, shown near 
 #### Scenario: No reward while away
 - **WHEN** the pet is away and a care button is pressed
 - **THEN** no burst appears
+
+#### Scenario: No reward for a refusal
+- **WHEN** Hunger is 90 and the user presses the feeding action
+- **THEN** no burst appears and the pet only says it is full
 
 ### Requirement: Picture speech bubble
 The pet SHALL be able to "talk in pictures": a white rounded bubble with a small tail pointing at the pet's head. The bubble shows a picture icon, optionally followed by short text of up to 18 characters. Only one bubble SHALL be shown at a time; a new bubble replaces the current one. A bubble SHALL disappear on its own after about 2.5 s.
