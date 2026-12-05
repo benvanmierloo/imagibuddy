@@ -149,11 +149,21 @@ void Pet::setNight(bool night) {
     tucked_ = false;
     missedBedtime_ = false;
     grumpyMs_ = 0;
+    wokeUp_ = false;            // a wake not taken yet is no longer this morning's
   } else {                      // wake: a missed bedtime makes a grumpy morning (mood only)
     if (missedBedtime_) grumpyMs_ = GRUMPY_MS;
     missedBedtime_ = false;
     tucked_ = false;
+    wokeUp_ = true;             // morning appetite (main: takeWake)
   }
+}
+
+void Pet::morningAppetite() {
+  if (presence() == Presence::Grandma) return;   // the world is paused there
+  uint8_t& h = stats_[int(StatId::Hunger)];
+  uint8_t& t = stats_[int(StatId::Thirst)];
+  if (h > MORNING_NEED) h = MORNING_NEED;
+  if (t > MORNING_NEED) t = MORNING_NEED;
 }
 
 void Pet::read() { if (presence() == Presence::Home) sinceRead_ = 0; }

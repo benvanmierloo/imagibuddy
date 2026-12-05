@@ -79,6 +79,7 @@ public:
   static constexpr uint32_t TUCK_GRACE_MS      = 3600000; // not tucked in this long after bedtime (real time) => grumpy morning
   static constexpr uint32_t GRUMPY_MS          = 1800000; // grumpy for this much awake time after wake (real time)
   static constexpr uint8_t  CATCHUP_FLOOR      = 25;    // boot catch-up never takes a need below one heart
+  static constexpr uint8_t  MORNING_NEED       = 25;    // morning appetite: Hunger and Thirst wake at most this high
   static constexpr uint32_t SCHOOL_SLOWDOWN    = care::SCHOOL_SLOWDOWN;  // at school the world clock runs at 1/4 speed
 
   Pet() = default;
@@ -169,6 +170,14 @@ public:
   bool tucked() const { return tucked_; }
   bool grumpy() const { return grumpyMs_ > 0; }
 
+  // Morning appetite (need-pacing D3). setNight()'s wake edge (a real night -> day edge, never the
+  // first call after boot) latches a wake; takeWake() returns it and clears it (main reads it every
+  // loop, so a stale latch never fires later). morningAppetite() lowers Hunger and Thirst to
+  // MORNING_NEED when higher; a no-op at grandma's (school still counts: the pet woke that
+  // morning). Not a care action: no careHook, no Excited, no wake window.
+  bool takeWake() { const bool w = wokeUp_; wokeUp_ = false; return w; }
+  void morningAppetite();
+
   // True when the giraffe is sleeping for the night (night + no recent action).
   bool nightSleeping() const;
 
@@ -200,6 +209,7 @@ private:
   uint16_t rateQ8_       = 256;     // stage care rate (not saved; main sets it from the stage)
   bool     stageNap_     = false;   // a baby's/kid's daytime nap (not saved)
   bool     nightKnown_   = false;   // a first setNight() has set the level (later calls are edges)
+  bool     wokeUp_       = false;   // a night -> day edge not yet taken by takeWake() (not saved)
   uint32_t nightElapsed_ = 0;       // real ms since bedtime without a tuck-in (not saved)
   uint32_t grumpyMs_     = 0;       // real awake ms of grumpy mood left (not saved)
   bool     schoolWindow_ = false;   // set by main; true inside the school window (not saved)

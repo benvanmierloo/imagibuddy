@@ -319,6 +319,78 @@ void test_refused_meal_keeps_night_sleep(void) {
   TEST_ASSERT_FALSE(q.nightSleeping());
 }
 
+// ---- morning appetite (need-pacing D3) ----
+
+// A real night -> day edge latches a wake; morning appetite then lowers Hunger and Thirst to 25.
+void test_morning_appetite_on_wake_edge(void) {
+  Pet p(77, 60, 70, 55);
+  p.setNight(false);                            // boot by day (level only)
+  p.setNight(true);                             // bedtime
+  TEST_ASSERT_FALSE(p.takeWake());
+  p.setNight(false);                            // the night ends
+  TEST_ASSERT_TRUE(p.takeWake());
+  p.morningAppetite();
+  TEST_ASSERT_EQUAL_UINT8(Pet::MORNING_NEED, p.hunger());
+  TEST_ASSERT_EQUAL_UINT8(25, p.thirst());
+  TEST_ASSERT_EQUAL_UINT8(70, p.fun());         // Fun and Hygiene unchanged
+  TEST_ASSERT_EQUAL_UINT8(55, p.hygiene());
+  TEST_ASSERT_FALSE(p.takeWake());              // taken: the latch is clear
+}
+
+void test_morning_appetite_keeps_a_lower_need(void) {
+  Pet p(20, 50);
+  p.morningAppetite();
+  TEST_ASSERT_EQUAL_UINT8(20, p.hunger());      // already hungrier: stays
+  TEST_ASSERT_EQUAL_UINT8(25, p.thirst());
+  p.morningAppetite();                          // idempotent
+  TEST_ASSERT_EQUAL_UINT8(20, p.hunger());
+  TEST_ASSERT_EQUAL_UINT8(25, p.thirst());
+}
+
+// The first setNight() after boot only sets the level: no wake, whether it is day or night.
+void test_boot_level_is_not_a_wake(void) {
+  Pet p;
+  p.setNight(false);
+  TEST_ASSERT_FALSE(p.takeWake());
+  p.setNight(false);                            // no change: not an edge either
+  TEST_ASSERT_FALSE(p.takeWake());
+  Pet q;
+  q.setNight(true);                             // boot at night...
+  q.setNight(false);                            // ...then the real wake is an edge
+  TEST_ASSERT_TRUE(q.takeWake());
+}
+
+// A wake not taken before the next bedtime is dropped (a stale latch never fires later).
+void test_untaken_wake_cleared_at_bedtime(void) {
+  Pet p;
+  p.setNight(true);
+  p.setNight(false);
+  p.setNight(true);                             // forced night again before main read it
+  TEST_ASSERT_FALSE(p.takeWake());
+}
+
+// At grandma's the world is paused: nothing changes. At school it still applies (the pet woke).
+void test_morning_appetite_away_and_school(void) {
+  Pet p(77, 60);
+  CareState s = p.state(); s.away = true; p.restore(s);
+  p.morningAppetite();
+  TEST_ASSERT_EQUAL_UINT8(77, p.hunger());
+  TEST_ASSERT_EQUAL_UINT8(60, p.thirst());
+  Pet q(77, 60);
+  q.setSchool(true);
+  TEST_ASSERT_TRUE(q.presence() == Presence::School);
+  q.morningAppetite();
+  TEST_ASSERT_EQUAL_UINT8(25, q.hunger());
+  TEST_ASSERT_EQUAL_UINT8(25, q.thirst());
+}
+
+// Not a care action: no Excited window.
+void test_morning_appetite_is_not_care(void) {
+  Pet p(77, 60);
+  p.morningAppetite();
+  ASSERT_EMOTION(Emotion::Hungry, p);           // Hunger 25 < 30: hungry, never Excited
+}
+
 // ---- poop mechanic ----
 
 void test_poop_spawns_on_timer(void) {
@@ -778,5 +850,11 @@ int main(int, char**) {
   RUN_TEST(test_wish_comes_before_the_sad_face);
   RUN_TEST(test_wish_lowest_need_wins_and_ties_by_statid);
   RUN_TEST(test_wish_medicine_when_sick);
+  RUN_TEST(test_morning_appetite_on_wake_edge);
+  RUN_TEST(test_morning_appetite_keeps_a_lower_need);
+  RUN_TEST(test_boot_level_is_not_a_wake);
+  RUN_TEST(test_untaken_wake_cleared_at_bedtime);
+  RUN_TEST(test_morning_appetite_away_and_school);
+  RUN_TEST(test_morning_appetite_is_not_care);
   return UNITY_END();
 }

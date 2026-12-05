@@ -532,6 +532,13 @@ static void runCatchUp(int64_t lastSeenUtc, const char* tag) {
     Serial.println("[care] napped message");
   }
   logCare("caught up");
+  // Morning appetite (need-pacing D3): the time off spanned a wake time, so the pet woke hungry and
+  // thirsty. After the catch-up, before the save; only a hatched animal (an egg's needs are frozen).
+  if (save::lifeRec(activeSpeciesIndex()).kind == (uint8_t)life::Kind::Hatched &&
+      care::wakeBetween(s_schedule, lastSeenUtc, nowUtc, tzOffsetMinutes())) {
+    pet.morningAppetite();
+    logCare("morning appetite (boot)");
+  }
   save::writeNow(pet);
 }
 
@@ -2800,6 +2807,15 @@ void loop() {
     timeCheckPoll();
   }
 #endif
+  // Morning appetite (need-pacing D3): a night -> day edge latched by setNight() this pass (the flag
+  // refresh above, powerDarkPoint's pre-dark refresh, a dark timer wake's pass, or the D/N keys).
+  // After chargeCare + the refresh, so the night was charged as night. Taken EVERY pass, before any
+  // early return, so a latch from an egg / modal pass never fires later.
+  if (pet.takeWake() && activeLife().kind == (uint8_t)life::Kind::Hatched) {
+    pet.morningAppetite();
+    save::markDirty();
+    logCare("morning appetite");
+  }
   // Life minutes: every whole minute elapsed (a dark gap too), and a stage/age refresh on each dark wake pass.
   static uint32_t nextLifeMin = 60000;
   if (s_wakePass || (int32_t)(now - nextLifeMin) >= 0) {

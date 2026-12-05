@@ -127,6 +127,50 @@ void test_time_check_outside_night_or_no_night(void) {
   TEST_ASSERT_EQUAL_INT64(0, care::timeCheckUtc(s, 60, utcOf(2026, 12, 5, 1, 30, 0), 0, 0));
 }
 
+// ---- wakeBetween (need-pacing D3: morning appetite at boot) ----
+
+void test_wake_between_overnight_off(void) {
+  const care::Schedule s = care::defaultSchedule();           // night 20:00 -> 07:00
+  TEST_ASSERT_TRUE(care::wakeBetween(s, FRI_2100_UTC, SAT_0730_UTC, 0));   // off 21:00 -> 07:30 next day
+  TEST_ASSERT_TRUE(care::wakeBetween(s, utcOf(2026, 12, 4, 21, 0, 60), utcOf(2026, 12, 5, 7, 30, 60), 60));   // in CET
+  TEST_ASSERT_TRUE(care::wakeBetween(s, utcOf(2026, 12, 5, 6, 59, 0), utcOf(2026, 12, 5, 7, 0, 0), 0));   // wake == now counts
+}
+
+void test_wake_between_daytime_and_early_morning(void) {
+  const care::Schedule s = care::defaultSchedule();
+  TEST_ASSERT_FALSE(care::wakeBetween(s, utcOf(2026, 12, 5, 14, 0, 0), utcOf(2026, 12, 5, 14, 2, 0), 0));   // a reflash
+  TEST_ASSERT_FALSE(care::wakeBetween(s, utcOf(2026, 12, 5, 5, 0, 0), utcOf(2026, 12, 5, 6, 30, 0), 0));    // still night
+  TEST_ASSERT_FALSE(care::wakeBetween(s, utcOf(2026, 12, 5, 7, 0, 0), utcOf(2026, 12, 5, 19, 0, 0), 0));    // seen at wake: not again
+  TEST_ASSERT_FALSE(care::wakeBetween(s, utcOf(2026, 12, 5, 5, 0, 60), utcOf(2026, 12, 5, 6, 30, 60), 60)); // CET: no sign slip
+  TEST_ASSERT_TRUE(care::wakeBetween(s, utcOf(2026, 12, 5, 5, 0, 60), utcOf(2026, 12, 5, 7, 0, 60), 60));
+}
+
+void test_wake_between_long_gaps(void) {
+  const care::Schedule s = care::defaultSchedule();
+  TEST_ASSERT_TRUE(care::wakeBetween(s, utcOf(2026, 12, 4, 12, 0, 0), utcOf(2026, 12, 6, 12, 0, 0), 0));   // two nights
+  TEST_ASSERT_TRUE(care::wakeBetween(s, utcOf(2026, 12, 4, 12, 0, 0), utcOf(2027, 3, 1, 3, 0, 0), 0));     // months
+}
+
+void test_wake_between_wake_past_midnight(void) {
+  care::Schedule s = care::defaultSchedule();
+  s.bedtimeMin = 22 * 60;                                     // night 22:00 -> 00:30
+  s.wakeMin    = 30;
+  TEST_ASSERT_TRUE(care::wakeBetween(s, utcOf(2026, 12, 4, 23, 0, 60), utcOf(2026, 12, 5, 1, 0, 60), 60));
+  TEST_ASSERT_FALSE(care::wakeBetween(s, utcOf(2026, 12, 4, 23, 0, 60), utcOf(2026, 12, 5, 0, 20, 60), 60));
+  TEST_ASSERT_FALSE(care::wakeBetween(s, utcOf(2026, 12, 5, 0, 30, 60), utcOf(2026, 12, 5, 21, 0, 60), 60));
+}
+
+void test_wake_between_invalid(void) {
+  const care::Schedule s = care::defaultSchedule();
+  TEST_ASSERT_FALSE(care::wakeBetween(s, 0, SAT_0730_UTC, 0));                          // unknown
+  TEST_ASSERT_FALSE(care::wakeBetween(s, care::CATCHUP_MIN_VALID_UTC - 1, SAT_0730_UTC, 0));   // before 2025
+  TEST_ASSERT_FALSE(care::wakeBetween(s, SAT_0730_UTC, FRI_2100_UTC, 0));               // future last-seen
+  TEST_ASSERT_FALSE(care::wakeBetween(s, SAT_0730_UTC, SAT_0730_UTC, 0));               // no gap
+  care::Schedule none = s;
+  none.bedtimeMin = none.wakeMin = 7 * 60;                    // no night: no wake
+  TEST_ASSERT_FALSE(care::wakeBetween(none, FRI_2100_UTC, SAT_0730_UTC, 0));
+}
+
 void test_clock_retry_backoff(void) {
   const uint32_t H = 3600000;
   TEST_ASSERT_EQUAL_UINT32(1 * H, care::clockRetryDelayMs(0));
@@ -156,5 +200,10 @@ int main(int, char**) {
   RUN_TEST(test_time_check_due_once_a_night);
   RUN_TEST(test_time_check_outside_night_or_no_night);
   RUN_TEST(test_clock_retry_backoff);
+  RUN_TEST(test_wake_between_overnight_off);
+  RUN_TEST(test_wake_between_daytime_and_early_morning);
+  RUN_TEST(test_wake_between_long_gaps);
+  RUN_TEST(test_wake_between_wake_past_midnight);
+  RUN_TEST(test_wake_between_invalid);
   return UNITY_END();
 }

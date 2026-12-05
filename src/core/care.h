@@ -46,6 +46,13 @@ bool inNight(const Schedule& s, int minuteOfDay);   // bedtime..wake, wraps midn
 // or not before now. tzOffsetMin = local - UTC in minutes.
 uint32_t catchUpWorldMs(const Schedule& s, int64_t lastSeenUtc, int64_t nowUtc, int tzOffsetMin);
 
+// Morning appetite at boot (need-pacing D3): true when a wake time (the end of the night window,
+// local minute wakeMin) lies in (lastSeenUtc, nowUtc]. False when lastSeen is unknown (0, before
+// 2025, like catchUpWorldMs), when now <= lastSeen, or with no night (bedtime == wake). No loop:
+// the first wake after lastSeen falls on its local day or the next, so any gap is O(1).
+// tzOffsetMin = local - UTC in minutes, ONE fixed offset (like catchUpWorldMs).
+bool wakeBetween(const Schedule& s, int64_t lastSeenUtc, int64_t nowUtc, int tzOffsetMin);
+
 // The next schedule edge strictly after nowUtc (UTC seconds): bedtime, wake time, and on a
 // school day (schoolDays bit set and not inBreak, same rules as inSchool) school start and
 // school end. Used to arm the dark device's timer wake (power-saving D7), so the care flags

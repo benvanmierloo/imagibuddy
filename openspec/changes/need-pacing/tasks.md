@@ -33,19 +33,19 @@ Each numbered group is one story. For each: build it, `bun upload`, check it on 
 
 ## 3. Morning appetite
 
-- [ ] 3.1 In `src/pet.{h,cpp}`, add `MORNING_NEED = 25` and `morningAppetite()` (lowers Hunger and Thirst to 25 when higher; no-op when away; not a care action). In `setNight()`, latch a wake edge (not on the first call after boot) and read it with `takeWake()` (design D3). Add native tests:
+- [x] 3.1 In `src/pet.{h,cpp}`, add `MORNING_NEED = 25` and `morningAppetite()` (lowers Hunger and Thirst to 25 when higher; no-op when away; not a care action). In `setNight()`, latch a wake edge (not on the first call after boot) and read it with `takeWake()` (design D3). Add native tests:
   - a night → day edge with Hunger 77 and Thirst 60 gives 25 and 25, with Fun and Hygiene unchanged
   - Hunger 20 stays 20
   - the first `setNight(false)` after boot does not latch a wake
   - away → no change
-- [ ] 3.2 Add `care::wakeBetween(schedule, lastSeenUtc, nowUtc, tz)` to `src/core/care.{h,cpp}` with `test_care` cases:
+- [x] 3.2 Add `care::wakeBetween(schedule, lastSeenUtc, nowUtc, tz)` to `src/core/care.{h,cpp}` with `test_care` cases:
   - off 21:00 → 07:30 next day = true
   - 14:00 → 14:02 = false
   - off 05:00 → 06:30 = false
   - a gap spanning two nights = true
   - a wrap-past-midnight wake = true
   - invalid last-seen = false
-- [ ] 3.3 In `src/main.cpp`, each loop, if `pet.takeWake()` and the active animal is hatched, call `morningAppetite()` and log `[care] morning appetite`. In `runCatchUp`, after `pet.catchUp()`, apply it when `wakeBetween(...)` is true and the animal is hatched, before the save write.
+- [x] 3.3 In `src/main.cpp`, each loop, if `pet.takeWake()` and the active animal is hatched, call `morningAppetite()` and log `[care] morning appetite`. In `runCatchUp`, after `pet.catchUp()`, apply it when `wakeBetween(...)` is true and the animal is hatched, before the save write.
 - [ ] 3.4 Device check: with the debug keys `N` then `D` (forced night, then day), the pet turns hungry with Hunger and Thirst at 25 and shows the food wish. After a meal it shows the thirsty face.
 
 ## 4. Feed and drink rests

@@ -75,6 +75,18 @@ uint32_t catchUpWorldMs(const Schedule& s, int64_t lastSeenUtc, int64_t nowUtc, 
   return (uint32_t)worldMs;
 }
 
+bool wakeBetween(const Schedule& s, int64_t lastSeenUtc, int64_t nowUtc, int tzOffsetMin) {
+  if (lastSeenUtc == 0 || lastSeenUtc < CATCHUP_MIN_VALID_UTC || lastSeenUtc >= nowUtc) return false;
+  if (s.bedtimeMin == s.wakeMin) return false;               // no night configured: no wake
+  const int64_t tzS   = (int64_t)tzOffsetMin * 60;
+  const int64_t local = lastSeenUtc + tzS;
+  int64_t day = local / 86400;
+  if (local % 86400 < 0) day -= 1;                           // floor
+  int64_t wake = day * 86400 + (int64_t)s.wakeMin * 60 - tzS;   // that local day's wake instant (UTC)
+  if (wake <= lastSeenUtc) wake += 86400;                    // already past: the next day's
+  return wake <= nowUtc;
+}
+
 int64_t nextEdgeUtc(const Schedule& s, int64_t nowUtc, int tzOffsetMin) {
   const int64_t tzS   = (int64_t)tzOffsetMin * 60;
   const int64_t local = nowUtc + tzS;
