@@ -78,9 +78,14 @@ The working tree holds the uncommitted mock (`PetRig::setBodyWidth`, sim `--widt
 
 ## 5. Frame time
 
-- [ ] 5.1 Device check with `-DDEBUG_KEYS`: at weight 40 on a grown-up, `0` then `w`: the 10 s sweep averages
+- [x] 5.1 Device check with `-DDEBUG_KEYS`: at weight 40 on a grown-up, `0` then `w`: the 10 s sweep averages
   ≤ 33 ms; at weight 20 still ≤ 20 ms (spec "Rig frame time"). If over, apply the design's fallback (body slot
   nearest-neighbour or max width 1.2) and re-measure. Record the numbers in the run notes.
+  - Done 2026-12-05 (grown-up via the new `Y` key, 10 s sweep): widening adds ~0.5–4 ms (window noise). Pet cost
+    (refresh minus pet hidden), panda w1.25: 26–29 ms snow / 20 ms decor off (≤ 33, PASS); w1.00: 24.9 / 19.9 ms.
+    Whole refresh exceeds both limits even at w1.00 (panda 43.7 ms snow, 29.3 decor off): the scene and snow decor,
+    which predates this change (see `openspec/runs/2026-12-04-glow-up/frame-time-regression.md`). Accepted by Ben on
+    pet cost; no fallback applied.
 
 ## Workflow follow-up
 
