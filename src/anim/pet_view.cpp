@@ -26,8 +26,12 @@ uint32_t   s_hopT0 = 0;                // millis() of the hop's start; 0 = none
 bool       s_hopOn = false;
 bool       s_feetOvOn = false;         // a game steers the feet (catch): overrides the rest placement
 int        s_feetOvX = 0, s_feetOvY = 0;
-bool       s_trickOn = false;          // a trick overlay is running (play-and-games 8)
+bool       s_trickOn = false;          // the overlay is running: a trick (play-and-games 8) or a grove visit
+bool       s_isVisit = false;          // ... and it is a grove visit (grove-and-rooms D11)
 play::Trick s_trick = play::Trick::Flip;
+play::Visit s_visit = play::Visit::Swing;
+int        s_visitReach = 0;
+bool       s_visitCue = false;         // the visit's POSE_ARRIVE key started (takeVisitCue)
 uint32_t   s_trickT0 = 0;
 uint8_t    s_trickKey = 0xFF;          // the pose key last applied (a new key fires its cue)
 bool       s_trickSpark = false;       // a spark cue waiting for takeTrickSpark()
@@ -38,12 +42,12 @@ bool       s_baby = false;
 uint32_t   s_trickFrames = 0;     // loops of the running trick / hop (8.1 spike: avg frame time)
 uint32_t   s_mRenders = 0, s_mRenderUs = 0, s_mMaxUs = 0;   // refreshes that drew during it (onRefr)
 uint8_t    s_mTrace[64], s_mTraceKey[64];                    // per-render ms + pose key of the running trick / hop (the [rig]   renders line)
-const char* motionName() { return s_trickOn ? play::trickName(s_trick) : "hop"; }
+const char* motionName() { return !s_trickOn ? "hop" : s_isVisit ? play::visitName(s_visit) : play::trickName(s_trick); }
 void motionStart() { s_trickFrames = 0; s_mRenders = s_mRenderUs = s_mMaxUs = 0; }
 void motionReport(uint32_t ms) {
   if (!s_trickFrames) return;
   Serial.printf("[rig] %s%s: %u frames, avg %.1f ms/frame; %u renders, render avg %.1f ms, max %.1f ms\n",
-                s_trickOn ? "trick " : "", motionName(), (unsigned)s_trickFrames, (double)ms / s_trickFrames, (unsigned)s_mRenders,
+                !s_trickOn ? "" : s_isVisit ? "visit " : "trick ", motionName(), (unsigned)s_trickFrames, (double)ms / s_trickFrames, (unsigned)s_mRenders,
                 s_mRenders ? s_mRenderUs / 1000.0 / s_mRenders : 0.0, s_mMaxUs / 1000.0);
   Serial.print("[rig]   renders (key:ms):");
   for (uint32_t i = 0; i < s_mRenders && i < 64; i++) Serial.printf(" %u:%u", (unsigned)s_mTraceKey[i], (unsigned)s_mTrace[i]);
@@ -92,6 +96,7 @@ void onSpeciesChanged() {
     s_feetY = sp.geom.y + fy;
     s_hopOn = false;
     s_trickOn = false;
+    s_isVisit = false;
     s_rig.clearMotion();
     s_feetOvOn = false;
     s_rig.setFeet(s_feetX, s_feetY);
@@ -127,7 +132,7 @@ void showSpecial(Special s, Emotion e) {
 
 void setVisible(bool visible) {
   s_visible = visible;
-  if (!visible && s_trickOn) { s_trickOn = false; s_rig.clearMotion(); }
+  if (!visible && s_trickOn) { s_trickOn = false; s_isVisit = false; s_rig.clearMotion(); }
   applyVisibility();
 }
 
@@ -172,6 +177,7 @@ bool takeTrickSpark(int& x, int& y) {
 bool trick(play::Trick t, uint32_t now) {
   if (!s_rigOn || !s_visible || s_feetOvOn || s_trickOn) return false;
   s_trickOn = true;
+  s_isVisit = false;
   s_trick = t;
   s_trickT0 = now ? now : 1;
   s_trickKey = 0xFF;
@@ -183,6 +189,42 @@ bool trick(play::Trick t, uint32_t now) {
     s_hopOn = false;
     s_rig.setFeet(s_feetX, s_feetY);
   }
+  return true;
+}
+
+bool visit(play::Visit v, int reach, uint32_t now) {
+  if (!s_rigOn || !s_visible || s_feetOvOn || s_trickOn) return false;
+  s_trickOn = true;
+  s_isVisit = true;
+  s_visit = v;
+  s_visitReach = reach;
+  s_visitCue = false;
+  s_trickT0 = now ? now : 1;
+  s_trickKey = 0xFF;
+  s_trickSpark = false;
+#ifdef DEBUG_KEYS
+  motionStart();
+#endif
+  if (s_hopOn) { s_hopOn = false; s_rig.setFeet(s_feetX, s_feetY); }
+  return true;
+}
+
+bool visiting() { return s_trickOn && s_isVisit; }
+
+void cancelVisit() {
+  if (!visiting()) return;
+#ifdef DEBUG_KEYS
+  motionReport(millis() - s_trickT0);
+#endif
+  s_trickOn = false;
+  s_isVisit = false;
+  s_visitCue = false;
+  s_rig.clearMotion();
+}
+
+bool takeVisitCue() {
+  if (!s_visitCue) return false;
+  s_visitCue = false;
   return true;
 }
 
@@ -215,11 +257,14 @@ void tick(uint32_t now, bool touchDown, int tx, int ty) {
   if (!s_rigOn || !s_visible) return;
   if (s_trickOn) {   // the overlay: a keyframe pose, cleared (identity) when the table ends
     play::TrickPose tp;
-    if (s_feetOvOn || !play::trickPose(s_trick, now - s_trickT0, tp)) {
+    const bool on = s_isVisit ? play::visitPose(s_visit, s_visitReach, now - s_trickT0, tp)
+                              : play::trickPose(s_trick, now - s_trickT0, tp);
+    if (s_feetOvOn || !on) {
 #ifdef DEBUG_KEYS
       motionReport(now - s_trickT0);
 #endif
       s_trickOn = false;
+      s_isVisit = false;
       s_rig.clearMotion();
     } else {
 #ifdef DEBUG_KEYS
@@ -236,6 +281,7 @@ void tick(uint32_t now, bool touchDown, int tx, int ty) {
       if (tp.key != s_trickKey) {   // a new pose: its one-shot cue
         s_trickKey = tp.key;
         if (tp.flags & play::POSE_SPARK) s_trickSpark = true;
+        if (tp.flags & play::POSE_ARRIVE) s_visitCue = true;
       }
     }
   }

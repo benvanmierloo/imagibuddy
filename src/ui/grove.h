@@ -38,4 +38,23 @@ void ballSpot(int& x, int& y);     // the kick ball's rest centre in the grass (
 void react(grove::Unlock u, uint32_t now, int flower = -1);
 void tick(uint32_t now);           // advance a reaction: invalidates only when its drawn step changes
 
+// Taps (story 8, D11): the treehouse (its hut, platform and canopy, or the trunk), the pond (8 px around
+// it), the swing (its box), each flower (8 px around it) and the resting ball take a press
+// (LV_EVENT_PRESSED); everywhere else on the tile a press falls through as before. Each object hit-tests its
+// drawn shape (LV_OBJ_FLAG_ADV_HITTEST) rather than its box: the flowers' object spans the front strip.
+constexpr int TAP_BALL = grove::UNLOCK_COUNT;
+typedef void (*TapFn)(int what, int flower);   // what: a grove::Unlock or TAP_BALL; flower: its index (flowers only)
+void onTap(TapFn fn);
+
+// The kick ball resting in the grass (D11): the active animal's own kick-ball prop (CAP_KICK with a ball;
+// null for the others = no ball), straight from flash, scaled down to ~20 px (LV_IMAGE_ALIGN_CONTAIN on a
+// 20 x 20 childless image) at ballSpot, in front of the grass and the flowers, behind the pet. Its press area
+// is 44 x 44. `want` is main's gate (home, no egg, no kick running); it also hides with the scenery (games).
+void buildBall(lv_obj_t* tile);    // ui::buildScene, after buildFront
+void showBall(bool want);          // every loop pass; touches LVGL only on a change
+bool ballShown();
+
+// A point a finger would press on `what` (the n-th flower for flowers): the debug taps. False when not shown.
+bool tapPoint(int what, int flower, int& x, int& y);
+
 }  // namespace grove_view

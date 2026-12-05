@@ -2,6 +2,10 @@
 #include "../ui.h"
 #include <math.h>
 #include <stdio.h>
+#if __has_include("src/core/lv_obj_event_private.h")
+#include "src/core/lv_obj_event_private.h"   // lv_hit_test_info_t: the unlocks hit-test their drawn shape
+#define GROVE_ADV_HIT 1
+#endif
 
 // See grove.h. Every drawing is plain filled rects and pills (draw::fillRect / fillCircle, the direct-fill
 // path), each culled against the clip by the draw:: helpers; no triangles, outlines or pictures.
@@ -55,6 +59,15 @@ Unlock   s_reactU = UNLOCK_COUNT;
 int      s_reactFlower = -1;
 uint32_t s_reactT0 = 0;
 int      s_step[UNLOCK_COUNT] = {};   // drawn step per unlock (0 = at rest)
+// taps and the resting ball (story 8)
+TapFn       s_tapFn = nullptr;
+lv_obj_t*   s_ball = nullptr;
+const void* s_ballSrc = nullptr;      // the active animal's kick-ball prop (const, flash); null = no ball
+bool        s_ballWant = false;       // main's gate
+const int   BALL_DRAW = 20;           // the resting ball's drawn size, px
+const int   BALL_PAD = 12;            // its press area reaches this far around it (44 x 44)
+const int   POND_PAD = 8, FLOWER_PAD = 8, TRUNK_HALF = 10;
+const int   CANOPY_BOTTOM = 92;       // the hut, platform and canopy are above horizon - this; below, the trunk
 const uint32_t SWAY_MS = 2400, RIPPLE_MS = 1500, LIGHT_MS = 1600, WIGGLE_MS = 900;
 
 // ---- colours (RGB565)
@@ -217,6 +230,86 @@ Rect flowersBox() {
   return Rect{(int16_t)x0, (int16_t)y0, (int16_t)(x1 - x0), (int16_t)(y1 - y0)};
 }
 
+// The flower under a press (8 px around each; the nearest centre wins); -1 = none.
+int flowerAt(int x, int y) {
+  int best = -1, bestD = 1 << 30;
+  for (int i = 0; i < s_flowers; i++) {
+    const Rect r = boxAt(FLOWER_BOX, s_flX[i], s_flY[i]);
+    if (x < r.x - FLOWER_PAD || x >= r.x + r.w + FLOWER_PAD || y < r.y - FLOWER_PAD || y >= r.y + r.h + FLOWER_PAD) continue;
+    const int dx = x - (r.x + r.w / 2), dy = y - (r.y + r.h / 2), d = dx * dx + dy * dy;
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  return best;
+}
+
+lv_point_t pressPoint() {
+  lv_point_t p = {0, 0};
+  if (lv_indev_t* in = lv_indev_active()) lv_indev_get_point(in, &p);
+  return p;
+}
+
+// LV_EVENT_HIT_TEST (ADV_HITTEST): the drawn shape, not the box. The treehouse: its hut, platform and canopy,
+// or its trunk; the flowers: near a flower. (The click area, ext included, was already checked.)
+#ifdef GROVE_ADV_HIT
+void hitTest(lv_event_t* e) {
+  lv_hit_test_info_t* info = static_cast<lv_hit_test_info_t*>(lv_event_get_param(e));
+  const Unlock u = (Unlock)(intptr_t)lv_event_get_user_data(e);
+  const int x = info->point->x, y = info->point->y;
+  if (u == UNLOCK_TREEHOUSE) info->res = y <= s_treeY - CANOPY_BOTTOM || (x >= s_treeX - TRUNK_HALF && x <= s_treeX + TRUNK_HALF);
+  else if (u == UNLOCK_FLOWERS) {   // near a flower, but the pond's own box is the pond's (flowers stand on its bank)
+    const Rect p = rect(UNLOCK_POND);
+    const bool onPond = p.w && x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h;
+    info->res = !onPond && flowerAt(x, y) >= 0;
+  }
+}
+#endif
+
+void onPress(lv_event_t* e) {
+  const int what = (int)(intptr_t)lv_event_get_user_data(e);
+  const lv_point_t p = pressPoint();
+  const int flower = what == UNLOCK_FLOWERS ? flowerAt(p.x, p.y) : -1;
+  printf("[grove] press %s %d at %d,%d\n", what == TAP_BALL ? "ball" : what == UNLOCK_POND ? "pond" : what == UNLOCK_SWING ? "swing"
+         : what == UNLOCK_TREEHOUSE ? "treehouse" : "flower", flower, (int)p.x, (int)p.y);
+  if (s_tapFn) s_tapFn(what, flower);
+}
+
+// One unlock object takes presses: clickable, PRESSED -> onPress; ADV hit test where its shape is not its box.
+void makeTappable(lv_obj_t* o, int what, bool adv, int pad) {
+  lv_obj_set_clickable(o, true);
+#ifdef GROVE_ADV_HIT
+  lv_obj_set_adv_hittest(o, adv);
+  if (adv) lv_obj_add_event_cb(o, hitTest, LV_EVENT_HIT_TEST, (void*)(intptr_t)what);
+#else
+  lv_obj_set_adv_hittest(o, false);   // (no private header: the box is the hit area)
+  (void)adv;
+#endif
+  if (pad) lv_obj_set_ext_click_area(o, pad);
+  lv_obj_add_event_cb(o, onPress, LV_EVENT_PRESSED, (void*)(intptr_t)what);
+}
+
+void applyBall() {
+  if (!s_ball) return;
+  const bool on = s_ballSrc && s_ballWant && s_sceneryOn;
+  if (on == !lv_obj_is_hidden(s_ball)) return;
+  draw::show(s_ball, on);
+  printf("[grove] ball %s\n", on ? "resting in the grass" : "hidden");
+}
+
+// The active animal's ball (layout(): boot and every swap) at the layout's spot.
+void placeBall() {
+  if (!s_ball) return;
+  const Species& sp = activeSpecies();
+  const void* src = (sp.caps & CAP_KICK) ? sp.ball : nullptr;
+  if (src && src != s_ballSrc) lv_image_set_src(s_ball, src);   // CONTAIN re-scales it to the 20 x 20 box
+  s_ballSrc = src;
+  int bx, by;
+  ballSpot(bx, by);
+  if (lv_obj_get_x(s_ball) != bx - BALL_DRAW / 2 || lv_obj_get_y(s_ball) != by - BALL_DRAW / 2)
+    lv_obj_set_pos(s_ball, bx - BALL_DRAW / 2, by - BALL_DRAW / 2);
+  applyBall();
+  printf("[grove] ball %s at %d,%d\n", src ? "shown for this animal" : "none for this animal", bx, by);
+}
+
 // Show / hide every object for the count and the scenery flag; place the flowers' box (it grows with them).
 void apply() {
   for (int u = 0; u < UNLOCK_COUNT; u++) {
@@ -224,6 +317,7 @@ void apply() {
     draw::show(s_obj[u], on);
   }
   if (s_flowers) place(s_obj[UNLOCK_FLOWERS], flowersBox());
+  applyBall();
 }
 
 }  // namespace
@@ -235,12 +329,50 @@ void buildBack(lv_obj_t* tile) {
   draw::show(s_obj[UNLOCK_TREEHOUSE], false);
   draw::show(s_obj[UNLOCK_POND], false);
   draw::show(s_obj[UNLOCK_SWING], false);
+  makeTappable(s_obj[UNLOCK_TREEHOUSE], UNLOCK_TREEHOUSE, true, 0);
+  makeTappable(s_obj[UNLOCK_POND], UNLOCK_POND, false, POND_PAD);
+  makeTappable(s_obj[UNLOCK_SWING], UNLOCK_SWING, false, 0);
 }
 
 void buildFront(lv_obj_t* tile) {
   s_obj[UNLOCK_FLOWERS] = draw::obj(tile, 0, 0, 1, 1, flowersCb);
   draw::show(s_obj[UNLOCK_FLOWERS], false);
+  makeTappable(s_obj[UNLOCK_FLOWERS], UNLOCK_FLOWERS, true, FLOWER_PAD);
   layout();
+}
+
+void buildBall(lv_obj_t* tile) {
+  s_ball = lv_image_create(tile);
+  lv_obj_set_scrollable(s_ball, false);
+  lv_obj_set_size(s_ball, BALL_DRAW, BALL_DRAW);
+  lv_image_set_inner_align(s_ball, LV_IMAGE_ALIGN_CONTAIN);   // the 80 px prop drawn at 20 px (scale 64), no transform style
+  makeTappable(s_ball, TAP_BALL, false, BALL_PAD);
+  draw::show(s_ball, false);
+  placeBall();
+}
+
+void onTap(TapFn fn) { s_tapFn = fn; }
+
+void showBall(bool want) {
+  if (want == s_ballWant) return;
+  s_ballWant = want;
+  applyBall();
+}
+
+bool ballShown() { return s_ball && !lv_obj_is_hidden(s_ball); }
+
+bool tapPoint(int what, int flower, int& x, int& y) {
+  if (what == TAP_BALL) { if (!ballShown()) return false; ballSpot(x, y); return true; }
+  if (what < 0 || what >= UNLOCK_COUNT || !shown((Unlock)what)) return false;
+  Rect r;
+  switch (what) {
+    case UNLOCK_TREEHOUSE: x = s_treeX - 19; y = s_treeY - 109; return true;   // the hut's middle
+    case UNLOCK_FLOWERS:   r = flowerRect(flower < 0 ? 0 : flower); if (!r.w) return false; break;
+    default:               r = rect((Unlock)what); break;
+  }
+  x = r.x + r.w / 2;
+  y = r.y + r.h / 2;
+  return true;
 }
 
 void layout() {
@@ -257,6 +389,7 @@ void layout() {
   place(s_obj[UNLOCK_SWING], boxAt(SWING_BOX, s_swingX, s_swingY));
   place(s_obj[UNLOCK_POND], boxAt(POND_BOX, s_pondX, s_pondY));
   apply();
+  placeBall();
   for (lv_obj_t* o : s_obj) if (o) lv_obj_invalidate(o);
 }
 

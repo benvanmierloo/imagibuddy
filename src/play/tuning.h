@@ -70,4 +70,13 @@ constexpr uint32_t TRICK_JUMP_MS     = 1200;
 constexpr uint32_t BOOK_GAP_MS       = 20 * 60000UL;        // one counted book per animal per this (RAM only)
 constexpr int      BOOK_TRICK_AT[5]  = {2, 4, 7, 10, 14};   // counted books that teach wink, bow, peekaboo, wiggle, jump
 
+// --- grove play (grove-and-rooms D11) ---
+constexpr uint32_t VISIT_MS          = 3100;  // a visit: hop over, play at the unlock, hop back
+constexpr int      VISIT_REACH_MAX   = 48;    // px a visit goes toward its unlock at most (stops short of it,
+                                              // so the reaction stays in view and the pet clear of the arrow tabs)
+constexpr int      VISIT_REACH_SWING = 24;    // ... and toward the swing (further, the pet hides its seat and sway)
+constexpr int      VISIT_EDGE_PX     = 2;     // ... and the pet's box stays at least this far inside the screen
+constexpr uint32_t SHOWOFF_MIN_MS    = 45000; // a show-off trick in the Grove: this long after the last touch or
+constexpr uint32_t SHOWOFF_MAX_MS    = 90000; // show-off, at random in between
+
 }  // namespace play_tune

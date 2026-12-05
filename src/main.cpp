@@ -675,6 +675,7 @@ static int s_kickPose = -1;        // which pose is in the pose buffer (-1 none,
 
 // forced < 0: the next kind in quick play's rotation (supported, never the kick); else exactly that kind.
 static void startPlay(uint32_t now, int forced = -1) {
+  if (pet_view::visiting()) pet_view::cancelVisit();   // a play takes the pet (kick > visit); visitTick logs the end
   int k = forced;
   if (k < 0) {
     k = s_playKind;
@@ -2096,8 +2097,14 @@ static bool groveBarShown() { return s_starsObj && !lv_obj_has_flag(s_starsObj, 
 // cuddle session, a completed bath, a tuck-in; story 8's grove visits and kick call it too). A first one
 // today pops a star from the pet in whatever room (fx, like the care sparkles) and, with the Grove's bar
 // shown, sparkles its slot. Saved at once when anything changed (a new star, a new day, a credit).
+#ifdef DEBUG_KEYS
+static bool s_dbgNoStar = false;   // '~9': no star is earned (RAM only), so a test can play on an animal without crediting a day
+#endif
 static void earnStar(grove::Star s) {
   if (activeLife().kind != (uint8_t)life::Kind::Hatched) return;
+#ifdef DEBUG_KEYS
+  if (s_dbgNoStar) { Serial.printf("[grove] star %d: DEBUG no-star mode, not earned\n", (int)s); return; }
+#endif
   const int slot = activeSpeciesIndex();
   grove::GroveState& g = grove_save::rec(slot);
   const uint16_t today = groveToday();
@@ -2300,7 +2307,7 @@ static void creditCuddleSession() {
 
 static void onPetEdge(pethit::Edge edge, int x, int y) {
   const uint32_t now = millis();
-  if (!canTouchPet()) return;
+  if (!canTouchPet() || pet_view::visiting()) return;
   if (edge == pethit::PRESS) {
     if (s_cdSession && play::bridges(s_cdRelMs, s_cdRelX, s_cdRelY, now, x, y)) {
       s_cuddle.sample(x, y, now);               // the same touch after a contact drop
@@ -2436,7 +2443,165 @@ static void cuddleTick(uint32_t now) {
   if (s_cdDown && !s_touchDown) onPetEdge(pethit::RELEASE, s_cdRelX, s_cdRelY);   // pethit hid mid-touch: no release edge came
   if (s_cdSession && !s_cdDown && now - s_cdRelMs > play_tune::BRIDGE_MS) creditCuddleSession();
   if (s_happyUntil && (int32_t)(now - s_happyUntil) >= 0) s_happyUntil = 0;
-  pethit::enable(canTouchPet());
+  pethit::enable(canTouchPet() && !pet_view::visiting());   // a visit takes the pet away: no cuddle on its empty spot
+}
+
+// --- grove play (grove-and-rooms D11, story 8): the ball in the grass, visits, show-off tricks ---
+// A tap on the resting ball kicks it (PLAY_KICK) as a play. A tap on the pond, swing or treehouse sends an awake,
+// well, idle pet at home on a ~3 s visit (play::visitPose through pet_view: the trick overlay, so kick > visit >
+// tic > emotion); otherwise the unlock only reacts. Both count as a quick play: Fun, weight burn and the fun star,
+// no play point. A flower only wiggles.
+struct GroveVisit {
+  bool on = false;
+  grove::Unlock u = grove::UNLOCK_POND;
+  int reach = 0;
+  uint32_t start = 0;
+  int homeX = 0, homeY = 0;   // the head anchor at the start (the end is logged against it)
+  bool checkHome = false;     // cut short: log the head anchor on the next pass, once the rig placed it home
+};
+static GroveVisit s_gv;
+
+static play::Visit visitKind(grove::Unlock u) {
+  return u == grove::UNLOCK_SWING ? play::Visit::Swing : u == grove::UNLOCK_POND ? play::Visit::Pond : play::Visit::Treehouse;
+}
+
+// Why the pet can't play in the Grove right now (nullptr = it can): at home and hatched, Normal mode, nothing
+// modal, awake, and nothing else running. `visit` also needs it well (a sick pet may kick, as it may quick-play).
+static const char* grovePlayRefusal(bool visit) {
+  if (pet.presence() != Presence::Home || s_eggOn || !pet_view::visible()) return "not home";
+  if (activeLife().kind != (uint8_t)life::Kind::Hatched) return "not hatched";
+  if (s_mode != Mode::Normal || s_pickerOpen || namepad::isOpen() || s_party.active) return "busy";
+  if (petAsleep() || pet.stageNapping()) return "asleep";
+  if (visit && pet.sick()) return "sick";
+  if (eat.active) return "eating";
+  if (play_.active || cln.active || pet_view::tricking() || pet.emotion() == Emotion::Reading || s_cdDown) return "busy";
+  if (rooms::current() != rooms::GROVE) return "not in the Grove";
+  return nullptr;
+}
+
+// The ball in the grass: the kick, as a play (quick play's accounting: the fun star, Fun + weight burn, the stars
+// burst, a care note; no play point). Asleep: the sleepy bubble, as the Games corner's buttons. A visit gives way.
+static void onBallTap(uint32_t now) {
+  if (pet_view::visiting()) { pet_view::cancelVisit(); Serial.println("[grove] visit cut short (the ball: kick > visit)"); }
+  const char* why = grovePlayRefusal(false);
+  if (why && !strcmp(why, "asleep") && pet.presence() == Presence::Home) fx::say(&icon_moon, tr(TextId::PlaySleeping));
+  if (why || !playKindSupported(PLAY_KICK)) {
+    Serial.printf("[play] grove ball: %s, no kick\n", why ? why : "no kick for this animal");
+    return;
+  }
+  const unsigned fun0 = pet.fun();
+  earnStar(grove::STAR_FUN);                      // the pop first, the play's stars after (as quick play)
+  pet.play(); startPlay(now, PLAY_KICK); rewardFor(Reward::Play);
+  careNote(life::CareKind::Play);
+  Serial.printf("[play] grove ball: kick (Fun %u -> %u, weight %u)\n", fun0, (unsigned)pet.fun(), (unsigned)pet.state().weight);
+}
+
+static void visitLog(const char* what) {
+  int hx = 0, hy = 0, hw = 0;
+  petHeadAnchor(hx, hy, hw);
+  Serial.printf("[grove] visit %s %s: head at %d,%d (start %d,%d)\n", play::visitName(visitKind(s_gv.u)), what, hx, hy,
+                s_gv.homeX, s_gv.homeY);
+}
+
+// A visit is over or was cut short: the pet is on its spot again; the emotion floor and the idle rotation resume.
+static void visitEnded(uint32_t now, const char* why) {
+  s_gv.on = false;
+  updateGiraffe(shownEmotion());
+  engine.enterIdle(now);
+  visitLog(why);
+}
+
+static void onGroveTap(int what, int flower) {
+  const uint32_t now = millis();
+  if (what == grove_view::TAP_BALL) { onBallTap(now); return; }
+  if (what < 0 || what >= grove::UNLOCK_COUNT) return;
+  const grove::Unlock u = (grove::Unlock)what;
+  if (u == grove::UNLOCK_FLOWERS) {               // a flower only wiggles (changes nothing)
+    grove_view::react(u, now, flower);
+    Serial.printf("[grove] tap flower %d: wiggle\n", flower);
+    return;
+  }
+  const char* why = pet_view::visiting() ? "on a visit" : grovePlayRefusal(true);
+  if (!why) {
+    const Rect pb = stagePetBox(), r = grove_view::rect(u);
+    const int reach = play::visitReach(pb.x, pb.w, r.x + r.w / 2, SCR_W,
+                                       u == grove::UNLOCK_SWING ? play_tune::VISIT_REACH_SWING : play_tune::VISIT_REACH_MAX);
+    const unsigned fun0 = pet.fun();
+    earnStar(grove::STAR_FUN);                    // a visit is a quick play (D11): the fun star, Fun + weight burn
+    pet.play();
+    careNote(life::CareKind::Play);
+    updateGiraffe(shownEmotion());                // a tic or idle look ends: the visit owns the pet
+    if (pet_view::visit(visitKind(u), reach, now)) {
+      s_gv.on = true; s_gv.u = u; s_gv.reach = reach; s_gv.start = now;
+      int hw = 0;
+      if (!petHeadAnchor(s_gv.homeX, s_gv.homeY, hw)) s_gv.homeX = s_gv.homeY = 0;
+      Serial.printf("[grove] visit %s start: reach %+d (pet box x %d-%d), Fun %u -> %u\n", play::visitName(visitKind(u)), reach,
+                    pb.x, pb.x + pb.w - 1, fun0, (unsigned)pet.fun());
+      return;
+    }
+    why = "the rig refused";
+  }
+  grove_view::react(u, now);                      // the pet can't come: the unlock only reacts
+  Serial.printf("[grove] tap %s: %s, the %s only reacts\n", UNLOCK_NAME[u], why, UNLOCK_NAME[u]);
+}
+
+// Once a pass (after the modal returns, before the pose writer): end a visit that is over, cut one short when
+// something needs the pet (it is back on its spot at once), and point the eyes at the unlock while it plays.
+static void visitTick(uint32_t now, bool home) {
+  if (s_gv.checkHome) { s_gv.checkHome = false; visitLog("back on its spot"); }
+  if (!s_gv.on) return;
+  if (!pet_view::visiting()) { visitEnded(now, "done"); return; }   // over (or dropped by a swap / hiding)
+  const char* why = !home || s_eggOn ? "left home" : s_mode != Mode::Normal ? "a mode started"
+                  : rooms::current() != rooms::GROVE ? "room changed" : eat.active ? "eating" : play_.active ? "a play started"
+                  : cln.active ? "cleaning" : petAsleep() || pet.stageNapping() ? "asleep" : pet.sick() ? "sick"
+                  : s_party.active ? "party" : !pet_view::visible() ? "hidden" : nullptr;
+  if (why) {
+    pet_view::cancelVisit();
+    char b[40];
+    snprintf(b, sizeof(b), "cut short (%s)", why);
+    visitEnded(now, b);
+    s_gv.checkHome = true;
+    return;
+  }
+  const uint32_t t = now - s_gv.start;
+  int gx, gy;
+  if (t >= 750 && t < 2250 && grove_view::tapPoint(s_gv.u, -1, gx, gy)) pet_view::lookAt(gx, gy, pet_view::LOOK_PROP);
+}
+
+// The visit's play started (its POSE_ARRIVE key): the unlock reacts in sync (the swing sways, the pond ripples
+// and splashes, the treehouse's window lights up) and the play's stars burst, as for a quick play.
+static void visitArrived(uint32_t now) {
+  if (!s_gv.on) return;
+  grove_view::react(s_gv.u, now);
+  if (s_gv.u == grove::UNLOCK_POND) {
+    const Rect r = grove_view::rect(grove::UNLOCK_POND);
+    fx::burst(fx::Particle::Spark, r.x + r.w / 2, r.y + 2, 4, 20, fx::Motion::Up);   // droplets
+  }
+  rewardFor(Reward::Play);
+  visitLog("arrived");
+}
+
+// Show-off tricks (D11): in the Grove, a happy, awake, idle pet at home that knows a trick does one on its own,
+// 45-90 s after the last touch or show-off. Never indoors, never while a bubble shows, never once the doze began.
+// If one is due while something is going on it waits (no re-roll), so a 2-minute idle stretch always sees one
+// before the doze (150 s). It gives nothing, and it is not activity (the doze still comes).
+static uint32_t s_showOffAt = 0;        // when the next one is due (0 = not armed yet)
+static uint32_t s_showOffTouch = 0;     // the s_lastInteract it was armed from
+static void showOffArm(uint32_t from) {
+  s_showOffAt = from + play_tune::SHOWOFF_MIN_MS + esp_random() % (play_tune::SHOWOFF_MAX_MS - play_tune::SHOWOFF_MIN_MS + 1);
+  if (!s_showOffAt) s_showOffAt = 1;
+}
+static void showOffTick(uint32_t now, bool home) {
+  if (!s_showOffAt || s_lastInteract != s_showOffTouch) {   // any touch (or key) restarts the wait
+    s_showOffTouch = s_lastInteract;
+    showOffArm(now);
+  }
+  if ((int32_t)(now - s_showOffAt) < 0) return;
+  if (!home || rooms::current() != rooms::GROVE || s_dark || s_dozing || s_bubble.active || fx::speaking() ||
+      shownEmotion() != Emotion::Happy || grovePlayRefusal(false) || !play_save::rec(activeSpeciesIndex()).tricks)
+    return;
+  if (performTrick(now)) Serial.printf("[play] show-off in the Grove (%u s after the last touch)\n", (unsigned)((now - s_lastInteract) / 1000));
+  showOffArm(now);
 }
 
 // --- shortcuts to the room that helps (grove-and-rooms D7) ---
@@ -2486,6 +2651,25 @@ static void dbgShortcutTap(int k) {
 }
 // DEBUG_KEYS '@' then '1'..'4': a synthetic tap on the n-th star target of the Grove's bar (tummy, fun, clean, bedtime).
 static bool s_dbgStarKey = false;
+// DEBUG_KEYS '~' then '0'..'4': a synthetic tap on the grove's ball (0), the first flower (1), the pond (2), the
+// swing (3) or the treehouse's hut (4), through LVGL's real pointer path; '5' taps the pet's middle (a trick or a
+// hop); '9' toggles the no-star mode (earnStar earns nothing, RAM only).
+static bool s_dbgGroveKey = false;
+static void dbgGroveTap(int k) {
+  if (k == 5) {
+    const Rect pb = stagePetBox();
+    Serial.printf("[grove] debug tap the pet at %d,%d (room %d)\n", pb.x + pb.w / 2, pb.y + pb.h / 2, rooms::current());
+    dbgTap(pb.x + pb.w / 2, pb.y + pb.h / 2);
+    return;
+  }
+  if (k == 9) { s_dbgNoStar = !s_dbgNoStar; Serial.printf("[grove] DEBUG no-star mode %s\n", s_dbgNoStar ? "on" : "off"); return; }
+  static const char* const NAME[5] = {"ball", "flower", "pond", "swing", "treehouse"};
+  const int what = k == 0 ? grove_view::TAP_BALL : k - 1;
+  int x, y;
+  if (!grove_view::tapPoint(what, 0, x, y)) { Serial.printf("[grove] debug tap %s: not shown\n", NAME[k]); return; }
+  Serial.printf("[grove] debug tap %s at %d,%d\n", NAME[k], x, y);
+  dbgTap(x, y);
+}
 static void dbgStarTap(int nth) {
   if (!groveBarShown()) { Serial.printf("[grove] debug tap star %d: the Grove's stars are not shown\n", nth); return; }
   const Rect r = stars::slotRect(nth - 1);
@@ -2903,6 +3087,7 @@ void setup() {
   fx::setHeadAnchor(headForFx);
   fx::build(ov);                       // particle pool + speech bubble, in front of the pet
   pethit::build(ov, onPetEdge);        // the pet touch layer: above the pet + effects, below every control (D1)
+  grove_view::onTap(onGroveTap);       // the ball in the grass, visits, flower wiggles (D11)
   pethit::setBox(spriteX(), spriteY(), spriteW(), spriteH());
   anim::buildThoughtTap(ov, onWishTap);   // the wish bubble's touch target: above the pet hit object (D7)
   bath::build(ov);                     // sponge + progress bar + bubbles (hidden): above the pet hit object
@@ -3032,6 +3217,11 @@ void loop() {
       if (c >= '1' && c <= '4') { dbgStarTap(c - '0'); continue; }
     }
     if (c == '@') { s_dbgStarKey = true; continue; }
+    if (s_dbgGroveKey) {                  // '~' + a digit: tap the grove's ball / flower / pond / swing / treehouse
+      s_dbgGroveKey = false;
+      if ((c >= '0' && c <= '5') || c == '9') { dbgGroveTap(c - '0'); continue; }
+    }
+    if (c == '~') { s_dbgGroveKey = true; continue; }
     if (c == 'Z') powerApply(s_idle.skip(millis()));          // next idle stage now (Awake > Dozing > Dimmed; Dark in group 4)
     else if (grownups::debugKey(c)) {}         // T virtual BOOT, Y open, C cancel
     else if (c == 'O') grownups::openSettingsConfirm();   // as after a 3 s gear hold
@@ -3117,6 +3307,8 @@ void loop() {
                       (long long)s_lastSyncUtc, (long long)s_lastCheckUtc);
         grove_save::log(activeSpeciesIndex(), groveToday(), "state");
         Serial.printf("[grove] powered-on %lu min, bar stars 0x%X\n", (unsigned long)grove_save::poweredOnMin(), (unsigned)stars::shown());
+        { const play_save::Rec& pr = play_save::rec(activeSpeciesIndex());
+          Serial.printf("[play] %s pts=%u books=%u tricks=0x%02X\n", activeSpecies().name, (unsigned)pr.points, (unsigned)pr.books, (unsigned)pr.tricks); }
       }
       else if (c == 'H') { pet.callHome(); logCare("home"); }
       else if (c == 'A') {                    // off to grandma's now (as after a day sick); 'H' calls home
@@ -3384,8 +3576,9 @@ void loop() {
   }
 
   // Pet ownership: eat expiry, emotion changes, ambient animations. Exactly one
-  // pose writer per frame (kick > tic > emotion).
+  // pose writer per frame (kick > visit > tic > emotion).
   const bool home = pet.presence() == Presence::Home;
+  visitTick(now, home);   // a grove visit: over, cut short, or the eyes on the unlock (D11)
   if (home != s_wasHome) {              // left for / came back from school / grandma's
     s_wasHome = home;
     bool show = home;
@@ -3413,6 +3606,8 @@ void loop() {
     }
   } else if (play_.active && play_.kind == PLAY_KICK) {
     tickKick(now);
+  } else if (pet_view::visiting()) {
+    // a grove visit owns the pet (kick > visit > tic > emotion): no tic, no emotion write until visitTick ends it
   } else {
     const Emotion e = shownEmotion();
     if (e != engine.emotion()) {
@@ -3572,10 +3767,13 @@ void loop() {
   grove_save::tick(now);  // the grove's minute counter + day clock (≤ once / 15 min; events are written at once)
   grove_view::set(grove_save::rec(activeSpeciesIndex()).goodDays);   // the unlocks follow a credit, a swap, '+' (no-op unless changed)
   grove_view::tick(now);  // an unlock's reaction (sway, ripple, lit window, wiggle)
+  grove_view::showBall(home && !s_eggOn && !(play_.active && play_.kind == PLAY_KICK));   // the resting ball hides while the kick runs
+  showOffTick(now, home); // a show-off trick in the Grove now and then (D11)
   save::tick(now, pet);   // persist on change, throttled (≤ once / 5 s)
 
   pet_view::tick(now, s_touchDown, s_tx, s_ty);   // rig: breathe, blink, eyes follow the finger
   { int sx, sy; if (pet_view::takeTrickSpark(sx, sy)) fx::burst(fx::Particle::Spark, sx, sy + 20, 4, 70); }   // a trick's "wow"
+  if (pet_view::takeVisitCue()) visitArrived(now);   // a visit reached its unlock: the unlock reacts in sync
   gift::tick(now);                // the worn accessory follows the head (after the rig moved it)
 #ifdef DEBUG_KEYS
   pet_view::debugStats(now);

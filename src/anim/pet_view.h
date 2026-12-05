@@ -56,7 +56,16 @@ void hop(uint32_t now);
 // play/tricks.cpp), face / blink / gaze keep running; never a pose write. Refused (false) while
 // hidden, in game steering, or while another trick runs. A hop is dropped while a trick runs.
 bool trick(play::Trick t, uint32_t now);
-bool tricking();
+bool tricking();   // the overlay is busy: a trick OR a grove visit (so every "no trick running" guard covers visits)
+
+// A grove visit (grove-and-rooms D11): the same overlay, `reach` px toward an unlock (play::visitPose; the
+// caller clamps it with play::visitReach). Refused like a trick. The feet placement never changes, so the
+// pet ends exactly on its spot; cancelVisit() cuts it short (the pet is back on its spot at once).
+bool visit(play::Visit v, int reach, uint32_t now);
+bool visiting();
+void cancelVisit();
+// The visit's play started this tick (its POSE_ARRIVE key): true once.
+bool takeVisitCue();
 // A trick pose asked for a spark burst (play::POSE_SPARK) this tick: true once, with the head's
 // top-centre. The caller fires the burst (ui/fx sits above this layer).
 bool takeTrickSpark(int& x, int& y);

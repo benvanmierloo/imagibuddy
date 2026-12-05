@@ -292,6 +292,7 @@ void buildScene(lv_obj_t* screen) {
   }
   s_grass = draw::obj(s_grove, 0, 0, SCR_W, SCR_H, grassDraw);
   grove_view::buildFront(s_grove);  // the flowers (D9): in front of the grass, behind the pet (overlay)
+  grove_view::buildBall(s_grove);   // the kick ball resting in the grass (D11): in front of the flowers
 
   // The indoor tiles' poop (D5): the same spots, in each tile's own layer. rooms::build adds the
   // backdrops later and sends them to the back of the tile, so these draw above them.

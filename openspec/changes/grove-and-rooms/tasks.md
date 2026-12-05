@@ -122,11 +122,11 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
 
 ## 8. Grove play
 
-- [ ] 8.1 The ball in the grass (design D11): a scaled `lv_image` of the kick-ball prop at the layout's ball spot, only for `CAP_KICK` animals. A tap runs `PLAY_KICK` as a play and earns the fun star; the resting ball hides during the kick. Verify on device:
+- [x] 8.1 The ball in the grass (design D11): a scaled `lv_image` of the kick-ball prop at the layout's ball spot, only for `CAP_KICK` animals. A tap runs `PLAY_KICK` as a play and earns the fun star; the resting ball hides during the kick. Verify on device:
   - the cheetah kicks from the grass and its Fun rises;
   - the duck shows no ball;
   - quick play never kicks.
-- [ ] 8.2 Unlock visits (design D11). For an awake, well, home, idle pet, a tap on the pond, swing or treehouse starts a ~3 s visit:
+- [x] 8.2 Unlock visits (design D11). For an awake, well, home, idle pet, a tap on the pond, swing or treehouse starts a ~3 s visit:
   - whole-pixel hops toward the anchor, clamped on screen;
   - a pose series: sway, splash particles, or wave;
   - hops back.
@@ -135,7 +135,7 @@ Every prerequisite change is archived on `main`. Each numbered group is one stor
   - each visit plays and returns the pet to its spot;
   - Fun rises and the fun star is earned;
   - a tap while the pet sleeps only ripples the pond.
-- [ ] 8.3 Show-off tricks (design D11): in the Grove, a happy, awake, idle, home pet that knows a trick performs one at random about every 45–90 s. This never happens indoors, while a bubble shows, or once the doze has begun, and it changes nothing. Verify on device: a panda that knows wink shows off within 2 minutes idle in the Grove and never in the Kitchen; tapping the pet still performs a trick in every room.
+- [x] 8.3 Show-off tricks (design D11): in the Grove, a happy, awake, idle, home pet that knows a trick performs one at random about every 45–90 s. This never happens indoors, while a bubble shows, or once the doze has begun, and it changes nothing. Verify on device: a panda that knows wink shows off within 2 minutes idle in the Grove and never in the Kitchen; tapping the pet still performs a trick in every room.
 
 ## 9. Optional swipe
 
@@ -408,3 +408,38 @@ Stories are committed once they compile, `bun native` passes and the agent's ser
     - the panel look of anything above.
   - The board's records after the checks: the duck has 11 good-care days (reveal played), the fun star today; the panda 0 good-care days with the tummy and clean stars today, its needs as before (H94 T71 F38 C45, no missed bedtime, no morning appetite fired; a forced night (`N`) was on while it was active at the end of one run, until the next reset); the other five 0. The panda is active.
   - The plain `bun upload` build is on the board at the end. It boots (no crash signature), and its `[grove]` lines match the above.
+- **Story 8:**
+  - The resting ball in the grass (panda, cheetah, every `CAP_KICK` animal): a 20 x 20 ball at 73,183, in front of the treehouse trunk's foot, under the left poops; it hides while the kick runs. The kick's own ball still rolls in from the right (the existing choreography); whether a ball that leaves the grass and another that rolls in from the edge reads well is for the panel.
+  - The visits on the panel: the two hops there and back, the swing's sway at the seat (reach 24, so the seat stays visible beside the pet), the pond's crouch, O mouth and splash sparks, the treehouse's look up and wave with the ear and tail flicks, and the unlock's reaction (sway, ripple, lit window) as the pet arrives. The look-check PNGs (scratch harness: the real Grove tile, rig, ball and visit poses; not in the repo, and the scratchpad may be cleared): `/private/tmp/claude-501/s/239589102710/scratchpad/s8/visit_sheet2.png` (cheetah rest, mid-hop, swing, pond; duck treehouse with the window lit, pond; panda swing, rest with its ball), `/private/tmp/claude-501/s/239589102710/scratchpad/s8/swing_sheet.png`, `/private/tmp/claude-501/s/239589102710/scratchpad/s8/visit_sheet.png`.
+  - A real finger on the ball, each unlock and a flower (the hit boxes below), and a show-off trick in the Grove on the panel.
+
+  Serial-verified (DEBUG_KEYS + POWER_NO_SLEEP; the new `~` keys tap through LVGL's real pointer path):
+  - Ball (8.1), on the panda with a forced day and the no-star mode (`~9`), because the cheetah is unstarted and a fun star would be the panda's third today (a good-care day): `~0` → `[grove] press ball`, `[play] grove ball: kick (Fun 28 -> 53, weight 24)`, `[grove] ball hidden`, then `ball resting in the grass` once the kick ended; again 53 → 78. The star path ran (`star 2: DEBUG no-star mode, not earned`). At the real night (asleep): `grove ball: asleep, no kick` and the sleepy bubble.
+  - The duck: `[grove] ball none for this animal at 73,183` on the swap, `~0` → `debug tap ball: not shown`. The panda back: `ball shown for this animal`.
+  - Quick play never kicks: five Games corner presses (`#3`) → `quick play kind 0, 1, 0, 1, 0` (never 3).
+  - Visits (8.2), on the duck (good 11, every unlock), the positions from `petHeadAnchor`: swing `reach +24`, `arrived: head at 190,107 (start 163,107)`, `done: head at 163,107`; treehouse `reach -48`, `arrived 114,105`, `done 163,107 (start 163,107)`; pond `reach +48`, `arrived 212,112`, `done 163,108 (start 163,108)`, twice. Fun 63 → 88 on the first visit (then 88 → 100), weight -1 each, `star fun: already today` (the duck had it). Every visit ended on its start spot.
+  - Cut short (one check a pass; the pet snaps home): the room changed (`>` mid-swing: `cut short (room changed): head at 190,108`), a mode started (`c`, the bath: `cut short (a mode started)`, then `back on its spot: head at 163,107 (start 163,106)`), eating (`f` mid-treehouse: `cut short (eating)`, then `back on its spot: 162,107 (start 163,108)`; the 1 px is breathing). A pet tap during a visit (`~5`) pressed nothing: the pet's hit object is off while it visits.
+  - Asleep: `N`, `b` (tuck-in), `~2` → `[grove] tap pond: asleep, the pond only reacts`. Flowers: `~1` → `tap flower 0: wiggle`.
+  - Show-off (8.3), the panda (knows flip, dance, wink, bow): forced day, fed, left idle in the Grove → `[play] trick wink`, `[play] show-off in the Grove (65 s after the last touch)`. In the Kitchen, happy, for about 130 s: no trick. A pet tap (`~5`) in every room: Kitchen wink, Games corner wink, Bathroom wink, Bedroom dance, Grove flip.
+  - Frame time during a visit (the `[rig] visit` line, duck, forced day, Grove), each against the idle of its own run: swing 89 frames, 34.9 ms/frame avg, renders avg 29.4 ms, max 69.8, and treehouse 32.0 ms/frame, renders 28.3 / max 65.0, in a run with the clock unknown (idle 14-19 ms avg); pond 47.4 and 43.8 ms/frame, renders 40.1 / 37.1, max 81.1 / 77.9, in a run with the clock known at 20:14 (idle 23-31 ms avg). The baseline moved between the runs, so the pond's extra cost (its splash) is not separated from that. The kick from the grass (panda): 31.4-35.0 ms avg, max 94 ms.
+  - Heap: a one-time few hundred bytes on the first use, flat on repeats (debug build): the first swing 79252 → 78824, the first pond 78964 → 78636, the first treehouse 78536 → 78308 (a meal overlapped); the repeat pond held 78636 → 78636, and 78308 stayed flat for the last minute through a tuck-in, the asleep pond and a flower. Plain build against story 7's on the same board: `lvgl display` → `scene objects` 17532 → 18120 B (the ball image, +588); `objects built` 87892 → 87248, `first frame` 87000 → 86344; the largest block 36852 / 34804, unchanged.
+
+  Notes:
+  - Interruption rules: a visit is cut, and the pet snaps home that pass, when the pet leaves home, a mode starts, the room changes, it eats, a play (kick) starts, it is cleaned, falls asleep (night, doze, nap), gets sick, a party starts or it is hidden. A swap, `setVisible(false)` or a trick clears it inside `pet_view`. A kick cancels a visit (kick > visit). During a visit the loop writes no tic or emotion, and the eyes look at the unlock while it plays.
+  - Hit boxes: the treehouse is its hut (above the trunk's top) or the trunk ±10 px, not its whole canopy box; the swing its box; the pond its box plus 8 px; the flowers within 8 px of a flower, but never inside the pond's box (the first board run hit flower 6 on the pond's bank at the pond's centre; the pond now wins). The ball has 12 px extra around its 20 px. The overlay passes presses through; the pet's own hit object sits above the Grove tile.
+  - A refused visit makes only the unlock react (`[grove] tap <u>: <why>, the <u> only reacts`); flowers always only wiggle and give nothing.
+  - The reach is half the way from the pet's centre to the unlock, at most 48 px (24 for the swing: further, the pet covers the seat and its sway), and the pet's box stays 2 px inside the screen.
+  - The show-off waits while a daydream or wish bubble shows; with the daydreams cycling, the panda's came at 65 s. It re-arms on any touch, a debug key included.
+  - New debug keys: `~0`..`~5` (ball, first flower, pond, swing, treehouse, the pet's middle) and `~9` (the no-star mode); the `i` key also prints `[play] <sp> pts= books= tricks=`.
+  - Mishap during the checks: one key list swapped `-` from the duck to the cheetah, which started its egg (warmth 38 from the synthetic taps). A temporary debug key put the duck back and reset the cheetah's life record to unstarted (written; the next boot listed `cheetah kind0 ... warm0`); the key is removed from the code. Its care slot kept a `last-seen` write from that swap.
+  - Not verified by serial:
+    - a fresh fun star from a kick or a visit: the brief's "fun star earned" check did not literally pass (the duck already had it today, the panda ran in the no-star mode); only that `earnStar(STAR_FUN)` is reached, the same call as quick play's;
+    - a kick cancelling a visit: no animal on this board has both a ball and unlocks;
+    - the ball hidden while away, at school, in a game or on an egg (only "hidden while the kick runs" and "none for the duck" were traced);
+    - the show-off's doze gate (every capture was a `POWER_NO_SLEEP` build);
+    - the cheetah (unstarted on this board): the kick ran on the panda;
+    - a real finger, and the look of anything above on the panel;
+    - the profiler key (`0`) during a visit: the `[rig] visit` line stands in;
+    - a visit cut by sickness, a party, the doze or a call away (only room, mode and eating were traced).
+  - The `[life] care` style counters rose with each kick, quick play and visit, even in the no-star mode (panda sporty 33 → 36, duck 10 → 16).
+  - The board's records after the checks: the panda is active, H100 T78 F100 C45, no poop, weight 18 (25 before the kicks and quick plays; the range is 10-40), the tummy and clean stars today (0x5), 0 good-care days, tricks 0x0F, 77 points, 6 books. The duck: H100 T80 F100 C70, 2 poops, weight 23 (before: H99 T95 F100 C100, no poop, weight 30), the tummy, fun and bedtime stars today (0xB: three stars, so this day is credited at the next scoring, good 11 → 12), 11 good-care days. The other five: unstarted, 0. Forced day / night were RAM only. The plain `bun upload` build is on the board at the end (no crash in a 40 s boot capture).

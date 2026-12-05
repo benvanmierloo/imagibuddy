@@ -1,5 +1,6 @@
 #include <unity.h>
 #include <string.h>
+#include <stdlib.h>
 #include "core/play.h"
 #include "play/tricks.h"
 #include "play/tuning.h"
@@ -48,6 +49,67 @@ void test_trick_tables(void) {
   TEST_ASSERT_TRUE(starAndO);
   TEST_ASSERT_TRUE(seen[(int)Trick::Wiggle] & POSE_TONGUE);
   TEST_ASSERT_TRUE(minDy[(int)Trick::Jump] < minDy[(int)Trick::Dance]);
+}
+
+// Grove visits (grove-and-rooms D11): about 3 s, two whole-pixel hops each way (few whole-pet steps), one
+// arrival cue, the head within the trick range, never past the reach, and back exactly on the spot.
+void test_visit_tables(void) {
+  const int reaches[] = {-48, -13, -1, 0, 1, 37, 48};
+  for (int v = 0; v < VISIT_COUNT; v++) {
+    const Visit vi = (Visit)v;
+    TEST_ASSERT_TRUE(visitDurationMs(vi) >= 2500 && visitDurationMs(vi) <= 3500);
+    TEST_ASSERT_TRUE(strlen(visitName(vi)) > 0);
+    for (int reach : reaches) {
+      TrickPose p, prev;
+      TEST_ASSERT_TRUE(visitPose(vi, reach, 0, prev));
+      int wholeSteps = 0, poses = 1, arrivals = 0, farthest = 0;
+      for (uint32_t ms = 0; ms < visitDurationMs(vi); ms += 10) {
+        TEST_ASSERT_TRUE(visitPose(vi, reach, ms, p));
+        TEST_ASSERT_TRUE(p.headDx >= -6 && p.headDx <= 6 && p.headDy >= -6 && p.headDy <= 6);
+        TEST_ASSERT_TRUE(p.dy <= 0 && p.dy >= -8);                     // hops only go up, no higher than the dance's jump
+        TEST_ASSERT_TRUE(reach >= 0 ? (p.dx >= 0 && p.dx <= reach) : (p.dx <= 0 && p.dx >= reach));
+        TEST_ASSERT_FALSE(p.flags & POSE_UPSIDE);
+        if (abs(p.dx) > farthest) farthest = abs(p.dx);
+        if (p.key != prev.key || ms == 0) {
+          if (ms) { poses++; if (p.dx != prev.dx || p.dy != prev.dy) wholeSteps++; }
+          if (p.flags & POSE_ARRIVE) { arrivals++; TEST_ASSERT_EQUAL(reach, p.dx); TEST_ASSERT_EQUAL(0, p.dy); }
+        }
+        prev = p;
+      }
+      TEST_ASSERT_EQUAL(abs(reach), farthest);                         // it gets there
+      TEST_ASSERT_EQUAL(1, arrivals);
+      TEST_ASSERT_TRUE(poses >= 12);                                    // held poses, not a tween per frame
+      TEST_ASSERT_TRUE(wholeSteps <= 8);                                // 2 hops (air, land) each way
+      TEST_ASSERT_EQUAL(0, prev.dx);                                    // home again, exactly on its spot
+      TEST_ASSERT_EQUAL(0, prev.dy);
+      TEST_ASSERT_FALSE(visitPose(vi, reach, visitDurationMs(vi), p));  // over: identity
+      TEST_ASSERT_EQUAL(0, p.dx + p.dy + p.headDx + p.headDy + p.look + p.flags);
+    }
+  }
+  TrickPose none;
+  TEST_ASSERT_FALSE(visitPose(Visit::Count, 10, 0, none));
+}
+
+void test_visit_reach(void) {
+  using play_tune::VISIT_REACH_MAX;
+  using play_tune::VISIT_EDGE_PX;
+  TEST_ASSERT_EQUAL(VISIT_REACH_MAX, visitReach(85, 150, 300, 320, VISIT_REACH_MAX));     // the pond: capped
+  TEST_ASSERT_EQUAL(-VISIT_REACH_MAX, visitReach(85, 150, 10, 320, VISIT_REACH_MAX));     // far left: capped
+  TEST_ASSERT_EQUAL(20, visitReach(85, 150, 200, 320, VISIT_REACH_MAX));                  // half the way (centre 160)
+  TEST_ASSERT_EQUAL(-20, visitReach(85, 150, 120, 320, VISIT_REACH_MAX));
+  TEST_ASSERT_EQUAL(0, visitReach(85, 150, 160, 320, VISIT_REACH_MAX));
+  // a wide pet near the edge stays on screen
+  TEST_ASSERT_EQUAL(320 - VISIT_EDGE_PX - 290, visitReach(60, 230, 319, 320, VISIT_REACH_MAX));
+  TEST_ASSERT_EQUAL(VISIT_EDGE_PX - 30, visitReach(30, 230, 0, 320, VISIT_REACH_MAX));
+  TEST_ASSERT_EQUAL(0, visitReach(0, 320, 300, 320, VISIT_REACH_MAX));                    // wider than the screen: stays put
+  TEST_ASSERT_EQUAL(play_tune::VISIT_REACH_SWING, visitReach(85, 150, 260, 320, play_tune::VISIT_REACH_SWING));   // a smaller cap
+  TEST_ASSERT_EQUAL(-10, visitReach(85, 150, 140, 320, play_tune::VISIT_REACH_SWING));                            // under the cap
+  for (int ax = 0; ax < 320; ax += 7) {                                   // never off screen, never past the anchor side
+    const int r = visitReach(85, 150, ax, 320, VISIT_REACH_MAX);
+    TEST_ASSERT_TRUE(85 + r >= VISIT_EDGE_PX && 85 + 150 + r <= 320 - VISIT_EDGE_PX);
+    TEST_ASSERT_TRUE(abs(r) <= VISIT_REACH_MAX);
+    TEST_ASSERT_TRUE((ax >= 160) ? r >= 0 : r <= 0);
+  }
 }
 
 void test_pick_trick(void) {
@@ -192,6 +254,8 @@ int main(int, char**) {
   RUN_TEST(test_book_counts);
   RUN_TEST(test_trick_tables);
   RUN_TEST(test_pick_trick);
+  RUN_TEST(test_visit_tables);
+  RUN_TEST(test_visit_reach);
   RUN_TEST(test_best_and_catch_zone);
   RUN_TEST(test_catch_scoring_and_steering);
   RUN_TEST(test_shuffle_is_a_permutation);

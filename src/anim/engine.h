@@ -58,7 +58,7 @@ const lv_image_dsc_t* foodImage(int* w = nullptr, int* h = nullptr);
 
 // The data-driven animation engine (AD-12). Species-agnostic: it plays the
 // AnimSpecs of the active descriptor and resolves the single pose writer per
-// frame by priority (kick > tic > emotion, AD-5). Every pose write goes through
+// frame by priority (kick > visit > tic > emotion, AD-5; a visit is pet_view's trick overlay). Every pose write goes through
 // anim/pet_view (the pet rig).
 namespace anim {
 

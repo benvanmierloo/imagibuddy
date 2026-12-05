@@ -58,7 +58,7 @@ loop():
   BOOK hold -> picker         (grace-tolerant tracker; the tap/press events come from LVGL buttons)
   picker modal (if open): lv_timer_handler() + return (scene hidden, frozen)
   ui::animateScenery()        (move pooled movers / sway grass; LVGL redraws only what changed; does nothing unless the Grove is shown)
-  anim engine: resolve the one pet writer this frame (kick > tic > emotion — AD-5)
+  anim engine: resolve the one pet writer this frame (kick > visit > tic > emotion — AD-5)
   anim::show*()               (position/show/hide the pooled foreground effects)
   meters / poop / rest rings update on change · save::tick(now) (throttled ≤ once / 5 s)
   lv_timer_handler()          (indev read -> button events, then render what's invalid)
@@ -252,7 +252,7 @@ append-only (the blobs index by slot). A factory reset erases the whole NVS.
 2. **No species-specific literal outside the descriptor** (paths, geometry, anchors, palette, props).
 3. **Art is compiled in as const LVGL images** (RGB565A8, in flash) by `tools/cut_parts.py`: no filesystem, no PNG decode, no transparency key. Never hand-edit `src/art/*`; fix the cut config or the art and re-cut.
 4. **No direct panel draws** — only the LVGL flush in `render/display.cpp` writes pixels (and only `display::sleep`/`wake`/`on` send panel sleep commands). Objects are created once at boot (the picker, built on open, is the one exception) and only shown/hidden/moved.
-5. **One pet writer per frame** by priority `kick > tic > emotion` (AD-5), always through `pet_view`. Every species has a part set (`Species::parts` is non-null); away = `pet_view::setVisible(false)`. The rig's RAM tier lives in the parts arena, which only a species swap rewrites (the picker no longer borrows it). Foreground effects are separate LVGL objects in front of the pet and never touch its parts.
+5. **One pet writer per frame** by priority `kick > visit > tic > emotion` (AD-5), always through `pet_view` (a grove visit rides the trick overlay: while `pet_view::visiting()` the loop writes no tic or emotion). Every species has a part set (`Species::parts` is non-null); away = `pet_view::setVisible(false)`. The rig's RAM tier lives in the parts arena, which only a species swap rewrites (the picker no longer borrows it). Foreground effects are separate LVGL objects in front of the pet and never touch its parts.
 6. **Custom draw callbacks cull every primitive against the clip area** (`draw::` helpers do); after rewriting a RAM image buffer (the kick ball) `lv_image_cache_drop` + re-set src.
 7. **Heap is tight (no PSRAM)** — no per-frame/per-animation big mallocs; an LVGL assert logs `[lv-assert]` and restarts. The parts arena is allocated first at boot; WiFi/NTP runs before LVGL init (the driver needs ~55 KB; started after LVGL's object tree it failed to init its rx buffers).
 8. **Display on HSPI, touch on VSPI** — separate buses; upright only.
@@ -367,6 +367,11 @@ derives the food drop, sleep-Z path and thought bubble from the live head top an
 so they track breathing, lean and proportions; the descriptor's fixed anchors are the fallback
 while the rig is not placed. `petHeadAnchor(x, y, halfW)` (in `anim/pet_view.h`) is the public head
 anchor; it returns false while the pet is hidden.
+
+**Motion overlay.** `PetRig::setMotion` applies one held pose (whole-pixel pet and head offsets, ear / tail / face
+cues) on top of the emotion; `pet_view` has one slot for it, used by a trick (`pet_view::trick`) or a grove visit
+(`pet_view::visit`, §13), never both: starting one replaces the other, and `tricking()` covers both. The last pose
+of every table is identity, so the pet returns exactly to its spot.
 
 **Proportions.** `setProportions({body, head, eye}, tweenMs)` tweens with smoothstep, feet
 planted; at exactly 1.0 every part is a plain blit again. `life::stageProfile` supplies the
@@ -633,7 +638,7 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   also advances the counter, dark gaps included). `earn` scores too. A credit sets `pendingReveal` (story 7 plays it).
 - **Star hooks** in `main.cpp`, one `earnStar(Star)`: a taken meal (FEED, `f`); fun from quick play (`p`), a
   counted catch / memory round (`gameFinish`) and a cuddle session (`creditCuddleSession`); a completed bath; a
-  tuck-in (`onLamp`, `b`; only when `tucked()`). Story 8's visits and kick call it too. A new star pops three star
+  tuck-in (`onLamp`, `b`; only when `tucked()`); the grove's ball kick and a visit (fun, §13). A new star pops three star
   particles up from the pet in the current room, before the action's own bursts (the pool has 8 slots), and
   twinkles its slot when the Grove's bar is shown.
 - **The widget** (`ui/stars`): one 224 x 44 custom-draw object in the Grove page's reserved strip, owned by
@@ -676,6 +681,17 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   `[grove] reveal <sp> good=G unlock=U (touch|waking tap): banner "...", burst now|when the Grove shows` and
   `[grove] reveal burst U at X,Y`.
 
+- **Taps on the grove** (`grove_view::onTap`, story 8): each drawn unlock is clickable and reports `LV_EVENT_PRESSED`
+  (the overlay is not clickable, so a press falls through to it). Hit tests (`LV_OBJ_FLAG_ADV_HITTEST`, needs LVGL's
+  private `lv_obj_event_private.h`; without it the whole box counts): the treehouse is its hut (above the trunk's
+  top) or the trunk within ±10 px; the flowers count within 8 px of a flower but never inside the pond's box (the
+  pond wins on its bank); the pond has an 8 px extended click area; the swing its box. The resting ball
+  (`buildBall`) is a 20 x 20 `lv_image` of the species' kick-ball prop (`LV_IMAGE_ALIGN_CONTAIN`) at
+  `ballSpot()` with a 12 px extended click area; its source is set on boot and swap only for `CAP_KICK` animals
+  (`[grove] ball shown | none for this animal`), and `showBall(want)` shows it when it has one, the scenery is on
+  and main wants it (home, no egg, no kick running). `tapPoint(what)` is the unlock's middle (the eyes and the
+  pond splash aim there).
+
 ## 13. Play (play-and-games)
 
 - **One pet hit object** (`ui/pethit`) classifies every touch on the pet through `core/play`'s
@@ -690,7 +706,7 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   start room and returns there at the end; catch first switches instantly to the Grove (its backdrop is the
   biome's sky and ground, D4b: `autoRoom(GROVE, "catch sky")` inside `modeEnter`, before the first game frame),
   memory covers the scene and stays put. Quick play is the short rotation (butterfly, bubbles, kite where the
-  animal has it); it never kicks: `startPlay(now, PLAY_KICK)` is only the `k` debug key until the grove's ball.
+  animal has it); it never kicks: the kick (`startPlay(now, PLAY_KICK)`) starts from the grove's resting ball (or the `k` debug key).
 - **Play points, books and tricks:** points, counted books, learned tricks and the best catch live in the `"play"`
   blob (`io/play_save` v2, per species slot) and never touch the care blob. No currency: points and books only teach
   tricks. Points teach flip (3) and dance (7); counted books teach wink, bow, peekaboo, wiggle and the big jump (2, 4,
@@ -706,3 +722,27 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   `play/tricks.h`). Refused while sick, asleep, eating, hidden, in a game or while the feet are steered.
   Every pose change redraws the pet's box (~50-65 ms under snow), so poses are few and whole-pet steps fewer (a
   native test holds the budget).
+- **The grove's ball** (story 8, `onBallTap` in `main.cpp`): a tap on the resting ball, gated like quick play
+  (`grovePlayRefusal`: home and hatched, Normal mode, no picker / keypad / party, not eating, playing, cleaning,
+  reading or tricking, the Grove shown; asleep answers with the sleepy bubble), runs the kick with quick play's
+  accounting: `earnStar(STAR_FUN)`, `pet.play()` (Fun, weight burn), `rewardFor(Play)`, no play point. The kick's
+  ball still rolls in from the right (its own choreography); the resting ball hides while it runs. A kick
+  cancels a visit (kick > visit).
+- **Visits** (`pet_view::visit`, `play::visitPose`, `onGroveTap` / `visitTick` in `main.cpp`): a tap on the pond,
+  swing or treehouse while the pet is awake, well, home and idle (the same gate, plus not sick) plays a ~3.1 s
+  held-pose overlay in the trick slot (`tricking()` is true): two whole-pixel hops toward the unlock (reach = half
+  the way, at most 48 px, 24 for the swing so the seat stays visible, clamped 2 px inside the screen), the play
+  (swing: sway; pond: crouch, O mouth, splash sparks; treehouse: look up, wave with ear and tail flicks), and two
+  hops back to the identity pose, so the pet ends on its spot. The `POSE_ARRIVE` key is a cue: main makes the
+  unlock react (and the pond splash) once. It counts as a quick play (fun star, `pet.play()`, no play point) at the
+  start. No allocation: the tables are const, the state is a few statics. Refused, the unlock only reacts
+  (`[grove] tap <u>: <why>, the <u> only reacts`); flowers always just wiggle. **Interruptions** (one check per
+  pass in `visitTick`): left home, a mode starts, the room changes, eating, a play starts, cleaning, asleep, sick,
+  a party or hidden cut the visit and the pet snaps home that pass (`cancelVisit`, then `updateGiraffe` +
+  `enterIdle`). While visiting the pet's hit object is off, so a tap on the moved pet falls through to whatever
+  is under it (an unlock only reacts, as it is busy); a swap, `setVisible(false)` or a trick also clears it.
+- **Show-off tricks** (`showOffTick`): in the Grove only, a happy (`shownEmotion() == Happy`), awake (not dozing,
+  not dark), idle pet at home that knows at least one trick performs one (`performTrick`) 45-90 s
+  (`SHOWOFF_MIN_MS`..`MAX_MS`, random) after the last touch; not while a thought bubble or a speech bubble shows. It
+  gives nothing (no Fun, no star) and the timer re-arms on any touch (`s_lastInteract`) and after each show-off;
+  when it is due but not allowed it waits. Logged `[play] show-off in the Grove (N s after the last touch)`.

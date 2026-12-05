@@ -147,6 +147,115 @@ bool trickPose(Trick t, uint32_t ms, TrickPose& out) {
   return run(d->keys, d->count, ms, out);
 }
 
+// ---- grove visits (grove-and-rooms D11)
+namespace {
+
+// A visit key: q = how far toward the unlock, in quarters of the reach (whole-pet x); dy whole-pet y; the
+// head and face as in a trick key. look +1 = toward the unlock (the sign of the reach), -1 = back.
+struct VKey { uint16_t t; int8_t q, dy, hdx, hdy, look; uint16_t flags; };
+constexpr uint16_t AR = POSE_ARRIVE;
+
+// Over (shared): a crouch, then two hops of a quarter + a quarter each (air, land): 4 whole-pet keys.
+#define VISIT_GO                                                                                         \
+    {0, 0, 0, 0, 3, 1, 0},          /* crouch, looking toward the unlock */                              \
+    {150, 1, -8, 0, -2, 1, E},      /* hop 1: in the air */                                              \
+    {330, 2, 0, 0, 2, 1, 0},        /* land with a squash */                                             \
+    {450, 3, -8, 0, -2, 1, E},      /* hop 2 */                                                          \
+    {630, 4, 0, 0, 2, 1, 0}         /* there */
+// Back (shared): the same two hops home (4 whole-pet keys), a settle with a grin, then the end key.
+#define VISIT_BACK                                                                                       \
+    {2250, 4, 0, 0, 3, -1, 0},      /* crouch, looking home */                                           \
+    {2400, 3, -8, 0, -2, -1, T},                                                                         \
+    {2580, 2, 0, 0, 2, -1, 0},                                                                           \
+    {2700, 1, -8, 0, -2, -1, T},                                                                         \
+    {2880, 0, 0, 0, 2, 0, 0},       /* home: exactly on its spot */                                      \
+    {2980, 0, 0, 0, 0, 0, G},                                                                            \
+    {(uint16_t)play_tune::VISIT_MS, 0, 0, 0, 0, 0, 0}
+
+// Swing: the head sways with the seat (the swing's own sway is + for its first 400 ms, - for the next,
+// ~0.8 s a swing), grinning, ear and tail flicks in turn. Head only. The eyes follow the swing (main).
+const VKey SWING_V[] = {
+    VISIT_GO,
+    {750, 4, 0, 3, 0, 0, G | AR},
+    {1150, 4, 0, -3, 0, 0, G | T},
+    {1550, 4, 0, 3, 0, 0, G | E},
+    {1950, 4, 0, -2, 0, 0, G | T},
+    {2150, 4, 0, 0, 0, 0, G},
+    VISIT_BACK};
+
+// Pond: crouches to the water ("O"), splash (eyes shut; main bursts the droplets and ripples the pond),
+// pops up delighted with the ears up, shakes its head with the tongue out, grins. Head only.
+const VKey POND_V[] = {
+    VISIT_GO,
+    {750, 4, 0, 0, 5, 0, O | AR},
+    {1000, 4, 0, 0, 6, 0, S},
+    {1300, 4, 0, 0, -3, 0, G | E},
+    {1500, 4, 0, -3, 0, 0, TG | T},
+    {1650, 4, 0, 3, 0, 0, TG | E},
+    {1800, 4, 0, -3, 0, 0, TG | T},
+    {1950, 4, 0, 0, 0, 0, G},
+    VISIT_BACK};
+
+// Treehouse: stretches up to look at the hut (main points the eyes at it; its window lights up), then
+// waves: the head rocks with an ear and a tail flick in turn, and a grin. Head only.
+const VKey TREE_V[] = {
+    VISIT_GO,
+    {750, 4, 0, 0, -4, 0, AR},
+    {950, 4, 0, -3, -4, 0, E},
+    {1150, 4, 0, 3, -4, 0, T},
+    {1350, 4, 0, -3, -4, 0, E},
+    {1550, 4, 0, 3, -4, 0, T},
+    {1750, 4, 0, 0, -2, 0, G},
+    {2000, 4, 0, 0, 0, 0, G},
+    VISIT_BACK};
+#undef VISIT_GO
+#undef VISIT_BACK
+
+struct VisitDef { const VKey* keys; size_t count; const char* name; };
+template <size_t N>
+constexpr VisitDef vdef(const VKey (&k)[N], const char* name) { return {k, N, name}; }
+const VisitDef VISITS[] = {vdef(SWING_V, "swing"), vdef(POND_V, "pond"), vdef(TREE_V, "treehouse")};
+static_assert(sizeof(VISITS) / sizeof(VISITS[0]) == VISIT_COUNT, "one VISITS row per Visit");
+
+const VisitDef* findVisit(Visit v) { return (int)v < VISIT_COUNT ? &VISITS[(int)v] : nullptr; }
+
+}  // namespace
+
+uint32_t visitDurationMs(Visit v) {
+  const VisitDef* d = findVisit(v);
+  return d ? d->keys[d->count - 1].t : 0;
+}
+
+const char* visitName(Visit v) {
+  const VisitDef* d = findVisit(v);
+  return d ? d->name : "?";
+}
+
+bool visitPose(Visit v, int reach, uint32_t ms, TrickPose& o) {
+  o = {0, 0, 0, 0, 0, 0, 0};
+  const VisitDef* d = findVisit(v);
+  if (!d || ms >= d->keys[d->count - 1].t) return false;
+  size_t i = 0;
+  while (i + 2 < d->count && ms >= d->keys[i + 1].t) i++;
+  const VKey& k = d->keys[i];
+  const int dir = reach < 0 ? -1 : 1;
+  o = {(int16_t)(reach * k.q / 4), k.dy, k.hdx, k.hdy, (int8_t)(k.look * dir), k.flags, (uint8_t)i};
+  return true;
+}
+
+int visitReach(int petX, int petW, int anchorX, int scrW, int cap) {
+  int r = (anchorX - (petX + petW / 2)) / 2;
+  if (cap < 0) cap = 0;
+  if (r > cap) r = cap;
+  if (r < -cap) r = -cap;
+  const int lo = play_tune::VISIT_EDGE_PX - petX;                      // the left edge stays on screen
+  const int hi = scrW - play_tune::VISIT_EDGE_PX - (petX + petW);      // ... and the right one
+  if (lo > hi) return 0;                                               // a box wider than the screen: stay put
+  if (r < lo) r = lo > 0 ? 0 : lo;
+  if (r > hi) r = hi < 0 ? 0 : hi;
+  return r;
+}
+
 bool pickTrick(uint8_t learned, uint32_t r, Trick& out) {
   Trick known[TRICK_COUNT];
   int n = 0;

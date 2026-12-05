@@ -33,6 +33,8 @@ enum : uint16_t {
   POSE_STAR   = 128,  // star eyes (R_EYES_STAR_L/R)
   POSE_O      = 256,  // the "O" mouth (R_MOUTH_O)
   POSE_TONGUE = 512,  // the tongue out (R_MOUTH_TONGUE)
+  POSE_ARRIVE = 1024, // cue (visits): the pet is at the unlock and its play starts; main makes the unlock react
+                      // (and the pond splash), once per key
 };
 // Face cues the set lacks the part for are skipped (the rig's precedence: eyes shut > wink > star,
 // mouth tongue > O > grin, each over the expression's).
@@ -60,5 +62,20 @@ bool trickPose(Trick t, uint32_t t_ms, TrickPose& out);
 // A learned-trick bitmask (core/play.h TRICK_*) -> a random known trick; false if none known.
 // `r` is any random number.
 bool pickTrick(uint8_t learned, uint32_t r, Trick& out);
+
+// Grove visits (grove-and-rooms D11): the same held-pose overlay as a trick. The pet hops `reach` px
+// toward the unlock in two whole-pixel hops (air, land), plays there with head, ear, tail and face keys
+// only (a whole-pet key redraws the pet's whole box), and hops back; the last key is identity, so the
+// pet ends exactly on its spot. The play starts with a POSE_ARRIVE key. look +1 = toward the unlock.
+enum class Visit : uint8_t { Swing = 0, Pond = 1, Treehouse = 2, Count };
+constexpr int VISIT_COUNT = (int)Visit::Count;
+uint32_t visitDurationMs(Visit v);
+const char* visitName(Visit v);   // "swing", "pond", "treehouse"
+// Pose at `t_ms` after the start, for a visit that goes `reach` px (negative = to the left). False once
+// over (out = identity).
+bool visitPose(Visit v, int reach, uint32_t t_ms, TrickPose& out);
+// How far a visit goes: half the way from the pet's centre to the unlock's x, at most `cap` px, and never so
+// far that the pet's box (petX, petW) leaves the screen (VISIT_EDGE_PX inside it).
+int visitReach(int petX, int petW, int anchorX, int scrW, int cap);
 
 }  // namespace play
