@@ -162,6 +162,14 @@ enum class Mode : uint8_t { Normal, Bath, Bedtime, Menu, Catch, Memory };
 static Mode s_mode = Mode::Normal;
 static bool inGameMode() { return s_mode == Mode::Catch || s_mode == Mode::Memory; }
 static Rect petBox() { return Rect{(int16_t)spriteX(), (int16_t)spriteY(), (int16_t)spriteW(), (int16_t)spriteH()}; }
+static float s_bodyScale = 1.f;   // the pet's drawn size (life stage): the catch zone (play D6), the blanket
+// The pet as drawn at its life stage: the sprite box shrunk toward the feet by the body scale.
+static Rect stagePetBox() {
+  const PartSet* ps = activeSpecies().parts;
+  const int fx = spriteX() + (ps && ps->boxFeetX >= 0 ? ps->boxFeetX : spriteW() / 2);
+  const int fy = spriteY() + (ps && ps->boxFeetY >= 0 ? ps->boxFeetY : spriteH());
+  return scaledAbout(petBox(), fx, fy, s_bodyScale);
+}
 #ifdef DEBUG_KEYS
 static bool s_dbgMemSolve = false;   // DEBUG_KEYS 'j': solve the memory board (all pairs) on the next loop
 #endif
@@ -192,7 +200,7 @@ static void modeEnter(Mode m) {  // show the mode's objects
     fx::say(&icon_soap, tr(TextId::PlayScrub));
   }
   if (m == Mode::Bedtime) {
-    bedtime::open(millis(), petBox());
+    bedtime::open(millis(), stagePetBox());
     actionbar::setLatched(ui::BTN_CTX, true);
   }
   if (m == Mode::Menu) playmenu::open(onMenuChoice);
@@ -971,8 +979,6 @@ static void openNaming() {
   namepad::open(activeSpecies().displayName, onNamed);   // pre-filled with the animal's default name
   logHeap("naming open");
 }
-
-static float s_bodyScale = 1.f;   // the pet's drawn size (life stage), for the catch zone (play D6)
 
 // The rig's proportions for the active animal's CELEBRATED stage (the party tweens to the
 // real stage later); an egg / unstarted animal is drawn at 1.0 (and hidden anyway).
@@ -2307,7 +2313,7 @@ static void onLamp() {
   if (pet.tucked() && !pet.state().missedBedtime) careNote(life::CareKind::TuckIn);   // within the bedtime hour
   logCare("tuck-in");
   setMode(Mode::Normal);                                      // closes bedtime ...
-  bedtime::showSleeping(pet.tucked() && pet.nightSleeping(), petBox());   // ... the blanket stays on the sleeping pet
+  bedtime::showSleeping(pet.tucked() && pet.nightSleeping(), stagePetBox());   // ... the blanket stays on the sleeping pet
 }
 
 // The rest a button obeys (need-pacing D4): FEED and the snack button share the feed rest, DRINK has
@@ -3061,7 +3067,7 @@ void loop() {
       bedtime::tick(now);
     }
   }
-  bedtime::showSleeping(home && pet.tucked() && pet.nightSleeping(), petBox());   // the blanket stays on a tucked-in sleeper
+  bedtime::showSleeping(home && pet.tucked() && pet.nightSleeping(), stagePetBox());   // the blanket stays on a tucked-in sleeper
 
   // The games run on their own tick (the care clock is frozen): they end on their own when the round is over.
 #ifdef DEBUG_KEYS
