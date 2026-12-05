@@ -30,17 +30,15 @@ ICONS = [
     ("soap", "soap", 20, 20), ("book", "book", 20, 20),
     ("house", "house", 20, 20), ("medicine", "medicine", 20, 20),
     ("moon", "moon", 20, 20), ("treat", "treat", 20, 20), ("gear", "gear", 20, 20),
-    # need icons: tummy / drink / fun / clean, in the top bar (10) and the bubble (16)
-    ("need_hunger_10", "bowl", 10, 10), ("need_thirst_10", "drop", 10, 10),
-    ("need_fun_10", "ball", 10, 10), ("need_clean_10", "soap", 10, 10),
+    # need icons: tummy / drink / fun / clean, in the top bar (12) and the bubble (16)
+    ("need_hunger_12", "bowl", 12, 12), ("need_thirst_12", "drop", 12, 12),
+    ("need_fun_12", "ball", 12, 12), ("need_clean_12", "soap", 12, 12),
     ("need_hunger_16", "bowl", 16, 16), ("need_thirst_16", "drop", 16, 16),
     ("need_fun_16", "ball", 16, 16), ("need_clean_16", "soap", 16, 16),
     # wish pictures for the thought bubble (books-tricks-wishes D9): 40 px, the same size as an
     # animal's food, from the 4x action sources (80 -> 40, the glass source is drawn for this)
     ("wish_glass", "glass", 40, 40), ("wish_ball", "ball", 40, 40),
     ("wish_soap", "soap", 40, 40), ("wish_medicine", "medicine", 40, 40),
-    # hearts, 8 px
-    ("heart_full", "heart_full", 8, 8), ("heart_empty", "heart_empty", 8, 8),
     # particles, 12 px
     ("p_heart", "p_heart", 12, 12), ("p_star", "p_star", 12, 12), ("p_spark", "p_spark", 12, 12),
     ("p_flake", "p_flake", 12, 12), ("p_petal", "p_petal", 12, 12), ("p_leaf", "p_leaf", 12, 12),

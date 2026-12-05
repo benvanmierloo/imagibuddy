@@ -62,16 +62,16 @@ Each numbered group is one story. For each: build it, `bun upload`, check it on 
 
 ## 5. Colour-bar meters
 
-- [ ] 5.1 Replace `src/core/hearts.h` with `src/core/meter.h` (`meterFillPx`, `meterLevel`, design D6), and `test/test_hearts` with a meter suite. It covers:
+- [x] 5.1 Replace `src/core/hearts.h` with `src/core/meter.h` (`meterFillPx`, `meterLevel`, design D6), and `test/test_hearts` with a meter suite. It covers:
   - 0 → 0 px
   - 1 → minimum stub
   - 100 → full width
   - 50 → half
   - levels at 29, 30, 59 and 60
   - clamping above 100
-- [ ] 5.2 Add `need_*_12` icons to `tools/ui_icons.py` and drop `heart_full` and `heart_empty` (keep the `p_heart` particle). Run `bun run icons`. Add `METER_OK`, `METER_MID`, `METER_LOW` and the day and night track colours to `src/ui/theme.h`.
-- [ ] 5.3 In `src/ui/hud.cpp`, build each meter as a 12 px icon plus a 30 × 8 px rounded track and fill (46 px wide, layout unchanged). `setNeeds` updates the fill width and colour only on a change. The night chrome restyles the tracks. The low-icon hop stays.
-- [ ] 5.4 Sim look-check: `bun run sim -- --shot ... --needs 85,55,35,15` by day and by night, plus `--needs 0,1,100,30` and a 12-character name. Look at the PNGs: the colours are right, the stub and empty track show, the meters stay on-screen, and they are readable on navy. Refresh `bun run sim:shots`.
+- [x] 5.2 Add `need_*_12` icons to `tools/ui_icons.py` and drop `heart_full` and `heart_empty` (keep the `p_heart` particle). Run `bun run icons`. Add `METER_OK`, `METER_MID`, `METER_LOW` and the day and night track colours to `src/ui/theme.h`.
+- [x] 5.3 In `src/ui/hud.cpp`, build each meter as a 12 px icon plus a 30 × 8 px rounded track and fill (46 px wide, layout unchanged). `setNeeds` updates the fill width and colour only on a change. The night chrome restyles the tracks. The low-icon hop stays.
+- [x] 5.4 Sim look-check: `bun run sim -- --shot ... --needs 85,55,35,15` by day and by night, plus `--needs 0,1,100,30` and a 12-character name. Look at the PNGs: the colours are right, the stub and empty track show, the meters stay on-screen, and they are readable on navy. Refresh `bun run sim:shots`.
 - [ ] 5.5 Device check: the bars are readable at arm's length, a meal turns the tummy bar full green at once, and the hop still shows on a low need.
 
 ## 6. Docs

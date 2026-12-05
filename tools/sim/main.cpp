@@ -7,7 +7,7 @@
 //   p      picker round-trip (scribble the arena, re-copy the parts)
 //   g      baby <-> grown-up (0.6 s tween) n  night sky on / off
 //   f      eat      k  kick      d  daydream   i  next idle look / tic
-//   b      burst (hearts / stars / sparkles)   y  speech bubble   c  banner   h  cycle heart meters
+//   b      burst (hearts / stars / sparkles)   y  speech bubble   c  banner   h  cycle care meters
 //   s      next species (every species with a generated src/art/<sp>_parts.c)
 //   q / Esc  quit
 //
@@ -133,7 +133,7 @@ static bool handleKey(SDL_Keycode k, uint32_t now) {
     case 'b': { static int k = 0; app::fxBurst(k++, 4); break; }      // hearts / stars / sparkles
     case 'y': app::fxSay("Honger"); break;                            // picture bubble
     case 'c': app::fxBanner("Fijne verjaardag, Annelotte!"); break;   // banner (press again: it queues)
-    case 'h': {                                                       // cycle the heart meters
+    case 'h': {                                                       // cycle the care meters
       static int step = 0;
       static const int V[4][4] = {{100, 75, 50, 25}, {80, 60, 40, 0}, {10, 10, 10, 10}, {100, 100, 100, 100}};
       step = (step + 1) % 4;

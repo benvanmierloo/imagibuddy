@@ -2,7 +2,7 @@
 
 namespace theme {
 
-lv_style_t topBar, topBarText, btnCircle, btnPressed, btnLatched,
+lv_style_t topBar, topBarText, meterTrack, btnCircle, btnPressed, btnLatched,
            bubble, banner, statePill, pickerPanel, pickerTile, pickerButton, keypadKey, keypadKeyPressed, keypadOk;
 
 static bool s_night = false;
@@ -12,6 +12,7 @@ static bool s_inited = false;
 static void applyVariant() {
   lv_style_set_bg_color(&topBar, col(s_night ? NAVY : CREAM));
   lv_style_set_text_color(&topBarText, col(s_night ? NIGHT_TEXT : INK));
+  lv_style_set_bg_color(&meterTrack, col(s_night ? METER_TRACK_NIGHT : METER_TRACK_DAY));
 }
 
 void init() {
@@ -26,6 +27,11 @@ void init() {
 
   lv_style_init(&topBarText);
   lv_style_set_text_font(&topBarText, font14());
+
+  lv_style_init(&meterTrack);   // hud sizes it (30 x 8); the fill on top is a plain lv_obj
+  lv_style_set_bg_opa(&meterTrack, LV_OPA_COVER);
+  lv_style_set_radius(&meterTrack, 4);
+  lv_style_set_border_width(&meterTrack, 0);
   applyVariant();
 
   // Action button: bg + rim colour are set per button (ActionDef.bgHex); the
@@ -124,6 +130,7 @@ void setNight(bool night) {
   applyVariant();
   lv_obj_report_style_change(&topBar);
   lv_obj_report_style_change(&topBarText);
+  lv_obj_report_style_change(&meterTrack);
 }
 
 bool isNight() { return s_night; }

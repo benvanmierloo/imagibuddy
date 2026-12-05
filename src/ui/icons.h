@@ -16,10 +16,10 @@ extern const lv_image_dsc_t icon_medicine;   /* 20x20 */
 extern const lv_image_dsc_t icon_moon;   /* 20x20 */
 extern const lv_image_dsc_t icon_treat;   /* 20x20 */
 extern const lv_image_dsc_t icon_gear;   /* 20x20 */
-extern const lv_image_dsc_t icon_need_hunger_10;   /* 10x10 */
-extern const lv_image_dsc_t icon_need_thirst_10;   /* 10x10 */
-extern const lv_image_dsc_t icon_need_fun_10;   /* 10x10 */
-extern const lv_image_dsc_t icon_need_clean_10;   /* 10x10 */
+extern const lv_image_dsc_t icon_need_hunger_12;   /* 12x12 */
+extern const lv_image_dsc_t icon_need_thirst_12;   /* 12x12 */
+extern const lv_image_dsc_t icon_need_fun_12;   /* 12x12 */
+extern const lv_image_dsc_t icon_need_clean_12;   /* 12x12 */
 extern const lv_image_dsc_t icon_need_hunger_16;   /* 16x16 */
 extern const lv_image_dsc_t icon_need_thirst_16;   /* 16x16 */
 extern const lv_image_dsc_t icon_need_fun_16;   /* 16x16 */
@@ -28,8 +28,6 @@ extern const lv_image_dsc_t icon_wish_glass;   /* 40x40 */
 extern const lv_image_dsc_t icon_wish_ball;   /* 40x40 */
 extern const lv_image_dsc_t icon_wish_soap;   /* 40x40 */
 extern const lv_image_dsc_t icon_wish_medicine;   /* 40x40 */
-extern const lv_image_dsc_t icon_heart_full;   /* 8x8 */
-extern const lv_image_dsc_t icon_heart_empty;   /* 8x8 */
 extern const lv_image_dsc_t icon_p_heart;   /* 12x12 */
 extern const lv_image_dsc_t icon_p_star;   /* 12x12 */
 extern const lv_image_dsc_t icon_p_spark;   /* 12x12 */

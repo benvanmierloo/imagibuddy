@@ -8,8 +8,8 @@ LANCZOS downscale in tools/ui_icons.py). Deterministic: a re-run on unchanged co
 rewrites byte-identical PNGs. Edit a shape here (or replace a PNG in img/ui/ with
 your own art at 4x size) and run `bun run icons` to regenerate src/ui/icons.{c,h}.
 
-Sizes (target px; the PNG here is 4x): actions + context 20, hearts 8, particles 12,
-cake 40x42, pumpkin 26x22. The four need icons (10 / 16 px) are made from the
+Sizes (target px; the PNG here is 4x): actions + context 20, particles 12,
+cake 40x42, pumpkin 26x22. The four need icons (12 / 16 px) are made from the
 bowl / drop / ball / soap sources by ui_icons.py, and so are the four 40 px wish
 icons (books-tricks-wishes D9) from glass / ball / soap / medicine.
 """
@@ -248,19 +248,6 @@ def treat():
     save(im, "treat")
 
 
-# ----------------------------------------------------------------- hearts (8 px)
-def hearts():
-    im, d = canvas(8, 8)
-    pts = heart_pts(4, 4.2, 3.9)
-    d.polygon(S(*pts), fill=PINK, outline=PINK_D)
-    d.ellipse(box(1.6, 1.6, 2.8, 2.8), fill=(255, 255, 255, 200))
-    save(im, "heart_full")
-    im, d = canvas(8, 8)
-    d.polygon(S(*pts), fill=(0xFF, 0xB3, 0xD9, 90))
-    d.line(S(*pts, pts[0]), fill=(0xFF, 0x4F, 0x9A, 170), width=int(0.55 * K), joint="curve")
-    save(im, "heart_empty")
-
-
 # ----------------------------------------------------------------- particles (12 px)
 def particles():
     im, d = canvas(12, 12)
@@ -339,7 +326,7 @@ def pumpkin():
 
 
 def main():
-    for f in (bowl, drop, ball, soap, glass, book, house, medicine, moon, gear, treat, hearts, particles, cake, pumpkin):
+    for f in (bowl, drop, ball, soap, glass, book, house, medicine, moon, gear, treat, particles, cake, pumpkin):
         f()
     print("wrote img/ui/*.png (4x sources)")
 

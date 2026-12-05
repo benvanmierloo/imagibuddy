@@ -33,6 +33,15 @@ constexpr uint32_t NAVY        = 0x141d45;   // night top bar
 constexpr uint32_t NAVY_ACCENT = 0x2f4a86;   // night accents
 constexpr uint32_t NIGHT_TEXT  = 0xfbe9f4;   // text on navy
 
+// Care bar meters (need-pacing D6): the fill colour follows the value (core/meter.h:
+// green from 60, yellow 30-59, red below the low threshold) on a faint track. The red
+// is a meter colour only, so the palette rule still holds.
+constexpr uint32_t METER_OK    = 0x3cbe6e;   // candy green (>= 60)
+constexpr uint32_t METER_MID   = SUN;        // sunshine yellow (30-59)
+constexpr uint32_t METER_LOW   = 0xf0505a;   // clear red (< 30)
+constexpr uint32_t METER_TRACK_DAY   = 0xc8d2e6;   // track on the cream bar
+constexpr uint32_t METER_TRACK_NIGHT = NAVY_ACCENT;   // track on the navy bar
+
 inline lv_color_t col(uint32_t hex) { return lv_color_hex(hex); }
 inline lv_color_t rim(uint32_t hex) { return lv_color_darken(lv_color_hex(hex), LV_OPA_20); }   // button rim
 
@@ -44,6 +53,7 @@ inline const lv_font_t* font20() { return &fredoka_20; }   // banner
 // Shared styles (valid after init()).
 extern lv_style_t topBar;        // cream/navy surface, rounded bottom corners (set up by hud, group 3)
 extern lv_style_t topBarText;    // ink / night-text label colour + fredoka_14
+extern lv_style_t meterTrack;    // care meter track: rounded, day/night colour (flips with the bar)
 extern lv_style_t btnCircle;     // round 36 px bubble: bottom-only rim, no bg colour (per action)
 extern lv_style_t btnPressed;    // sink 2 px + 1 px rim (the bg darkens per button)
 extern lv_style_t btnLatched;    // white ring (LV_STATE_CHECKED)

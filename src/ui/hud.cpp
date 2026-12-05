@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-#include "core/hearts.h"
+#include "core/meter.h"
 #include "ui/icons.h"
 #include "ui/theme.h"
 
@@ -16,8 +16,14 @@ constexpr int BAR_H = 38;
 constexpr int CY = HEIGHT / 2;      // visible centre line (screen y)
 constexpr int LOCAL = -BAR_Y;       // screen y -> bar-local y
 
-// Right cluster: 4 meters x (10 px icon + 1 + 4 hearts of 8 px with 1 px gaps) + 3 x 6 px.
-constexpr int METER_W = 10 + 1 + 4 * 8 + 3;                 // 46
+// Right cluster: 4 meters x a 46 px slot (12 px icon + 2 px gap + 30 x 8 px bar, 2 px spare
+// at the end) + 3 x 6 px. The slot is the old heart meter's width, so the cluster, the left
+// cluster and the name truncation are exactly as before.
+constexpr int ICON_W = 12;
+constexpr int TRACK_W = 30;
+constexpr int TRACK_H = 8;
+constexpr int TRACK_X = ICON_W + 2;                         // track x inside a slot
+constexpr int METER_W = 46;
 constexpr int METER_GAP = 6;
 constexpr int RIGHT_W = 4 * METER_W + 3 * METER_GAP;        // 202
 constexpr int PAD = 6;
@@ -36,16 +42,20 @@ lv_obj_t* s_age = nullptr;
 lv_obj_t* s_badge = nullptr;
 lv_obj_t* s_badgeLbl = nullptr;
 lv_obj_t* s_icon[4];
-lv_obj_t* s_heart[4][4];
+lv_obj_t* s_track[4];
+lv_obj_t* s_fill[4];
 
-int8_t s_hearts[4] = {-1, -1, -1, -1};
+int8_t s_fillPx[4] = {-1, -1, -1, -1};    // cached fill length; -1 = never painted
+int8_t s_level[4] = {-1, -1, -1, -1};     // cached MeterLevel; -1 = never painted
 bool s_low[4] = {false, false, false, false};
 uint32_t s_lowSince[4];
 int8_t s_hop[4] = {0, 0, 0, 0};
 uint32_t s_now = 0;
 
-const lv_image_dsc_t* const NEED_ICON[4] = {&icon_need_hunger_10, &icon_need_thirst_10,
-                                            &icon_need_fun_10, &icon_need_clean_10};
+const lv_image_dsc_t* const NEED_ICON[4] = {&icon_need_hunger_12, &icon_need_thirst_12,
+                                            &icon_need_fun_12, &icon_need_clean_12};
+
+constexpr uint32_t LEVEL_COLOR[3] = {theme::METER_LOW, theme::METER_MID, theme::METER_OK};   // by MeterLevel
 
 int textW(const char* s, const lv_font_t* f) {
   if (!s || !*s) return 0;
@@ -103,6 +113,18 @@ void relayout() {
   }
 }
 
+// A plain bar-sized object with no children: no theme style, no touches, no scrolling.
+// remove_style_all drops local pos / size too, so they are set after.
+lv_obj_t* barObj(lv_obj_t* parent, int x, int w) {
+  lv_obj_t* o = lv_obj_create(parent);
+  lv_obj_remove_style_all(o);
+  lv_obj_set_pos(o, x, LOCAL + CY - TRACK_H / 2);
+  lv_obj_set_size(o, w, TRACK_H);
+  lv_obj_set_scrollable(o, false);
+  lv_obj_set_flag(o, LV_OBJ_FLAG_CLICKABLE, false);   // taps fall through to the scene
+  return o;
+}
+
 void setText(lv_obj_t* l, const char* t) {
   const char* now = lv_label_get_text(l);
   if (!t) t = "";
@@ -141,12 +163,15 @@ void build(lv_obj_t* screen) {
     const int gx = RIGHT_X + i * (METER_W + METER_GAP);
     s_icon[i] = lv_image_create(s_bar);
     lv_image_set_src(s_icon[i], NEED_ICON[i]);
-    lv_obj_set_pos(s_icon[i], gx, LOCAL + CY - 5);
-    for (int k = 0; k < 4; k++) {
-      s_heart[i][k] = lv_image_create(s_bar);
-      lv_image_set_src(s_heart[i][k], &icon_heart_empty);
-      lv_obj_set_pos(s_heart[i][k], gx + 11 + k * 9, LOCAL + CY - 4);
-    }
+    lv_obj_set_pos(s_icon[i], gx, LOCAL + CY - ICON_W / 2);
+    // Track + fill: plain objects without children, created once; only the fill's
+    // width / colour / hidden flag change afterwards (the bar never takes touches).
+    s_track[i] = barObj(s_bar, gx + TRACK_X, TRACK_W);
+    lv_obj_add_style(s_track[i], &theme::meterTrack, 0);   // day / night colour comes from the theme
+    s_fill[i] = barObj(s_bar, gx + TRACK_X, TRACK_W);          // after the track: draws over it
+    lv_obj_set_style_bg_opa(s_fill[i], LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(s_fill[i], TRACK_H / 2, 0);
+    lv_obj_add_flag(s_fill[i], LV_OBJ_FLAG_HIDDEN);        // until the first setNeeds paints it
   }
   relayout();
 }
@@ -177,14 +202,21 @@ void setBadge(const char* badge) {
 void setNeeds(const uint8_t v[4], uint8_t lowThreshold) {
   if (!s_bar) return;
   for (int i = 0; i < 4; i++) {
-    const int8_t n = (int8_t)heartsFor(v[i]);
-    if (n != s_hearts[i]) {
-      for (int k = 0; k < 4; k++) {
-        const bool was = s_hearts[i] >= 0 && k < s_hearts[i];
-        const bool is = k < n;
-        if (s_hearts[i] < 0 || was != is) lv_image_set_src(s_heart[i][k], is ? &icon_heart_full : &icon_heart_empty);
+    // The fill's length and colour change only when the pixel width or the level does
+    // (a point of Hunger is ~0.3 px, so the bar moves about every 13 min).
+    const int px = meterFillPx(v[i], TRACK_W);
+    if (px != s_fillPx[i]) {
+      if (px == 0) lv_obj_add_flag(s_fill[i], LV_OBJ_FLAG_HIDDEN);   // empty: only the track shows
+      else {
+        lv_obj_set_width(s_fill[i], px);
+        if (s_fillPx[i] <= 0) lv_obj_remove_flag(s_fill[i], LV_OBJ_FLAG_HIDDEN);
       }
-      s_hearts[i] = n;
+      s_fillPx[i] = (int8_t)px;
+    }
+    const MeterLevel lv = meterLevel(v[i], lowThreshold);
+    if ((int8_t)lv != s_level[i]) {
+      lv_obj_set_style_bg_color(s_fill[i], theme::col(LEVEL_COLOR[(int)lv]), 0);
+      s_level[i] = (int8_t)lv;
     }
     const bool low = v[i] < lowThreshold;
     if (low && !s_low[i]) s_lowSince[i] = s_now;   // the hop starts from the first frame it is low
