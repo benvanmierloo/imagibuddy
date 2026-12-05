@@ -110,8 +110,66 @@ Reading it (kid stage only, so a data point and not a verdict):
 - To close 5.1 the maintainer has to pick one: allow `g` on a named animal (a life day is permanent), or bind a key to
   `pet_view::toggleBaby` (RAM-only grown-up proportions, a one-line debug change), then re-run weight 20 and weight 40 sweeps.
 
-## State left on the board
+## 5.1 grown-up (Y key)
 
-Panda (active, tucked in again with `b` after the reboot; a `[save] write` followed it): weight 12 to **37**, H74 T98 F100 C65 poop0, kid, one bath counted (one Clean
-in the style counters). Duck weight 23 unchanged (loaded and saved once by the swap). The other five animals untouched (weight 20, still
-unstarted). The board still runs the `-DDEBUG_KEYS -DPOWER_NO_SLEEP` build.
+Firmware: `30e51bc` plus the uncommitted `Y` key (`pet_view::toggleBaby`) in `src/main.cpp`, flags `-DDEBUG_KEYS -DPOWER_NO_SLEEP`.
+Every sweep below was preceded by `Y` `Y` (2 s apart) with `[rig] proportions -> baby` then `[rig] proportions -> grown-up`
+confirmed in the log, after the last swap or reboot. Same method as the kid table: `w` (10 s sweep), profiler off, whole refresh and
+pet parts from the `[rig]` windows between `sweep 10000 ms` and `sweep done`, frame-weighted, the first window of each sweep dropped
+(it starts before the sweep and reads near idle). Baseline = same scene, pet hidden (`a`), windows after the first. Pet cost = whole - baseline.
+`~9` (no-star mode) was on before the duck's `p`, so no grove star was credited.
+
+Panda (grown-up proportions, body 1.0), panda weight 40 reached by `D` + `x` x2 (37 to 39 to 40: `[care] change ... weight40 w1.25`), later 22 by `p` x18 (`weight22 w1.00`):
+
+| case | whole refresh | pet parts | baseline (pet hidden) | pet cost | worst window |
+|---|---|---|---|---|---|
+| panda grown-up, weight 40, w1.25, snow | 46.9 ms (44.0 in a run with a "wish drink" bubble) | 10.1 (9.9) | 17.6 | 29.3 (26.4) | 48.4 |
+| panda grown-up, weight 40, w1.25, decor off | 29.8 ms (only 2 windows; 27.7 counting the first) | 6.9 | 9.6 | 20.2 | 31.2 |
+| panda grown-up, weight 22, w1.00, snow | 43.7 ms | 7.4 | 18.8 | 24.9 | 51.1 |
+| panda grown-up, weight 22, w1.00, decor off | 29.3 ms | 5.9 | 9.4 | 19.9 | 34.7 |
+| duck grown-up, weight 22, w1.00, snow (23 to 22 with `p`) | 32.6 ms | 5.5 | 22.2 | 10.5 | 40.0 |
+| duck grown-up, weight 22, w1.00, decor off | 20.1 ms | 4.0 | 12.8 | 7.3 | 20.9 |
+
+Raw sweep windows (frames, avg ms, pet parts avg); the first of each list is the dropped one:
+
+```
+panda w1.25 snow  s1 (wish bubble): 67 30.2 5.5 | 50 46.4 10.0 | 57 39.6 8.8 | 50 46.7 11.0      baseline 83 16.0 | 82 18.1 | 82 18.7
+panda w1.25 snow  s2 (after d)    : 61 34.5 6.9 | 51 44.9 9.4 | 48 48.4 10.8
+panda w1.25 snow  s3              : 60 35.3 7.6 | 49 46.4 9.6 | 48 47.9 10.8
+panda w1.25 decor off             : 71 23.9 5.5 | 64 28.5 6.7 | 63 31.2 7.1                        baseline 83 10.3 | 82 8.9 | 82 9.6
+panda w1.00 snow  s1              : 59 36.8 6.4 | 55 40.8 7.4 | 47 51.1 7.9                        baseline 81 18.8 | 80 18.3 | 83 19.2
+panda w1.00 snow  s2              : 62 33.2 5.9 | 55 41.4 7.2 | 53 42.6 7.1
+panda w1.00 decor off             : 76 17.5 3.1 | 65 28.7 6.0 | 57 34.7 6.5 | 67 25.3 5.2        baseline 83 8.8 | 83 9.7 | 83 9.6
+duck  w1.00 snow  s1              : 61 35.9 5.8 | 56 40.0 6.6 | 70 29.4 5.6
+duck  w1.00 snow  s2              : 67 31.9 4.4 | 66 31.1 5.5 | 64 33.7 5.0 | 68 30.4 4.9        baseline 79 21.9 | 81 20.4 | 80 22.3 | 78 24.1
+duck  w1.00 decor off             : 79 20.6 4.2 | 80 19.3 3.7 | 78 20.9 4.4                        baseline 83 14.2 | 82 12.8 | 83 11.6 | 83 12.6
+```
+
+Window noise is large (one sweep's windows range 40.8 to 51.1), so differences under ~4 ms between rows are not significant.
+Thought bubbles ("dream", "wish") came and went during some sweeps; the pet-hidden baseline has none.
+
+Verdict against the spec limits (all measured while the synthetic finger steers the eyes):
+
+- **Widened grown-up, 33 ms limit (panda w1.25):**
+  - whole refresh: 44-47 ms with the snow decor, so OVER; 29.8 ms with decor off (two windows), under.
+  - pet cost (vs pet hidden): 26-29 ms with snow, 20 ms without: under 33 either way. Pet parts 6.9-10.1 ms.
+- **Plain grown-up, 20 ms limit (panda w1.00):**
+  - whole refresh: 43.7 ms with snow, 29.3 ms with decor off: OVER either way.
+  - pet cost: 24.9 ms with snow (over), 19.9 ms without (at the limit). Pet parts 5.9-7.4 ms.
+  - The scene alone is 18.8 ms (snow) / 9.4 ms (no decor), so the whole-refresh figure cannot meet 20 ms in December.
+    The same gap showed in the glow-up run (grown-up panda 36 ms whole refresh).
+- **What widening costs:** panda w1.00 to w1.25 on the same animal and scene: whole refresh 43.7 to 46.9 (snow) and 29.3 to 29.8 (no decor),
+  pet parts 7.4 to 10.1 (snow) and 5.9 to 6.9 (no decor), pet cost 24.9 to 29.3 and 19.9 to 20.2. So widening adds roughly 0.5-4 ms,
+  close to the window noise; most of the grown-up cost is there at w1.00 already and is not from this change.
+- **Animal spread:** the duck as grown-up at w1.00 is far cheaper than the panda (32.6 ms whole, pet cost 10.5 ms with snow; 20.1 ms whole,
+  7.3 ms pet cost without decor). The 20 ms plain limit is met by the duck only without the snow, and by whole-refresh only there.
+- No code was changed and no fallback applied. Whether the plain 20 ms limit should be read on the pet's own cost, on a pet-hidden
+  baseline, or with decor off is for the maintainer; by whole refresh in December neither limit is met by the panda.
+
+## State left on the board (after the Y-key runs)
+
+Final reboot: `--reset`, `i` then `b` (tuck-in, a `[save] write` followed), then `i`: panda `weight22 w1.00 H100 T80 F100 C65 poop0 tucked1`
+(night, asleep). Proportions are back to the kid stage after the reboot (`Y` is RAM only; so are decor off and no-star mode).
+Weights: panda 12 at the start of the session, 37 after the first round, now **22**; duck 23 now **22** (one `p`, no star credited, H99 T79 F99 C70
+in the save); giraffe, groundhog, flamingo, cheetah, dragon 20 and still unstarted. The board runs the `-DDEBUG_KEYS -DPOWER_NO_SLEEP` build
+with the uncommitted `Y` key and needs a normal reflash.

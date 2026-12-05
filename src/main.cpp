@@ -3428,6 +3428,7 @@ void loop() {
         }
       }
       else if (c == 'w') pet_view::sweep(now, 10000);      // synthetic finger for 10 s (frame-time runs)
+      else if (c == 'Y') pet_view::toggleBaby(now);        // baby <-> grown-up proportions, RAM only (frame-time runs)
       else if (c == 'o') { pet.load(pet.hunger(), pet.thirst(), pet.fun(), pet.hygiene(), Pet::MAX_POOP); }
     }
   }
