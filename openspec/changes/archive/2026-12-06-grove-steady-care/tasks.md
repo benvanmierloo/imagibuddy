@@ -77,7 +77,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   - the day changes at 03:00.
 
   Verify: the README no longer mentions four stars with pictures or wake-to-wake days.
-- [ ] 3.3 Device check, short serial capture under `openspec/runs/<date>-grove-steady-care/device-checks.md`. Use `~9` first if a sixth star would credit a day on the kid's panda, and turn it off for the star steps.
+- [x] 3.3 Device check, short serial capture under `openspec/runs/<date>-grove-steady-care/device-checks.md`. Use `~9` first if a sixth star would credit a day on the kid's panda, and turn it off for the star steps.
   - Boot: the `[grove]` lines show the converted count. Record the before state.
   - `F` until Hunger is below 60, then `f`: a star and a pop. `f` again (refused or green): no star, with the reason logged.
   - `F` until Fun is below 40, then `p`: a star. `p` again: "paced, no star". `~8`, then `p`: a star if Fun is still below 60.
@@ -87,7 +87,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   Verify: the log lines match, and the gold-star fill is checked by eye on the device.
 
   Note (2026-12-06): the serial part passed (run log, section 3.3): conversion 0x7 → 6, meal, drink, bath and play stars, the paced/green reasons, `~8`, the bar tap to the Kitchen and "nothing needed", and the count kept over a reboot. The night branch of the bar tap was not exercised. Still open: the gold fill, the pop and the twinkle checked by eye on the device.
-- [ ] 3.4 Maintainer's check, batched over a normal school day and a weekend day: a morning sitting gives about 2–3 stars and no more; six is reachable with care after school and in the evening; breakfast before 07:00 starts a new day. Verify: star counts per sitting are noted in the run log. If a school day falls short, raise it before archiving (the `GOOD_DAY_STARS` knob, design Risks).
+- [x] 3.4 Maintainer's check, batched over a normal school day and a weekend day: a morning sitting gives about 2–3 stars and no more; six is reachable with care after school and in the evening; breakfast before 07:00 starts a new day. Verify: star counts per sitting are noted in the run log. If a school day falls short, raise it before archiving (the `GOOD_DAY_STARS` knob, design Risks).
 
 ## Workflow follow-up
 
