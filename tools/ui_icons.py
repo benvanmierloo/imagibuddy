@@ -37,9 +37,6 @@ ICONS = [
     ("need_fun_12", "ball", 12, 12), ("need_clean_12", "soap", 12, 12),
     ("need_hunger_16", "bowl", 16, 16), ("need_thirst_16", "drop", 16, 16),
     ("need_fun_16", "ball", 16, 16), ("need_clean_16", "soap", 16, 16),
-    # grove-and-rooms D10: the Grove's four care stars carry their need's picture at 14 px
-    ("star_bowl_14", "bowl", 14, 14), ("star_ball_14", "ball", 14, 14),
-    ("star_soap_14", "soap", 14, 14), ("star_moon_14", "moon", 14, 14),
     # wish pictures for the thought bubble (books-tricks-wishes D9): 40 px, the same size as an
     # animal's food, from the 4x action sources (80 -> 40, the glass source is drawn for this)
     ("wish_glass", "glass", 40, 40), ("wish_ball", "ball", 40, 40),

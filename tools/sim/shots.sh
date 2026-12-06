@@ -81,4 +81,7 @@ tk peekaboo 450; tk peekaboo 900; tk peekaboo 1100
 tk wiggle 100;   tk wiggle 250
 tk jump 100;     tk jump 400;     tk jump 700
 q --shot "$OUT/trick_bow_excited.png" --emotion excited --trick bow --trick-t 500    # drawn-in eyes shut too
+# The Grove's star bar (grove-steady-care D6): six plain stars in the bar strip, gold from the left,
+# cream with a grey rim after, the flower mark on the sixth. 8 stars keep it full (all six gold).
+for n in 0 4 8; do q --shot "$OUT/grove_stars_$n.png" --frames 40 --room 2 --stars "$n"; done
 echo "wrote $(ls "$OUT"/*.png | wc -l | tr -d ' ') $SP shots to ${OUT#$ROOT/}/"

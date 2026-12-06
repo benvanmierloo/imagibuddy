@@ -4,7 +4,6 @@
 #include <stdio.h>
 
 #include "render/draw.h"
-#include "ui/icons.h"
 
 namespace stars {
 
@@ -20,20 +19,16 @@ constexpr uint16_t PETAL_MID = 0xFE87;   // ... round a sunny centre
 constexpr uint16_t TWINKLE   = 0xFFFF;
 constexpr uint16_t TWINKLE_MID = 0xFFE0;
 
-constexpr int R_OUT = 21, R_IN = 11;     // the outline star; the fill is 2 px / 1 px smaller
-constexpr int STAR_DY = 2;               // tips at -21 / +17: centre the star's box in the 44 px slot
-constexpr int PIC = 14;
-constexpr lv_opa_t FADED = 110;          // a star not yet earned: its picture at ~43 %, greyed a little
-constexpr lv_opa_t FADED_GREY = 90;
+constexpr int R_OUT = 16, R_IN = 8;      // the outline star; the fill is 2 px / 1 px smaller
+constexpr int STAR_DY = 1;               // tips at -16 / +13: centre the star's box in the 44 px slot
+constexpr int LEFT = (W - COUNT * SLOT_W) / 2;   // the row's left margin inside the strip
 
 constexpr uint32_t SPARK_STEP_MS = 150;
 constexpr int      SPARK_STEPS = 6;
 
-const lv_image_dsc_t* const PICS[COUNT] = {&icon_star_bowl_14, &icon_star_ball_14, &icon_star_soap_14, &icon_star_moon_14};
-
 lv_obj_t* s_obj = nullptr;
 TapFn     s_onTap = nullptr;
-uint8_t   s_mask = 0;
+uint8_t   s_count = 0;                   // gold stars shown, 0..COUNT
 int8_t    s_sparkSlot = -1;
 int8_t    s_sparkStep = -1;
 uint32_t  s_sparkAt = 0;
@@ -61,21 +56,6 @@ void drawStar(DrawCtx& dc, int cx, int cy, int rOut, int rIn, uint16_t c) {
   draw::fillCircle(dc, cx, cy, rIn, c);
 }
 
-void drawPicture(DrawCtx& dc, const lv_image_dsc_t* img, int cx, int cy, bool earned) {
-  const int x = cx - PIC / 2, y = cy - PIC / 2;
-  if (!draw::visible(dc, x, y, PIC, PIC)) return;
-  lv_draw_image_dsc_t d;
-  lv_draw_image_dsc_init(&d);
-  d.src = img;
-  if (!earned) {                                        // plain per-pixel blends: no layer, no allocation
-    d.opa = FADED;
-    d.recolor = draw::col(GREY_RIM);
-    d.recolor_opa = FADED_GREY;
-  }
-  lv_area_t a = {(int32_t)x, (int32_t)y, (int32_t)(x + PIC - 1), (int32_t)(y + PIC - 1)};
-  lv_draw_image(dc.layer, &d, &a);
-}
-
 void drawFlower(DrawCtx& dc, int cx, int cy) {
   if (!draw::visible(dc, cx - 6, cy - 6, 13, 13)) return;
   static const int8_t P[5][2] = {{0, -3}, {3, -1}, {2, 3}, {-2, 3}, {-3, -1}};
@@ -96,17 +76,15 @@ void drawCb(lv_event_t* e) {
   lv_area_t a;
   lv_obj_get_coords(s_obj, &a);
   for (int i = 0; i < COUNT; i++) {
-    const int x0 = a.x1 + i * SLOT_W, y0 = a.y1;
+    const int x0 = a.x1 + LEFT + i * SLOT_W, y0 = a.y1;
     if (!draw::visible(dc, x0, y0, SLOT_W, SLOT_H)) continue;   // cull the whole slot
-    const bool earned = s_mask & (1u << i);
+    const bool earned = i < s_count;
     const int cx = x0 + SLOT_W / 2, cy = y0 + SLOT_H / 2 + STAR_DY;
     drawStar(dc, cx, cy, R_OUT, R_IN, earned ? GOLD_RIM : GREY_RIM);
     drawStar(dc, cx, cy, R_OUT - 2, R_IN - 1, earned ? GOLD : CREAM);
-    if (earned) draw::fillCircle(dc, cx, cy, 8, CREAM);   // a light face: the yellow moon still reads on gold
-    drawPicture(dc, PICS[i], cx, cy, earned);
-    if (i == 2) drawFlower(dc, x0 + SLOT_W - 8, y0 + 8);
+    if (i == COUNT - 1) drawFlower(dc, x0 + SLOT_W - 6, y0 + 7);   // six stars grow a flower
     if (i == s_sparkSlot && s_sparkStep >= 0) {         // the earned-star twinkle: two of four spots per step
-      static const int8_t SPOT[4][2] = {{6, 9}, {49, 30}, {9, 36}, {47, 6}};
+      static const int8_t SPOT[4][2] = {{5, 10}, {32, 35}, {6, 36}, {33, 22}};
       const int j = s_sparkStep & 1, s = s_sparkStep < 2 || s_sparkStep >= SPARK_STEPS - 1 ? 2 : 3;
       drawTwinkle(dc, x0 + SPOT[j][0], y0 + SPOT[j][1], s);
       drawTwinkle(dc, x0 + SPOT[j + 2][0], y0 + SPOT[j + 2][1], s);
@@ -114,26 +92,18 @@ void drawCb(lv_event_t* e) {
   }
 }
 
-void invalidateSlot(int i) {
-  if (!s_obj || i < 0 || i >= COUNT) return;
+// The screen box of slots [i0, i1] (inclusive).
+void invalidateSlots(int i0, int i1) {
+  if (!s_obj || i0 < 0 || i1 >= COUNT || i0 > i1) return;
   lv_area_t a;
   lv_obj_get_coords(s_obj, &a);
-  lv_area_t r = {a.x1 + i * SLOT_W, a.y1, a.x1 + (i + 1) * SLOT_W - 1, a.y2};
+  lv_area_t r = {a.x1 + LEFT + i0 * SLOT_W, a.y1, a.x1 + LEFT + (i1 + 1) * SLOT_W - 1, a.y2};
   lv_obj_invalidate_area(s_obj, &r);
 }
 
-// The manual hit test (D10): one object, the slot from the press's x.
+// The whole strip is one target (D6): any press fires the callback.
 void onPress(lv_event_t*) {
-  lv_indev_t* in = lv_indev_active();
-  if (!in || !s_obj) return;
-  lv_point_t p;
-  lv_indev_get_point(in, &p);
-  lv_area_t a;
-  lv_obj_get_coords(s_obj, &a);
-  int i = (p.x - a.x1) / SLOT_W;
-  if (i < 0) i = 0;
-  if (i >= COUNT) i = COUNT - 1;
-  if (s_onTap) s_onTap(i);
+  if (s_onTap) s_onTap();
 }
 
 }  // namespace
@@ -148,20 +118,20 @@ lv_obj_t* build(lv_obj_t* screen, int x, int y, TapFn onTap) {
   return s_obj;
 }
 
-void set(uint8_t mask) {
-  mask &= (1u << COUNT) - 1;
-  if (mask == s_mask) return;
-  const uint8_t changed = mask ^ s_mask;
-  s_mask = mask;
-  for (int i = 0; i < COUNT; i++)
-    if (changed & (1u << i)) invalidateSlot(i);
+void set(uint8_t count) {
+  if (count > COUNT) count = COUNT;                     // beyond six the bar stays full
+  if (count == s_count) return;
+  const int lo = count < s_count ? count : s_count, hi = count < s_count ? s_count : count;
+  s_count = count;
+  invalidateSlots(lo, hi - 1);                          // only the slots that changed colour
 }
 
-uint8_t shown() { return s_mask; }
+uint8_t shown() { return s_count; }
 
-void sparkle(int slot, uint32_t now) {
-  if (slot < 0 || slot >= COUNT) return;
-  if (s_sparkSlot >= 0 && s_sparkSlot != slot) invalidateSlot(s_sparkSlot);   // a running one ends at once
+void sparkle(uint32_t now) {
+  if (s_count == 0) return;                             // nothing gold to twinkle
+  const int slot = s_count - 1;                         // the newest gold star (slot 5 once full)
+  if (s_sparkSlot >= 0 && s_sparkSlot != slot) invalidateSlots(s_sparkSlot, s_sparkSlot);   // a running one ends at once
   s_sparkSlot = (int8_t)slot;
   s_sparkStep = -1;
   s_sparkAt = now ? now : 1;
@@ -172,16 +142,16 @@ void tick(uint32_t now) {
   const uint32_t step = (now - s_sparkAt) / SPARK_STEP_MS;
   const int8_t st = step >= SPARK_STEPS ? -2 : (int8_t)step;
   if (st == s_sparkStep) return;
-  invalidateSlot(s_sparkSlot);                          // one slot, ~7 times in all (invariant 11)
+  invalidateSlots(s_sparkSlot, s_sparkSlot);            // one slot, ~7 times in all (invariant 11)
   if (st == -2) { s_sparkSlot = -1; s_sparkStep = -1; return; }
   s_sparkStep = st;
 }
 
-Rect slotRect(int slot) {
-  if (!s_obj || slot < 0 || slot >= COUNT) return Rect{0, 0, 0, 0};
+Rect rect() {
+  if (!s_obj) return Rect{0, 0, 0, 0};
   lv_area_t a;
   lv_obj_get_coords(s_obj, &a);
-  return Rect{(int16_t)(a.x1 + slot * SLOT_W), (int16_t)a.y1, (int16_t)SLOT_W, (int16_t)SLOT_H};
+  return Rect{(int16_t)a.x1, (int16_t)a.y1, (int16_t)W, (int16_t)SLOT_H};
 }
 
 }  // namespace stars

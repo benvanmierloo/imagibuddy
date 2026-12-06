@@ -49,13 +49,13 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 2. The six-star bar
 
-- [ ] 2.1 In `src/ui/stars.{h,cpp}`, implement the bar (design D6):
+- [x] 2.1 In `src/ui/stars.{h,cpp}`, implement the bar (design D6):
   - `set(count)`; six plain stars across the strip (gold from the left, cream with a grey rim after); the flower mark on the sixth; the sparkle on the newest slot;
   - one tap target, so `TapFn` loses its slot argument;
   - no pictures, and the header comment updated.
 
   Drop the `star_*_14` entries from `tools/ui_icons.py` and run `bun run icons`. Update `tools/sim/app.cpp`'s `setStars`. Verify: the sim builds, and `grep -r icon_star src tools/sim` finds nothing.
-- [ ] 2.2 Add sim shots of the bar at 0, 4 and 8 stars (`tools/sim/shots.sh`). Verify: open the PNGs. Six stars fit in the strip with clear gaps, gold and pale read apart at device size, and the flower mark is intact on the sixth.
+- [x] 2.2 Add sim shots of the bar at 0, 4 and 8 stars (`tools/sim/shots.sh`). Verify: open the PNGs. Six stars fit in the strip with clear gaps, gold and pale read apart at device size, and the flower mark is intact on the sixth.
 
 ## 3. Care hooks and the device
 

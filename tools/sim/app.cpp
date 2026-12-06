@@ -273,7 +273,7 @@ bool begin(bool parts_in_ram) {
   actionbar::build(scr, SIM_ACTIONS, sizeof(SIM_ACTIONS) / sizeof(SIM_ACTIONS[0]), onAction);
   {
     const Rect strip = actionbar::reservedRect(rooms::GROVE);
-    actionbar::setWidget(rooms::GROVE, stars::build(scr, strip.x, strip.y, nullptr));   // the Grove's care stars (D10)
+    actionbar::setWidget(rooms::GROVE, stars::build(scr, strip.x, strip.y, nullptr));   // the Grove's six-star bar (grove-steady-care D6)
   }
   if (lv_obj_t* f = buildFaceIcon(actionbar::circle(ui::BTN_ANIMALS), s_sp->parts, 28)) lv_obj_align(f, LV_ALIGN_CENTER, 0, -1);
   actionbar::setPage(s_scene ? rooms::GROVE : rooms::KITCHEN);   // --page N / --room N shows another room's bar
@@ -421,7 +421,7 @@ void setRoom(int room) {
   printf("[sim] room %d\n", rooms::current());
 }
 void showGroveBall(bool on) { if (s_scene) grove_view::showBall(on); }
-void setStars(int mask, int sparkle, uint32_t now_ms) { stars::set((uint8_t)mask); if (sparkle >= 0) stars::sparkle(sparkle, now_ms); }
+void setStars(int count, bool sparkle, uint32_t now_ms) { stars::set((uint8_t)count); if (sparkle) stars::sparkle(now_ms); }
 void setNotNow(int id) { actionbar::setAvailable((uint8_t)id, false); }
 void setHudText(const char* name, const char* age, const char* badge) {
   if (name) hud::setName(name);

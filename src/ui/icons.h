@@ -27,10 +27,6 @@ extern const lv_image_dsc_t icon_need_hunger_16;   /* 16x16 */
 extern const lv_image_dsc_t icon_need_thirst_16;   /* 16x16 */
 extern const lv_image_dsc_t icon_need_fun_16;   /* 16x16 */
 extern const lv_image_dsc_t icon_need_clean_16;   /* 16x16 */
-extern const lv_image_dsc_t icon_star_bowl_14;   /* 14x14 */
-extern const lv_image_dsc_t icon_star_ball_14;   /* 14x14 */
-extern const lv_image_dsc_t icon_star_soap_14;   /* 14x14 */
-extern const lv_image_dsc_t icon_star_moon_14;   /* 14x14 */
 extern const lv_image_dsc_t icon_wish_glass;   /* 40x40 */
 extern const lv_image_dsc_t icon_wish_ball;   /* 40x40 */
 extern const lv_image_dsc_t icon_wish_soap;   /* 40x40 */
