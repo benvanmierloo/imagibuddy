@@ -85,6 +85,8 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   - Reboot: the count is kept.
 
   Verify: the log lines match, and the gold-star fill is checked by eye on the device.
+
+  Note (2026-12-06): the serial part passed (run log, section 3.3): conversion 0x7 → 6, meal, drink, bath and play stars, the paced/green reasons, `~8`, the bar tap to the Kitchen and "nothing needed", and the count kept over a reboot. The night branch of the bar tap was not exercised. Still open: the gold fill, the pop and the twinkle checked by eye on the device.
 - [ ] 3.4 Maintainer's check, batched over a normal school day and a weekend day: a morning sitting gives about 2–3 stars and no more; six is reachable with care after school and in the evening; breakfast before 07:00 starts a new day. Verify: star counts per sitting are noted in the run log. If a school day falls short, raise it before archiving (the `GOOD_DAY_STARS` knob, design Risks).
 
 ## Workflow follow-up
