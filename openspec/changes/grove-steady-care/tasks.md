@@ -59,7 +59,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 3. Care hooks and the device
 
-- [ ] 3.1 In `src/main.cpp`:
+- [x] 3.1 In `src/main.cpp`:
   - `careStar(Care, needBefore)` replaces `earnStar` at every hook in the design D4 table, including a new DRINK hook and `s_cdFun0` for cuddles.
   - Tuck-in reads `!pet.tucked()` before `tuckIn()` and `bedStarCounts` while the clock is known.
   - `s_pacing[CARE_SLOTS]` sits beside `s_careCap`.
@@ -70,7 +70,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   - The `~8` debug key clears pacing (design D7), documented in `docs/development-guide.md` beside `~9`.
 
   The "no star" log lines name the reason (green N / paced / not the first tuck-in / early morning). Verify: `bun compile` and `bun native` pass.
-- [ ] 3.2 Update the `README.md` grove paragraph:
+- [x] 3.2 Update the `README.md` grove paragraph:
   - a star for each care that fixes a meter that wasn't green, plus the night's tuck-in;
   - six stars make a good day;
   - one star per kind of care an hour;

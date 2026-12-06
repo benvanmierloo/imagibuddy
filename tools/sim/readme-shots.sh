@@ -12,8 +12,8 @@ sh "$ROOT/tools/sim/run.sh" --list-species > /dev/null   # builds once
 rm -f "$OUT"/*.png
 q() { name="$1"; shift; "$S" --scale 2 --frames 40 --name Oreo --needs 90,75,60,80 --shot "$OUT/$name.png" "$@" > /dev/null; }
 
-# Home: the Grove after eight good-care days (flowers, pond, swing, treehouse, the ball), three stars today.
-q home            --room 2 --grove-days 8 --ball --stars 7
+# Home: the Grove after eight good-care days (flowers, pond, swing, treehouse, the ball), six stars today.
+q home            --room 2 --grove-days 8 --ball --stars 6
 q picker          --room 2 --picker-names
 
 # The five rooms (the Grove is home above).
@@ -24,8 +24,8 @@ q room_games      --room 4
 
 # The grove grows: a new grove, then three good-care days (flowers and a pond), and the night.
 q grove_day0      --room 2 --stars 1
-q grove_day3      --room 2 --grove-days 3 --ball --stars 5 --banner "Je tuin groeit! Een vijver!"
-q grove_night     --room 2 --grove-days 8 --ball --stars 15 --night --emotion sleepy
+q grove_day3      --room 2 --grove-days 3 --ball --stars 2 --banner "Je tuin groeit! Een vijver!"
+q grove_night     --room 2 --grove-days 8 --ball --stars 6 --night --emotion sleepy
 
 # Growing up and care.
 q egg             --egg 70
@@ -45,7 +45,7 @@ q birthday        --room 2 --grove-days 2 --lang en --date 6-12 --birthday 6-12 
 # Every other animal in its own grove.
 for pair in giraffe:George groundhog:Hank flamingo:Frances cheetah:Spot duck:Waddles dragon:Draco; do
   sp="${pair%%:*}"
-  "$S" --scale 2 --frames 40 --species "$sp" --name "${pair#*:}" --needs 90,75,60,80 --room 2 --grove-days 5 --ball --stars 3 \
+  "$S" --scale 2 --frames 40 --species "$sp" --name "${pair#*:}" --needs 90,75,60,80 --room 2 --grove-days 5 --ball --stars 2 \
     --shot "$OUT/sp_$sp.png" > /dev/null
 done
 echo "wrote $(ls "$OUT"/*.png | wc -l | tr -d ' ') shots to ${OUT#$ROOT/}/"

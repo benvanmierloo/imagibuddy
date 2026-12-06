@@ -33,7 +33,7 @@ Rendered by the desktop simulator (`bun run sim:readme`). Most screens are in Du
 </tr>
 </table>
 
-**The grove grows.** Three of the four care stars make a good-care day; good-care days bring flowers, then a pond, a swing and a treehouse.
+**The grove grows.** Six care stars make a good-care day; good-care days bring flowers, then a pond, a swing and a treehouse.
 
 <table>
 <tr>
@@ -90,11 +90,11 @@ Rendered by the desktop simulator (`bun run sim:readme`). Most screens are in Du
 | Bathroom | the sponge bath, medicine |
 | Bedroom | bedtime (blanket and lamp), BOOK |
 | Games corner | Catch, Memory, quick play |
-| Grove | today's four care stars and the animals button (its face; one tap opens the picker), plus HOME while the pet is away or at school |
+| Grove | today's six-star bar and the animals button (its face; one tap opens the picker), plus HOME while the pet is away or at school |
 
-Tapping a heart meter, a care star or the pet's wish bubble jumps to the room that helps (nothing is given: that is the button's job). A button that doesn't apply right now (bedtime by day, medicine for a healthy pet) is pale: pressing it only wiggles it and the pet shows why (a sun, a heart). The rooms stay put during a bath, bedtime or a game, and the view stays in the Grove while the pet is at school or at grandma's. The indoor rooms are drawn from shapes, with a window showing the real sky; the Grove is the animal's own biome.
+Tapping a heart meter or the pet's wish bubble jumps to the room that helps, and tapping the star bar jumps to the room for what the pet needs most (nothing is given: that is the button's job). A button that doesn't apply right now (bedtime by day, medicine for a healthy pet) is pale: pressing it only wiggles it and the pet shows why (a sun, a heart). The rooms stay put during a bath, bedtime or a game, and the view stays in the Grove while the pet is at school or at grandma's. The indoor rooms are drawn from shapes, with a window showing the real sky; the Grove is the animal's own biome.
 
-**The grove grows.** Each day the pet collects up to four care stars, each with its picture: a bowl for a meal, a ball for play (a game, quick play, a kick, a visit or a cuddle), soap for a bath and a moon for a tuck-in. Three stars make a good-care day ("you treated your buddy well"; the third star carries a little flower). Good-care days unlock flowers (one more each day, up to 8), a pond at 3, a swing at 5 and a treehouse at 8, drawn in every biome. The next morning, at the child's first touch, a banner says "Je tuin groeit!" and the new unlock sparkles. A grove day runs from wake time to wake time, missed days simply don't count, and nothing is ever taken away. Each animal grows its own grove. The Grove is also a place to play: kick the ball lying in the grass, tap the pond, swing or treehouse to send the pet over for a short visit, and a happy, idle pet sometimes shows off a trick it has learned.
+**The grove grows.** The pet earns a star each time care fixes a meter that wasn't green: a meal, a drink, play (a game, quick play, a kick, a visit or a cuddle) or a bath, plus one for the night's tuck-in. Each kind of care earns at most one star an hour, so a good day takes care at more than one moment. Six stars make a good-care day ("you treated your buddy well"; the sixth star carries a little flower). Good-care days unlock flowers (one more each day, up to 8), a pond at 3, a swing at 5 and a treehouse at 8, drawn in every biome. The next morning, at the child's first touch, a banner says "Je tuin groeit!" and the new unlock sparkles. The grove day changes at 03:00 (so a late tuck-in still counts for the evening), missed days simply don't count, and nothing is ever taken away. Each animal grows its own grove. The Grove is also a place to play: kick the ball lying in the grass, tap the pond, swing or treehouse to send the pet over for a short visit, and a happy, idle pet sometimes shows off a trick it has learned.
 
 **It never dies and never punishes.** Two hours at Hunger or Hygiene 0 makes it sick; medicine or two care actions make it better. After a day sick it stays at grandma's until you tap HOME in the Grove, and it comes back with every need at 50 or more.
 

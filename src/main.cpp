@@ -186,7 +186,8 @@ static bool     s_cdDown = false;       // a touch that started on the pet is do
 static bool     s_cdSession = false;    // a rub session is open (down, or lifted inside the bridge)
 static void gameStart(Mode m);
 static void gameFinish(Mode m);
-static void groveScore(const char* why);   // the grove (grove-and-rooms D12): defined with earnStar
+static uint8_t  s_cdFun0 = 0;           // Fun when the open rub session started (its star reads it, grove-steady-care D2)
+static void groveScore(const char* why);   // the grove (grove-and-rooms D12): defined with careStar
 static grove::Unlock s_revealBurst = grove::UNLOCK_COUNT;   // a played reveal's burst, waiting for the Grove to show
 // The rooms (grove-and-rooms D2, D8): defined with navAllowed() below the egg state.
 static void roomsSync();
@@ -933,6 +934,9 @@ static life::LifeRec& activeLife() { return save::lifeRec(activeSpeciesIndex());
 // Games (play-and-games 6-7): call careNote(life::CareKind::Play) when a round counted.
 static const int CARE_SLOTS = 8;
 static life::CareCap s_careCap[CARE_SLOTS];
+// The grove's star pacing (grove-steady-care D3): one star per kind of care an hour, one per slot like
+// s_careCap (a swap keeps it, a restart starts the hour over). Used by careStar.
+static grove::Pacing s_pacing[CARE_SLOTS];
 static void careNote(life::CareKind k) {
   const int i = activeSpeciesIndex();
   if (i < 0 || i >= CARE_SLOTS || s_eggOn) return;
@@ -2066,24 +2070,28 @@ static void touchRead(lv_indev_t*, lv_indev_data_t* d) {
   d->state = s_touchDown ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
-// --- the grove: the daily care stars and the good-care day (grove-and-rooms D10, D12, D13) ---
+// --- the grove: the daily care stars and the good-care day (grove-and-rooms D10, D12, D13; grove-steady-care) ---
 // The rules are core/grove (pure); the record is io/grove_save. main feeds ONE day number
-// (grove_save::today: the calendar's wake-to-wake day while the clock is known, else whole days of
-// powered-on time from the last known day; it never steps back), scores the active animal at boot, at the
-// wake transition, on activation and whenever that day changes, and earns a star at the care points
-// (earnStar). Only the active animal's state changes. The Grove page's star widget shows its stars of today.
+// (grove_save::today: the calendar's grove day, which changes at grove::dayStart(wake time), 03:00 by
+// default, while the clock is known; else whole days of powered-on time from the last known day; it never
+// steps back), scores the active animal at boot, at the wake transition, on activation and whenever that day
+// changes, and counts a star at the care points (careStar). Only the active animal's state changes. The
+// Grove page's star bar shows its count of today.
 static uint16_t  s_groveDay = 0;          // the day last fed (0 = not yet): a change scores + redraws
 static lv_obj_t* s_starsObj = nullptr;
-static const char* const STAR_NAME[stars::COUNT] = {"tummy", "fun", "clean", "bedtime"};   // slot = star bit index
+static const char* const CARE_NAME[grove::CARE_KINDS] = {"meal", "drink", "play", "bath", "tuck-in"};
 
-static uint16_t groveToday() {
-  int64_t localMin = 0;
-  if (s_timeSynced) localMin = ((int64_t)time(nullptr) + (int64_t)tzOffsetMinutes() * 60) / 60;
-  return grove_save::today(s_timeSynced, localMin, s_schedule.wakeMin);
+// Local minutes since the epoch (UTC + the zone offset); 0 while the clock is unknown.
+static int64_t groveLocalMin() {
+  return s_timeSynced ? ((int64_t)time(nullptr) + (int64_t)tzOffsetMinutes() * 60) / 60 : 0;
 }
 
-// Score the active animal's open day (only a day that is over, had three stars and was never credited
-// counts), save a credit at once, and show its stars of today. `why`: boot, wake, swap, day.
+static uint16_t groveToday() {
+  return grove_save::today(s_timeSynced, groveLocalMin(), grove::dayStart(s_schedule.wakeMin));
+}
+
+// Score the active animal's open day (only a day that is over, had GOOD_DAY_STARS stars and was never
+// credited counts), save a credit at once, and show its stars of today. `why`: boot, wake, swap, day.
 static void groveScore(const char* why) {
   const int slot = activeSpeciesIndex();
   const uint16_t today = groveToday();
@@ -2091,51 +2099,91 @@ static void groveScore(const char* why) {
   const bool credited = grove::score(grove_save::rec(slot), today);
   if (credited) grove_save::writeNow();
   grove_save::log(slot, today, credited ? "credited" : why);
-  stars::set(grove::starsToday(grove_save::rec(slot), today));
+  stars::set(grove::countToday(grove_save::rec(slot), today));
 }
 
 // The Grove's bar is on screen (page shown, bar visible, scene not covered).
 static bool groveBarShown() { return s_starsObj && !lv_obj_has_flag(s_starsObj, LV_OBJ_FLAG_HIDDEN) && !s_pickerOpen; }
 
-// A care action earned `s` for the active animal (D12 hooks: a taken meal, a counted game / quick play /
-// cuddle session, a completed bath, a tuck-in; story 8's grove visits and kick call it too). A first one
-// today pops a star from the pet in whatever room (fx, like the care sparkles) and, with the Grove's bar
-// shown, sparkles its slot. Saved at once when anything changed (a new star, a new day, a credit).
+// A care action for the active animal (grove-steady-care D2-D4; hooks: a taken meal or drink, a quick play /
+// kick / grove visit / counted game / cuddle session, a completed bath, a tuck-in). needBefore is the meter the
+// care fills, read before the care changed it; firstTuck is !pet.tucked() read before tuckIn() (tuck-in only).
+// A star needs: hatched, the care counts (the meter was not green; the night's first tuck-in, not in the early
+// morning while the clock is known), and its kind earned none in the last hour (s_pacing). A star pops from the
+// pet in whatever room (fx, like the care sparkles) and, with the Grove's bar shown, sparkles the newest gold
+// star. Saved at once when anything changed (a star, a new day, a credit). A care that earns nothing still
+// happens in full; the log names why.
 #ifdef DEBUG_KEYS
 static bool s_dbgNoStar = false;   // '~9': no star is earned (RAM only), so a test can play on an animal without crediting a day
 #endif
-static void earnStar(grove::Star s) {
-  if (activeLife().kind != (uint8_t)life::Kind::Hatched) return;
-#ifdef DEBUG_KEYS
-  if (s_dbgNoStar) { Serial.printf("[grove] star %d: DEBUG no-star mode, not earned\n", (int)s); return; }
-#endif
+static void careStar(grove::Care k, uint8_t needBefore, bool firstTuck = false) {
   const int slot = activeSpeciesIndex();
+  if (slot < 0 || slot >= CARE_SLOTS || k >= grove::CARE_KINDS) return;
+  if (activeLife().kind != (uint8_t)life::Kind::Hatched) return;
+  const char* name = CARE_NAME[k];
+#ifdef DEBUG_KEYS
+  if (s_dbgNoStar) { Serial.printf("[grove] %s: DEBUG no-star mode, no star\n", name); return; }
+#endif
+  if (!grove::counts(k, needBefore, firstTuck)) {
+    if (k == grove::CARE_TUCK) Serial.printf("[grove] %s: not the first tonight, no star\n", name);
+    else Serial.printf("[grove] %s: green (%u), no star\n", name, (unsigned)needBefore);
+    return;
+  }
+  if (k == grove::CARE_TUCK && s_timeSynced) {   // no bedtime star from the day change to the wake time (D2)
+    const int nowMin = (int)(((groveLocalMin() % 1440) + 1440) % 1440);
+    if (!grove::bedStarCounts(nowMin, grove::dayStart(s_schedule.wakeMin), s_schedule.wakeMin)) {
+      Serial.printf("[grove] %s: early morning (%02d:%02d), no star\n", name, nowMin / 60, nowMin % 60);
+      return;
+    }
+  }
+  const uint32_t nowMs = millis();
+  grove::Pacing& p = s_pacing[slot];
+  if (grove::paced(p, k, nowMs)) { Serial.printf("[grove] %s: paced, no star\n", name); return; }
   grove::GroveState& g = grove_save::rec(slot);
   const uint16_t today = groveToday();
   s_groveDay = today;
   const uint16_t goodBefore = g.goodDays;
-  const bool isNew = grove::earn(g, s, today);
+  const bool added = grove::earn(g, today);
   const bool credited = g.goodDays != goodBefore;
-  const int i = s == grove::STAR_TUMMY ? 0 : s == grove::STAR_FUN ? 1 : s == grove::STAR_CLEAN ? 2 : 3;
-  if (isNew || credited) grove_save::writeNow();
-  const bool sparkle = isNew && groveBarShown();
-  if (isNew) {
-    int hx, hy, hw;
-    if (headForFx(hx, hy, hw)) fx::burst(fx::Particle::Star, hx, hy - 4, 3, 26, fx::Motion::Up);
-    if (sparkle) stars::sparkle(i, millis());
-  }
-  stars::set(grove::starsToday(g, today));
-  Serial.printf("[grove] star %s: %s\n", STAR_NAME[i], !isNew ? "already today" : sparkle ? "earned, pop + slot sparkle" : "earned, pop");
-  if (isNew || credited) grove_save::log(slot, today, credited ? "credited, then star" : "star");
+  if (added) grove::mark(p, k, nowMs);            // only a star moves the hour on (D3)
+  if (added || credited) grove_save::writeNow();
+  stars::set(grove::countToday(g, today));        // before sparkle: it twinkles the newest gold star
+  if (!added) { Serial.printf("[grove] %s: %u stars already today, no star\n", name, (unsigned)grove::MAX_STARS); return; }
+  const bool sparkle = groveBarShown();
+  int hx, hy, hw;
+  if (headForFx(hx, hy, hw)) fx::burst(fx::Particle::Star, hx, hy - 4, 3, 26, fx::Motion::Up);
+  if (sparkle) stars::sparkle(nowMs);
+  Serial.printf("[grove] star %s: %s\n", name, sparkle ? "earned, pop + slot sparkle" : "earned, pop");
+  grove_save::log(slot, today, credited ? "credited, then star" : "star");
 }
 
-// A tap on a star (D10, world-rooms "Stars lead to their room"): to the room that earns it, as a shortcut
-// (nothing while navigation rests).
+// The heart meters' rooms (hud order: 0 tummy, 1 drink, 2 fun, 3 clean): the meter taps (D7) and the star bar.
+static const char* const METER_NAME[4] = {"tummy", "drink", "fun", "clean"};
+static const uint8_t METER_ROOM[4] = {rooms::KITCHEN, rooms::KITCHEN, rooms::GAMES, rooms::BATHROOM};
+
+// The room for what the pet needs most now (world-rooms "Stars lead to their room"): the Bedroom in the night
+// window while not tucked in; else the room of the lowest meter below LOW_NEED (ties in meter order: tummy,
+// drink, fun, clean); else -1 (nothing needed). `what` names it for the log.
+static int neededRoom(const char*& what) {
+  what = "nothing";
+  if (pet.night() && !pet.tucked()) { what = "bedtime"; return rooms::BEDROOM; }
+  const uint8_t v[4] = {pet.hunger(), pet.thirst(), pet.fun(), pet.hygiene()};
+  int low = -1;
+  for (int i = 0; i < 4; i++)
+    if (v[i] < grove::LOW_NEED && (low < 0 || v[i] < v[low])) low = i;
+  if (low < 0) return -1;
+  what = METER_NAME[low];
+  return METER_ROOM[low];
+}
+
+// A tap on the star bar (one target, grove-steady-care D6): to the room the pet needs most, as a shortcut
+// (nothing while navigation rests, nothing when nothing is needed).
 static void shortcutTo(int room, const char* kind, const char* what);
-static void onStarTap(int slot) {
-  static const uint8_t ROOM[stars::COUNT] = {rooms::KITCHEN, rooms::GAMES, rooms::BATHROOM, rooms::BEDROOM};
-  if (slot < 0 || slot >= stars::COUNT) return;
-  shortcutTo(ROOM[slot], "star", STAR_NAME[slot]);
+static void onStarTap() {
+  const char* what;
+  const int room = neededRoom(what);
+  if (room < 0) { Serial.println("[rooms] shortcut star: nothing needed"); return; }
+  shortcutTo(room, "star", what);
 }
 
 // --- rub to cuddle, tap to hop (play-and-games D1, groups 2.x) ---
@@ -2300,7 +2348,7 @@ static void finishRead(uint32_t now) {
 
 static void creditCuddleSession() {
   if (s_cdBeats >= play_tune::CUDDLE_SESSION_BEATS) {
-    earnStar(grove::STAR_FUN);                    // a cuddle session (D12)
+    careStar(grove::CARE_PLAY, s_cdFun0);         // a cuddle session: Fun when it began (grove-steady-care D2)
     const play_save::Rec& r = addPlayPoint();
     announceTricks(millis());
     Serial.printf("[play] %s cuddle x%d -> pts=%u tricks=%u\n", activeSpecies().name, s_cdBeats, (unsigned)r.points, (unsigned)r.tricks);
@@ -2320,6 +2368,7 @@ static void onPetEdge(pethit::Edge edge, int x, int y) {
       s_cuddle.begin(x, y, now);
       s_cdSession = true;
       s_cdBeats = 0;
+      s_cdFun0 = pet.fun();                     // before this session's first beat adds Fun
     }
     s_cdDown = true;
   } else if (edge == pethit::PRESSING) {
@@ -2453,7 +2502,7 @@ static void cuddleTick(uint32_t now) {
 // --- grove play (grove-and-rooms D11, story 8): the ball in the grass, visits, show-off tricks ---
 // A tap on the resting ball kicks it (PLAY_KICK) as a play. A tap on the pond, swing or treehouse sends an awake,
 // well, idle pet at home on a ~3 s visit (play::visitPose through pet_view: the trick overlay, so kick > visit >
-// tic > emotion); otherwise the unlock only reacts. Both count as a quick play: Fun, weight burn and the fun star,
+// tic > emotion); otherwise the unlock only reacts. Both count as a quick play: Fun, weight burn and a play star (when Fun was low),
 // no play point. A flower only wiggles.
 struct GroveVisit {
   bool on = false;
@@ -2483,7 +2532,7 @@ static const char* grovePlayRefusal(bool visit) {
   return nullptr;
 }
 
-// The ball in the grass: the kick, as a play (quick play's accounting: the fun star, Fun + weight burn, the stars
+// The ball in the grass: the kick, as a play (quick play's accounting: a play star when Fun was low, Fun + weight burn, the stars
 // burst, a care note; no play point). Asleep: the sleepy bubble, as the Games corner's buttons. A visit gives way.
 static void onBallTap(uint32_t now) {
   if (pet_view::visiting()) { pet_view::cancelVisit(); Serial.println("[grove] visit cut short (the ball: kick > visit)"); }
@@ -2494,7 +2543,7 @@ static void onBallTap(uint32_t now) {
     return;
   }
   const unsigned fun0 = pet.fun();
-  earnStar(grove::STAR_FUN);                      // the pop first, the play's stars after (as quick play)
+  careStar(grove::CARE_PLAY, (uint8_t)fun0);      // the pop first, the play's stars after (as quick play)
   pet.play(); startPlay(now, PLAY_KICK); rewardFor(Reward::Play);
   careNote(life::CareKind::Play);
   Serial.printf("[play] grove ball: kick (Fun %u -> %u, weight %u)\n", fun0, (unsigned)pet.fun(), (unsigned)pet.state().weight);
@@ -2531,7 +2580,7 @@ static void onGroveTap(int what, int flower) {
     const int reach = play::visitReach(pb.x, pb.w, r.x + r.w / 2, SCR_W,
                                        u == grove::UNLOCK_SWING ? play_tune::VISIT_REACH_SWING : play_tune::VISIT_REACH_MAX);
     const unsigned fun0 = pet.fun();
-    earnStar(grove::STAR_FUN);                    // a visit is a quick play (D11): the fun star, Fun + weight burn
+    careStar(grove::CARE_PLAY, (uint8_t)fun0);    // a visit is a quick play (D11): the play star, Fun + weight burn
     pet.play();
     careNote(life::CareKind::Play);
     updateGiraffe(shownEmotion());                // a tic or idle look ends: the visit owns the pet
@@ -2633,10 +2682,8 @@ static void onWishTap() {
 // A heart meter (hud::onMeterTap): 0 tummy and 1 drink to the Kitchen, 2 fun to the Games corner, 3 clean
 // to the Bathroom.
 static void onMeterTap(int meter) {
-  static const char* const NAME[4] = {"tummy", "drink", "fun", "clean"};
-  static const uint8_t ROOM[4] = {rooms::KITCHEN, rooms::KITCHEN, rooms::GAMES, rooms::BATHROOM};
   if (meter < 0 || meter > 3) return;
-  shortcutTo(ROOM[meter], "meter", NAME[meter]);
+  shortcutTo(METER_ROOM[meter], "meter", METER_NAME[meter]);
 }
 
 #ifdef DEBUG_KEYS
@@ -2653,17 +2700,22 @@ static void dbgShortcutTap(int k) {
   }
   dbgTap(x, y);
 }
-// DEBUG_KEYS '@' then '1'..'4': a synthetic tap on the n-th star target of the Grove's bar (tummy, fun, clean, bedtime).
-static bool s_dbgStarKey = false;
 // DEBUG_KEYS '~' then '0'..'4': a synthetic tap on the grove's ball (0), the first flower (1), the pond (2), the
 // swing (3) or the treehouse's hut (4), through LVGL's real pointer path; '5' taps the pet's middle (a trick or a
-// hop); '9' toggles the no-star mode (earnStar earns nothing, RAM only).
+// hop); '8' clears the active animal's star pacing (grove-steady-care D7); '9' toggles the no-star mode (careStar
+// earns nothing, RAM only).
 static bool s_dbgGroveKey = false;
 static void dbgGroveTap(int k) {
   if (k == 5) {
     const Rect pb = stagePetBox();
     Serial.printf("[grove] debug tap the pet at %d,%d (room %d)\n", pb.x + pb.w / 2, pb.y + pb.h / 2, rooms::current());
     dbgTap(pb.x + pb.w / 2, pb.y + pb.h / 2);
+    return;
+  }
+  if (k == 8) {
+    const int slot = activeSpeciesIndex();
+    if (slot >= 0 && slot < CARE_SLOTS) s_pacing[slot] = grove::Pacing{};
+    Serial.println("[grove] DEBUG pacing cleared");
     return;
   }
   if (k == 9) { s_dbgNoStar = !s_dbgNoStar; Serial.printf("[grove] DEBUG no-star mode %s\n", s_dbgNoStar ? "on" : "off"); return; }
@@ -2674,10 +2726,12 @@ static void dbgGroveTap(int k) {
   Serial.printf("[grove] debug tap %s at %d,%d\n", NAME[k], x, y);
   dbgTap(x, y);
 }
-static void dbgStarTap(int nth) {
-  if (!groveBarShown()) { Serial.printf("[grove] debug tap star %d: the Grove's stars are not shown\n", nth); return; }
-  const Rect r = stars::slotRect(nth - 1);
-  Serial.printf("[grove] debug tap star %d (%s), box %d,%d %dx%d\n", nth, STAR_NAME[nth - 1], r.x, r.y, r.w, r.h);
+// DEBUG_KEYS '@': a synthetic tap on the Grove's star bar (one target, grove-steady-care D6), through LVGL's real
+// pointer path.
+static void dbgStarTap() {
+  if (!groveBarShown()) { Serial.println("[grove] debug tap star bar: the Grove's stars are not shown"); return; }
+  const Rect r = stars::rect();
+  Serial.printf("[grove] debug tap star bar, box %d,%d %dx%d\n", r.x, r.y, r.w, r.h);
   dbgTap(r.x + r.w / 2, r.y + r.h / 2);
 }
 #endif
@@ -2686,7 +2740,7 @@ static void dbgStarTap(int nth) {
 // page (page = rooms::Room) and listed left to right; ids are ui::Btn. The Grove has two pages: home
 // (the star widget's strip, then animals) and away (call-home, animals); the animals button sits on both.
 static const int PAGE_GROVE_AWAY = rooms::COUNT;
-static const int STAR_STRIP_W = stars::W;   // the Grove's four 56 x 44 star targets (D10): ui/stars
+static const int STAR_STRIP_W = stars::W;   // the Grove's six-star bar, one target (grove-steady-care D6): ui/stars
 static const ActionDef ACTIONS[] = {
   {ui::BTN_FEED,    &icon_bowl,     theme::MINT,      true,  actionbar::onPage(rooms::KITCHEN)},   // rests after a meal (need-pacing D4)
   {ui::BTN_DRINK,   &icon_drop,     theme::SKY_CANDY, true,  actionbar::onPage(rooms::KITCHEN)},   // rests after a drink
@@ -2731,7 +2785,7 @@ static void onCornerButton(int b, uint32_t now) {
     return;
   }
   if (b == ui::BTN_QUICK) {
-    earnStar(grove::STAR_FUN);                    // quick play (D12): the pop first, the play's stars after
+    careStar(grove::CARE_PLAY, pet.fun());        // quick play: Fun before; the pop first, the play's stars after
     pet.play(); startPlay(now); rewardFor(Reward::Play);
     careNote(life::CareKind::Play);
     Serial.printf("[play] quick play kind %d\n", play_.kind);
@@ -2791,7 +2845,7 @@ static void gameFinish(Mode m) {
     fx::say(&icon_ball, tr(TextId::PlayTryAgain));
     return;
   }
-  earnStar(grove::STAR_FUN);                      // a counted round (D12): before the result's bursts take the pool
+  careStar(grove::CARE_PLAY, pet.fun());          // a counted round, Fun before: before the result's bursts take the pool
   pet.play();                                     // Fun up, weight burn (care rules)
   careNote(life::CareKind::Play);                 // a counted round feeds the style (hatch-and-grow 6.1)
   s_happyUntil = now + 1500;
@@ -2818,8 +2872,9 @@ static void gameFinish(Mode m) {
 
 // The bedtime lamp: lays the blanket if needed (bedtime did), tucks the pet in, lights out after the tap lifts.
 static void onLamp() {
+  const bool firstTuck = !pet.tucked();                       // the night's first tuck-in earns the star (D2)
   pet.tuckIn();
-  if (pet.tucked()) earnStar(grove::STAR_BED);                // a tuck-in (D12): only at night (Pet::tuckIn)
+  if (pet.tucked()) careStar(grove::CARE_TUCK, 0, firstTuck); // a tuck-in: only at night (Pet::tuckIn)
   if (pet.tucked()) s_lightsOutPending = true;
   if (pet.tucked() && !pet.state().missedBedtime) careNote(life::CareKind::TuckIn);   // within the bedtime hour
   logCare("tuck-in");
@@ -2873,12 +2928,18 @@ static void onButton(lv_event_t* e) {
     case ui::BTN_FEED:                                // (resting gate above) -> refusal -> the meal -> its rest
       if (refused(Refuse::Meal)) return;
       wakeFromStageNap("care");
-      if (pet.meal()) { s_feedRest.start(now, FEED_REST_MS); startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); logCare("meal"); earnStar(grove::STAR_TUMMY); }
+      {
+        const uint8_t hunger0 = pet.hunger();         // the star reads Hunger before the meal (D2)
+        if (pet.meal()) { s_feedRest.start(now, FEED_REST_MS); startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); logCare("meal"); careStar(grove::CARE_MEAL, hunger0); }
+      }
       break;
     case ui::BTN_DRINK:
       if (refused(Refuse::Drink)) return;
       wakeFromStageNap("care");
-      if (pet.drink()) { s_drinkRest.start(now, DRINK_REST_MS); startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); logCare("drink"); }
+      {
+        const uint8_t thirst0 = pet.thirst();         // the star reads Thirst before the drink (D2)
+        if (pet.drink()) { s_drinkRest.start(now, DRINK_REST_MS); startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); logCare("drink"); careStar(grove::CARE_DRINK, thirst0); }
+      }
       break;
     case ui::BTN_SNACK:                               // never rests; a full tummy refuses it
       if (refused(Refuse::Snack)) break;
@@ -3108,7 +3169,7 @@ void setup() {
   actionbar::reserveLeft(rooms::GROVE, STAR_STRIP_W);   // the Grove's star widget (story 6.4); animals gets the rest
   actionbar::build(scr, ACTIONS, sizeof(ACTIONS) / sizeof(ACTIONS[0]), onButton);
   logHeap("action bar");
-  {   // the Grove's four care stars in the reserved strip (D10): one custom-draw object, shown with the page
+  {   // the Grove's six-star bar in the reserved strip (grove-steady-care D6): one custom-draw object, shown with the page
     const Rect strip = actionbar::reservedRect(rooms::GROVE);
     s_starsObj = stars::build(scr, strip.x, strip.y, onStarTap);
     actionbar::setWidget(rooms::GROVE, s_starsObj);
@@ -3216,14 +3277,10 @@ void loop() {
       if (c >= '0' && c <= '5') { dbgShortcutTap(c - '0'); continue; }
     }
     if (c == '*') { s_dbgShortKey = true; continue; }
-    if (s_dbgStarKey) {                   // '@' + a digit: tap the n-th grove star (1 tummy .. 4 bedtime)
-      s_dbgStarKey = false;
-      if (c >= '1' && c <= '4') { dbgStarTap(c - '0'); continue; }
-    }
-    if (c == '@') { s_dbgStarKey = true; continue; }
-    if (s_dbgGroveKey) {                  // '~' + a digit: tap the grove's ball / flower / pond / swing / treehouse
+    if (c == '@') { dbgStarTap(); continue; }   // tap the Grove's star bar (one target)
+    if (s_dbgGroveKey) {                  // '~' + a digit: tap the grove's ball / flower / pond / swing / treehouse; 8 / 9 star debug
       s_dbgGroveKey = false;
-      if ((c >= '0' && c <= '5') || c == '9') { dbgGroveTap(c - '0'); continue; }
+      if ((c >= '0' && c <= '5') || c == '8' || c == '9') { dbgGroveTap(c - '0'); continue; }
     }
     if (c == '~') { s_dbgGroveKey = true; continue; }
     if (c == 'Z') powerApply(s_idle.skip(millis()));          // next idle stage now (Awake > Dozing > Dimmed; Dark in group 4)
@@ -3310,7 +3367,7 @@ void loop() {
                       s_timeSynced ? "known" : "unknown", lt.tm_hour, lt.tm_min, lt.tm_sec,
                       (long long)s_lastSyncUtc, (long long)s_lastCheckUtc);
         grove_save::log(activeSpeciesIndex(), groveToday(), "state");
-        Serial.printf("[grove] powered-on %lu min, bar stars 0x%X\n", (unsigned long)grove_save::poweredOnMin(), (unsigned)stars::shown());
+        Serial.printf("[grove] powered-on %lu min, bar stars %u\n", (unsigned long)grove_save::poweredOnMin(), (unsigned)stars::shown());
         { const play_save::Rec& pr = play_save::rec(activeSpeciesIndex());
           Serial.printf("[play] %s pts=%u books=%u tricks=0x%02X\n", activeSpecies().name, (unsigned)pr.points, (unsigned)pr.books, (unsigned)pr.tricks); }
       }
@@ -3333,7 +3390,7 @@ void loop() {
       else if (c == 'D') { s_dbgNight = 0; pet.setNight(false); logCare("forced day"); }
       else if (c == 'N') { s_dbgNight = 1; pet.setNight(true);  logCare("forced night"); }
       else if (c == 'K') runCatchUp((int64_t)time(nullptr) - 8 * 3600, "K (8 h)");
-      else if (c == 'b') { pet.tuckIn(); if (pet.tucked()) { lightsOut(); earnStar(grove::STAR_BED); } logCare("tuck-in"); }
+      else if (c == 'b') { const bool first = !pet.tucked(); pet.tuckIn(); if (pet.tucked()) { lightsOut(); careStar(grove::CARE_TUCK, 0, first); } logCare("tuck-in"); }
       else if (c == 'M') {                    // 6.1: school/night at 10:00 instead of the real minute (toggle)
         s_dbgMin = s_dbgMin < 0 ? 10 * 60 : -1;
         updateDayNight(false);
@@ -3358,9 +3415,9 @@ void loop() {
         feedSchool(s_timeSynced, 0, 0, 0);
         logCare(s_dbgSchool == 1 ? "forced school" : "forced no school");
       }
-      else if (c == 'f' && homeNow) { if (!refused(Refuse::Meal) && pet.meal()) { startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); logCare("meal (f)"); earnStar(grove::STAR_TUMMY); } }
-      else if (c == 'd' && homeNow) { if (!refused(Refuse::Drink) && pet.drink()) { startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); } }
-      else if (c == 'p' && homeNow) { earnStar(grove::STAR_FUN); pet.play();  startPlay(now); rewardFor(Reward::Play); }
+      else if (c == 'f' && homeNow) { const uint8_t h0 = pet.hunger(); if (!refused(Refuse::Meal) && pet.meal()) { startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); logCare("meal (f)"); careStar(grove::CARE_MEAL, h0); } }
+      else if (c == 'd' && homeNow) { const uint8_t t0 = pet.thirst(); if (!refused(Refuse::Drink) && pet.drink()) { startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); careStar(grove::CARE_DRINK, t0); } }
+      else if (c == 'p' && homeNow) { careStar(grove::CARE_PLAY, pet.fun()); pet.play();  startPlay(now); rewardFor(Reward::Play); }
       else if (c == 'k' && homeNow && playKindSupported(PLAY_KICK)) startPlay(now, PLAY_KICK);   // the kick alone (story 8 gives it the grove's ball)
       else if (c == 'c' && homeNow) setMode(s_mode == Mode::Bath ? Mode::Normal : Mode::Bath);   // the bath (was the instant clean)
       else if (c == '%') {                    // a synthetic scrub for 4 s: completes a running bath through bath::tick
@@ -3686,7 +3743,7 @@ void loop() {
 #endif
       const bath::Result br = bath::tick(now, scrubDown, scrubX, scrubY);
       if (br == bath::Result::Complete) {
-        earnStar(grove::STAR_CLEAN);                  // a completed bath (D12): before the bursts below take the pool
+        careStar(grove::CARE_BATH, pet.hygiene());    // a completed bath, Hygiene before pet.clean(): before the bursts below take the pool
         const uint8_t n = pet.poopCount();
         const bool wasDirty = n > 0 || pet.hygiene() < 100;
         pet.clean(); startClean(now, n); rewardFor(Reward::Clean, n);

@@ -670,7 +670,7 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   swap (`applySpeciesSwap`, after `loadActive`), and whenever the fed day changes (checked in the minute tick, which
   also advances the counter, dark gaps included; nothing wakes the device at 03:00, so a dark device scores at the
   next pass). `earn` scores too. A credit sets `pendingReveal` (story 7 plays it).
-- **Star hooks** in `main.cpp`, one `careStar(Care, needBefore)`: the active animal is hatched and the `~9`
+- **Star hooks** in `main.cpp`, one `careStar(Care, needBefore, firstTuck = false)` (`firstTuck` is `!pet.tucked()` before `tuckIn()`, tuck-in only): the active animal is hatched and the `~9`
   no-star mode is off, then `counts`, then `paced`, then `earn` and `mark`, then the pop, the sparkle and the log
   (`[grove] meal: green (63), no star`, `[grove] play: paced, no star`, ...).
 
