@@ -13,7 +13,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 1. Grove rules: counted stars, pacing, 03:00 day (core)
 
-- [ ] 1.1 In `src/core/grove.{h,cpp}`, replace the star bits with the count in the upper nibble (design D1, D4):
+- [x] 1.1 In `src/core/grove.{h,cpp}`, replace the star bits with the count in the upper nibble (design D1, D4):
   - `earn(g, today)` (saturating at 15) and `countToday`;
   - `score` credits at `GOOD_DAY_STARS = 6`;
   - `upgradeLegacy`.
@@ -25,7 +25,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   - `upgradeLegacy`: `0x7` and `0xB` become 6 and credit once; `0x6` becomes 2; `0x8` becomes 1; `0x0` and an already-converted record are unchanged; a second call changes nothing.
 
   Verify: `bun native` passes.
-- [ ] 1.2 Add `Care`, `LOW_NEED`, `counts`, `Pacing` / `paced` / a mark, and `bedStarCounts` (design D2, D3). Native tests:
+- [x] 1.2 Add `Care`, `LOW_NEED`, `counts`, `Pacing` / `paced` / a mark, and `bedStarCounts` (design D2, D3). Native tests:
   - meal at Hunger 59 counts, at 60 does not;
   - drink at 30 counts, then at 79 (three minutes later) does not;
   - play at 20 counts, and the next play within 60 minutes is paced;
@@ -35,13 +35,13 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   - two slots' `Pacing` are independent.
 
   Verify: `bun native` passes.
-- [ ] 1.3 Add `dayStart(wakeMin)` and pass the day start to `groveDay` and `dayNow` (design D5). Update the wake-boundary tests (`test_late_tuck_in_and_early_meal_belong_to_the_evening_day` and the dayNow 07:00 rollover cases) to 03:00. Add:
+- [x] 1.3 Add `dayStart(wakeMin)` and pass the day start to `groveDay` and `dayNow` (design D5). Update the wake-boundary tests (`test_late_tuck_in_and_early_meal_belong_to_the_evening_day` and the dayNow 07:00 rollover cases) to 03:00. Add:
   - 00:20 and 02:59 belong to the evening's day; 03:00 and 06:45 belong to the next;
   - wake 02:00 makes the day change at 02:00;
   - switching the day start from 07:00 to 03:00 on a saved `DayClock` never steps back.
 
   Verify: `bun native` passes.
-- [ ] 1.4 Update `docs/architecture.md`:
+- [x] 1.4 Update `docs/architecture.md`:
   - §12b: counted stars, the "counts" rule, pacing, 6 for a good day, the 03:00 day, the hook table;
   - the `"grove"` NVS row: same v1 layout, count in the upper nibble of `stars`, legacy bits converted at load.
 

@@ -22,7 +22,7 @@ namespace {
 
   Preferences prefs;
   GroveSaveV1 s_rec;
-  bool        s_lazy = false;               // only the counter / day clock changed (throttled)
+  bool        s_lazy = false;               // only the counter / day clock (or a legacy conversion) changed (throttled)
   uint32_t    s_last = 0;                   // millis() of the last write
 
   void fresh() {
@@ -46,6 +46,15 @@ void grove_save::begin() {
     else Serial.println("[grove] no record -> fresh");
     fresh();
   }
+  // grove-steady-care D1: a record written by the four-star firmware holds star bits in the low nibble
+  // of `stars`; convert them to the count once (idempotent) and save it at the next write.
+  for (int i = 0; i < MAX_SP; i++) {
+    const uint8_t was = s_rec.sp[i].stars;
+    if (grove::upgradeLegacy(s_rec.sp[i])) {
+      Serial.printf("[grove] slot %d: old star bits 0x%X -> %u stars\n", i, (unsigned)was, (unsigned)(s_rec.sp[i].stars >> 4));
+      s_lazy = true;
+    }
+  }
   s_last = millis();
   Serial.printf("[grove] record v%u: powered-on %lu min, clock anchor day %u (+%u min at %lu), last day %u\n",
                 (unsigned)s_rec.ver, (unsigned long)s_rec.poweredOnMin, (unsigned)s_rec.clock.anchorDay,
@@ -62,9 +71,9 @@ void grove_save::addMinutes(uint32_t minutes) {
   s_lazy = true;
 }
 
-uint16_t grove_save::today(bool clockKnown, int64_t localMinutes, int wakeMin) {
+uint16_t grove_save::today(bool clockKnown, int64_t localMinutes, int dayStartMin) {
   const grove::DayClock before = s_rec.clock;
-  const uint16_t d = grove::dayNow(s_rec.clock, s_rec.poweredOnMin, clockKnown, localMinutes, wakeMin);
+  const uint16_t d = grove::dayNow(s_rec.clock, s_rec.poweredOnMin, clockKnown, localMinutes, dayStartMin);
   if (memcmp(&before, &s_rec.clock, sizeof(before)) != 0) s_lazy = true;
   return d;
 }
@@ -85,8 +94,8 @@ void grove_save::tick(uint32_t now) {
 
 void grove_save::log(int slot, uint16_t today, const char* why) {
   const grove::GroveState& g = rec(slot);
-  Serial.printf("[grove] %s day=%u stars=0x%X good=%u lvl=%u reveal=%u (starsDay %u, credited %u) (%s)\n",
+  Serial.printf("[grove] %s day=%u stars=%u good=%u lvl=%u reveal=%u (starsDay %u, credited %u) (%s)\n",
                 slot < speciesCount() ? speciesAt(slot).name : "-", (unsigned)today,
-                (unsigned)grove::starsToday(g, today), (unsigned)g.goodDays, (unsigned)grove::level(g.goodDays),
+                (unsigned)grove::countToday(g, today), (unsigned)g.goodDays, (unsigned)grove::level(g.goodDays),
                 (unsigned)g.pendingReveal, (unsigned)g.starsDay, (unsigned)g.lastCredited, why);
 }

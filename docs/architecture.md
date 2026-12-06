@@ -236,7 +236,7 @@ read or write each other); grown-up settings live in a fifth place:
 | `"pet"` | `io/save` | `SAVE_MAGIC = 0x6A`, v2, 104 B: active species id, last-seen UTC, one care block per registry slot (needs, poop, weight, sick/away/tucked flags, timers). A v1 (`0x69`) save is migrated once (its old `dead` flag becomes `away`). |
 | `"life"` | `io/save` | `LIFE_MAGIC = 0x4C`, v1: one record per slot (kind Unstarted/Egg/Hatched, stage, celebrated, egg warmth, name, style counters, gifts; 40 B each). |
 | `"play"` | `io/play_save` | `PLAY_MAGIC = 0x50`, v2 (36 B): per slot play points, learned-trick bitmask (seven bits), best catch count, counted books. A v1 record (28 B, no books) migrates once on load (`[play] v1 -> v2`, books 0); anything else starts fresh. |
-| `"grove"` | `io/grove_save` | `0x47` (`'G'`), v1 (84 B): the global powered-on minute counter, the day clock (`grove::DayClock`: anchor day, the counter and minutes into that grove day when the clock was last known, the last day fed), and one `grove::GroveState` per slot (good-care days, the stars' day and bits, last credited day, pending reveal; 8 B each). Written at once on a star, a credit, the `+` debug key (story 7: a played reveal); the counter and day clock alone at most every 15 min and before dark / a restart. Absent or unknown → fresh. |
+| `"grove"` | `io/grove_save` | `0x47` (`'G'`), v1 (84 B): the global powered-on minute counter, the day clock (`grove::DayClock`: anchor day, the counter and minutes into that grove day when the clock was last known, the last day fed), and one `grove::GroveState` per slot (good-care days, the star count in the upper nibble of `stars` and its day, last credited day, pending reveal; 8 B each). The layout stays v1: the four-star firmware's star bits (low nibble) are converted to a count at load (`grove::upgradeLegacy`, saved at the next write), and older firmware, which masks the upper nibble, just sees no stars that day. Written at once on a star, a credit, the `+` debug key (story 7: a played reveal); the counter and day clock alone at most every 15 min and before dark / a restart. Absent or unknown → fresh. |
 | namespace `"setup"`, key `"cfg"` | `io/settings` | `MAGIC = 0x53`, v1: Wi-Fi, child name, birthday, language, sky city, time zone, school schedule and breaks. Read once at boot; written only by setup mode and the dev seed. |
 
 On boot the active id is validated against the registry (unknown → default species, no boot-loop);
@@ -637,32 +637,62 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   (`nvs_flash_erase()` + restart), from BOOT held 10 s or the page's reset form. `[env:gift]` injects no
   credentials; the developer `.env` only seeds `SEED_*` values.
 
-## 12b. The grove's care stars (grove-and-rooms D10, D12, D13)
+## 12b. The grove's care stars (grove-and-rooms D10, D12, D13; grove-steady-care D1-D7)
 
-- **Rules in core** (`core/grove`, `test_grove`): `earn` (score the old day first, then start the new one, then set
-  the star; true = new today), `score` (credits `starsDay` once: over, three or more stars, later than
-  `lastCredited`), `starsToday` (the UI reads this, never `stars`: an old day's stars stay until the next earn),
+- **Counted stars** (`core/grove`, `test_grove`): a star is a count, not a named slot. `GroveState::stars` keeps
+  today's count in its upper nibble (`stars >> 4`, 0..15, saturating); the low nibble is only ever the old
+  four-star firmware's bits. `earn(g, today)` scores the old day first, starts a later day at 0, then counts one
+  (true = a star was added, false only at 15); `score` credits `starsDay` once: over, at least `GOOD_DAY_STARS`
+  (6) stars, later than `lastCredited`; `countToday` is what the UI and the log read (0 for an earlier day; an old
+  day's count stays in the record until the next earn). `upgradeLegacy` turns old bits into a count (three or
+  more old bits become 6, so an open good day is still credited once; fewer keep their number; idempotent).
   `level` / `flowers`. Day 0 is "never". Nothing decrements `goodDays`, so levels never fall.
-- **One day number** (`grove::dayNow`, fed by `grove_save::today`): the calendar's wake-to-wake `groveDay` while the
-  clock is known, which also anchors the powered-on counter (day, counter, minutes into the day); with no clock,
-  the anchor day plus whole days of powered-on time (rolls over near the wake time if the device stayed on), or
-  `noClockDay` before any clock. It never returns less than the last day fed (saved), so a boot without network
-  time after calendar days cannot fall back to small counter days; a returning clock resumes the calendar.
+- **What counts** (`grove::counts`, D2): a meal, drink, play or bath counts when the meter it fills (Hunger,
+  Thirst, Fun, Hygiene) was below `LOW_NEED` (60, the HUD's green line, `meter.h` `METER_MID_BELOW`) just before
+  the care; a tuck-in counts when it is the first of the night (`!pet.tucked()` before `tuckIn()`) and, while
+  the clock is known, `bedStarCounts` (not from the day change to the wake time, 03:00-07:00 by default). A
+  green-meter care happens in full, with no star. Snacks, books and medicine earn none.
+- **Pacing** (`grove::Pacing`, D3): one star per kind of care (`Care`: meal, drink, play, bath, tuck-in) per hour.
+  `paced(p, k, nowMs)` is true within 60 min of that kind's last star (unsigned `millis()` maths, wrap-safe; a
+  `used` bit per kind, so ms 0 is a real time); `mark` records a star and is called only after `earn` returned
+  true. One per slot in RAM (`s_pacing[CARE_SLOTS]`, beside `s_careCap`): a swap keeps it, a restart starts the
+  hour over, the `~8` debug key clears the active animal's. So one hour holds at most five stars (four by day), and
+  six always means two visits.
+- **One day number** (`grove::dayNow`, fed by `grove_save::today`): the calendar's `groveDay` while the clock is
+  known, with the day changing at `dayStart(wakeMin)` (03:00, or the wake time when that is earlier: a tuck-in
+  after midnight belongs to the evening, breakfast always starts the new day). The calendar also anchors the
+  powered-on counter (day, counter, minutes into the day); with no clock, the anchor day plus whole days of
+  powered-on time (rolls over near the day start if the device stayed on), or `noClockDay` before any clock. It
+  never returns less than the last day fed (saved), so a boot without network time after calendar days cannot
+  fall back to small counter days, and moving the day start from 07:00 to 03:00 only ever moves the day ahead; a
+  returning clock resumes the calendar.
 - **When it is scored** (active animal only): at boot (every animal logged), the wake transition (`takeWake`), a
   swap (`applySpeciesSwap`, after `loadActive`), and whenever the fed day changes (checked in the minute tick, which
-  also advances the counter, dark gaps included). `earn` scores too. A credit sets `pendingReveal` (story 7 plays it).
-- **Star hooks** in `main.cpp`, one `earnStar(Star)`: a taken meal (FEED, `f`); fun from quick play (`p`), a
-  counted catch / memory round (`gameFinish`) and a cuddle session (`creditCuddleSession`); a completed bath; a
-  tuck-in (`onLamp`, `b`; only when `tucked()`); the grove's ball kick and a visit (fun, §13). A new star pops three star
-  particles up from the pet in the current room, before the action's own bursts (the pool has 8 slots), and
-  twinkles its slot when the Grove's bar is shown.
+  also advances the counter, dark gaps included; nothing wakes the device at 03:00, so a dark device scores at the
+  next pass). `earn` scores too. A credit sets `pendingReveal` (story 7 plays it).
+- **Star hooks** in `main.cpp`, one `careStar(Care, needBefore)`: the active animal is hatched and the `~9`
+  no-star mode is off, then `counts`, then `paced`, then `earn` and `mark`, then the pop, the sparkle and the log
+  (`[grove] meal: green (63), no star`, `[grove] play: paced, no star`, ...).
+
+  | Call site | Kind | Need read |
+  |---|---|---|
+  | FEED, `f` | meal | Hunger before `pet.meal()` |
+  | DRINK | drink | Thirst before |
+  | quick play, `p`, the grove's ball kick, a visit, `gameFinish` | play | Fun before |
+  | a cuddle session (`creditCuddleSession`) | play | Fun at the session's first beat (`s_cdFun0`) |
+  | bath completion | bath | Hygiene before `pet.clean()` |
+  | the lamp (`onLamp`), `b` | tuck-in | first tuck tonight, and `bedStarCounts` |
+
+  A new star pops three star particles up from the pet in the current room, before the action's own bursts (the
+  pool has 8 slots), and twinkles the newest gold slot when the Grove's bar is shown.
 - **The widget** (`ui/stars`): one 224 x 44 custom-draw object in the Grove page's reserved strip, owned by
-  `actionbar::setWidget` (shown only with that page and a visible bar). Four 56 px targets, a manual hit test on x;
-  a tap goes through `shortcutTo` (Kitchen, Games corner, Bathroom, Bedroom). Each star is five triangles over a
-  disc (an outline star, then the fill), gold with a cream face and the full-colour 14 px picture
-  (`icon_star_*_14`, the need pictures re-cut by `tools/ui_icons.py`), or cream with a grey outline and the picture
-  at ~43 %; the third has a flower mark. Culled per slot; invalidated per slot only when the stars change and for
-  the ~0.9 s twinkle (7 invalidations).
+  `actionbar::setWidget` (shown only with that page and a visible bar). `stars::set(count)` draws six plain stars
+  in 37 px slots: the first `min(count, 6)` gold (gold rim and fill), the rest cream with a grey rim; no pictures;
+  the sixth carries a flower mark. Each star is five triangles over a disc (an outline star, then the fill). The
+  whole strip is one tap target (`TapFn` takes no slot): main's `neededRoom()` through `shortcutTo` (the Bedroom
+  at night while not tucked, else the room of the lowest meter below 60, ties in meter order tummy, drink, fun,
+  clean; else nothing). Culled per slot; invalidated only when the count changes and for the ~0.9 s twinkle on the
+  newest gold slot (slot 5 once full).
 - **Unlocks** (`ui/grove`, namespace `grove_view`; D9): four custom-draw objects on the Grove tile, built once by
   `ui::buildScene`. The treehouse (its own trunk, ladder and hut), the pond and the swing come right after the trees
   layer, before the decor, clouds, critters, poop and grass, so the grass sways in front of the swing's legs and a
@@ -740,7 +770,7 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
 - **The grove's ball** (story 8, `onBallTap` in `main.cpp`): a tap on the resting ball, gated like quick play
   (`grovePlayRefusal`: home and hatched, Normal mode, no picker / keypad / party, not eating, playing, cleaning,
   reading or tricking, the Grove shown; asleep answers with the sleepy bubble), runs the kick with quick play's
-  accounting: `earnStar(STAR_FUN)`, `pet.play()` (Fun, weight burn), `rewardFor(Play)`, no play point. The kick's
+  accounting: `careStar(CARE_PLAY, fun)`, `pet.play()` (Fun, weight burn), `rewardFor(Play)`, no play point. The kick's
   ball still rolls in from the right (its own choreography); the resting ball hides while it runs. A kick
   cancels a visit (kick > visit).
 - **Visits** (`pet_view::visit`, `play::visitPose`, `onGroveTap` / `visitTick` in `main.cpp`): a tap on the pond,
@@ -749,7 +779,7 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   the way, at most 48 px, 24 for the swing so the seat stays visible, clamped 2 px inside the screen), the play
   (swing: sway; pond: crouch, O mouth, splash sparks; treehouse: look up, wave with ear and tail flicks), and two
   hops back to the identity pose, so the pet ends on its spot. The `POSE_ARRIVE` key is a cue: main makes the
-  unlock react (and the pond splash) once. It counts as a quick play (fun star, `pet.play()`, no play point) at the
+  unlock react (and the pond splash) once. It counts as a quick play (a play star if Fun was below 60, `pet.play()`, no play point) at the
   start. No allocation: the tables are const, the state is a few statics. Refused, the unlock only reacts
   (`[grove] tap <u>: <why>, the <u> only reacts`); flowers always just wiggle. **Interruptions** (one check per
   pass in `visitTick`): left home, a mode starts, the room changes, eating, a play starts, cleaning, asleep, sick,
