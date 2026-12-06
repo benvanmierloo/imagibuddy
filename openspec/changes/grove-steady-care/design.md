@@ -35,6 +35,7 @@ The grove rules live in `src/core/grove.{h,cpp}` and are covered by `test/test_g
 - `upgradeLegacy(GroveState&)`, run on every slot in `grove_save::begin()`:
   - when the low nibble is non-zero: `n = popcount(low)`; `count = n >= 3 ? GOOD_DAY_STARS : n`; clear the low nibble;
   - otherwise it does nothing, so it is idempotent.
+  - when the upper nibble already holds a count (a rollback and re-flash, since older firmware keeps it), the larger of the two is kept, so a count never drops.
 
   An open day that was good under the old rule stays good and is credited once (by `lastCredited`, as before). A partial day keeps its stars as a count.
 - **Rollback:** older firmware masks the upper nibble, so it sees no stars that day. Nothing else changes.
@@ -99,7 +100,7 @@ The hook table:
 | Call site | Kind | Need read |
 |---|---|---|
 | FEED, `f` | meal | Hunger before |
-| DRINK | drink | Thirst before (new hook) |
+| DRINK, `d` | drink | Thirst before (new hook) |
 | quick play, `p`, kick, visit, `gameFinish` | play | Fun before |
 | cuddle session | play | Fun at the first beat |
 | bath completion | bath | Hygiene before |
@@ -116,7 +117,7 @@ The hook table:
 
 ### D6. The bar: six plain stars, one tap target
 - `stars::set(uint8_t count)` draws six 37 px slots across the same 224 px strip.
-- The star shrinks from `R_OUT` 21 to about 15, and the size is settled in the sim shot.
+- The star shrinks from `R_OUT` 21 to 16 (settled in the sim shot: 15 read thin, 16 keeps clear gaps).
 - The first `min(count, 6)` stars are gold (gold rim and fill). The rest are cream with a grey rim. There are no pictures.
 - The flower mark moves to the sixth slot. The sparkle plays on the newest gold slot (`count - 1`, or slot 5 once full).
 - The whole strip is one target. `onStarTap()` without a slot calls `main`'s `neededRoom()`:

@@ -677,7 +677,7 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   | Call site | Kind | Need read |
   |---|---|---|
   | FEED, `f` | meal | Hunger before `pet.meal()` |
-  | DRINK | drink | Thirst before |
+  | DRINK, `d` | drink | Thirst before |
   | quick play, `p`, the grove's ball kick, a visit, `gameFinish` | play | Fun before |
   | a cuddle session (`creditCuddleSession`) | play | Fun at the session's first beat (`s_cdFun0`) |
   | bath completion | bath | Hygiene before `pet.clean()` |
