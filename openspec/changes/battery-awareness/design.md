@@ -36,6 +36,7 @@ The motivation is in proposal.md. These hardware facts come from the LCDwiki sch
   - Leaving one needs 3 readings in a row above **threshold + 5 points**. For Empty, that is ≥ 3600 mV.
   - The levels are ordered, so one call can move only one step down per qualifying run. Empty is checked first, so a sudden deep drop still reaches Empty.
 - **Plausibility.** A reading outside 2800–4500 mV, or a spread over 150 mV within one burst, counts as an "unknown" reading. Three unknown readings in a row make the level Unknown, and three plausible readings leave it. Unknown never warns (spec "No battery means no warnings").
+- **Start.** A new Monitor is Unknown. On leaving Unknown (three plausible readings in a row) it lands straight in the level the latest reading gives by the entry thresholds, with no step-by-step descent, because there is no earlier level to debounce against.
 
 *Alternatives.* A coulomb counter in software is not possible: there is no current sense. An exponential average instead of runs-in-a-row: it lags just as much and is harder to reason about in tests.
 
@@ -50,7 +51,7 @@ When it reads:
 
 - Every **30 s** while awake.
 - On **every dark wake**, before anything is lit. This is the best reading: light-sleep load is tiny, so it is close to the resting voltage.
-- At boot after Wi-Fi is off.
+- At boot after Wi-Fi is off: a burst of three reads, so the level (Empty included) is known before the first lit frame.
 - Never while Wi-Fi is on (boot sync, nightly check, setup or settings mode). ADC1 works with Wi-Fi, but radio bursts sag the cell.
 
 Each read logs `[battery] 3712 mV (±8) 28% Low`.
@@ -116,7 +117,7 @@ The backlight is still lit in one place per path. The charge-me screen is one mo
 
 ### D7. Test hooks
 
-The `DEBUG_KEYS` key `=` cycles a fake cell voltage (`B` is taken: it closes the picker): off → 3900 → 3680 → 3620 → 3440 → off. The fake overrides the ADC in `readBattery()`, so the levels, plug, picker icon, blink and empty stop can be checked in a short serial capture. `-DBATTERY_FAKE_MV=N` does the same at compile time for the simulator and for unattended runs. Native tests cover the table, the hysteresis, the debounce, the one-step-per-run ordering and plausibility.
+The `DEBUG_KEYS` key `=` cycles a fake cell voltage (`B` is taken: it closes the picker): off → 3900 → 3655 → 3620 → 3440 → off. The fake overrides the ADC in `readBattery()`, so the levels, plug, picker icon, blink and empty stop can be checked in a short serial capture. `-DBATTERY_FAKE_MV=N` does the same at compile time for the simulator and for unattended runs. Native tests cover the table, the hysteresis, the debounce, the one-step-per-run ordering and plausibility.
 
 ## Risks / Trade-offs
 

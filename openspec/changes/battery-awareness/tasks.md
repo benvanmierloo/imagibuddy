@@ -6,19 +6,20 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
 
 ## 1. The battery model in the core
 
-- [ ] 1.1 Add `src/core/battery.{h,cpp}` (design D1), with no Arduino include:
+- [x] 1.1 Add `src/core/battery.{h,cpp}` (design D1), with no Arduino include:
   - the `Level` enum (Unknown / Ok / Low / VeryLow / Empty);
   - `percentFromMv()` with the piecewise table;
   - `Monitor::feed(mv, spreadMv, nowMs)`, `level()` and `percent()`;
   - the thresholds (Low 20%, VeryLow 15%, Empty 3450 mV, exit +5 points / 3600 mV, 3 readings in a row, plausible 2800–4500 mV, spread ≤ 150 mV) as named constants in one header.
 
   Verify: it compiles under `env:native`.
-- [ ] 1.2 Add `test/test_battery` with these tests:
+- [x] 1.2 Add `test/test_battery` with these tests:
   - **Table.** The end points (4200→100, ≤3450→0) and a midpoint, and the table is monotonic.
   - **Debounce.** Two low readings then a normal one stay Ok, and three in a row make Low.
   - **Exit margin.** Low at 19%, then 21% × 3 stays Low, and 26% × 3 leaves it.
   - **Order.** Empty is reached from Ok by three readings ≤ 3450 mV, and Empty is left only at ≥ 3600 mV × 3.
   - **Plausibility.** 2500 mV or a 300 mV spread × 3 is Unknown, `percent()` is −1, and three plausible readings leave Unknown.
+  - **Start.** A new Monitor is Unknown, and three readings at 3440 mV land it straight in Empty (the boot burst, design D1 "Start").
 
   Verify: `bun native` passes.
 
@@ -31,7 +32,7 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
   Verify: `bun compile` passes, and a USB + cell boot logs plausible readings in `bun monitor`.
 - [ ] 2.2 Add the config constants `BATTERY_SCALE` (default 2.000), the read interval and the blink period in one config header. Verify: `bun compile` passes with the constants changed.
 - [ ] 2.3 Add the test hooks (design D7):
-  - `DEBUG_KEYS` key `=` cycles a fake voltage, off → 3900 → 3680 → 3620 → 3440 → off, logging `[battery] DEBUG fake <mV>|off`;
+  - `DEBUG_KEYS` key `=` cycles a fake voltage, off → 3900 → 3655 → 3620 → 3440 → off, logging `[battery] DEBUG fake <mV>|off`;
   - `-DBATTERY_FAKE_MV=N`.
 
   Verify: with `=` the log shows the fake values and the level steps after three reads.
@@ -51,7 +52,7 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
   - it is not tappable;
   - it logs `[bubble] plug`.
 
-  Verify: with `=` at 3680 and a content pet, the log shows `[bubble] plug` and no `dream`. With `d` withheld (Thirst < 40), the pattern is wish, wish, plug.
+  Verify: with `=` at 3655 and a content pet, the log shows `[bubble] plug` and no `dream`. With `d` withheld (Thirst < 40), the pattern is wish, wish, plug.
 - [ ] 3.3 Check the look. Take a sim shot, or a device photo if the sim can't fake a battery, of the plug bubble on the panda and on one other animal. Verify: the bubble is clear of the tabs and the plug reads as a plug.
 
 ## 4. The battery in the animal picker
@@ -63,11 +64,11 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
   - `pickerBattery()` sets the steps and colour from the Monitor, is called on build and after each read while the picker is open, and hides the container when the level is Unknown.
 
   Verify:
-  - with `=` at 3900 the picker shows a green battery with 3 steps, and at 3680 a red one with 1 step;
+  - with `=` at 3900 the picker shows a green battery with 3 steps, and at 3655 a red one with 1 step;
   - a tap on it does nothing;
   - with `=` off on USB only, no icon shows;
   - `[heap]` after the picker closes matches before it opened.
-- [ ] 4.3 Check the look: a sim shot of the picker with `-DBATTERY_FAKE_MV=3900` and `=3680`, if the sim builds the picker, or a device photo. Verify: the row fits within 320 px, with the icon centred on the buttons' height and clear of the gear.
+- [ ] 4.3 Check the look: a sim shot of the picker with `-DBATTERY_FAKE_MV=3900` and `=3655`, if the sim builds the picker, or a device photo. Verify: the row fits within 320 px, with the icon centred on the buttons' height and clear of the gear.
 - [ ] 4.4 Docs: in `docs/architecture.md` §6 invariant 10 (the picker), mention the battery in the bottom row and that it is rebuilt with the picker. Verify: the doc matches `buildPicker()`.
 
 ## 5. The red blink
@@ -102,7 +103,7 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
 - [ ] 7.1 Calibration: measure the cell with a multimeter against the `[battery]` log, set `BATTERY_SCALE`, and re-check that the reading is within 50 mV. Log both numbers.
 - [ ] 7.2 USB only, no cell: log 2 min of readings. Verify: the level is Unknown, or a harmless steady value with no warning. If it reads plausibly low, tighten the spread limit in 1.1 and re-run.
 - [ ] 7.3 Run the `=` sequence on the real board, with captures ≤ 15 min:
-  - plug thought and the picker's battery icon (3900, 3680);
+  - plug thought and the picker's battery icon (3900, 3655);
   - blink lit and dark, none in the night (3620);
   - empty stop, tap while empty, and recovery (3440 → off).
 
