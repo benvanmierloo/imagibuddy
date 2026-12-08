@@ -577,41 +577,51 @@ static Emotion shownEmotion() {
   return pet.emotion();
 }
 
-// Boot catch-up (D8): the active pet lives through the time it was off, weighted
-// by night/school and capped (care::catchUpWorldMs), then floored (Pet::catchUp).
-// Persisted at once (fresh last-seen), so a quick reset can't re-apply the gap.
+// Boot catch-up (D8): every hatched animal lives through the time it was off (every-animal-alive D7),
+// weighted by night/school and capped (care::catchUpWorldMs), then floored (Pet::catchUp). The active
+// pet is skipped while it is an egg (its needs are frozen) or at grandma's; the herd skips grandma's
+// itself. Persisted at once (fresh last-seen), so a quick reset can't re-apply the gap. Every write here
+// stamps a fresh last-seen over every block, so the herd is caught up before the one write at the end.
 static uint32_t s_nappedUntil = 0;   // millis() until which "I napped..." shows (0 = off)
 static void runCatchUp(int64_t lastSeenUtc, const char* tag) {
-  if (!s_timeSynced) {
+  if (!s_timeSynced) {   // no catch-up for anyone
     Serial.printf("[care] catch-up %s: skipped (clock unknown)\n", tag);
     if (save::lastSeen() != 0) save::writeNow(pet);   // forget a stale last-seen now (no double-count later)
-    return;
-  }
-  if (pet.presence() == Presence::Grandma) {
-    Serial.printf("[care] catch-up %s: skipped (at grandma's)\n", tag);
-    save::writeNow(pet);
     return;
   }
   const int64_t nowUtc = (int64_t)time(nullptr);
   const uint32_t worldMs = care::catchUpWorldMs(s_schedule, lastSeenUtc, nowUtc, tzOffsetMinutes());
   const bool valid = lastSeenUtc >= care::CATCHUP_MIN_VALID_UTC && lastSeenUtc < nowUtc;
   const int64_t gapS = valid ? nowUtc - lastSeenUtc : 0;
-  pet.catchUp(worldMs);
-  Serial.printf("[care] catch-up %s: last-seen %lld gap %llds -> world %lus\n", tag, (long long)lastSeenUtc,
-                (long long)gapS, (unsigned long)(worldMs / 1000));
-  if (gapS * 1000 >= (int64_t)care::CATCHUP_MSG_MIN_MS) {
-    s_nappedUntil = millis() + care::CATCHUP_MSG_SHOW_MS;
-    if (s_nappedUntil == 0) s_nappedUntil = 1;
-    Serial.println("[care] napped message");
+  // Morning appetite (need-pacing D3): the time off spanned a wake time, so every hatched animal woke
+  // hungry and thirsty. After the catch-up, before the save (a no-op at grandma's).
+  const bool woke = care::wakeBetween(s_schedule, lastSeenUtc, nowUtc, tzOffsetMinutes());
+
+  // The off-screen animals (the herd skips grandma's and everything that is not live).
+  s_herd.catchUp(worldMs);
+  if (woke) s_herd.morningAppetite();
+
+  // The active pet: "I napped" stays its own.
+  if (save::lifeRec(activeSpeciesIndex()).kind != (uint8_t)life::Kind::Hatched) {
+    Serial.printf("[care] catch-up %s: skipped for the active animal (still an egg: needs are frozen)\n", tag);
+  } else if (pet.presence() == Presence::Grandma) {
+    Serial.printf("[care] catch-up %s: skipped (at grandma's)\n", tag);
+  } else {
+    pet.catchUp(worldMs);
+    Serial.printf("[care] catch-up %s: last-seen %lld gap %llds -> world %lus\n", tag, (long long)lastSeenUtc,
+                  (long long)gapS, (unsigned long)(worldMs / 1000));
+    if (gapS * 1000 >= (int64_t)care::CATCHUP_MSG_MIN_MS) {
+      s_nappedUntil = millis() + care::CATCHUP_MSG_SHOW_MS;
+      if (s_nappedUntil == 0) s_nappedUntil = 1;
+      Serial.println("[care] napped message");
+    }
+    logCare("caught up");
+    if (woke) {
+      pet.morningAppetite();
+      logCare("morning appetite (boot)");
+    }
   }
-  logCare("caught up");
-  // Morning appetite (need-pacing D3): the time off spanned a wake time, so the pet woke hungry and
-  // thirsty. After the catch-up, before the save; only a hatched animal (an egg's needs are frozen).
-  if (save::lifeRec(activeSpeciesIndex()).kind == (uint8_t)life::Kind::Hatched &&
-      care::wakeBetween(s_schedule, lastSeenUtc, nowUtc, tzOffsetMinutes())) {
-    pet.morningAppetite();
-    logCare("morning appetite (boot)");
-  }
+  logHerd("caught up");
   save::writeNow(pet);
 }
 
@@ -3197,20 +3207,22 @@ void setup() {
   Serial.printf("[life] active %s kind%u stage%u rate%u\n", activeSpecies().name,
                 save::lifeRec(activeSpeciesIndex()).kind, save::lifeRec(activeSpeciesIndex()).stage,
                 life::needRateQ8((life::Stage)save::lifeRec(activeSpeciesIndex()).stage));
-  // Holiday mode (first-time-setup D14): saved in settings mode, applied once to the
-  // active pet, before the catch-up (which then skips it: at grandma's). Persist the
-  // pet first, then clear the flag, so a power cut can't lose the trip.
-  // An egg has no use for it: the option clears without effect (hatch-and-grow).
+  // Holiday mode (first-time-setup D14): saved in settings mode, applied once to every
+  // hatched animal, before the catch-up (which then skips them: at grandma's). Persist the
+  // animals first, then clear the flag, so a power cut can't lose the trip.
+  // An egg has no use for it (hatch-and-grow): it stays as it is.
   if (settings::holidayPending()) {
+    // Every hatched animal goes (every-animal-alive): the herd (already loaded and attached) and the
+    // active pet when hatched; an egg stays as it is. Nothing hatched: no effect, the option still clears.
+    int n = s_herd.sendAllAway();
     if (save::lifeRec(activeSpeciesIndex()).kind == (uint8_t)life::Kind::Hatched) {
       CareState c = pet.state();
       c.away = true;
       pet.restore(c);
-      save::writeNow(pet);
-      Serial.println("[setup] holiday mode: the pet went to grandma's");
-    } else {
-      Serial.println("[setup] holiday mode: ignored (the animal is still an egg)");
+      n++;
     }
+    if (n) save::writeNow(pet);
+    Serial.printf("[setup] holiday mode: %d animals went to grandma's\n", n);
     settings::setHolidayPending(false);
   }
 
@@ -3284,10 +3296,7 @@ void setup() {
   // fresh wake window that would decay a need or show it awake; the quiet restart changes no need).
   if (pet.night()) { pet.sleepNow(); s_herd.sleepNow(); Serial.println("[care] boot at night: asleep at once"); }
   logHerd("boot");   // after the first night/school flags (a daytime boot clears last night's tucked/missed), before the catch-up
-  if (save::lifeRec(activeSpeciesIndex()).kind == (uint8_t)life::Kind::Hatched)
-    runCatchUp(lastSeenAtBoot, "boot"); // after restore + the first night/school flags (D8)
-  else
-    Serial.println("[care] catch-up skipped: the animal is still an egg (needs are frozen)");
+  runCatchUp(lastSeenAtBoot, "boot"); // after restore + the first night/school flags (D8); an active egg is skipped inside
   applyStatus();
 
   engine.start(millis());

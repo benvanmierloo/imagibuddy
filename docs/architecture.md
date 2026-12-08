@@ -239,7 +239,7 @@ read or write each other); grown-up settings live in a fifth place:
 
 | Key | Module | Content |
 |---|---|---|
-| `"pet"` | `io/save` | `SAVE_MAGIC = 0x6A`, v2, 104 B: active species id, last-seen UTC, one care block per registry slot (needs, poop, weight, sick/away/tucked flags, timers). A v1 (`0x69`) save is migrated once (its old `dead` flag becomes `away`). Every write captures all live animals (every-animal-alive D6): `pet` for the active slot and the herd's off-screen slots (`save::attachHerd`, attached at boot only after the herd was loaded from these blocks; never the herd's copy of the active slot), so all blocks and the last-seen belong to one moment. Off-screen decay alone does not mark the save dirty (only an off-screen sick/away/tucked/missed change does): it rides the 5-min heartbeat (and the save at each dark entry), so a power cut loses at most those minutes of off-screen decay; with a known clock the boot catch-up applies the gap from last-seen again (for the herd once every-animal-alive group 3 lands). |
+| `"pet"` | `io/save` | `SAVE_MAGIC = 0x6A`, v2, 104 B: active species id, last-seen UTC, one care block per registry slot (needs, poop, weight, sick/away/tucked flags, timers). A v1 (`0x69`) save is migrated once (its old `dead` flag becomes `away`). Every write captures all live animals (every-animal-alive D6): `pet` for the active slot and the herd's off-screen slots (`save::attachHerd`, attached at boot only after the herd was loaded from these blocks; never the herd's copy of the active slot), so all blocks and the last-seen belong to one moment. Off-screen decay alone does not mark the save dirty (only an off-screen sick/away/tucked/missed change does): it rides the 5-min heartbeat (and the save at each dark entry), so a power cut loses at most those minutes of off-screen decay; with a known clock the boot catch-up applies the gap from last-seen again to every hatched animal. |
 | `"life"` | `io/save` | `LIFE_MAGIC = 0x4C`, v1: one record per slot (kind Unstarted/Egg/Hatched, stage, celebrated, egg warmth, name, style counters, gifts; 40 B each). |
 | `"play"` | `io/play_save` | `PLAY_MAGIC = 0x50`, v2 (36 B): per slot play points, learned-trick bitmask (seven bits), best catch count, counted books. A v1 record (28 B, no books) migrates once on load (`[play] v1 -> v2`, books 0); anything else starts fresh. |
 | `"grove"` | `io/grove_save` | `0x47` (`'G'`), v1 (84 B): the global powered-on minute counter, the day clock (`grove::DayClock`: anchor day, the counter and minutes into that grove day when the clock was last known, the last day fed), and one `grove::GroveState` per slot (good-care days, the star count in the upper nibble of `stars` and its day, last credited day, pending reveal; 8 B each). The layout stays v1: the four-star firmware's star bits (low nibble) are converted to a count at load (`grove::upgradeLegacy`, saved at the next write), and older firmware, which masks the upper nibble, just sees no stars that day. Written at once on a star, a credit, the `+` debug key (story 7: a played reveal); the counter and day clock alone at most every 15 min and before dark / a restart. Absent or unknown → fresh. |
@@ -545,8 +545,8 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   the screen match the active record (`Unstarted` -> `Egg`, egg screen, or the pet at its stage's proportions),
   `eggTick` runs `life::eggStep` every 250 ms (cracks at 33/66/90, progress saved on each crack and every 5
   points), `hatchNow` bursts, shows the baby at `stageProfile(Baby)` instantly and sets the needs full. While the
-  egg screen is up `pet.update` and the boot catch-up are skipped (the off-screen hatched animals still tick,
-  every-animal-alive), the action bar and top bar are
+  egg screen is up `pet.update` and the active pet's boot catch-up are skipped (the off-screen hatched animals
+  still tick and catch up, every-animal-alive), the action bar and top bar are
   hidden (`actionbar::setVisible`, `hud::setVisible`), BOOK-hold and the picker are off, and school never applies
   (`life::schoolExempt`). `pet_view::setProportions` applies `life::stageProfile(celebrated)` at boot, on swap
   and at hatch. Sim: `bun run sim -- --shot X.png --species duck --egg 70`.
@@ -604,8 +604,9 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
     debug keys make the same edge.
   - **Boot:** the pure `care::wakeBetween(schedule, lastSeenUtc, nowUtc, tz)` (O(1), `test_care`) says whether
     a wake time lies in `(lastSeen, now]`; false for an unknown last-seen, no night or now ≤ last-seen.
-    `runCatchUp` applies the rule after `pet.catchUp()` and before the save when it is true and the animal is
-    hatched (`[care] morning appetite (boot)`). The clock-unknown and grandma early returns skip it.
+    `runCatchUp` applies the rule after the catch-up and before the save when it is true, to every hatched
+    animal: `s_herd.morningAppetite()` for the off-screen ones, `pet.morningAppetite()` for the active one when
+    it is hatched and not at grandma's (`[care] morning appetite (boot)`). A clock-unknown boot skips it.
 - **Rests** (need-pacing D4, D5): after a *taken* meal FEED rests for 5 min (`FEED_REST_MS`); after a taken
   drink DRINK rests for 3 min (`DRINK_REST_MS`). The snack never rests.
   `core/rest.h` is a pure, wrap-safe timer on the `millis()` clock (`start`, `ready`, `progress(now, steps)`,
@@ -636,7 +637,15 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   `ui/bedtime` (blanket + lamp, drawn over the Bedroom's bed: the pet stands in front of the headboard), whose lamp
   tucks the pet in and dims the screen; an untucked night makes the morning Grumpy.
 - **Boot catch-up** (`care::catchUpWorldMs` + `Pet::catchUp`, only with a synced clock): night 0, school 1/4, capped at 4 world-hours, never below 25.
+  It covers every hatched animal (every-animal-alive D7): `runCatchUp` first runs `s_herd.catchUp(worldMs)`
+  (grandma's skipped), then the active pet unless it is an egg or at grandma's, then one save (each write stamps
+  a fresh last-seen over every block, so nothing is written before the herd has caught up). Only the active pet
+  says "I napped". `[herd] caught up` lines follow; `K` runs the same path.
   Without NTP there is no school, night or catch-up, and the pet naps after 2 h untouched.
+- **Holiday mode** (first-time-setup D14, every-animal-alive): applied once at boot, after the herd is loaded and
+  before the catch-up: `s_herd.sendAllAway()` plus the active pet when hatched (both set `away` only, through
+  `restore`). An egg stays as it is; with nothing hatched the option just clears. Saved, then cleared;
+  `[setup] holiday mode: N animals went to grandma's`.
 - **Herd** (every-animal-alive D1, D3, D5, D9; `core/herd`, `test_herd`): every hatched animal lives, on screen
   or not. `main`'s `pet` is the active animal; `herd::Herd` holds one live `Pet` for every other hatched slot
   (`herd::MAX_SLOTS` = 8, the one per-animal slot count; `save.cpp` asserts it). They are whole objects, so each

@@ -88,7 +88,7 @@ The order matters: each task leaves a firmware that is safe to flash, because th
 
 ## 3. Catch-up and holiday mode for every animal
 
-- [ ] 3.1 Update `runCatchUp` (design D7):
+- [x] 3.1 Update `runCatchUp` (design D7):
   - `herd.catchUp(worldMs)` next to `pet.catchUp`;
   - morning appetite (boot) for every live hatched animal when `care::wakeBetween` is true;
   - "I napped" stays tied to the active animal;
@@ -96,7 +96,10 @@ The order matters: each task leaves a firmware that is safe to flash, because th
   - the grandma early return applies only to the active pet's catch-up, so the herd still catches up.
 
   Verify: `bun compile` passes, and `K` logs a `[herd]` line for every animal.
-- [ ] 3.2 Holiday mode sends every hatched animal to grandma's (`herd.sendAllAway()` plus the active pet when hatched). It still clears when nothing is hatched. Verify: `bun compile` passes, and the boot log says `[setup] holiday mode: N animals went to grandma's`.
+  - Done: the herd catches up (and gets boot morning appetite) before the one save at the end; `setup()` always calls `runCatchUp`, which skips only the active pet while it is an egg or at grandma's; `logHerd("caught up")` follows.
+  - Open on the board (group 6): `K` logs a `[herd] caught up` line for every hatched animal.
+- [x] 3.2 Holiday mode sends every hatched animal to grandma's (`herd.sendAllAway()` plus the active pet when hatched). It still clears when nothing is hatched. Verify: `bun compile` passes, and the boot log says `[setup] holiday mode: N animals went to grandma's`.
+  - Open on the board (group 6): save holiday mode in settings, then check the boot log line and that every hatched animal's `[herd] boot` line shows `away1 at=grandma`.
 
 ## 4. Rests per animal
 

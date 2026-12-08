@@ -290,15 +290,17 @@ Thirst 80 or more (a snack: Hunger 100) the pet says "I'm full!" / "I'm not thir
 (`F` +1 h, or wait). They ignore the button rests and never start one.
 `N` then `D` (night, then day) is a real wake edge: it applies morning appetite (Hunger to 25, Thirst to 30,
 `[care] morning appetite`); `K` does too when its 8 h gap spans the wake time (`[care] morning appetite (boot)`).
+`K` catches up every hatched animal (off-screen ones at grandma's skipped; the active one skipped while an egg or
+at grandma's) and prints a `[herd] caught up` line for each.
 Every hatched animal (every-animal-alive): `[herd] <tag> <slot> <species>[ (active)] H T F C poop sick away
 tucked missed grumpy<s>s at=<home|school|grandma> badge=<none|house|moon|food|drink|play|clean|medicine>`, one
 line per hatched animal (the active one from `pet`). Printed at boot (`boot`, after the first night/school flags,
-before the catch-up), on an off-screen sick/away/tucked/missed change (`change`), after `F` / `N` / `D` / `S` and a
-call-home from school, and on `I` (`state`).
+before the catch-up), after the catch-up (`caught up`, also on `K`), on an off-screen sick/away/tucked/missed
+change (`change`), after `F` / `N` / `D` / `S` and a call-home from school, and on `I` (`state`).
 
 | Area | Keys |
 |---|---|
-| Clock and care | `F` +1 h (every animal: `pet` and the herd, one step each) · `D` / `N` force day / night (every animal at the key press; a wake edge gives the off-screen ones morning appetite at once) · `S` force school (toggle; every animal, each with its own hatch-day exemption) · `I` every hatched animal's `[herd]` line, the active one included (from `pet`) · `M` school/night at 10:00 (toggle) · `V` cycle a school holiday (covers today / ended yesterday / none) · `K` 8 h catch-up · `b` tuck in (the active animal only) · `H` call home (as the button: from school every animal comes home, from grandma's only the active one) · `A` off to grandma's now (sick + away; `H` brings it back) · `m` medicine · `x` snack · `f` meal · `d` drink · `p` play · `k` kick · `c` bath (toggle) · `o` poop to the cap · `i` state + clock (known/unknown, local time, last sync, last check) |
+| Clock and care | `F` +1 h (every animal: `pet` and the herd, one step each) · `D` / `N` force day / night (every animal at the key press; a wake edge gives the off-screen ones morning appetite at once) · `S` force school (toggle; every animal, each with its own hatch-day exemption) · `I` every hatched animal's `[herd]` line, the active one included (from `pet`) · `M` school/night at 10:00 (toggle) · `V` cycle a school holiday (covers today / ended yesterday / none) · `K` 8 h catch-up (every hatched animal) · `b` tuck in (the active animal only) · `H` call home (as the button: from school every animal comes home, from grandma's only the active one) · `A` off to grandma's now (sick + away; `H` brings it back) · `m` medicine · `x` snack · `f` meal · `d` drink · `p` play · `k` kick · `c` bath (toggle) · `o` poop to the cap · `i` state + clock (known/unknown, local time, last sync, last check) |
 | Look and effects | `e` cycle a forced emotion · `a` hide/show the pet (away) · `w` 10 s synthetic finger sweep · `Y` toggle baby / grown-up proportions (RAM only, keeps the body width; the first press from a stage gives baby, the second grown-up) · `Q` the tap hop · `q` heart burst · `y` picture bubble · `n` four banners at once · `z` next thought bubble now · `J` cycle a date override (needs a synced clock) · `L` NL/EN |
 | Life | `g` +1 life day · `l` life counters / style / rate / nap · `r` cycle a forced style flourish · `E` reset life (panda = egg, others unstarted) and restart (with the erase screen open, `E` completes its 3 s hold instead) · `W` egg warmth 99 · `u` egg +25 warmth · `7` start a pending party without a touch · `8` accept the keypad's default name |
 | Play | `v` catch round (a synthetic finger sweeps it) · `j` memory game, auto-solved · `t` grant all seven tricks and perform the next · `R` a counted BOOK read (gap ignored) |
