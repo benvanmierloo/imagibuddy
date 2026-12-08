@@ -183,7 +183,22 @@ screen
     of the normal `Pet::update`; no catch-up cap or floor), **then** refreshes the flags (`refreshCareFlags`,
     throttle bypassed). A flag flip there is the edge: wake time, bedtime (untucked) and school end light the
     screen (`lightForEdge`: `litWake` + SLPOUT, relit at the next loop top); everything else saves when dirty
-    and sleeps again. Dark minutes count as powered-on life minutes; a baby's nap counter runs in the dark;
+    and sleeps again. Dark minutes count as powered-on life minutes; a baby's nap counter runs in the dark.
+    The armed reason is a `DarkTimer` (`Edge`, `OfflineNap`, `NapStart`, `NapEnd`, `TimeCheck`, `ClockRetry`,
+    `Blink`, and the developer's `Test`), logged `[power] timer Ns (<name>)` when it changes; `None` (no timer,
+    touch and BOOT only) logs `[power] timer none (touch / BOOT only)`;
+  - **the battery on every dark wake** (battery-awareness D2): `readBattery()` runs right after `darkSleep()`
+    returns, before anything is lit (a resting finger's unconfirmed laps at most once a second);
+  - **the red blink is the only light allowed while dark** (battery-awareness D5): while the level is VeryLow or
+    Empty and `battBlinkAllowed()` (outside the night window as fed to the animals, `pet.night()`, so `N`/`D`
+    count; with the clock unknown, not while `pet.nightSleeping()`), IO22 goes low for 80 ms every
+    `BATTERY_BLINK_MS` (`[battery] blink`). One tick, `battBlinkTick`, in the loop after the flags refresh: lit it
+    starts the pulse and ends it on a later pass; on a silent dark wake pass it pulses with a blocking `delay`
+    (the panel sleeps). `darkTimerUs()` offers `DarkTimer::Blink` at the next blink under the same predicate, so
+    an overdue offer is always consumed; the Blink wake is an ordinary silent timer wake (care charged, flags
+    refreshed, dark again; only an edge lights). The pads keep their level through light sleep, so the dark point
+    drives IO22 high before it sleeps or restarts, a shutdown handler does on every `esp_restart()`, and a boot
+    drives IO22/16/17 high first. Nothing else lights while dark: the RGB LED's other colours stay off;
   - **loop order is load-bearing**: `chargeCare(now)` runs before `refreshCareFlags()`, so a gap is charged under
     the flags that held for all of it. Never move a flag refresh above the care tick. Before the first dark sleep
     main charges and refreshes too (an edge in the throttle's last minute must not be slept across). Which edge woke
@@ -278,7 +293,7 @@ append-only (the blobs index by slot). A factory reset erases the whole NVS.
 | Backlight PWM | GPIO 21 via `ledc` ch 0, 5 kHz, 8-bit; driven low first in `setup()`, duty 0 while dark | — |
 | Wake sources (light sleep) | GPIO 36 (touch PENIRQ), GPIO 0 (BOOT), both low-level | — |
 | Battery sense | GPIO 34 (ADC1_CH6, input only): the cell through a 100k/100k divider, read at 11 dB and scaled by `BATTERY_SCALE` (`readBattery()`) | — |
-| RGB LED | red GPIO 22, green 16, blue 17; common anode, lit when low: all three driven high (off) at boot | — |
+| RGB LED | red GPIO 22, green 16, blue 17; common anode, lit when low: all three driven high (off) at boot; only the red ever lights, in the very-low battery blink (§3 Power) | — |
 | Speaker (unused) | GPIO 26 (DAC) into the amplifier | — |
 | Audio amp enable (`AUDIO_EN`) | GPIO 4, low enables the amplifier: driven high (off) at boot | — |
 

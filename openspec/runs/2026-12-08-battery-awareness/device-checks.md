@@ -202,3 +202,95 @@ Free heap is back (+36 B) and the second cycle changes nothing. The largest bloc
 **Not checked on the device:** a finger tap on the icon, and a USB-only board with no cell fitted (task 4.2: "no icon shows"). On this board the reading is a steady 4.14 V (94% Ok) with or without the cell, so the icon shows green with 4 steps. Whether a board with no cell reads Unknown is task 7.2.
 
 **Look.** The sim shots `tools/sim/shots/picker_battery_ok.png`, `_low.png`, `_none.png` and `_ok_more.png` (run `bun run sim:shots`) show the row. A photo of the real glass is for the maintainer.
+
+## Group 5: the red blink
+
+The build adds `-DBATTERY_BLINK_MS=20000`, so the blink comes every 20 s instead of every 60 s and a capture stays short. With reads every 5 s, four reads fall between two lit blinks.
+
+```
+PLATFORMIO_BUILD_FLAGS="-DDEBUG_KEYS -DBATTERY_READ_MS=5000 -DBATTERY_BLINK_MS=20000" bun upload   # firmware only, NVS kept
+```
+
+The real clock was 22:55, inside the night window (20:00–07:00). The day checks needed one `D`; `N` came once at the end, which put the world back on the real night. There were five captures, 9.5 min in all. Only the first used `--reset`, and none of the later port opens reset the board (no `rst:` line), so the fake voltage and the forced day carried over.
+
+**The real night: no blink.** `=` ×3 at 3620, lit, from a fresh boot (`night 1200-420`, `[daynight] now=22:55 ... phase=NIGHT`):
+
+```
+[battery] DEBUG fake 3620
+[battery] 3620 mV (±0) 13% Ok
+[battery] 3620 mV (±0) 13% Low
+...
+[battery] 3620 mV (±0) 13% VeryLow             <- then 8 more reads at VeryLow (about 40 s), no [battery] blink
+```
+
+**(a) Lit, day: a blink every period.** After `D` the first blink comes at once (the deadline was held at "now" while the night disallowed it), then every 20 s, four reads apart:
+
+```
+[care] forced day H98 T74 ... night0 ...
+[care] morning appetite H25 T30 ...
+[battery] blink
+[battery] blink                                 <- 4 reads later
+[battery] blink
+[battery] blink
+```
+
+**(c) Dark, day: Blink timer wakes, the screen stays dark.** `Z` ×3 while still at 3620:
+
+```
+[power] dark
+[power] backlight 0
+[power] timer 13s (blink)                       <- 20 s after the last lit blink
+[power] wake timer gap=13997ms heap=77064 sleep#1
+[battery] 3620 mV (±0) 13% VeryLow              <- the read at the top of every dark wake
+[battery] blink
+[power] timer 20s (blink)
+[power] wake timer gap=20867ms heap=77064 sleep#2
+[battery] 3620 mV (±0) 13% VeryLow
+[battery] blink
+[power] timer 20s (blink)
+[power] wake timer gap=20865ms heap=77064 sleep#3
+...                                             <- sleep#4, #5 the same: gap 20.86 s, one blink each
+```
+
+There was no `[power] backlight` and no `[power] lit` between `backlight 0` and the end of the capture. Each wake went straight back to `timer 20s (blink)`. The dark period is the blink period plus the 1 s timer margin. Heap is flat at 77064.
+
+**(d) 3900 (Ok): no blink, no blink timer.** A BOOT press woke the board lit (`wake boot`, `lit in 170ms`). The wake came 15 s into a 20 s dark Blink sleep, so the next blink was due about 5 s after it. `=` ×3 went 3440 → off → 3900 inside one read interval. The level was still VeryLow, so that blink came lit, on schedule:
+
+```
+[battery] DEBUG fake 3900
+[battery] blink                                 <- still VeryLow: the last one, from the lit loop
+[battery] 3900 mV (±0) 64% VeryLow
+[battery] 3900 mV (±0) 64% VeryLow
+[battery] 3900 mV (±0) 64% Ok                   <- then 8 more reads at Ok (40 s), no blink
+[power] dark
+[power] backlight 0
+[power] timer 5196s (nap start)                 <- not blink; no timer wake in the 50 s that followed
+```
+
+**(b) `N`: the blink stops.** BOOT wake, `=` ×2 (3655 → 3620), back at VeryLow after six reads, three lit blinks, then `N`:
+
+```
+[battery] 3620 mV (±0) 13% VeryLow
+[battery] blink
+[battery] blink
+[battery] blink
+[care] forced night H23 T27 ... night1 ...
+[battery] 3620 mV (±0) 13% VeryLow              <- then 9 more reads (about 45 s, over two periods), no blink
+```
+
+Then `Z` ×3 at night, still at 3620: `[power] timer 14104s (time check)`. There was no blink timer.
+
+**Side effects on the pets (from `D`, then `N`).** `D` was a real wake edge for every animal:
+- morning appetite: groundhog (active) went from H98 T74 to H25 T30, and dragon from H97 T71 to H25 T30;
+- giraffe and panda were already below the caps (H19 T21);
+- `[grove] groundhog ... (wake)` scored the open day, but the grove record did not move. Every animal's `[grove]` boot line is the same before and after (for example `groundhog day=20795 stars=15 good=0 lvl=0 reveal=0 (starsDay 20795, credited 0)`).
+
+Nobody was tucked in (`tucked0` before), so nothing was lost there. The `[herd] boot` lines, before and after, show only the appetite caps plus about 10 min of decay:
+
+```
+before: giraffe H19 T21 F69 · groundhog H98 T74 F69 · panda H19 T21 F69 · dragon H97 T71 F89
+after:  giraffe H17 T18 F68 · groundhog H23 T27 F68 · panda H17 T18 F68 · dragon H23 T27 F88
+```
+ While day was forced, the baby's nap counter ran (`timer 5196s (nap start)`). `N` was then a bedtime edge back onto the real night. The final normal flash boots into the real night with no override (`[care] boot at night: asleep at once`). The Hunger and Thirst caps stay until the real morning applies them again.
+
+**For the maintainer's eyes:** the red LED itself. Check that it flashes briefly in red, that no other colour shows, and that it is fully off between blinks, lit and dark, and after a restart. The log proves only the pin's timing.

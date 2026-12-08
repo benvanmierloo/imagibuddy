@@ -338,6 +338,7 @@ Build flags (add to `PLATFORMIO_BUILD_FLAGS`, e.g. `"-DDEBUG_KEYS -DPOWER_NO_SLE
 | `-DLIFE_DEMO` | a life day lasts 3 minutes (see below) |
 | `-DBATTERY_FAKE_MV=N` | a fake cell voltage from boot (cell mV, e.g. 3655), as the `=` key sets it; works without `DEBUG_KEYS` |
 | `-DBATTERY_READ_MS=N` | the battery read interval while lit (default 30000), e.g. 5000 so three reads take 15 s in a capture |
+| `-DBATTERY_BLINK_MS=N` | the red blink's period while VeryLow or Empty (default 60000), e.g. 20000 for a short capture (`[battery] blink`, dark `[power] timer Ns (blink)`) |
 | `-DBATTERY_SCALE=F` | pin mV → cell mV (default `2.000f`, the 100k/100k divider); the per-board value after the calibration below |
 
 `bun run serial:capture --boot "t:0.3"` presses BOOT through DTR, which wakes a dark board.

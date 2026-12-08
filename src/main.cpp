@@ -1779,8 +1779,9 @@ static void readBattery(int n = 1) {
     if (pct >= 0) Serial.printf("[battery] %d mV (±%d) %d%% %s\n", mv, spread, pct, battery::levelName(s_batt.level()));
     else          Serial.printf("[battery] %d mV (±%d) --%% %s\n", mv, spread, battery::levelName(s_batt.level()));
   }
-  // Later groups act on the level here, after the reads: the red blink's level (group 5), the empty stop
-  // (group 6, s_battEmpty). The picker's battery follows while it is open (a no-op when closed).
+  // Later groups act on the level here, after the reads: the empty stop (group 6, s_battEmpty). The red
+  // blink reads the level in its own tick (battBlinkAllowed). The picker's battery follows while it is open
+  // (a no-op when closed).
   pickerBattery();
 }
 #ifdef DEBUG_KEYS
@@ -1796,6 +1797,45 @@ static void battFakeStep() {
   else              Serial.println("[battery] DEBUG fake off");
 }
 #endif
+
+// --- the red blink (battery-awareness D5) ---
+// IO22 is the RGB LED's red (common anode: low = lit). While the blink is allowed it goes low for
+// BLINK_PULSE_MS every BATTERY_BLINK_MS: lit, from the loop without blocking (low now, high on a later
+// pass); dark, on the silent pass of the wake that DarkTimer::Blink arms, as one blocking pulse (the panel
+// sleeps). ONE tick consumes it (the loop, after the flags refresh, so a bedtime edge wake never blinks
+// into the night) and darkTimerUs offers it under the same battBlinkAllowed(): an overdue offer is always
+// consumed. The pads keep their level through light sleep: the dark point drives the pin high before it
+// sleeps or restarts, a shutdown handler does on every esp_restart(), and a boot does first thing (setup).
+static const uint8_t LED_RED = 22;
+static const uint32_t BLINK_PULSE_MS = 80;
+static uint32_t s_blinkNextAt = 0;   // millis() of the next blink; held at now while not allowed (due at once)
+static uint32_t s_blinkOnAt   = 0;   // millis() the lit pulse began (0 = none)
+// Very low or empty, and not the night: by the kept clock, the night window as fed to the animals
+// (feedNight, so DEBUG_KEYS N / D / M count); with the clock unknown, not while the pet sleeps for the
+// night (the offline nap included).
+static bool battBlinkAllowed() {
+  const battery::Level l = s_batt.level();
+  if (l != battery::Level::VeryLow && l != battery::Level::Empty) return false;
+  return s_timeSynced ? !pet.night() : !pet.nightSleeping();
+}
+static void battLedOff() {
+  digitalWrite(LED_RED, HIGH);
+  s_blinkOnAt = 0;
+}
+static void battLedOffAtRestart() { gpio_set_level((gpio_num_t)LED_RED, 1); }   // esp_register_shutdown_handler
+static void battBlinkTick(uint32_t now, bool blocking) {
+  if (s_blinkOnAt) {                                   // a lit pulse: end it on time, or at once when disallowed
+    if (now - s_blinkOnAt >= BLINK_PULSE_MS || !battBlinkAllowed()) battLedOff();
+    return;
+  }
+  if (!battBlinkAllowed()) { s_blinkNextAt = now; return; }
+  if ((int32_t)(now - s_blinkNextAt) < 0) return;
+  s_blinkNextAt = now + BATTERY_BLINK_MS;
+  Serial.println("[battery] blink");
+  digitalWrite(LED_RED, LOW);
+  if (blocking) { delay(BLINK_PULSE_MS); battLedOff(); }
+  else s_blinkOnAt = now ? now : 1;
+}
 
 // --- going dark and waking (power-saving D5, D6) ---
 // ONE dark point: powerDarkPoint() at the very top of loop(). There no LVGL flush is in progress, and the
@@ -2002,12 +2042,13 @@ static bool clockRetryDue() { return clockRetryArmed() && (int32_t)(millis() - s
   esp_restart();
 }
 
-// The timer wake for the next dark sleep: the earliest moment that changes the world clock, + 1 s.
+// The timer wake for the next dark sleep: the earliest moment that changes the world clock (or the red
+// blink's next pulse, battery-awareness D5), + 1 s.
 // Each candidate is guarded like the code that consumes it (chargeCare / refreshCareFlags), so an
 // overdue one is applied on the next pass instead of re-arming. Recomputed from time() and the current
 // UTC offset before every sleep. The nightly time check (TIME_CHECK_MIN) is one more.
-enum class DarkTimer : uint8_t { None, Edge, OfflineNap, NapStart, NapEnd, TimeCheck, ClockRetry, Test };
-static const char* const DARK_TIMER_NAME[] = {"none", "edge", "offline nap", "nap start", "nap end", "time check", "clock retry", "test"};
+enum class DarkTimer : uint8_t { None, Edge, OfflineNap, NapStart, NapEnd, TimeCheck, ClockRetry, Blink, Test };
+static const char* const DARK_TIMER_NAME[] = {"none", "edge", "offline nap", "nap start", "nap end", "time check", "clock retry", "blink", "test"};
 static const uint64_t DARK_TIMER_MARGIN_US = 1000000ULL;   // 1 s past the moment: never wake just before it
 static uint64_t darkTimerUs(DarkTimer& why) {
   uint64_t best = 0;
@@ -2032,6 +2073,8 @@ static uint64_t darkTimerUs(DarkTimer& why) {
   if (clockRetryArmed()) offer((int64_t)(int32_t)(s_clockRetryAt - now) * 1000LL, DarkTimer::ClockRetry);   // also while napping
   if (pet.stageNapping() && s_napEndMs) offer((int64_t)(int32_t)(s_napEndMs - now) * 1000LL, DarkTimer::NapEnd);
   else if (napCountsInDark()) offer(((int64_t)napAwakeTargetMs() - (int64_t)s_napAwakeMs) * 1000LL, DarkTimer::NapStart);
+  // The red blink (D5): the wake pass's battBlinkTick pulses it; a sooner reason wins and this is offered again.
+  if (battBlinkAllowed()) offer((int64_t)(int32_t)(s_blinkNextAt - now) * 1000LL, DarkTimer::Blink);
 #ifdef POWER_TEST_TIMER_MS
   // Developer only: a silent timer wake at least every N ms, so the dark path is checkable unattended.
   offer((int64_t)POWER_TEST_TIMER_MS * 1000LL - (int64_t)DARK_TIMER_MARGIN_US, DarkTimer::Test);
@@ -2127,6 +2170,7 @@ static DarkWake darkSleep() {
 // The top of loop() (see above). Returns after a wake, lit or silent.
 static void powerDarkPoint() {
   if (s_idle.stage() == power::Stage::Dark) {
+    battLedOff();                                   // D5: a lit blink pulse ends here; the pads keep their level asleep
     if (!s_dark) {
       // The flags must be fresh before the timer is armed: the 60 s throttle may still hold an edge
       // crossed in the last minute (dark at 20:00:05, refreshed at 19:59:10 = a night charged as day).
@@ -3285,6 +3329,7 @@ void setup() {
   digitalWrite(TFT_BL, LOW);
   static const uint8_t RGB_LED[] = {22, 16, 17};  // the RGB LED (red, green, blue), common anode: high = off
   for (uint8_t p : RGB_LED) { pinMode(p, OUTPUT); digitalWrite(p, HIGH); }
+  esp_register_shutdown_handler(battLedOffAtRestart);   // every esp_restart() ends a red blink pulse (D5)
   pinMode(4, OUTPUT);                  // IO4 is AUDIO_EN, the speaker amplifier's enable (low enables it):
   digitalWrite(4, HIGH);               // high = amplifier off (the pet is silent)
   Serial.begin(115200);
@@ -3829,6 +3874,11 @@ void loop() {
 
   // The battery while lit (D2); a dark wake already read it at the top of this pass.
   if (!s_dark && (int32_t)(now - s_battNextAt) >= 0) readBattery();
+  // The red blink (D5), after the flags refresh. Dark (a silent wake: Blink or any other timer, an unconfirmed
+  // lap; or the pass before enterDark): the whole pulse now, the panel is asleep or about to be. Lit: the
+  // non-blocking pulse. A dark wake that lights skips it (the lit passes after leaveDark blink).
+  if (s_idle.stage() == power::Stage::Dark) battBlinkTick(now, true);
+  else if (!s_dark) battBlinkTick(now, false);
 
   // Heap trace once a minute (soak evidence).
   static uint32_t nextHeap = 60000;
