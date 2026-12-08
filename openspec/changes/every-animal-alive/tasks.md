@@ -108,10 +108,14 @@ The order matters: each task leaves a firmware that is safe to flash, because th
 
 ## 5. Picker badges and the animals-button marker
 
-- [ ] 5.1 In `pickerFill`, add a 20 px badge image to each tile's top-right corner from `herd::badge`. The active tile is computed from `pet`. Use the design D9 icon map. There is no badge for eggs, the sleeping egg, school or nothing needed. Verify: `bun compile` passes, and `logHeap("picker open")` is noted before and after on the board in group 6.
-- [ ] 5.2 Add the marker dot to `ui/actionbar` (`setMarker(bool)`, LVGL touched only on a change). It is a plain 10 px dot on the BTN_ANIMALS hit container, not on the circle (invariants 11 and 12). `main` sets it from `herd::othersNeedCare` every pass. Verify: `bun compile` passes.
-- [ ] 5.3 Add sim options for the picker with badges (`--picker-badges`: one tile each of food, moon, house and none) and for the marker (`--animals-dot`). Add both shots to `tools/sim/shots.sh`. Verify: open the PNGs. Each badge reads at device size and does not cover the face or the name. The dot sits on the animals button's rim and does not clash with the face.
-- [ ] 5.4 Add a README "Many animals" sentence: every hatched animal lives; the picker shows who needs care; a dot on the animals button. Verify: the README paragraph matches the specs.
+- [x] 5.1 In `pickerFill`, add a 20 px badge image to each tile's top-right corner from `herd::badge`. The active tile is computed from `pet`. Use the design D9 icon map. There is no badge for eggs, the sleeping egg, school or nothing needed. Verify: `bun compile` passes, and `logHeap("picker open")` is noted before and after on the board in group 6.
+  - Done: the icon map and the corner placement live in `src/ui/pickerbadge.{h,cpp}`, shared with the sim; no badge creates no object. The night-window flag is `pet.night()`, as in `logHerd`.
+  - Open on the board (group 6): logHeap("picker open") before/after.
+- [x] 5.2 Add the marker dot to `ui/actionbar` (`setMarker(bool)`, LVGL touched only on a change). It is a plain 10 px dot on the BTN_ANIMALS hit container, not on the circle (invariants 11 and 12). `main` sets it from `herd::othersNeedCare` every pass. Verify: `bun compile` passes.
+  - Done: `ActionDef.marker` (set on Animals) builds the dot hidden at boot, as a child of the hit container; `moveSlot` places it on the circle's top-right rim for both Grove pages. `applyStatus()` sets it every pass.
+- [x] 5.3 Add sim options for the picker with badges (`--picker-badges`: one tile each of food, moon, house and none) and for the marker (`--animals-dot`). Add both shots to `tools/sim/shots.sh`. Verify: open the PNGs. Each badge reads at device size and does not cover the face or the name. The dot sits on the animals button's rim and does not clash with the face.
+  - Done: `--picker-badges [all]` and `--animals-dot` (also `--page 5 --away`); the shots are `picker_badges`, `picker_badges_all`, `animals_dot` and `animals_dot_away`. The badge sits in the tile's true corner (offset by the active ring's border). Eyes, nose, mouth and the name are clear, but a 20 px corner badge still covers the tip of a corner ear (panda, cheetah): a 64 px face box in a 72 px tile cannot clear it (D9 fixes both). Open look-check: confirm it reads on the board.
+- [x] 5.4 Add a README "Many animals" sentence: every hatched animal lives; the picker shows who needs care; a dot on the animals button. Verify: the README paragraph matches the specs.
 
 ## 6. Device checks (batched, each ≤ 15 min)
 

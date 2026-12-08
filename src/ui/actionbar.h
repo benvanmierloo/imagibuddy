@@ -22,6 +22,7 @@ struct ActionDef {
   uint32_t bgHex;                // candy background; the rim is derived from it
   bool rests = false;            // true: the button can rest (need-pacing D5): it gets a rest ring at boot
   uint8_t pages = 1;             // the pages it sits on, a bit per page (actionbar::onPage(p)); default page 0
+  bool marker = false;           // true: the button carries the one marker dot (setMarker); built hidden at boot
 };
 
 namespace actionbar {
@@ -33,6 +34,7 @@ constexpr int TOP = 196;       // hit containers start here (every pose box ends
 constexpr int CIRCLE = 36;
 constexpr int CIRCLE_CY = 218; // circle centre, 4 px above the bottom edge
 constexpr int RING = 42;       // the rest ring around a resting button (3 px wide, just outside the circle)
+constexpr int MARKER = 10;     // the marker dot's diameter (setMarker)
 constexpr uint8_t REST_STEPS = 24;   // rest ring steps: 15 degrees each; REST_STEPS = ready (normal look)
 
 constexpr uint8_t onPage(int p) { return (uint8_t)(1u << p); }
@@ -64,6 +66,12 @@ void setVisible(bool visible);                          // the egg screen / a ga
 // step changes, so a rest invalidates the ring REST_STEPS times. Only a button built with
 // ActionDef.rests has a ring; any other id logs once and is ignored.
 void setRest(uint8_t id, uint8_t step);
+// The marker (every-animal-alive D9): a plain 10 px dot (theme::PINK_DEEP) on the rim of the one button built
+// with ActionDef.marker (the Grove's animals button; it shows on both of that button's pages). A child of the
+// button's hit container, not of the circle, so it does not sink with a press. Built hidden at boot; LVGL is
+// touched only when the state changes. Ignored (logged once) if no button carries a marker.
+void setMarker(bool on);
+bool marker();                                          // the state shown now
 // "Not now" (grove-and-rooms D3): a button whose action doesn't apply in the current state is shown
 // pale (circle, rim and icon mixed ~60 % toward theme::NOT_NOW_PALE, by recolouring), with no ring. It
 // stays pressable: the caller wiggles it (nudge) and says why. LVGL is touched only on a change.

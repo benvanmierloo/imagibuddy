@@ -11,6 +11,7 @@
 #include "rig/face_icon.h"       // the picker tiles' faces (firmware: openPicker)
 #include "ui/theme.h"            // the real candy chrome (candy-redesign groups 1-2)
 #include "ui/actionbar.h"
+#include "ui/pickerbadge.h"   // the picker tiles' badges (firmware: pickerFill)
 #include "ui/stars.h"
 #include "ui/icons.h"
 #include "ui/hud.h"
@@ -179,7 +180,7 @@ const ActionDef SIM_ACTIONS[] = {
   {ui::BTN_MEMORY,  &icon_memory,   theme::SKY_CANDY, false, actionbar::onPage(rooms::GAMES)},
   {ui::BTN_QUICK,   &icon_ball,     theme::PLAY_PINK, false, actionbar::onPage(rooms::GAMES)},
   {ui::BTN_HOME,    &icon_house,    theme::PEACH,     false, actionbar::onPage(SIM_PAGE_AWAY)},
-  {ui::BTN_ANIMALS, nullptr,        theme::PINK,      false, (uint8_t)(actionbar::onPage(rooms::GROVE) | actionbar::onPage(SIM_PAGE_AWAY))},
+  {ui::BTN_ANIMALS, nullptr,        theme::PINK,      false, (uint8_t)(actionbar::onPage(rooms::GROVE) | actionbar::onPage(SIM_PAGE_AWAY)), true},   // carries the marker dot
 };
 uint8_t s_needs[4] = {100, 70, 40, 20};   // hunger thirst fun hygiene: the last one is low (its icon hops)
 bool rigHead(int& x, int& y, int& hw) {   // the speech bubble anchors on the rig's live head
@@ -423,6 +424,7 @@ void setRoom(int room) {
 void showGroveBall(bool on) { if (s_scene) grove_view::showBall(on); }
 void setStars(int count, bool sparkle, uint32_t now_ms) { stars::set((uint8_t)count); if (sparkle) stars::sparkle(now_ms); }
 void setNotNow(int id) { actionbar::setAvailable((uint8_t)id, false); }
+void setMarker(bool on) { actionbar::setMarker(on); }
 void setHudText(const char* name, const char* age, const char* badge) {
   if (name) hud::setName(name);
   if (age) hud::setAge(age);
@@ -611,6 +613,45 @@ void showPickerNames() {
     lv_obj_align(l, LV_ALIGN_BOTTOM_MID, 0, -1);
   }
   printf("[sim] picker names: %d tiles\n", SPECIES_COUNT);
+}
+
+// The firmware's picker with badges (every-animal-alive D9): the same tile grid as showPickerNames, every tile
+// a hatched animal with its badge from pickerbadge::add (the firmware's own call). Tile 0 is the active animal
+// (pink ring). Default: food, moon, house, none. `all`: every badge kind and one none (eight tiles; the faces
+// cycle through the cut species, so the panda comes round unringed), to look-check each icon. Eggs never carry one, so the shot shows none.
+void showPickerBadges(bool all) {
+  using herd::Badge;
+  static const Badge FOUR[] = {Badge::Food, Badge::Moon, Badge::House, Badge::None};
+  static const Badge EVERY[] = {Badge::Food, Badge::None, Badge::Play, Badge::Clean, Badge::Medicine, Badge::Moon, Badge::House, Badge::Drink};   // the last tile (the panda again) is unringed: a badge on both kinds
+  const Badge* list = all ? EVERY : FOUR;
+  const int32_t n = all ? 8 : 4;
+  const int32_t COLS = 4, TW = 72, TH = 80, GAP = 5, ICON = 64, EGGH = 54;
+  lv_obj_t* pk = rect(lv_layer_top(), 0, 0, SCR_W, SCR_H);
+  lv_obj_add_style(pk, &theme::pickerPanel, 0);
+  const int32_t shown = all ? n : (SPECIES_COUNT < 8 ? SPECIES_COUNT : 8);   // the default shows the next tiles as eggs, as the firmware does
+  const int32_t rows = (shown + COLS - 1) / COLS;
+  const int32_t gx = (SCR_W - (COLS * TW + (COLS - 1) * GAP)) / 2;
+  const int32_t gy = (SCR_H - (rows * TH + (rows - 1) * GAP)) / 2;
+  for (int i = 0; i < shown; i++) {
+    const bool hatched = i < n;
+    const int sp = i % SPECIES_COUNT;
+    lv_obj_t* t = rect(pk, gx + (i % COLS) * (TW + GAP), gy + (i / COLS) * (TH + GAP), TW, TH);
+    lv_obj_add_style(t, &theme::pickerTile, 0);
+    if (i == 0) {
+      lv_obj_set_style_border_width(t, 3, 0);
+      lv_obj_set_style_border_color(t, theme::col(theme::PINK_DEEP), 0);
+    }
+    lv_obj_t* f = hatched ? buildFaceIcon(t, SPECIES[sp].parts, ICON) : egg::drawIcon(t, &SPECIES[sp].egg, EGGH);
+    if (f) lv_obj_align(f, LV_ALIGN_TOP_MID, 0, hatched ? 2 : 2 + (ICON - EGGH) / 2);
+    lv_obj_t* l = lv_label_create(t);
+    lv_obj_set_width(l, TW - 4);
+    lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_CLIP);
+    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_text(l, SPECIES[sp].name);
+    lv_obj_align(l, LV_ALIGN_BOTTOM_MID, 0, -1);
+    if (hatched) pickerbadge::add(t, list[i]);   // after the face, as pickerFill does
+  }
+  printf("[sim] picker badges: %d tiles\n", (int)shown);
 }
 
 void showNamepad(const char* prefill, bool accents) {

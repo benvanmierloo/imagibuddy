@@ -22,6 +22,7 @@ struct Slot {
   lv_obj_t* circle;
   lv_obj_t* img;
   lv_obj_t* arc;        // the rest ring (ActionDef.rests), else null
+  lv_obj_t* dot;        // the marker dot (ActionDef.marker), else null: a child of `hit`, hidden until setMarker(true)
   uint32_t bgHex;
   int16_t x, w;         // the hit container's place now (a button on several pages moves on setPage)
   uint8_t restStep;     // last step set (REST_STEPS = ready)
@@ -39,6 +40,13 @@ bool s_visible = true;
 int16_t s_reserve[MAX_PAGES] = {};
 lv_obj_t* s_widget[MAX_PAGES] = {};   // a page's reserved-strip widget (setWidget)
 lv_event_cb_t s_onPress = nullptr;
+bool s_marker = false;   // the marker dot's state (setMarker); build() recreates the dot hidden and resets it
+
+// The marker dot sits on the circle's top-right rim, a little outside it so it clears the face: its right
+// edge 2 px past the circle's, its top 3 px above the circle's (still inside the hit box, which clips children).
+constexpr int MARKER_DX = CIRCLE - MARKER + 2;                        // from the circle's left edge
+constexpr int MARKER_Y = CIRCLE_CY - CIRCLE / 2 - TOP - 3;            // in the hit container (>= 0)
+static_assert(MARKER_Y >= 0, "the marker dot must stay inside the hit container");
 
 constexpr uint32_t NUDGE_MS = 300;
 constexpr lv_opa_t ICON_GREY = LV_OPA_80;   // a resting icon: recoloured 80 % toward REST_GREY_ICON
@@ -124,6 +132,7 @@ void moveSlot(Slot& s, int16_t x, int16_t w) {
   lv_obj_set_size(s.hit, w, HIT_H);
   lv_obj_set_pos(s.circle, (w - CIRCLE) / 2, CIRCLE_CY - CIRCLE / 2 - TOP);
   if (s.arc) lv_obj_set_pos(s.arc, (w - RING) / 2, CIRCLE_CY - RING / 2 - TOP);
+  if (s.dot) lv_obj_set_pos(s.dot, (w - CIRCLE) / 2 + MARKER_DX, MARKER_Y);   // the animals button is 96 px wide on one page and 160 on the other
 }
 
 void applyShown(Slot& s) {
@@ -168,6 +177,7 @@ void build(lv_obj_t* screen, const ActionDef* defs, int n, lv_event_cb_t onPress
   s_onPress = onPress;
   s_n = 0;
   s_page = -1;   // (a setPage() before build showed nothing): the first setPage() after it always applies
+  s_marker = false;   // a rebuild makes every dot hidden again: the cache must say so, or setMarker(true) would be ignored
   for (int i = 0; i < n; i++) {
     const ActionDef& d = defs[i];
     uint8_t pages = d.pages;
@@ -236,10 +246,33 @@ void build(lv_obj_t* screen, const ActionDef* defs, int n, lv_event_cb_t onPress
       lv_obj_set_hidden(arc, true);
     }
 
+    // The marker dot (every-animal-alive D9): a plain solid dot, a child of the hit container and NOT of the
+    // circle (the circle has children, and the dot must not sink with the pressed circle). Created last, so it
+    // draws over the circle and the face. No opacity, no children, no shadow; not clickable (presses land on the
+    // hit container). Hidden until setMarker(true); only one button may carry it.
+    lv_obj_t* dot = nullptr;
+    if (d.marker) {
+      bool taken = false;
+      for (int j = 0; j < s_n; j++) taken = taken || s_slot[j].dot;
+      if (taken) printf("[actionbar] id %u: a marker is already built, skipped\n", (unsigned)d.id);
+      else {
+        dot = lv_obj_create(hit);
+        lv_obj_remove_style_all(dot);   // drops the theme + local size/pos: set after
+        lv_obj_set_size(dot, MARKER, MARKER);
+        lv_obj_set_pos(dot, 0, MARKER_Y);
+        lv_obj_set_clickable(dot, false);
+        lv_obj_set_scrollable(dot, false);
+        lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_color(dot, theme::col(theme::PINK_DEEP), 0);
+        lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
+        lv_obj_set_hidden(dot, true);   // = s_marker (false), reset above
+      }
+    }
+
     lv_obj_add_event_cb(hit, onHit, LV_EVENT_ALL, (void*)(intptr_t)d.id);
 
     Slot& s = s_slot[s_n++];
-    s = {d.id, pages, hit, c, img, arc, d.bgHex, -1, -1, REST_STEPS, true, Look::Resting, false, false, 0, 0};
+    s = {d.id, pages, hit, c, img, arc, dot, d.bgHex, -1, -1, REST_STEPS, true, Look::Resting, false, false, 0, 0};
     paint(s, Look::Normal);
   }
 
@@ -318,6 +351,24 @@ void setRest(uint8_t id, uint8_t step) {
   if (step < REST_STEPS) lv_arc_set_angles(s->arc, 0, step * (360 / REST_STEPS));
   refresh(*s);
 }
+
+void setMarker(bool on) {
+  if (on == s_marker) return;   // LVGL only on a change
+  lv_obj_t* dot = nullptr;
+  for (int k = 0; k < s_n && !dot; k++) dot = s_slot[k].dot;
+  if (!dot) {
+    static bool logged = false;
+    if (!logged) { logged = true; printf("[actionbar] setMarker: no button carries a marker\n"); }
+    return;
+  }
+  s_marker = on;
+#ifdef DEBUG_KEYS
+  printf("[actionbar] marker %s\n", on ? "on" : "off");
+#endif
+  lv_obj_set_hidden(dot, !on);
+}
+
+bool marker() { return s_marker; }
 
 void setAvailable(uint8_t id, bool on) {
   Slot* s = find(id);

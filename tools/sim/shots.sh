@@ -43,6 +43,13 @@ q --shot "$OUT/tween_mid.png"     --frames 30 --toggle-at 20
 q --shot "$OUT/away.png"          --frames 40 --away
 q --shot "$OUT/picker_return.png" --frames 40 --picker-at 20
 q --shot "$OUT/picker_faces.png"  --frames 2 --faces                         # every species' face tile
+# Every-animal-alive D9: the picker's badges (food, moon, house, none; then every kind) and the animals
+# button's marker dot on both Grove pages. Look for: a badge in each tile's top-right corner that does not
+# cover the face or the name, and the dot on the animals button's rim, clear of the face.
+q --shot "$OUT/picker_badges.png"      --frames 2 --picker-badges
+q --shot "$OUT/picker_badges_all.png"  --frames 2 --picker-badges all
+q --shot "$OUT/animals_dot.png"        --frames 40 --room 2 --animals-dot
+q --shot "$OUT/animals_dot_away.png"   --frames 40 --page 5 --away --animals-dot
 q --shot "$OUT/swap_return.png"   --frames 40 --swap-at 20
 q --shot "$OUT/night.png"         --frames 40 --night
 q --shot "$OUT/sad_left.png"      --frames 40 --emotion sad --pointer 10,90       # fixed eyes stay, head leans

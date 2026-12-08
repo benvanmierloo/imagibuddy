@@ -90,7 +90,7 @@ Rendered by the desktop simulator (`bun run sim:readme`). Most screens are in Du
 | Bathroom | the sponge bath, medicine |
 | Bedroom | bedtime (blanket and lamp), BOOK |
 | Games corner | Catch, Memory, quick play |
-| Grove | today's six-star bar and the animals button (its face; one tap opens the picker), plus HOME while the pet is away or at school |
+| Grove | today's six-star bar and the animals button (its face; one tap opens the picker; a dot when another animal needs care), plus HOME while the pet is away or at school |
 
 Tapping a heart meter or the pet's wish bubble jumps to the room that helps, and tapping the star bar jumps to the room for what the pet needs most (nothing is given: that is the button's job). A button that doesn't apply right now (bedtime by day, medicine for a healthy pet) is pale: pressing it only wiggles it and the pet shows why (a sun, a heart). The rooms stay put during a bath, bedtime or a game, and the view stays in the Grove while the pet is at school or at grandma's. The indoor rooms are drawn from shapes, with a window showing the real sky; the Grove is the animal's own biome.
 
@@ -104,7 +104,7 @@ Tapping a heart meter or the pet's wish bubble jumps to the room that helps, and
 
 **Play.** Rub the pet to cuddle it, tap it to make it hop, scrub it in a sponge bath. The Games corner has **Catch** (steer the pet to catch falling food, under the Grove's sky), **Memory** (a matching game) and **Quick play** (a butterfly, bubbles or a kite). Play points teach it a flip and a dance, and reading books together teaches five more tricks (wink, bow, peekaboo, wiggle, a big jump). Its thought bubble shows what it wishes for (food, a drink, play, a bath, medicine), else a happy daydream. There are no coins, shops or currency.
 
-**Many animals.** Tap the animals button in the Grove (or hold BOOK in the Bedroom, ~0.8 s) to open the picker and tap a face. Each animal has its own parts, biome, meal, snack and daydreams, and keeps its own care, life and play state. Everything is saved and survives power loss.
+**Many animals.** Tap the animals button in the Grove (or hold BOOK in the Bedroom, ~0.8 s) to open the picker and tap a face. Each animal has its own parts, biome, meal, snack and daydreams, and keeps its own care, life and play state. Every hatched animal lives, on screen or not: it gets hungry, can get sick and can go to grandma's by the same rules, while an egg waits, unchanged, until it hatches. Care only reaches the animal on screen, so swap to the one that needs you. The picker shows who needs care with a small badge on each face (a bowl, drop, ball, soap or pill for its wish; a moon at bedtime while it is not tucked in; a house at grandma's; none at school or when nothing is needed), and a dot on the animals button says another animal needs care (never one at grandma's or at school). Everything is saved and survives power loss.
 
 **Sky and world.** One WiFi + NTP time sync at boot, then WiFi goes off. Sunrise and sunset are computed on the device from your location; eight sky phases per biome, sun and moon, stars and fireflies, seasons, special days and the child's birthday (the decorations and snow stay outdoors, in the Grove). Without a network there are no school, night or catch-up rules.
 

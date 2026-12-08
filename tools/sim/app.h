@@ -60,6 +60,9 @@ void showFaces();
 // current animal (pink ring) hatched and named "Bao", tile 1 hatched with its default name, the
 // rest unhatched eggs in their own look, and the last tile a dimmed sleeping egg (no parts rig).
 void showPickerNames();
+// The firmware's picker with each tile's badge (every-animal-alive D9): tiles hatched with food, moon, house and
+// none (the active tile ringed), the rest eggs with none. all = every badge kind in eight tiles.
+void showPickerBadges(bool all);
 // The naming keypad (hatch-and-grow 3.2), pre-filled; accents = the accent pad open.
 void showNamepad(const char* prefill, bool accents);
 // A species swap away and back: detach (a sprite species takes over and
@@ -79,6 +82,7 @@ void showGroveBall(bool on);             // --scene: the kick ball resting in th
 void setBarPage(int page);               // the action bar's page (grove-and-rooms D3): rooms::Room, 5 = the Grove while away
 void setStars(int count, bool sparkle, uint32_t now_ms);   // the Grove's six-star bar (grove-steady-care D6): today's count, the newest gold star twinkling
 void setNotNow(int id);                  // a "not now" (pale) button, by ui::Btn id
+void setMarker(bool on);                 // the animals button's marker dot (every-animal-alive D9); on the Grove's pages (--scene)
 void showBath(int pct, int sx, int sy, uint32_t now_ms);   // the sponge bath: a bar at pct, the sponge at (sx, sy) (play-and-games 3)
 void showBedtime(bool lay);              // bedtime: blanket (folded, or laid on the pet) + lamp (play-and-games 4)
 void showSleepBlanket();                 // the blanket over a sleeping pet, no lamp

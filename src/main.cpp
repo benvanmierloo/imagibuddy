@@ -41,6 +41,7 @@
 #include "ui/catchgame.h"
 #include "ui/memorygame.h"
 #include "ui/pethit.h"
+#include "ui/pickerbadge.h"
 #include "ui/rooms.h"
 #include "ui/stars.h"
 #include "ui/grove.h"
@@ -1377,6 +1378,7 @@ static lv_obj_t* s_pk = nullptr;             // panel (exists only while open)
 static lv_obj_t* s_pkBody;                   // title + grid + bottom row (hidden during "swapping...")
 static lv_obj_t* s_pkTile[PK_PAGE];
 static lv_obj_t* s_pkFace[PK_PAGE];          // the tile's face container (rebuilt per page)
+static lv_obj_t* s_pkBadge[PK_PAGE];         // the tile's badge image (every-animal-alive D9), null when it has none
 static lv_obj_t* s_pkName[PK_PAGE];
 static lv_obj_t* s_pkMore;
 static lv_obj_t* s_pkSwapping;
@@ -1397,11 +1399,21 @@ static const uint32_t PK_ASK_GUARD_MS = 600;
 
 static int pickerPages() { return (speciesCount() + PK_PAGE - 1) / PK_PAGE; }
 
+// The badge a tile shows (D9): the active animal's from `pet`, an off-screen one's from the herd; an egg, an
+// unstarted animal or a slot the herd does not run gets none. The night-window flag is logHerd's (pet.night()).
+static herd::Badge pickerBadgeFor(int i, bool hatched) {
+  if (!hatched) return herd::Badge::None;
+  if (i == activeSpeciesIndex()) return herd::badge(pet, true, pet.night());
+  if (s_herd.offScreen(i)) return herd::badge(s_herd.at(i), true, pet.night());
+  return herd::Badge::None;
+}
+
 static void pickerFill(int page) {
   s_pkPage = page;
   const int active = activeSpeciesIndex();
   for (int slot = 0; slot < PK_PAGE; slot++) {
     const int i = page * PK_PAGE + slot;
+    if (s_pkBadge[slot]) { lv_obj_delete(s_pkBadge[slot]); s_pkBadge[slot] = nullptr; }   // before any `continue`: "more" refills the same tiles
     if (i >= speciesCount()) { draw::show(s_pkTile[slot], false); continue; }
     const Species& s = speciesAt(i);
     const life::LifeRec& lr = save::lifeRec(i);
@@ -1420,6 +1432,7 @@ static void pickerFill(int page) {
       s_pkFace[slot] = egg::drawIcon(s_pkTile[slot], &s.egg, PK_EGG_H);
     }
     if (s_pkFace[slot]) lv_obj_align(s_pkFace[slot], LV_ALIGN_TOP_MID, 0, hatched && s.parts ? 2 : 2 + (PK_ICON - PK_EGG_H) / 2);
+    s_pkBadge[slot] = pickerbadge::add(s_pkTile[slot], pickerBadgeFor(i, hatched && s.parts));   // after the face: it draws over it; null = no object
   }
   draw::show(s_pkMore, pickerPages() > 1);
 }
@@ -1540,6 +1553,7 @@ static void buildPicker() {
     lv_obj_t* t = pickerButton(grid, PK_TW, PK_TH, &theme::pickerTile);
     lv_obj_add_event_cb(t, onPickerTile, LV_EVENT_PRESSED, (void*)(intptr_t)slot);
     s_pkFace[slot] = nullptr;           // pickerFill builds it
+    s_pkBadge[slot] = nullptr;
     s_pkName[slot] = label(t, "");
     lv_obj_set_width(s_pkName[slot], PK_TW - 4);   // an 8-letter name stays inside its tile
     lv_label_set_long_mode(s_pkName[slot], LV_LABEL_LONG_MODE_CLIP);
@@ -1600,6 +1614,7 @@ static void buildPicker() {
 static void applyStatus() {
   actionbar::setAvailable(ui::BTN_MEDS, pet.sick());
   actionbar::setAvailable(ui::BTN_BEDTIME, pet.night() && !pet.tucked());
+  actionbar::setMarker(s_herd.othersNeedCare(pet.night()));   // the animals button's dot (every-animal-alive D9): another animal needs care
   static int statusShown = -1;
   const Presence at = pet.presence();
   if (s_nappedUntil && (int32_t)(millis() - s_nappedUntil) >= 0) s_nappedUntil = 0;
@@ -2835,7 +2850,7 @@ static const ActionDef ACTIONS[] = {
   {ui::BTN_MEMORY,  &icon_memory,   theme::SKY_CANDY, false, actionbar::onPage(rooms::GAMES)},
   {ui::BTN_QUICK,   &icon_ball,     theme::PLAY_PINK, false, actionbar::onPage(rooms::GAMES)},     // the short play rotation
   {ui::BTN_HOME,    &icon_house,    theme::PEACH,     false, actionbar::onPage(PAGE_GROVE_AWAY)},
-  {ui::BTN_ANIMALS, nullptr,        theme::PINK,      false, (uint8_t)(actionbar::onPage(rooms::GROVE) | actionbar::onPage(PAGE_GROVE_AWAY))},   // the face: animalsFace()
+  {ui::BTN_ANIMALS, nullptr,        theme::PINK,      false, (uint8_t)(actionbar::onPage(rooms::GROVE) | actionbar::onPage(PAGE_GROVE_AWAY)), true},   // the face: animalsFace(); carries the marker dot (applyStatus)
 };
 
 // The bar follows the room, and the Grove's page follows the pet (away / school -> call-home). Called

@@ -22,7 +22,7 @@ main  →  { render, anim, rig, species, core }  →  hardware libs
 | **anim** | `anim/engine.{h,cpp}`, `anim/pet_view.{h,cpp}` | Species-agnostic animation engine: the emotion-base pose floor, idle rotation/tics, the foreground effect pool (eat/sleep Z's/thought bubble/bubbles/butterfly), per-species food (a const image in flash). Reads the active descriptor; shows/hides/moves pooled LVGL objects; never touches the panel. **`pet_view`** is the one seam every pet write goes through: it attaches the active species' part set to the pet rig and owns the parts arena. |
 | **rig** | `rig/part_set.h`, `rig/pet_rig.{h,cpp}`, `rig/face_icon.{h,cpp}`, generated `art/<species>_{parts,props}.{c,h}` | The pet rig: every animal is drawn from separate parts (body, head, eyes, mouths, extras, appendages) as one transparent container + slot `lv_image`s created once; breathing, blink, eye-follow, mouth-on-touch, proportions. LVGL + libc only (no Arduino), so the Mac simulator (`tools/sim/`) builds the same files. The generated art is const flash data; the RAM-tier parts are copied into the **parts arena** (one 72,000 B block). `face_icon` builds the picker tile from a part set. |
 | **render** | `ui.{h,cpp}`, `render/{display,draw}.{h,cpp}`, `include/lv_conf.h` | **LVGL 9.6 is the only renderer.** `ui` builds the scene object tree (biome sky/ground/stars/trees/grass layers, sun/moon, clouds, birds, critters, poop) + the meters/buttons, and holds the procedural art; sole writer of `SKY_COLOR`/`GROUND_COLOR` + the sky-phase id. `render/display` = LVGL display over TFT_eSPI (the only code that writes pixels to the panel). `render/draw` = `DrawCtx` + clip-culling primitives + `obj`/`show` helpers. |
-| **ui** | `ui/*` (`theme`, `hud`, `actionbar`, `fx`, `decor`, `egg`, `namepad`, `gift`, `pethit`, `bath`, `bedtime`, `rooms`, `interiors`, `gameshell`, `catchgame`, `memorygame`, `icons`, `fonts/`) | The candy chrome and the screens built on it. LVGL only (the simulator builds the same files); objects created once, no runtime allocation. See §10–§13. |
+| **ui** | `ui/*` (`theme`, `hud`, `actionbar`, `fx`, `decor`, `egg`, `namepad`, `gift`, `pethit`, `bath`, `bedtime`, `rooms`, `interiors`, `gameshell`, `catchgame`, `memorygame`, `pickerbadge`, `icons`, `fonts/`) | The candy chrome and the screens built on it. LVGL only (the simulator builds the same files); objects created once, no runtime allocation. See §10–§13. |
 | **play** | `play/tricks.{h,cpp}`, `play/tuning.h` | Trick keyframes (seven: flip, dance, wink, bow, peekaboo, wiggle, big jump) played as a rig overlay through `pet_view`, and every play/books tuning number. Pure data. |
 | **setup** | `setup/{setup_mode,portal,grownups,sky_cities}.{h,cpp}`, `setup/portal.html` | Setup mode: AP + captive portal + the bilingual page; a separate boot path. |
 | **io** | `io/{save,play_save,settings}.{h,cpp}` | NVS persistence (§5): care + active species, life, play, grown-up settings. |
@@ -263,7 +263,7 @@ append-only (the blobs index by slot). A factory reset erases the whole NVS.
 7. **Heap is tight (no PSRAM)** — no per-frame/per-animation big mallocs; an LVGL assert logs `[lv-assert]` and restarts. The parts arena is allocated first at boot; WiFi/NTP runs before LVGL init (the driver needs ~55 KB; started after LVGL's object tree it failed to init its rx buffers).
 8. **Display on HSPI, touch on VSPI** — separate buses; upright only.
 9. **Every animal defines its own food, snack + biome** (project rule — no drawn-apple fallback, no borrowed world). A missing food image (`img == nullptr`) draws nothing, so a descriptor can ship before its food art.
-10. **The picker tile is the animal's face**, drawn from its part set (`rig/face_icon`, scaled, straight from flash). Built on `lv_layer_top()` on open, deleted on close; scene hidden; LVGL flex 4-column row-wrap grid, "more" paginates.
+10. **The picker tile is the animal's face**, drawn from its part set (`rig/face_icon`, scaled, straight from flash). Built on `lv_layer_top()` on open, deleted on close; scene hidden; LVGL flex 4-column row-wrap grid, "more" paginates. A tile may also carry one 20 px badge image (`ui/pickerbadge`, §12 Herd), created after the face when a page fills and deleted with the panel; none for "no badge".
 11. **Every invalidated area costs a full scene pass**, whatever its size (measured: six tiny sleep-Z areas a frame cost ~20 ms). Several small movers changing every frame are expensive: group them in one object and invalidate only on whole-pixel changes (the sleep Z's: one box, 10 fps steps, 48 → 26 ms frames).
 12. **No opacity / transform / scale styles on the rig container, a parent of it, or any widget with children** (no PSRAM: LVGL would malloc a full-area draw layer). Scale only per `lv_image`; move in whole pixels at scale 256. Effects allocate nothing at runtime and take their motion from the loop clock (no `lv_anim`).
 13. **One versioned NVS blob per feature** (§5); none touches another. Life records migrate forward, never reset; registry slots are append-only. A pet's stage only ever rises (`life::refresh`), so a wrong clock can't shrink it.
@@ -437,6 +437,13 @@ work whichever page is shown; `hitRect(id)` is empty for a button that isn't sho
 - **Animals** has no icon (`ActionDef.icon = nullptr`): `main.cpp` `animalsFace()` builds the active
   animal's face into `actionbar::circle(BTN_ANIMALS)` with `rig/face_icon` (as the picker tiles), at boot and
   after a swap only. One tap opens the picker (Normal mode, not an egg; also while away).
+- **Marker** (every-animal-alive D9): `ActionDef.marker` (set on Animals only) builds one plain 10 px dot
+  (`theme::PINK_DEEP`, radius full, no opacity, no children) as a child of that button's **hit container**, not
+  of the circle, so it does not sink with a press (invariants 11, 12). It sits on the circle's top-right rim and
+  is re-placed by `moveSlot`, because Animals is 96 px wide on the Grove page and 160 px on the away page, so it
+  shows on both. It is built hidden at boot; `actionbar::setMarker(bool)` caches the state and touches LVGL only
+  on a change (`build()` resets the cache with the dot). `main.cpp` `applyStatus()` sets it every pass from
+  `s_herd.othersNeedCare(pet.night())`, so a change shows within a frame of the herd's state changing.
 - **"Not now"** (`setAvailable(id, false)`): pale, not grey. The circle, its rim and the icon are mixed 60 %
   (`theme::NOT_NOW_MIX`) toward `theme::NOT_NOW_PALE` (cream) by recolouring, with no ring; need-pacing's
   rest stays grey with a filling ring. One painter, `paint()`, owns the three looks (normal, resting, not now)
@@ -666,7 +673,13 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
     waits until she sees that animal; the next bedtime ends a mood that was never shown.
   - **Badges and the marker** come from one rule, `herd::badge(pet, hatched, nightWindow)`: none for an egg,
     the house at grandma's, none at school, the moon in the night window until tucked in (then none),
-    else the wish. `othersNeedCare(nightWindow)` is true when any off-screen pet shows a moon or a wish.
+    else the wish. `othersNeedCare(nightWindow)` is true when any off-screen pet shows a moon or a wish. The
+    night-window flag is `pet.night()` everywhere (`logHerd`, the picker, the marker). Two views: the picker
+    tile's 20 px badge (`ui/pickerbadge`: the icon map and the top-right placement, shared with the simulator;
+    `pickerFill` adds the image after the face, only for a badge that is not None, and deletes it when the
+    page is refilled; the active tile is computed from `pet`, the others from `s_herd.at(i)` for off-screen
+    slots; badges are set when a page fills and do not update live) and the animals button's marker dot
+    (§10, "Marker").
   - `herd.update` returns true only when an off-screen pet's sick, away, tucked or missed-bedtime flag
     changed; off-screen meter changes do not mark the save dirty.
 - **Setup mode** (`setup/setup_mode`): the boot gate in `setup()` sends a board without complete settings, or
