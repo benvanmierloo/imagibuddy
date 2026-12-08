@@ -482,3 +482,24 @@ So USB alone reads like a charged cell: 4.06–4.13 V with a spread of at most 1
 **Side effects on the pets.** There were three wake edges: `D` in captures 1 and 3, and the shifted wake time in capture 2. Each applied morning appetite and a `[grove] ... (wake)` score. Hunger and Thirst were already under the caps (H17–23, T18–27) from group 5, so neither changed them. The grove record did not move (`groundhog day=20795 stars=15 good=0`). Nobody was tucked in before or after (`tucked0`). The catch round counted nothing (`pts=1 best=0` unchanged). The final boot's herd: `giraffe H14 T13 F67 · groundhog H20 T22 F67 · panda H14 T13 F67 · dragon H20 T22 F87`. That is about 28 min of decay, partly at the day rate while day was forced or shifted.
 
 **For the maintainer's eyes:** the charge-me screen's look (the plug and "Laad me op!" on cream, placement), and a real finger tap and BOOT press while empty, including a held finger: the hold lasts until it lifts, at most 10 s.
+
+## After group 6: a normal-battery cycle (the serial half of 7.4)
+
+This was captured on the final `-DDEBUG_KEYS` build at `0472113`, with the cell unplugged and USB only. It ran 75 s from `--reset`: `Z`×3 at 30 s and a BOOT press at 55 s, with no `D` or `N`. NTP failed on this boot (clock unknown).
+
+```
+[battery] 4073 mV (±6) --% Unknown
+[battery] 4067 mV (±8) --% Unknown
+[battery] 4064 mV (±8) 86% Ok
+[power] backlight 255
+[power] doze / [power] dim / [power] backlight 28 / [power] dark / [power] backlight 0
+[power] timer 3575s (clock retry)
+[power] wake boot gap=23029ms heap=77556 sleep#1
+[battery] 4119 mV (±6) 92% Ok
+[power] awake
+[power] backlight 255
+[power] lit in 158ms
+=== captured 11117 chars in 75s; boots=1; crash=no
+```
+
+There was no `[battery] blink`, no `battery check` timer and no charge-me screen. The LED, and a full day cycle with the `N`/`D` schedule wakes, still need the maintainer (7.4).
