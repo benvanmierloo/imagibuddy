@@ -103,7 +103,8 @@ The order matters: each task leaves a firmware that is safe to flash, because th
 
 ## 4. Rests per animal
 
-- [ ] 4.1 Make `s_feedRest` / `s_drinkRest` arrays indexed by slot (`CARE_SLOTS`). `restFor`, the FEED/DRINK starts and the loop's `clearIfReady` and ring updates all use the active slot. Make sure a swap refreshes the ring on the first frame (design D8). Verify: `bun compile` passes. The touch-controls scenarios "Feeding round" and "Back to the panda" are checked in group 6.
+- [x] 4.1 Make `s_feedRest` / `s_drinkRest` arrays indexed by slot (`CARE_SLOTS`). `restFor`, the FEED/DRINK starts and the loop's `clearIfReady` and ring updates all use the active slot. Make sure a swap refreshes the ring on the first frame (design D8). Verify: `bun compile` passes. The touch-controls scenarios "Feeding round" and "Back to the panda" are checked in group 6.
+  - Open on the board (group 6): Feeding round and Back to the panda.
 
 ## 5. Picker badges and the animals-button marker
 

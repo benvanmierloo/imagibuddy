@@ -902,12 +902,6 @@ static bool refused(Refuse what) {
   return true;
 }
 
-// Care button rests (need-pacing D4): a TAKEN meal rests FEED, a taken drink rests DRINK. The snack
-// never rests (only a completely full tummy refuses it). Never started by a refusal, an away no-op or the debug
-// keys (they stay ungated, for testing). Runtime only, not saved: a restart clears them. Started
-// with onButton's fresh millis(), which is never ahead of the next loop pass's `now`.
-static Rest s_feedRest, s_drinkRest;
-
 // --- backlight + idle chain (power-saving D2-D4, D9) ---
 // power::Idle (core) decides the stage; main applies it: doze = s_dozing (no look), dim = backlight 28 +
 // LVGL refresh 200 ms + loop delay 20 ms. Every backlight write logs "[power] backlight N".
@@ -994,6 +988,13 @@ static life::CareCap s_careCap[CARE_SLOTS];
 // The grove's star pacing (grove-steady-care D3): one star per kind of care an hour, one per slot like
 // s_careCap (a swap keeps it, a restart starts the hour over). Used by careStar.
 static grove::Pacing s_pacing[CARE_SLOTS];
+// Care button rests (need-pacing D4): a TAKEN meal rests FEED, a taken drink rests DRINK. The snack
+// never rests (only a completely full tummy refuses it). Never started by a refusal, an away no-op or the debug
+// keys (they stay ungated, for testing). Runtime only, not saved: a restart clears them. Started
+// with onButton's fresh millis(), which is never ahead of the next loop pass's `now`.
+// One pair per species slot like s_pacing (every-animal-alive D8): a rest belongs to the animal that was fed
+// and keeps running on the millis() clock while that animal is off screen. restFor() picks the shown one's.
+static Rest s_feedRest[CARE_SLOTS], s_drinkRest[CARE_SLOTS];
 static void careNote(life::CareKind k) {
   const int i = activeSpeciesIndex();
   if (i < 0 || i >= CARE_SLOTS || s_eggOn) return;
@@ -2963,11 +2964,13 @@ static void onLamp() {
   bedtime::showSleeping(pet.tucked() && pet.nightSleeping(), stagePetBox());   // ... the blanket stays on the sleeping pet
 }
 
-// The rest a button obeys (need-pacing D4): FEED and DRINK each have their own; every other button,
-// the snack included, never rests.
+// The rest a button obeys (need-pacing D4): FEED and DRINK each have their own, per animal (the shown one's);
+// every other button, the snack included, never rests.
 static Rest* restFor(int b) {
-  if (b == ui::BTN_FEED) return &s_feedRest;
-  if (b == ui::BTN_DRINK) return &s_drinkRest;
+  const int i = activeSpeciesIndex();
+  if (i < 0 || i >= CARE_SLOTS) return nullptr;
+  if (b == ui::BTN_FEED) return &s_feedRest[i];
+  if (b == ui::BTN_DRINK) return &s_drinkRest[i];
   return nullptr;
 }
 
@@ -3018,7 +3021,7 @@ static void onButton(lv_event_t* e) {
       wakeFromStageNap("care");
       {
         const uint8_t hunger0 = pet.hunger();         // the star reads Hunger before the meal (D2)
-        if (pet.meal()) { s_feedRest.start(now, FEED_REST_MS); startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); logCare("meal"); careStar(grove::CARE_MEAL, hunger0); }
+        if (pet.meal()) { if (Rest* r = restFor(ui::BTN_FEED)) r->start(now, FEED_REST_MS); startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); logCare("meal"); careStar(grove::CARE_MEAL, hunger0); }
       }
       break;
     case ui::BTN_DRINK:
@@ -3026,7 +3029,7 @@ static void onButton(lv_event_t* e) {
       wakeFromStageNap("care");
       {
         const uint8_t thirst0 = pet.thirst();         // the star reads Thirst before the drink (D2)
-        if (pet.drink()) { s_drinkRest.start(now, DRINK_REST_MS); startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); logCare("drink"); careStar(grove::CARE_DRINK, thirst0); }
+        if (pet.drink()) { if (Rest* r = restFor(ui::BTN_DRINK)) r->start(now, DRINK_REST_MS); startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); logCare("drink"); careStar(grove::CARE_DRINK, thirst0); }
       }
       break;
     case ui::BTN_SNACK:                               // never rests; a full tummy refuses it
@@ -3826,12 +3829,15 @@ void loop() {
 
   applyStatus();
 
-  // Care button rests (need-pacing D4/D5): the ring follows the rest in REST_STEPS coarse steps
-  // (actionbar touches LVGL only on a step change).
-  s_feedRest.clearIfReady(now);
-  s_drinkRest.clearIfReady(now);
-  actionbar::setRest(ui::BTN_FEED, s_feedRest.progress(now, actionbar::REST_STEPS));
-  actionbar::setRest(ui::BTN_DRINK, s_drinkRest.progress(now, actionbar::REST_STEPS));
+  // Care button rests (need-pacing D4/D5, every-animal-alive D8): the ring follows the SHOWN animal's rest in
+  // REST_STEPS coarse steps (actionbar touches LVGL only on a step change; it caches the step it drew, so a
+  // swap shows the new animal's ring on the first pass). Every slot's expired rest is forgotten, not just
+  // the shown one's: an off-screen rest must not wrap back into "resting" after ~49.7 days.
+  for (int i = 0; i < CARE_SLOTS; i++) { s_feedRest[i].clearIfReady(now); s_drinkRest[i].clearIfReady(now); }
+  const Rest* feedRest = restFor(ui::BTN_FEED);
+  const Rest* drinkRest = restFor(ui::BTN_DRINK);
+  actionbar::setRest(ui::BTN_FEED, feedRest ? feedRest->progress(now, actionbar::REST_STEPS) : actionbar::REST_STEPS);
+  actionbar::setRest(ui::BTN_DRINK, drinkRest ? drinkRest->progress(now, actionbar::REST_STEPS) : actionbar::REST_STEPS);
 
   // The sponge bath (D3): leaving home or the egg screen ends it; a full scrub applies the one core clean.
   if (s_mode == Mode::Bath) {

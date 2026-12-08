@@ -108,7 +108,7 @@ Each animal keeps its own tuck-in, as the user chose. The bedtime lamp tucks in 
 A boot inside the night calls `herd.sleepNow()` next to `pet.sleepNow()`.
 
 ### D8. Rests are per slot
-`s_feedRest[CARE_SLOTS]` and `s_drinkRest[CARE_SLOTS]` follow the precedent of `s_pacing` and `s_careCap`. `restFor(button)` indexes the active slot. The loop's ring update already runs every pass, and the swap resets the ring's cached step, so the new animal's ring shows on the first frame. Rests still use `millis()` and are never saved, so an off-screen rest keeps running.
+`s_feedRest[CARE_SLOTS]` and `s_drinkRest[CARE_SLOTS]` follow the precedent of `s_pacing` and `s_careCap`. `restFor(button)` indexes the active slot. The loop's ring update already runs every pass and reads the active slot, and `actionbar` caches the step it last drew, so no reset is needed: the first pass after a swap (the swap runs at the top of the same pass) draws the new animal's ring, or leaves it as is when it already matches. The loop forgets every slot's expired rest, not just the shown one's, so an off-screen rest cannot wrap back into resting. Rests still use `millis()` and are never saved, so an off-screen rest keeps running.
 
 ### D9. Badges and the marker: one pure rule, two views
 `herd::badge(const Pet&, bool hatched, bool nightWindow)` returns `None | House | Moon | Wish(w)`:
