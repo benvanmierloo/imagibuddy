@@ -1,0 +1,116 @@
+# Tasks
+
+Each numbered group is one story: build it, check it, then commit. `bun native` stays green after every group.
+
+Device checks are short serial captures (≤ 15 min), driven by the new `=` debug key (a fake cell voltage, design D7). They are batched in group 7. Log the results in `openspec/runs/<date>-battery-awareness/device-checks.md`.
+
+## 1. The battery model in the core
+
+- [ ] 1.1 Add `src/core/battery.{h,cpp}` (design D1), with no Arduino include:
+  - the `Level` enum (Unknown / Ok / Low / VeryLow / Empty);
+  - `percentFromMv()` with the piecewise table;
+  - `Monitor::feed(mv, spreadMv, nowMs)`, `level()` and `percent()`;
+  - the thresholds (Low 20%, VeryLow 15%, Empty 3450 mV, exit +5 points / 3600 mV, 3 readings in a row, plausible 2800–4500 mV, spread ≤ 150 mV) as named constants in one header.
+
+  Verify: it compiles under `env:native`.
+- [ ] 1.2 Add `test/test_battery` with these tests:
+  - **Table.** The end points (4200→100, ≤3450→0) and a midpoint, and the table is monotonic.
+  - **Debounce.** Two low readings then a normal one stay Ok, and three in a row make Low.
+  - **Exit margin.** Low at 19%, then 21% × 3 stays Low, and 26% × 3 leaves it.
+  - **Order.** Empty is reached from Ok by three readings ≤ 3450 mV, and Empty is left only at ≥ 3600 mV × 3.
+  - **Plausibility.** 2500 mV or a 300 mV spread × 3 is Unknown, `percent()` is −1, and three plausible readings leave Unknown.
+
+  Verify: `bun native` passes.
+
+## 2. Reading the cell, and the LED pins
+
+- [ ] 2.1 Add `readBattery()` to `main.cpp` (design D2): IO34 at 11 dB, 16 × `analogReadMilliVolts`, mean and spread × `BATTERY_SCALE`, fed to one `battery::Monitor`.
+  - It reads every 30 s awake, on every dark wake before anything is lit, and once at boot after Wi-Fi is off. It never reads while Wi-Fi is on.
+  - Each read logs `[battery] <mV> mV (±<spread>) <pct>% <Level>`.
+
+  Verify: `bun compile` passes, and a USB + cell boot logs plausible readings in `bun monitor`.
+- [ ] 2.2 Add the config constants `BATTERY_SCALE` (default 2.000), the read interval and the blink period in one config header. Verify: `bun compile` passes with the constants changed.
+- [ ] 2.3 Add the test hooks (design D7):
+  - `DEBUG_KEYS` key `=` cycles a fake voltage, off → 3900 → 3680 → 3620 → 3440 → off, logging `[battery] DEBUG fake <mV>|off`;
+  - `-DBATTERY_FAKE_MV=N`.
+
+  Verify: with `=` the log shows the fake values and the level steps after three reads.
+- [ ] 2.4 Boot LED pins: drive IO16, IO17 and IO22 high (RGB off). Set IO4 high separately, commented as the audio amplifier's enable (off). Verify: after an upload, the LED shows no colour at boot, awake or dark.
+- [ ] 2.5 Docs:
+  - `docs/architecture.md` §7: add the battery IO34 row and fix the RGB LED pins to 22/16/17 and the speaker / amp-enable rows;
+  - `docs/development-guide.md`: the calibration step (multimeter on the cell vs the `[battery]` log, then set `BATTERY_SCALE`), the `=` key in the debug-key table, and `BATTERY_FAKE_MV`.
+
+  Verify: the docs name only keys and flags that exist.
+
+## 3. The pet asks to be charged
+
+- [ ] 3.1 Draw `wish_plug` (40 px) and `plug_big` (64 px) in `tools/draw_ui_icons.py`, then run `bun run icons:draw && bun run icons`. Verify: `src/ui/icons.{c,h}` hold both images, and the PNGs look right when opened.
+- [ ] 3.2 Add the plug to `bubbleTick` (design D3, spec "The pet asks to be charged"):
+  - with no wish, it replaces the daydream turn, in any mood;
+  - with a wish, every third shown bubble is the plug;
+  - it is not tappable;
+  - it logs `[bubble] plug`.
+
+  Verify: with `=` at 3680 and a content pet, the log shows `[bubble] plug` and no `dream`. With `d` withheld (Thirst < 40), the pattern is wish, wish, plug.
+- [ ] 3.3 Check the look. Take a sim shot, or a device photo if the sim can't fake a battery, of the plug bubble on the panda and on one other animal. Verify: the bubble is clear of the tabs and the plug reads as a plug.
+
+## 4. The battery in the animal picker
+
+- [ ] 4.1 Add the `tr()` string `ChargeMe` ("Laad me op!" / "Charge me!"), used in group 6. Verify: `bun native` passes, including the font-range test.
+- [ ] 4.2 Add the battery to the picker's bottom row (design D4):
+  - narrow the back button to 104 px;
+  - add a non-clickable 32×34 container with the outline, tip and fill objects;
+  - `pickerBattery()` sets the steps and colour from the Monitor, is called on build and after each read while the picker is open, and hides the container when the level is Unknown.
+
+  Verify:
+  - with `=` at 3900 the picker shows a green battery with 3 steps, and at 3680 a red one with 1 step;
+  - a tap on it does nothing;
+  - with `=` off on USB only, no icon shows;
+  - `[heap]` after the picker closes matches before it opened.
+- [ ] 4.3 Check the look: a sim shot of the picker with `-DBATTERY_FAKE_MV=3900` and `=3680`, if the sim builds the picker, or a device photo. Verify: the row fits within 320 px, with the icon centred on the buttons' height and clear of the gear.
+- [ ] 4.4 Docs: in `docs/architecture.md` §6 invariant 10 (the picker), mention the battery in the bottom row and that it is rebuilt with the picker. Verify: the doc matches `buildPicker()`.
+
+## 5. The red blink
+
+- [ ] 5.1 Add the awake blink (design D5). While the level is VeryLow or Empty and the blink is allowed (outside the night window; with an unknown clock, not while the pet sleeps for the night), pulse IO22 low for 80 ms every 60 s. The loop must not block. Verify: with `=` at 3620 the LED blinks red about once a minute and the log shows `[battery] blink`. With `N` (force night) it stops.
+- [ ] 5.2 Add the dark blink: `DarkTimer::Blink` in `darkTimerUs()` at the next minute when the blink is allowed. Its wake pulses IO22, reads the battery and sleeps again, while the normal pass still charges care. Verify: dark with `=` at 3620, the log shows `[power] timer ... (blink)` and a red blink each minute, the screen stays dark, and nothing changes at 3900.
+- [ ] 5.3 Update `docs/architecture.md` §3 Power: the blink wake, the battery read on every dark wake, and that the LED is the only light allowed while dark. Verify: the doc matches the `DarkTimer` names in the code.
+
+## 6. The empty stop
+
+- [ ] 6.1 Add the stop (design D6 steps 1–2):
+  - on Empty, close any open game, bath, bedtime overlay, picker or keypad through their cancel paths, then save everything;
+  - build the "charge me" screen on `lv_layer_top()` (`plug_big` and `ChargeMe`), light it for about 4 s, delete it and go Dark;
+  - skip the screen inside the night window.
+
+  Verify: with `=` at 3440 during a catch game, the game closes with no result, the best is unchanged, and the charge-me screen shows and goes dark. The log shows `[battery] empty: stop` and one `[power] backlight` write for the screen.
+- [ ] 6.2 Make the empty state quiet (design D6 steps 3–4):
+  - `lightForEdge` does not light while empty;
+  - a touch or BOOT wake reads first, then shows the charge-me screen for 4 s and sleeps again, with the tap swallowed;
+  - `DarkTimer::BatteryCheck` runs every 5 min;
+  - recovery at ≥ 3600 mV × 3 clears the flag silently, and the next tap lights the pet normally.
+
+  Verify, with `=` at 3440 then off:
+  - while empty, a tap shows only the charge-me screen;
+  - a forced wake edge stays dark;
+  - after `=` off and three reads, a tap shows the pet.
+- [ ] 6.3 Handle Empty at boot (design D6 step 5). A lit boot shows the charge-me screen and goes dark, and a dark boot stays dark. Verify: build with `-DBATTERY_FAKE_MV=3440`; the boot logs `[battery] empty at boot` and behaves as described.
+- [ ] 6.4 Update `docs/architecture.md` §3 Power: the empty flag, the charge-me screen as one more lit path, and that empty never lights for the schedule. Verify: the doc's list of lit paths matches the code.
+
+## 7. Device checks (batched)
+
+- [ ] 7.1 Calibration: measure the cell with a multimeter against the `[battery]` log, set `BATTERY_SCALE`, and re-check that the reading is within 50 mV. Log both numbers.
+- [ ] 7.2 USB only, no cell: log 2 min of readings. Verify: the level is Unknown, or a harmless steady value with no warning. If it reads plausibly low, tighten the spread limit in 1.1 and re-run.
+- [ ] 7.3 Run the `=` sequence on the real board, with captures ≤ 15 min:
+  - plug thought and the picker's battery icon (3900, 3680);
+  - blink lit and dark, none in the night (3620);
+  - empty stop, tap while empty, and recovery (3440 → off).
+
+  Log each result.
+- [ ] 7.4 No regressions: a normal-battery day cycle (doze, dim, dark, tap wake, `N`/`D` schedule wakes) behaves as before, and the LED stays off. Log it.
+- [ ] 7.5 Passive check of the empty threshold, done when the cell next runs down naturally (not a waited run). Leave a logging build running down; it must log `[battery] empty: stop` before any brown-out reset (`ESP_RST_BROWNOUT`). If a brown-out comes first, raise the Empty threshold. Note the result in the run log.
+
+## Workflow follow-up
+
+- Archive the change after the device checks pass, syncing the `battery`, `visual-feedback` and `power-saving` deltas into `openspec/specs/`.
+- Later option, not in this change: charging detection through a USB 5 V divider on IO35 (proposal "Out of scope").
