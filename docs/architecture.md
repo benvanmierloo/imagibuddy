@@ -277,8 +277,10 @@ append-only (the blobs index by slot). A factory reset erases the whole NVS.
 | Touch (XPT2046) | IRQ 36, MOSI 32, MISO 39, CLK 25, CS 33 | VSPI |
 | Backlight PWM | GPIO 21 via `ledc` ch 0, 5 kHz, 8-bit; driven low first in `setup()`, duty 0 while dark | — |
 | Wake sources (light sleep) | GPIO 36 (touch PENIRQ), GPIO 0 (BOOT), both low-level | — |
-| RGB LED (unused) | GPIO 4/16/17, active low: driven high (off) at boot | — |
-| Speaker (unused) | GPIO 26 | — |
+| Battery sense | GPIO 34 (ADC1_CH6, input only): the cell through a 100k/100k divider, read at 11 dB and scaled by `BATTERY_SCALE` (`readBattery()`) | — |
+| RGB LED | red GPIO 22, green 16, blue 17; common anode, lit when low: all three driven high (off) at boot | — |
+| Speaker (unused) | GPIO 26 (DAC) into the amplifier | — |
+| Audio amp enable (`AUDIO_EN`) | GPIO 4, low enables the amplifier: driven high (off) at boot | — |
 
 Touch is calibrated with raw bounds `TS_MINX/MAXX/MINY/MAXY`; the display is upright (`setRotation(3)` on the ESP32-32E board, 320×240; the 2432S028R used 1), and `touchPoint` mirrors both touch axes to match — there is no flipped build.
 

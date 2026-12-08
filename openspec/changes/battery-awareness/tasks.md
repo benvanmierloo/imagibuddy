@@ -25,19 +25,20 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
 
 ## 2. Reading the cell, and the LED pins
 
-- [ ] 2.1 Add `readBattery()` to `main.cpp` (design D2): IO34 at 11 dB, 16 × `analogReadMilliVolts`, mean and spread × `BATTERY_SCALE`, fed to one `battery::Monitor`.
+- [x] 2.1 Add `readBattery()` to `main.cpp` (design D2): IO34 at 11 dB, 16 × `analogReadMilliVolts`, mean and spread × `BATTERY_SCALE`, fed to one `battery::Monitor`.
   - It reads every 30 s awake, on every dark wake before anything is lit, and once at boot after Wi-Fi is off. It never reads while Wi-Fi is on.
   - Each read logs `[battery] <mV> mV (±<spread>) <pct>% <Level>`.
 
   Verify: `bun compile` passes, and a USB + cell boot logs plausible readings in `bun monitor`.
-- [ ] 2.2 Add the config constants `BATTERY_SCALE` (default 2.000), the read interval and the blink period in one config header. Verify: `bun compile` passes with the constants changed.
-- [ ] 2.3 Add the test hooks (design D7):
+- [x] 2.2 Add the config constants `BATTERY_SCALE` (default 2.000), the read interval and the blink period in one config header. Verify: `bun compile` passes with the constants changed.
+- [x] 2.3 Add the test hooks (design D7):
   - `DEBUG_KEYS` key `=` cycles a fake voltage, off → 3900 → 3655 → 3620 → 3440 → off, logging `[battery] DEBUG fake <mV>|off`;
   - `-DBATTERY_FAKE_MV=N`.
 
   Verify: with `=` the log shows the fake values and the level steps after three reads.
 - [ ] 2.4 Boot LED pins: drive IO16, IO17 and IO22 high (RGB off). Set IO4 high separately, commented as the audio amplifier's enable (off). Verify: after an upload, the LED shows no colour at boot, awake or dark.
-- [ ] 2.5 Docs:
+  - *Note (2026-12-08):* the code is in (`{22, 16, 17}` high, IO4 high as `AUDIO_EN`). The LED colour needs eyes, so this stays open for the maintainer.
+- [x] 2.5 Docs:
   - `docs/architecture.md` §7: add the battery IO34 row and fix the RGB LED pins to 22/16/17 and the speaker / amp-enable rows;
   - `docs/development-guide.md`: the calibration step (multimeter on the cell vs the `[battery]` log, then set `BATTERY_SCALE`), the `=` key in the debug-key table, and `BATTERY_FAKE_MV`.
 

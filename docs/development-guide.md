@@ -308,6 +308,7 @@ change (`change`), after `F` / `N` / `D` / `S` and a call-home from school, and 
 | Play | `v` catch round (a synthetic finger sweeps it) · `j` memory game, auto-solved · `t` grant all seven tricks and perform the next · `R` a counted BOOK read (gap ignored) |
 | Swap and picker | `s` next species · `-` previous species · `P` open the picker · `B` close it |
 | Power | `Z` next idle stage now (doze > dim > dark) · `!` `abort()` (inside the night window it must boot dark) |
+| Battery | `=` cycle a fake cell voltage: off → 3900 → 3655 → 3620 → 3440 → off (`[battery] DEBUG fake <mV>\|off`). It replaces the ADC samples (spread 0) from the next read on, so the level moves as for a real cell, after three reads: 3900 Ok 64%, 3655 Low, 3620 VeryLow, 3440 Empty. Works with the picker open. Logged without a key: `[battery] <mV> mV (±<spread>) <pct>% <Level>` on every read (`--%` while Unknown): three at boot after Wi-Fi is off, one on every dark wake before anything lights, and one every `BATTERY_READ_MS` while lit |
 | Settings | `T` virtual BOOT down/up · `Y` confirm the settings prompt · `C` cancel it · `O` the settings confirm (as a 3 s gear hold) · `G` restart into settings · `U` restart into first-time setup · `X` forget the settings and restart (a dev build re-seeds from `.env`; never leave a board with `complete=0`) |
 | Room bars | `#` then `1`..`6`: a synthetic tap on the n-th button (left to right) of the page shown now (`[bar] debug tap N: id I, box ...`, then `[bar] press I (page P)`; a missing button logs `no such button shown`). A digit right after `#` is not its own key. Taps don't set the held-finger state, so a BOOK hold or a bath scrub needs `P` / `c`. Logged without a key: `[actionbar] page N` on each page switch, the build's per-page boxes, `[bar] I not now (sun\|moon\|heart)`, `[play] corner button I: asleep, nothing starts`, and in a `DEBUG_KEYS` build `[actionbar] id I look normal\|resting\|not-now` and `[actionbar] id I rest step S/24` |
 | Rooms | `]` / `[` next / previous room (logs `[rooms] frame N` and `[rooms] switch total` for the change) · `>` / `<` a synthetic tap on the right / left arrow tab (the real touch path: `[rooms] tab -> N, badge "Keuken"`) · `\|` show the tap-through probe (a magenta square on the Grove tile, right of the pet), log LVGL's hit search there and tap it (`[rooms] probe: PRESSED ...`); again hides it. Logged without a key: `[rooms] nav on/off` when the tabs rest or return, `[rooms] auto -> N (why)` for each automatic move (`grandma's`, `school`, `egg`, `catch sky`, `game end`, `wake: day/night/...`), `[rooms] scenery paused\|running (room N, particles M)` when the Grove leaves or returns to the screen. `h` also prints `[rooms] scenery ...` (passes run so far, live particles, a cloud's x: frozen indoors) and one line per indoor tile (child 0 = the backdrop, the poop objects' indices, how many are shown) |
@@ -334,8 +335,19 @@ Build flags (add to `PLATFORMIO_BUILD_FLAGS`, e.g. `"-DDEBUG_KEYS -DPOWER_NO_SLE
 | `-DPOWER_TEST_CLOCK_RETRY_MS=N` | the first clock retry N ms after boot (then doubling, cap 8 h) |
 | `-DDEBUG_OFFLINE` | skips Wi-Fi (the offline nap comes after 20 s) |
 | `-DLIFE_DEMO` | a life day lasts 3 minutes (see below) |
+| `-DBATTERY_FAKE_MV=N` | a fake cell voltage from boot (cell mV, e.g. 3655), as the `=` key sets it; works without `DEBUG_KEYS` |
+| `-DBATTERY_READ_MS=N` | the battery read interval while lit (default 30000), e.g. 5000 so three reads take 15 s in a capture |
+| `-DBATTERY_SCALE=F` | pin mV → cell mV (default `2.000f`, the 100k/100k divider); the per-board value after the calibration below |
 
 `bun run serial:capture --boot "t:0.3"` presses BOOT through DTR, which wakes a dark board.
+
+### Battery calibration
+
+Once per board, with a cell fitted. USB may stay plugged in (the log needs it): the meter and IO34 see the same node, so read both at the same moment.
+
+1. Run `bun monitor` and let the pet sit lit for a minute, so a few `[battery] <mV> mV (±<spread>) ...` lines come in.
+2. Measure the cell with a multimeter, on the battery connector's + and −, at the same time.
+3. New scale = the current `BATTERY_SCALE` × meter mV / logged mV. Set `BATTERY_SCALE` in `include/care_config.h` (or pass `-DBATTERY_SCALE=2.035f` for a try), upload, and check that the log is within 50 mV of the meter.
 
 ## Life stages: testing growth
 

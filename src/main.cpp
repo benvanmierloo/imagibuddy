@@ -21,6 +21,7 @@
 #include "rig/face_icon.h"   // picker tiles: each species' face from its parts
 #include "core/care.h"
 #include "core/power.h"
+#include "core/battery.h"
 #include "core/rest.h"
 #include "core/setup_rules.h"
 #include "care_config.h"
@@ -1705,6 +1706,72 @@ static bool touchPoint(int& x, int& y) {
   return true;
 }
 
+// --- the battery (battery-awareness D2, D7) ---
+// ONE Monitor, fed only here. IO34 sees half the cell through the board's 100k/100k divider: 16 samples
+// (analogReadMilliVolts: the chip's eFuse calibration), their mean and min-max spread x BATTERY_SCALE
+// in cell millivolts. A read takes a few ms. When: every BATTERY_READ_MS while lit (loop), on every dark
+// wake before anything is lit (powerDarkPoint), and a burst of RUN_READINGS at boot after Wi-Fi is off
+// (setup), so the level, Empty included, is known before the first lit frame. Never while Wi-Fi is on:
+// it is up only inside syncTime() and setup mode (which never returns here), and the guard below holds
+// that should a later Wi-Fi user appear. A fake voltage (DEBUG_KEYS '=', -DBATTERY_FAKE_MV=N) replaces
+// the samples with spread 0, so everything after them is the real path.
+static battery::Monitor s_batt;
+static uint32_t s_battNextAt = 0;   // millis() of the next lit read (every read pushes it on)
+static uint32_t s_battLastAt = 0;   // millis() of the last read (0 = none yet)
+static const uint8_t BATTERY_PIN = 34;
+#ifdef BATTERY_FAKE_MV
+static int s_battFakeMv = BATTERY_FAKE_MV;
+#else
+static int s_battFakeMv = 0;        // 0 = the real ADC
+#endif
+static void readBattery(int n = 1) {
+  if (WiFi.getMode() != WIFI_MODE_NULL) return;   // radio bursts sag the cell (D2): never with Wi-Fi up
+  static bool s_adcReady = false;
+  for (int r = 0; r < n; r++) {
+    int mv = 0, spread = 0;
+    if (s_battFakeMv) {
+      mv = s_battFakeMv;
+    } else {
+      if (!s_adcReady) {             // the first read attaches the pin; the attenuation needs it attached
+        analogReadMilliVolts(BATTERY_PIN);
+        analogSetPinAttenuation(BATTERY_PIN, ADC_11db);   // 0..~3.1 V at the pin: the divided cell's 1.5-2.1 V
+        s_adcReady = true;
+      }
+      int32_t sum = 0, lo = INT32_MAX, hi = INT32_MIN;
+      for (int i = 0; i < 16; i++) {
+        const int32_t v = analogReadMilliVolts(BATTERY_PIN);
+        sum += v;
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+      mv = (int)lroundf((float)sum / 16.f * BATTERY_SCALE);
+      spread = (int)lroundf((float)(hi - lo) * BATTERY_SCALE);
+    }
+    const uint32_t now = millis();
+    s_batt.feed(mv, spread, now);
+    s_battLastAt = now ? now : 1;
+    s_battNextAt = now + BATTERY_READ_MS;
+    const int pct = s_batt.percent();
+    if (pct >= 0) Serial.printf("[battery] %d mV (±%d) %d%% %s\n", mv, spread, pct, battery::levelName(s_batt.level()));
+    else          Serial.printf("[battery] %d mV (±%d) --%% %s\n", mv, spread, battery::levelName(s_batt.level()));
+  }
+  // Later groups act on the level here, after the reads: the picker's battery while it is open
+  // (group 4, pickerBattery), the red blink's level (group 5), the empty stop (group 6, s_battEmpty).
+}
+#ifdef DEBUG_KEYS
+// DEBUG_KEYS '=': cycle the fake cell voltage off -> 3900 (Ok) -> 3655 (Low) -> 3620 (VeryLow) -> 3440 (Empty)
+// -> off. The level follows after RUN_READINGS reads, as for a real cell.
+static void battFakeStep() {
+  static const int STEPS[] = {0, 3900, 3655, 3620, 3440};
+  const int n = (int)(sizeof(STEPS) / sizeof(STEPS[0]));
+  int i = 0;
+  while (i < n && STEPS[i] != s_battFakeMv) i++;
+  s_battFakeMv = i >= n ? 0 : STEPS[(i + 1) % n];   // a value off the list (a -DBATTERY_FAKE_MV) goes back to off
+  if (s_battFakeMv) Serial.printf("[battery] DEBUG fake %d\n", s_battFakeMv);
+  else              Serial.println("[battery] DEBUG fake off");
+}
+#endif
+
 // --- going dark and waking (power-saving D5, D6) ---
 // ONE dark point: powerDarkPoint() at the very top of loop(). There no LVGL flush is in progress, and the
 // same pass then charges the gap at the normal pet.update(now - lastTick) line (D7: one care path).
@@ -2052,6 +2119,10 @@ static void powerDarkPoint() {
     if (timeCheckDue()) timeCheckRestart();         // D8: dark, clock known, due tonight: the quiet restart
     if (clockRetryDue()) clockRetryRestart();       // dark, clock unknown, network stored: ask NTP again (quiet restart)
     const DarkWake w = darkSleep();
+    // The battery first, on every wake (D2): nothing is lit yet and Wi-Fi is off (a time check or clock
+    // retry restarts only at the next dark point). A sleep that a resting finger keeps rejecting loops
+    // here: its unconfirmed laps read at most once a second.
+    if (w != DarkWake::Unconfirmed || millis() - s_battLastAt >= 1000) readBattery();
     s_wakePass = true;                              // the pass below charges the gap, then refreshes flags + life
     const uint32_t now = millis();
     bool lit = false;
@@ -3140,8 +3211,10 @@ void setup() {
   // bootloader's ~0.3 s before this is out of firmware reach (GPIO21 floats there).
   pinMode(TFT_BL, OUTPUT);
   digitalWrite(TFT_BL, LOW);
-  static const uint8_t RGB_LED[] = {4, 16, 17};   // the CYD's RGB LED, active low: off for good
+  static const uint8_t RGB_LED[] = {22, 16, 17};  // the RGB LED (red, green, blue), common anode: high = off
   for (uint8_t p : RGB_LED) { pinMode(p, OUTPUT); digitalWrite(p, HIGH); }
+  pinMode(4, OUTPUT);                  // IO4 is AUDIO_EN, the speaker amplifier's enable (low enables it):
+  digitalWrite(4, HIGH);               // high = amplifier off (the pet is silent)
   Serial.begin(115200);
   logHeap("boot");
   takePowerRec();                      // the nightly time check's record (before anything restarts again)
@@ -3189,6 +3262,7 @@ void setup() {
   armClockRetry();        // failed with no kept clock: ask again later, dark (quiet restart)
 #endif
   logHeap("wifi off");
+  readBattery(battery::RUN_READINGS);   // Wi-Fi is off: a burst settles the level before the first lit frame (D2)
   decideDarkBoot();       // after syncTime: the night is read from the (synced or kept) clock
 
   displayBegin();
@@ -3404,6 +3478,7 @@ void loop() {
     if (c == 'Z') powerApply(s_idle.skip(millis()));          // next idle stage now (Awake > Dozing > Dimmed; Dark in group 4)
     else if (grownups::debugKey(c)) {}         // T virtual BOOT, Y open, C cancel
     else if (c == 'O') grownups::openSettingsConfirm();   // as after a 3 s gear hold
+    else if (c == '=') battFakeStep();         // cycle a fake cell voltage (battery-awareness D7)
     else if (c == '0') frame_prof::toggle();   // frame profiler: where the refresh time goes (every 3 s)
     else if (c == '9') frame_prof::dump();     // the object tree, for mapping the profiler's #indices
     else if (c == '6') frame_prof::probe();    // calibration: extra invalidated areas every loop
@@ -3678,6 +3753,9 @@ void loop() {
     lifeMinuteTick(mins);
   }
   s_wakePass = false;
+
+  // The battery while lit (D2); a dark wake already read it at the top of this pass.
+  if (!s_dark && (int32_t)(now - s_battNextAt) >= 0) readBattery();
 
   // Heap trace once a minute (soak evidence).
   static uint32_t nextHeap = 60000;

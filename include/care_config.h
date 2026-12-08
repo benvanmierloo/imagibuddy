@@ -63,3 +63,20 @@
 #ifndef TIME_CHECK_MIN
 #define TIME_CHECK_MIN 180
 #endif
+
+// Battery (battery-awareness D2, D5). main.cpp reads the cell on IO34 through the board's divider;
+// the level thresholds live in src/core/battery.h. BATTERY_SCALE turns the pin's millivolts into cell
+// millivolts: 2.000 for the board's 100k/100k divider, then set per board after the multimeter check
+// (docs/development-guide.md, "Battery calibration"). A flag gives a float: -DBATTERY_SCALE=2.035f.
+#ifndef BATTERY_SCALE
+#define BATTERY_SCALE 2.000f
+#endif
+// How often the cell is read while the screen is lit (every dark wake reads too). A short capture
+// sets it lower, e.g. -DBATTERY_READ_MS=5000.
+#ifndef BATTERY_READ_MS
+#define BATTERY_READ_MS 30000
+#endif
+// The red blink's period while the level is VeryLow or Empty (D5).
+#ifndef BATTERY_BLINK_MS
+#define BATTERY_BLINK_MS 60000
+#endif
