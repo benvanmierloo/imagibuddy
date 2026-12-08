@@ -53,14 +53,16 @@ Log each device result in `openspec/runs/<date>-every-animal-alive/device-checks
 
 The order matters: each task leaves a firmware that is safe to flash, because the herd is loaded and saved before anything ticks or swaps through it. A herd that was never loaded must never be written over a saved block.
 
-- [ ] 2.1 Make saves cover every animal, and load the herd at boot (design D6, D7):
+- [x] 2.1 Make saves cover every animal, and load the herd at boot (design D6, D7):
   - add `save::captureSlot`, `loadSlot` and `attachHerd`;
   - at boot, after `restoreLife`, load every hatched slot except the active one into the herd, then `attachHerd`;
   - `writeNow` captures the active animal and every live herd slot;
   - off-screen decay alone does not mark dirty.
 
   Log one `[herd]` line per animal at boot. Update `docs/architecture.md` §5 (the `"pet"` row: every write captures all live animals; off-screen decay rides the heartbeat). Verify: `bun compile` passes. On the board, two reboots in a row show identical `[herd]` lines.
-- [ ] 2.2 Wire the herd next to every `pet.` world-clock call in `main.cpp` (design D3):
+  - Done: `save::captureSlot`, `save::slotState(slot)` (returns the block as a `CareState`, the form `Herd::load` takes; the design's `loadSlot`) and `save::attachHerd`. The boot `[herd] boot` lines print after the first night/school flags, before the catch-up.
+  - Open on the board (group 6): two reboots in a row show identical `[herd] boot` lines.
+- [x] 2.2 Wire the herd next to every `pet.` world-clock call in `main.cpp` (design D3):
   - `chargeCare` ticks the herd in the same ≤ 60 s steps; an egg on screen skips only `pet.update`, and a game still skips both;
   - `feedNight` → `herd.setNight`;
   - `feedSchool` → `herd.setSchool` for each slot, with that slot's own `schoolExempt`;
@@ -70,13 +72,15 @@ The order matters: each task leaves a firmware that is safe to flash, because th
   - BTN_HOME at school → `herd.callHomeFromSchool()` (design D4).
 
   Mark the save dirty when `herd.update` reports a flag change. Verify: `bun compile` passes.
-- [ ] 2.3 Make the swap exchange whole objects (design D2):
+- [x] 2.3 Make the swap exchange whole objects (design D2):
   - the outgoing pet: `setStageNap(false)`, `setShown(false)`, `herd.store`;
   - the incoming pet: `herd.take` when hatched (else `save::loadActive`), then `setShown(true)`;
   - the egg screen's hatch makes the slot live with full needs.
 
   Update `docs/architecture.md` §4 (swap: objects exchanged). Verify: `bun compile` passes, and the swap still logs `[swap] now <name>` with no heap change in `logHeap("swap")`.
-- [ ] 2.4 Add the `[herd]` log line and the DEBUG_KEYS key `I` (design D11):
+  - Done: the hatch needs no herd call (`hatchNow` gives `pet` full needs; `life::hatch` makes the record Hatched, so the next swap-away stores it live). The egg path starts from a fresh `Pet()` and re-feeds the night level, the slot's school flag and the offline nap at once.
+  - Open on the board (group 6): `[swap] now <name>` with no heap change in `logHeap("swap")`.
+- [x] 2.4 Add the `[herd]` log line and the DEBUG_KEYS key `I` (design D11):
   - the line holds slot, name, needs, poop, sick, away, tucked, missed, grumpy time left and badge;
   - `I` prints every hatched animal, the active one included.
 

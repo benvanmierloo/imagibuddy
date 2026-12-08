@@ -12,6 +12,7 @@
 #include "io/play_save.h"
 #include "io/grove_save.h"
 #include "core/grove.h"
+#include "core/herd.h"
 #include "anim/engine.h"
 #include "anim/pet_view.h"
 #include "render/display.h"
@@ -117,6 +118,9 @@ static lv_obj_t*      s_ballImg = nullptr;
 static bool           s_ballOk = false;
 
 uint32_t lastTick = 0;
+// Every hatched animal that is NOT on screen (every-animal-alive D1): one live Pet each, static storage.
+// `pet` stays the active animal. Every world-clock input to `pet` goes to s_herd next to it (D3).
+static herd::Herd s_herd;
 uint8_t  lastStats[4] = {255, 255, 255, 255};  // force first meter update
 uint8_t  lastPoop = 255;                        // force first poop update
 
@@ -419,26 +423,41 @@ static const int DBG_DATES[][2] = {{1, 10}, {2, 5}, {4, 10}, {7, 4}, {10, 30}, {
 // is no school (D7). DEBUG_KEYS overrides win either way.
 static int64_t lifeUtc();   // life clock (UTC 0 = unknown; LIFE_DEMO ignores the calendar), defined with lifeRefreshAll
 static int lifeTz();
+static bool s_schoolNow = false;   // the world's school window as last fed, before any hatch-day exemption
+// One slot's school flag: the world's window, unless that slot's own hatch day exempts it (hatch-and-grow
+// D11b: no school for an egg, while naming is pending, or for a baby on day 1).
+static bool schoolFor(int slot) {
+  if (!s_schoolNow) return false;
+  const life::LifeRec& lr = save::lifeRec(slot);
+  return !life::schoolExempt(lr, life::currentDay(lr, lifeUtc(), lifeTz()));
+}
 static void feedSchool(bool synced, uint32_t ymd, int wday, int nowMin) {
   bool school = synced && care::inSchool(s_schedule, ymd, wday, nowMin);
 #ifdef DEBUG_KEYS
   if (s_dbgSchool >= 0) school = s_dbgSchool == 1;
 #endif
-  // Hatch day is a home day (hatch-and-grow D11b): no school for an egg, while naming is
-  // pending, or for a baby on day 1 (applied after the debug override: an egg is never hidden).
-  const life::LifeRec& lr = save::lifeRec(activeSpeciesIndex());
-  if (school && life::schoolExempt(lr, life::currentDay(lr, lifeUtc(), lifeTz())))
-    school = false;
-  pet.setSchool(school);
+  s_schoolNow = school;   // the exemption is applied after the debug override: an egg is never hidden
+  pet.setSchool(schoolFor(activeSpeciesIndex()));
+  for (int i = 0; i < speciesCount(); i++)   // every off-screen animal, each with its own exemption (every-animal-alive D3)
+    if (s_herd.offScreen(i)) s_herd.setSchool(i, schoolFor(i));
 }
 
-// Feed the configured bedtime..wake window to the pet (D6). Without a known
+// The world's night level as last fed (-1 = never: clock unknown and no debug override). A fresh Pet on
+// the swap's egg path gets it as its first, level-only setNight, as `pet` got it at boot.
+static int8_t s_nightLevel = -1;
+static void setNightAll(bool night) {
+  s_nightLevel = night ? 1 : 0;
+  pet.setNight(night);
+  s_herd.setNight(night);   // a wake edge applies morning appetite to the off-screen animals at once
+}
+
+// Feed the configured bedtime..wake window to the pet and the herd (D6). Without a known
 // clock there is no night (D7: the offline nap replaces it). DEBUG_KEYS wins.
 static void feedNight(bool synced, int nowMin) {
 #ifdef DEBUG_KEYS
-  if (s_dbgNight >= 0) { pet.setNight(s_dbgNight == 1); return; }
+  if (s_dbgNight >= 0) { setNightAll(s_dbgNight == 1); return; }
 #endif
-  if (synced) pet.setNight(care::inNight(s_schedule, nowMin));
+  if (synced) setNightAll(care::inNight(s_schedule, nowMin));
 }
 
 // Recompute the phase from the clock; on a change restyle + repaint the scene.
@@ -506,6 +525,27 @@ static void logCare(const char* tag) {
                 c.away, c.sickCares,
                 c.zeroMin, c.sickMin, pet.night(), c.tucked, c.missedBedtime,
                 PRESENCE_NAME[(int)pet.presence()], EMO_NAME[(int)pet.emotion()]);
+}
+
+// One [herd] line per hatched animal (every-animal-alive D11): the active one from `pet`, the others
+// from the herd. At boot, on an off-screen flag change, after a catch-up and on DEBUG_KEYS 'I'.
+static const char* const BADGE_NAME[] = {"none", "house", "moon", "food", "drink", "play", "clean", "medicine"};
+static void logHerdPet(const char* tag, int slot, const Pet& p, bool active) {
+  const CareState c = p.state();
+  Serial.printf("[herd] %s %d %s%s H%u T%u F%u C%u poop%u sick%u away%u tucked%u missed%u grumpy%lus at=%s badge=%s\n",
+                tag, slot, speciesAt(slot).name, active ? " (active)" : "", c.hunger, c.thirst, c.fun, c.hygiene,
+                c.poop, c.sick, c.away, c.tucked, c.missedBedtime, (unsigned long)(p.grumpyLeftMs() / 1000),
+                PRESENCE_NAME[(int)p.presence()], BADGE_NAME[(int)herd::badge(p, true, pet.night())]);
+}
+static void logHerd(const char* tag) {
+  const int active = activeSpeciesIndex();
+  for (int i = 0; i < speciesCount(); i++) {
+    if (i == active) {
+      if (save::lifeRec(i).kind == (uint8_t)life::Kind::Hatched) logHerdPet(tag, i, pet, true);
+    } else if (s_herd.offScreen(i)) {
+      logHerdPet(tag, i, s_herd.at(i), false);
+    }
+  }
 }
 
 // The emotion the pet SHOWS: its own, or (DEBUG_KEYS 'e') a forced one to check
@@ -589,13 +629,19 @@ static int64_t lifeUtc() { return s_timeSynced ? (int64_t)time(nullptr) : 0; }
 static int lifeTz() { return lifeUtc() ? tzOffsetMinutes() : 0; }
 static void updateAgeSlot();   // the top bar's age text (group 5)
 
-// Stage care (hatch-and-grow D13): the ACTIVE animal's need rate follows its real stage. Called at boot
-// (before the catch-up), on a swap, after a stage rise and at hatch. An egg / unstarted animal is x1.
+// Stage care (hatch-and-grow D13): each animal's need rate follows its real stage: the ACTIVE one and
+// every off-screen hatched one (every-animal-alive D3). Called at boot (before the catch-up), on a swap,
+// after a stage rise and at hatch. An egg / unstarted animal is x1.
+static uint16_t needRateFor(int slot) {
+  const life::LifeRec& r = save::lifeRec(slot);
+  return r.kind == (uint8_t)life::Kind::Hatched ? life::needRateQ8((life::Stage)r.stage) : 256;
+}
 static void applyNeedRate() {
-  const life::LifeRec& r = save::lifeRec(activeSpeciesIndex());
-  const uint16_t q8 = r.kind == (uint8_t)life::Kind::Hatched ? life::needRateQ8((life::Stage)r.stage) : 256;
+  const uint16_t q8 = needRateFor(activeSpeciesIndex());
   if (pet.stageRateQ8() != q8) Serial.printf("[life] need rate x%u/256\n", (unsigned)q8);
   pet.setStageRateQ8(q8);
+  for (int i = 0; i < speciesCount(); i++)
+    if (s_herd.offScreen(i)) s_herd.setRate(i, needRateFor(i));
 }
 
 static void lifeRefreshAll(const char* tag) {
@@ -932,7 +978,8 @@ static life::LifeRec& activeLife() { return save::lifeRec(activeSpeciesIndex());
 // Style from care (D10): one counter per care kind, capped per hour (mash-proof). Runtime-only caps,
 // one per species slot. Counts only for a hatched baby/kid/teen (life::noteCare checks).
 // Games (play-and-games 6-7): call careNote(life::CareKind::Play) when a round counted.
-static const int CARE_SLOTS = 8;
+static const int CARE_SLOTS = herd::MAX_SLOTS;
+static_assert(CARE_SLOTS == herd::MAX_SLOTS, "one per-animal slot count (herd::MAX_SLOTS)");
 static life::CareCap s_careCap[CARE_SLOTS];
 // The grove's star pacing (grove-steady-care D3): one star per kind of care an hour, one per slot like
 // s_careCap (a swap keeps it, a restart starts the hour over). Used by careStar.
@@ -1246,14 +1293,30 @@ static void applySpeciesSwap(int idx) {
   play_.nbx = play_.nby = -999;
   s_kickPose = -1;
 
-  // 2. keep the CURRENT animal's care state and switch species
+  // 2. keep the CURRENT animal and switch species (every-animal-alive D2: whole objects are exchanged).
+  //    Its save block (an egg's too: an egg is not live, so no later write captures it), then the whole
+  //    object into the herd: live when hatched (it keeps living off screen with its own accumulators,
+  //    night level and grumpy countdown), frozen when an egg. store() unshows the copy and ends its nap.
+  const int oldIdx = activeSpeciesIndex();
   save::captureActive(pet);
+  s_herd.store(oldIdx, pet, save::lifeRec(oldIdx).kind == (uint8_t)life::Kind::Hatched);
   setActiveSpecies(idx);
 
-  // 3. the NEW animal's own care state, parts and anim state
-  save::loadActive(pet);
+  // 3. the NEW animal's own care state, parts and anim state. A live animal comes back as the whole
+  //    object (take() makes it active and shown). An egg or a first pick starts from a fresh Pet and its
+  //    saved block (no runtime field of the previous animal leaks in), then gets the world's levels now,
+  //    not at the next flag refresh (that would read as a schedule edge): the night (its first setNight:
+  //    the level, as at boot), its own school flag (hatch-day exempt) and the offline nap. Stage rate below.
+  if (!s_herd.take(idx, pet)) {
+    const bool nap = pet.napping();
+    pet = Pet();
+    save::loadActive(pet);
+    if (s_nightLevel >= 0) pet.setNight(s_nightLevel == 1);
+    pet.setSchool(schoolFor(idx));
+    pet.setNap(nap);
+  }
   groveScore("swap");                 // the newly active animal's open day (D12); the bar shows its own stars
-  applyNeedRate();                    // the new animal's stage rate
+  applyNeedRate();                    // the new animal's stage rate (and every off-screen one's)
   s_napAwakeMs = 0; pet.setStageNap(false);
   anim::onSpeciesChanged();
   showBall(false); showKite(false, 0);
@@ -1656,20 +1719,27 @@ static uint32_t napAwakeTargetMs() {
 }
 
 // The care clock up to `now`: Pet::update in <= 60 s steps (a 6 h gap replays like 1 s steps, test_pet;
-// sick onset at most one step early). Main's own world-clock moments that fall in a dark gap are applied
-// here too, so the timer that woke for them is always consumed (never re-armed at 1 Hz):
-// the offline nap (clock unknown) and, in the dark, the stage nap's awake count, start and end.
+// sick onset at most one step early), for `pet` and every off-screen animal (every-animal-alive D3).
+// Main's own world-clock moments that fall in a dark gap are applied here too, so the timer that woke
+// for them is always consumed (never re-armed at 1 Hz): the offline nap (clock unknown) and, in the
+// dark, the stage nap's awake count, start and end.
 static void chargeCare(uint32_t now) {
   const uint32_t gap = now - lastTick;
   lastTick = now;
-  if (s_eggOn || inGameMode()) return;   // an egg's needs are frozen (hatch-and-grow); a game freezes the care clock (play D5)
-  const bool countNap = s_dark && napCountsInDark();
+  if (inGameMode()) return;   // a game freezes every animal's care clock (play D5, every-animal-alive)
+  // An egg on screen: its needs are frozen (hatch-and-grow), but the hatched animals off screen live on.
+  bool herdFlags = false;
   for (uint32_t left = gap; ; ) {
     const uint32_t step = left > CARE_STEP_MS ? CARE_STEP_MS : left;
-    pet.update(step);
+    if (!s_eggOn) pet.update(step);
+    herdFlags |= s_herd.update(step);
     left -= step;
     if (!left) break;
   }
+  // Only an off-screen flag change marks the save dirty; their meters ride the heartbeat (D6).
+  if (herdFlags) { save::markDirty(); logHerd("change"); }
+  if (s_eggOn) return;   // the stage nap and the offline nap stay as before for an egg (darkTimerUs arms them alike)
+  const bool countNap = s_dark && napCountsInDark();
   if (s_dark) {
     if (pet.stageNapping() && s_napEndMs && (int32_t)(now - s_napEndMs) >= 0) wakeFromStageNap("done, dark");
     else if (countNap) {
@@ -1687,6 +1757,7 @@ static void chargeCare(uint32_t now) {
   // Clock unknown: no night window, so nap after NAP_AFTER_MS untouched (D7).
   if (!s_timeSynced && !pet.napping() && now - s_lastInteract >= NAP_AFTER_MS) {
     pet.setNap(true);
+    s_herd.setNap(true);                 // the offline nap is the world's
     logCare("offline nap");
   }
 }
@@ -2061,7 +2132,7 @@ static void touchRead(lv_indev_t*, lv_indev_data_t* d) {
   s_touchDown = touchPoint(s_tx, s_ty);
   if (s_touchDown) {
     powerActivity();
-    if (pet.napping()) { pet.setNap(false); Serial.println("[care] nap over (touch)"); }
+    if (pet.napping()) { pet.setNap(false); s_herd.setNap(false); Serial.println("[care] nap over (touch)"); }
     wakeFromStageNap("touch");
   }
   if (!s_touchDown && s_lightsOutPending) lightsOut();   // BED tap released: lights out
@@ -2921,7 +2992,14 @@ static void onButton(lv_event_t* e) {
     if (r && !r->ready(now)) { actionbar::nudge((uint8_t)b); return; }
   }
   if (b != ui::BTN_CLEAN) setMode(Mode::Normal);      // any other button ends a bath first, then acts (D2)
-  if (b == ui::BTN_HOME) { pet.callHome(); logCare("home"); return; }   // the one care button that works while away
+  if (b == ui::BTN_HOME) {                            // the one care button that works while away
+    // From school every animal comes home (the child is home); from grandma's only this one (D4).
+    const bool fromSchool = pet.presence() == Presence::School;
+    pet.callHome();
+    logCare("home");
+    if (fromSchool) { s_herd.callHomeFromSchool(); logHerd("home from school"); }
+    return;
+  }
   if (pet.presence() != Presence::Home) return;
   switch (b) {
     case ui::BTN_BOOK:  startRead(false); return;     // instant on press, like the others; counted when it ends (books D3)
@@ -3094,6 +3172,15 @@ void setup() {
   // BEFORE the catch-up below (which uses the stage's need rate). The catch-up is skipped while
   // the active record is not hatched (task 2.3).
   save::restoreLife(pet);
+  // The herd (every-animal-alive D7): every hatched animal but the active one, from its saved block, and
+  // only then attached to the save (a herd never loaded is never written over a block). After
+  // restoreLife (a fresh life may switch the active animal to the panda), before lifeRefreshAll (it
+  // sets every live slot's stage rate) and before the first flags (setNight's first call: the level).
+  s_herd.setActive(activeSpeciesIndex());
+  for (int i = 0; i < speciesCount(); i++)
+    if (i != activeSpeciesIndex() && save::lifeRec(i).kind == (uint8_t)life::Kind::Hatched)
+      s_herd.load(i, save::slotState(i), true);
+  save::attachHerd(&s_herd);
   lifeRefreshAll("boot");              // also sets the stage need rate (applyNeedRate), before the catch-up
   play_save::begin();   // own NVS key "play": points, tricks, best catch per animal (play-and-games D8)
   // Grove (grove-and-rooms D13): own NVS key "grove". After syncTime (the day needs the clock) and
@@ -3195,7 +3282,8 @@ void setup() {
   updateDayNight(true);   // starting phase (scene exists now) before the first paint
   // A boot inside the night is not a bedtime and not a care action: the pet is asleep at once (no
   // fresh wake window that would decay a need or show it awake; the quiet restart changes no need).
-  if (pet.night()) { pet.sleepNow(); Serial.println("[care] boot at night: asleep at once"); }
+  if (pet.night()) { pet.sleepNow(); s_herd.sleepNow(); Serial.println("[care] boot at night: asleep at once"); }
+  logHerd("boot");   // after the first night/school flags (a daytime boot clears last night's tucked/missed), before the catch-up
   if (save::lifeRec(activeSpeciesIndex()).kind == (uint8_t)life::Kind::Hatched)
     runCatchUp(lastSeenAtBoot, "boot"); // after restore + the first night/school flags (D8)
   else
@@ -3222,7 +3310,7 @@ void setup() {
   s_lastInteract = lastTick;
   if (s_retryBoot && !s_timeSynced) {  // the retry failed again: the pet was untouched this long (the offline nap goes on)
     s_lastInteract = lastTick - s_retryUntouchedMs;
-    if (s_retryUntouchedMs >= NAP_AFTER_MS) { pet.setNap(true); logCare("offline nap (after the clock retry)"); }
+    if (s_retryUntouchedMs >= NAP_AFTER_MS) { pet.setNap(true); s_herd.setNap(true); logCare("offline nap (after the clock retry)"); }
   }
   s_idle.reset(lastTick);
   Serial.printf("[care] school days=0x%02X %u-%u  night %u-%u (min)\n", s_schedule.schoolDays,
@@ -3357,7 +3445,13 @@ void loop() {
       Serial.printf(" %s / %s\n", tr(TextId::CtxHome), tr(TextId::PickChoose));
     }
     else if (!s_pickerOpen) {
-      if      (c == 'F') { pet.update(3600000); logCare("+1h"); }
+      if      (c == 'F') {                    // +1 h of world time for every animal (one step, as before)
+        pet.update(3600000);
+        if (s_herd.update(3600000)) save::markDirty();
+        logCare("+1h");
+        logHerd("+1h");
+      }
+      else if (c == 'I') logHerd("state");    // every hatched animal, the active one from `pet`
       else if (c == 'i') {
         logCare("state");
         const time_t t = time(nullptr);
@@ -3371,7 +3465,12 @@ void loop() {
         { const play_save::Rec& pr = play_save::rec(activeSpeciesIndex());
           Serial.printf("[play] %s pts=%u books=%u tricks=0x%02X\n", activeSpecies().name, (unsigned)pr.points, (unsigned)pr.books, (unsigned)pr.tricks); }
       }
-      else if (c == 'H') { pet.callHome(); logCare("home"); }
+      else if (c == 'H') {                    // as BTN_HOME: from school every animal comes home, from grandma's only this one
+        const bool fromSchool = pet.presence() == Presence::School;
+        pet.callHome();
+        logCare("home");
+        if (fromSchool) { s_herd.callHomeFromSchool(); logHerd("home from school"); }
+      }
       else if (c == 'A') {                    // off to grandma's now (as after a day sick); 'H' calls home
         CareState st = pet.state();
         st.sick = true;
@@ -3387,8 +3486,8 @@ void loop() {
       }
       else if (c == 'm') { pet.medicine(); logCare("medicine"); }
       else if (c == 'x' && homeNow) { if (!refused(Refuse::Snack) && pet.snack()) { startEat(now, (int)Consume::Snack); logCare("snack"); } }
-      else if (c == 'D') { s_dbgNight = 0; pet.setNight(false); logCare("forced day"); }
-      else if (c == 'N') { s_dbgNight = 1; pet.setNight(true);  logCare("forced night"); }
+      else if (c == 'D') { s_dbgNight = 0; setNightAll(false); logCare("forced day"); logHerd("forced day"); }
+      else if (c == 'N') { s_dbgNight = 1; setNightAll(true);  logCare("forced night"); logHerd("forced night"); }
       else if (c == 'K') runCatchUp((int64_t)time(nullptr) - 8 * 3600, "K (8 h)");
       else if (c == 'b') { const bool first = !pet.tucked(); pet.tuckIn(); if (pet.tucked()) { lightsOut(); careStar(grove::CARE_TUCK, 0, first); } logCare("tuck-in"); }
       else if (c == 'M') {                    // 6.1: school/night at 10:00 instead of the real minute (toggle)
@@ -3412,8 +3511,9 @@ void loop() {
       }
       else if (c == 'S') {                    // toggle forced school (weekday school time)
         s_dbgSchool = s_dbgSchool == 1 ? 0 : 1;
-        feedSchool(s_timeSynced, 0, 0, 0);
+        feedSchool(s_timeSynced, 0, 0, 0);    // pet and every off-screen animal (each with its own hatch-day exemption)
         logCare(s_dbgSchool == 1 ? "forced school" : "forced no school");
+        logHerd(s_dbgSchool == 1 ? "forced school" : "forced no school");
       }
       else if (c == 'f' && homeNow) { const uint8_t h0 = pet.hunger(); if (!refused(Refuse::Meal) && pet.meal()) { startEat(now, (int)Consume::Food); rewardFor(Reward::Feed); logCare("meal (f)"); careStar(grove::CARE_MEAL, h0); } }
       else if (c == 'd' && homeNow) { const uint8_t t0 = pet.thirst(); if (!refused(Refuse::Drink) && pet.drink()) { startEat(now, (int)Consume::Water); rewardFor(Reward::Drink); careStar(grove::CARE_DRINK, t0); } }

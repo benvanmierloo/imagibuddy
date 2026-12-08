@@ -61,6 +61,7 @@ namespace {
   bool     s_clockKnown = false;           // NTP time set at boot (last-seen is meaningful)
   bool     s_dirty    = false;
   uint32_t s_lastSave = 0;
+  const herd::Herd* s_herd = nullptr;       // attached at boot once loaded (every-animal-alive D6)
 
   int activeSlot() {
     const int i = activeSpeciesIndex();
@@ -138,6 +139,14 @@ void save::loadActive(Pet& pet) {
 void save::captureActive(const Pet& pet) {
   s_blob.sp[activeSlot()] = fromState(pet.state());
 }
+
+CareState save::slotState(int slot) { return toState(s_blob.sp[(slot >= 0 && slot < MAX_SP) ? slot : 0]); }
+
+void save::captureSlot(int slot, const Pet& p) {
+  if (slot >= 0 && slot < MAX_SP) s_blob.sp[slot] = fromState(p.state());
+}
+
+void save::attachHerd(const herd::Herd* h) { s_herd = h; }
 
 void save::restore(Pet& pet) {
   // Dispatch on the stored size + magic. Preferences::getBytes returns 0 when the
@@ -232,6 +241,11 @@ void save::writeLifeNow() { writeLife(); }
 
 void save::writeNow(const Pet& pet) {
   captureActive(pet);
+  // Every live off-screen animal too (every-animal-alive D6), so all blocks and the last-seen belong to
+  // one moment. Never the active slot from the herd: its copy there is stale, `pet` owns that block.
+  if (s_herd)
+    for (int i = 0; i < MAX_SP; i++)
+      if (i != activeSlot() && s_herd->offScreen(i)) captureSlot(i, s_herd->at(i));
   s_blob.activeIdx   = activeSpeciesIndex();
   s_blob.lastSeenUtc = s_clockKnown ? (uint32_t)time(nullptr) : 0;   // D7: unknown clock -> 0
   prefs.putBytes("pet", &s_blob, sizeof(s_blob));

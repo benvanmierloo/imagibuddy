@@ -10,13 +10,22 @@
 #include "../core/life.h"
 
 class Pet;
+struct CareState;
+namespace herd { class Herd; }
 
 namespace save {
   void begin();                                       // open the NVS namespace
   void restore(Pet& pet);                             // load/migrate blob, set active species, load its block
   void captureActive(const Pet& pet);                 // store the active species' block (call before a swap)
   void loadActive(Pet& pet);                          // load the active species' block into pet (after a swap)
-  void writeNow(const Pet& pet);                      // capture active + persist immediately
+  void writeNow(const Pet& pet);                      // capture active + every live herd slot, persist immediately
+
+  // Every hatched animal (every-animal-alive D6). The herd is attached at boot, AFTER it was loaded from
+  // these blocks: from then on every write captures `pet` (the active slot) plus the herd's offScreen()
+  // slots, never the herd's copy of the active slot. Before attachHerd only `pet` is captured.
+  CareState slotState(int slot);                      // a slot's saved block (the herd's starting point at boot)
+  void captureSlot(int slot, const Pet& p);           // store p as that slot's block (no write)
+  void attachHerd(const herd::Herd* h);
   void markDirty();                                   // note state changed since last write
   void tick(uint32_t now, const Pet& pet);            // throttled write (<= once / 5 s, only when dirty)
   void flushIfDirty(uint32_t now, const Pet& pet);    // unthrottled write when dirty, clears it (before each dark sleep)

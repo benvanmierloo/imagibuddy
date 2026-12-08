@@ -215,11 +215,17 @@ A swap request is **latched** and applied at exactly one point — the top of `l
 `pet.update()` — as an atomic sequence, so no frame straddles two species:
 
 1. cancel all in-flight animations + reset pose state,
-2. `save::captureActive` (animal A's stats), switch species, re-place the pet image at the new
-   geometry (the parts arena is a fixed 72,000 B block allocated **once** in `setup`, never
-   reallocated — this avoids a heap peak that would otherwise fail/fragment),
-3. `save::loadActive` (animal B's own stats), attach B's part set to the rig (copy its RAM tier
-   into the arena) + copy B's ball + reset anim indices,
+2. `save::captureActive` (animal A's block), then `s_herd.store(A, pet, hatched)`: the whole `Pet`
+   object goes to the herd (every-animal-alive D2), live when A is hatched (it keeps living off screen
+   with its own accumulators, night level and grumpy countdown), frozen when A is an egg. Switch
+   species, re-place the pet image at the new geometry (the parts arena is a fixed 72,000 B block
+   allocated **once** in `setup`, never reallocated — this avoids a heap peak that would otherwise
+   fail/fragment),
+3. animal B: `s_herd.take(B, pet)` hands a live B back as the whole object (shown again). For an egg
+   or a first pick it returns false: `pet` starts from a fresh `Pet()`, `save::loadActive` (B's block),
+   then the world's levels at once (the night level, B's own school flag, the offline nap; the stage
+   rate via `applyNeedRate`), so no runtime field of A leaks into B. Then attach B's part set to the rig
+   (copy its RAM tier into the arena) + copy B's ball + reset anim indices,
 4. restyle from B's biome (`setSkyPhase`, `ui::onSpeciesChanged`) + invalidate the scene (the layers
    read the active biome on each draw, so no objects are created/freed), then persist.
 
@@ -233,7 +239,7 @@ read or write each other); grown-up settings live in a fifth place:
 
 | Key | Module | Content |
 |---|---|---|
-| `"pet"` | `io/save` | `SAVE_MAGIC = 0x6A`, v2, 104 B: active species id, last-seen UTC, one care block per registry slot (needs, poop, weight, sick/away/tucked flags, timers). A v1 (`0x69`) save is migrated once (its old `dead` flag becomes `away`). |
+| `"pet"` | `io/save` | `SAVE_MAGIC = 0x6A`, v2, 104 B: active species id, last-seen UTC, one care block per registry slot (needs, poop, weight, sick/away/tucked flags, timers). A v1 (`0x69`) save is migrated once (its old `dead` flag becomes `away`). Every write captures all live animals (every-animal-alive D6): `pet` for the active slot and the herd's off-screen slots (`save::attachHerd`, attached at boot only after the herd was loaded from these blocks; never the herd's copy of the active slot), so all blocks and the last-seen belong to one moment. Off-screen decay alone does not mark the save dirty (only an off-screen sick/away/tucked/missed change does): it rides the 5-min heartbeat (and the save at each dark entry), so a power cut loses at most those minutes of off-screen decay; with a known clock the boot catch-up applies the gap from last-seen again (for the herd once every-animal-alive group 3 lands). |
 | `"life"` | `io/save` | `LIFE_MAGIC = 0x4C`, v1: one record per slot (kind Unstarted/Egg/Hatched, stage, celebrated, egg warmth, name, style counters, gifts; 40 B each). |
 | `"play"` | `io/play_save` | `PLAY_MAGIC = 0x50`, v2 (36 B): per slot play points, learned-trick bitmask (seven bits), best catch count, counted books. A v1 record (28 B, no books) migrates once on load (`[play] v1 -> v2`, books 0); anything else starts fresh. |
 | `"grove"` | `io/grove_save` | `0x47` (`'G'`), v1 (84 B): the global powered-on minute counter, the day clock (`grove::DayClock`: anchor day, the counter and minutes into that grove day when the clock was last known, the last day fed), and one `grove::GroveState` per slot (good-care days, the star count in the upper nibble of `stars` and its day, last credited day, pending reveal; 8 B each). The layout stays v1: the four-star firmware's star bits (low nibble) are converted to a count at load (`grove::upgradeLegacy`, saved at the next write), and older firmware, which masks the upper nibble, just sees no stars that day. Written at once on a star, a credit, the `+` debug key (story 7: a played reveal); the counter and day clock alone at most every 15 min and before dark / a restart. Absent or unknown → fresh. |
@@ -539,7 +545,8 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   the screen match the active record (`Unstarted` -> `Egg`, egg screen, or the pet at its stage's proportions),
   `eggTick` runs `life::eggStep` every 250 ms (cracks at 33/66/90, progress saved on each crack and every 5
   points), `hatchNow` bursts, shows the baby at `stageProfile(Baby)` instantly and sets the needs full. While the
-  egg screen is up `pet.update` and the boot catch-up are skipped, the action bar and top bar are
+  egg screen is up `pet.update` and the boot catch-up are skipped (the off-screen hatched animals still tick,
+  every-animal-alive), the action bar and top bar are
   hidden (`actionbar::setVisible`, `hud::setVisible`), BOOK-hold and the picker are off, and school never applies
   (`life::schoolExempt`). `pet_view::setProportions` applies `life::stageProfile(celebrated)` at boot, on swap
   and at hatch. Sim: `bun run sim -- --shot X.png --species duck --egg 70`.
@@ -639,7 +646,9 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
     to its `pet.` call: the care tick (`update`, the same <= 60 s steps), night (`setNight`, which applies
     morning appetite on the wake edge), school and stage rate per slot, the offline nap, `sleepNow`, the boot
     catch-up (grandma's skipped), call-home from school (only pets at school) and holiday mode. Every herd
-    function skips the active slot and every slot that is not live.
+    function skips the active slot and every slot that is not live. `main`'s instance is `s_herd`
+    (`herd` is the namespace). `chargeCare` ticks it in the same steps as `pet`: an egg on screen skips
+    only `pet.update`, a game skips both. The dark gap is charged through `chargeCare`, so it covers the herd.
   - **Swap:** `store(slot, pet, hatched)` keeps the outgoing object; `take(slot, pet)` hands a live one back
     and makes it active (false for an egg or a first pick: load it from the save). Live = hatched, so a
     pet stored with `hatched = false` stays frozen, and a hatched animal becomes live at its next swap-away.
@@ -688,7 +697,7 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   fall back to small counter days, and moving the day start from 07:00 to 03:00 only ever moves the day ahead; a
   returning clock resumes the calendar.
 - **When it is scored** (active animal only): at boot (every animal logged), the wake transition (`takeWake`), a
-  swap (`applySpeciesSwap`, after `loadActive`), and whenever the fed day changes (checked in the minute tick, which
+  swap (`applySpeciesSwap`, once the new animal is in `pet`), and whenever the fed day changes (checked in the minute tick, which
   also advances the counter, dark gaps included; nothing wakes the device at 03:00, so a dark device scores at the
   next pass). `earn` scores too. A credit sets `pendingReveal` (story 7 plays it).
 - **Star hooks** in `main.cpp`, one `careStar(Care, needBefore, firstTuck = false)` (`firstTuck` is `!pet.tucked()` before `tuckIn()`, tuck-in only): the active animal is hatched and the `~9`
@@ -764,8 +773,8 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   `TravelMeter`: a rub is cuddle beats (hearts, +Fun), a short tap is a hop, and in bath mode a rub fills the
   bath bar.
 - **One interaction mode at a time** (`s_mode` in `main.cpp`: Normal, Bath, Bedtime, Catch, Memory; `setMode`
-  exits the old before entering the new). Games freeze the care clock in orchestration (`loop()` skips decay;
-  the tick resets on exit), not in `Pet`.
+  exits the old before entering the new). Games freeze the care clock in orchestration (`chargeCare` skips decay
+  for `pet` and the herd alike; the tick resets on exit), not in `Pet`.
 - **The Games corner's buttons start the games** (there is no play-menu panel): catch, memory and quick play
   (`onCornerButton`). A tucked-in sleeper answers with the sleepy bubble and nothing starts; a sick pet can play.
   `ui/gameshell` is the shared game frame; `ui/catchgame` and `ui/memorygame` are the games. A game records its
