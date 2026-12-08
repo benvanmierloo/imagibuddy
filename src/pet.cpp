@@ -214,7 +214,8 @@ void Pet::update(uint32_t elapsedMs) {
     nightElapsed_ = satAdd(nightElapsed_, elapsedMs);
     if (nightElapsed_ >= TUCK_GRACE_MS) missedBedtime_ = true;
   }
-  if (grumpyMs_ && !nightMode_) grumpyMs_ = grumpyMs_ > elapsedMs ? grumpyMs_ - elapsedMs : 0;
+  // The grumpy mood counts down only while shown (every-animal-alive D5): off screen it waits.
+  if (grumpyMs_ && !nightMode_ && shown_) grumpyMs_ = grumpyMs_ > elapsedMs ? grumpyMs_ - elapsedMs : 0;
 
   // At grandma's the world is paused: no decay, poop or sickness.
   if (away_) return;

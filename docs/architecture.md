@@ -17,7 +17,7 @@ main  →  { render, anim, rig, species, core }  →  hardware libs
 
 | Layer | Files | Role |
 |---|---|---|
-| **core** | `pet.{h,cpp}`, `core/{sky,care,life,play,season,setup_rules,text}.{h,cpp}`, `core/{meter,rest,font_range}.h` | Pure logic, no hardware. `pet` (left at `src/pet.*`) = meters, emotions and the kind care rules (sick, away, weight, bedtime, grumpy). `sky` = solar/phase math. `care` = schedule + boot catch-up. `life` = stages, egg warmth, naming, gifts. `play` = touch metering, tricks, best score. `season` = decor dates. `setup_rules` = the settings POD + validation. `text` = the NL/EN table (`tr()`). `meter` = a care value as a bar length and colour level; `rest` = the FEED/DRINK button cooldown timer. All compile + unit-test under `env:native`. |
+| **core** | `pet.{h,cpp}`, `core/{sky,care,life,herd,play,season,setup_rules,text}.{h,cpp}`, `core/{meter,rest,font_range}.h` | Pure logic, no hardware. `pet` (left at `src/pet.*`) = meters, emotions and the kind care rules (sick, away, weight, bedtime, grumpy). `sky` = solar/phase math. `care` = schedule + boot catch-up. `life` = stages, egg warmth, naming, gifts. `herd` = one live `Pet` per off-screen hatched animal, the picker badge and the animals-button marker rule (§12). `play` = touch metering, tricks, best score. `season` = decor dates. `setup_rules` = the settings POD + validation. `text` = the NL/EN table (`tr()`). `meter` = a care value as a bar length and colour level; `rest` = the FEED/DRINK button cooldown timer. All compile + unit-test under `env:native`. |
 | **species** | `species/species.h`, `species/registry.{h,cpp}`, `species/<animal>.cpp` | The `Species`/`AnimSpec`/`Biome`/`FoodItem` **data types** + the registry + each animal as a data file. Hardware-free (a `struct DrawCtx` forward-decl only, for the biome tree-hook pointer). |
 | **anim** | `anim/engine.{h,cpp}`, `anim/pet_view.{h,cpp}` | Species-agnostic animation engine: the emotion-base pose floor, idle rotation/tics, the foreground effect pool (eat/sleep Z's/thought bubble/bubbles/butterfly), per-species food (a const image in flash). Reads the active descriptor; shows/hides/moves pooled LVGL objects; never touches the panel. **`pet_view`** is the one seam every pet write goes through: it attaches the active species' part set to the pet rig and owns the parts arena. |
 | **rig** | `rig/part_set.h`, `rig/pet_rig.{h,cpp}`, `rig/face_icon.{h,cpp}`, generated `art/<species>_{parts,props}.{c,h}` | The pet rig: every animal is drawn from separate parts (body, head, eyes, mouths, extras, appendages) as one transparent container + slot `lv_image`s created once; breathing, blink, eye-follow, mouth-on-touch, proportions. LVGL + libc only (no Arduino), so the Mac simulator (`tools/sim/`) builds the same files. The generated art is const flash data; the RAM-tier parts are copied into the **parts arena** (one 72,000 B block). `face_icon` builds the picker tile from a part set. |
@@ -630,6 +630,27 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   tucks the pet in and dims the screen; an untucked night makes the morning Grumpy.
 - **Boot catch-up** (`care::catchUpWorldMs` + `Pet::catchUp`, only with a synced clock): night 0, school 1/4, capped at 4 world-hours, never below 25.
   Without NTP there is no school, night or catch-up, and the pet naps after 2 h untouched.
+- **Herd** (every-animal-alive D1, D3, D5, D9; `core/herd`, `test_herd`): every hatched animal lives, on screen
+  or not. `main`'s `pet` is the active animal; `herd::Herd` holds one live `Pet` for every other hatched slot
+  (`herd::MAX_SLOTS` = 8, the one per-animal slot count; `save.cpp` asserts it). They are whole objects, so each
+  keeps its own accumulators, school remainder, night level and grumpy countdown, and runs the exact same
+  `Pet` rules. An egg or an unstarted animal is not live and stays frozen.
+  - **One rule for inputs:** every world-clock input goes to `pet` and the herd. Each `herd.` call sits next
+    to its `pet.` call: the care tick (`update`, the same <= 60 s steps), night (`setNight`, which applies
+    morning appetite on the wake edge), school and stage rate per slot, the offline nap, `sleepNow`, the boot
+    catch-up (grandma's skipped), call-home from school (only pets at school) and holiday mode. Every herd
+    function skips the active slot and every slot that is not live.
+  - **Swap:** `store(slot, pet, hatched)` keeps the outgoing object; `take(slot, pet)` hands a live one back
+    and makes it active (false for an egg or a first pick: load it from the save). Live = hatched, so a
+    pet stored with `hatched = false` stays frozen, and a hatched animal becomes live at its next swap-away.
+  - **Shown:** `Pet::setShown(bool)` is runtime only, default true. The grumpy countdown counts only while
+    shown. The herd unshows what it holds (`load`, `store`) and `take` shows it again, so a missed bedtime
+    waits until she sees that animal; the next bedtime ends a mood that was never shown.
+  - **Badges and the marker** come from one rule, `herd::badge(pet, hatched, nightWindow)`: none for an egg,
+    the house at grandma's, none at school, the moon in the night window until tucked in (then none),
+    else the wish. `othersNeedCare(nightWindow)` is true when any off-screen pet shows a moon or a wish.
+  - `herd.update` returns true only when an off-screen pet's sick, away, tucked or missed-bedtime flag
+    changed; off-screen meter changes do not mark the save dirty.
 - **Setup mode** (`setup/setup_mode`): the boot gate in `setup()` sends a board without complete settings, or
   with a settings request (`Intent`), into a path that never builds the pet scene: AP + captive portal,
   the gzipped bilingual page (`portal.html`), a Wi-Fi check, a "Later" option; it always leaves by restart.

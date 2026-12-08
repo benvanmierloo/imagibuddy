@@ -173,6 +173,13 @@ public:
   bool night()  const { return nightMode_; }
   bool tucked() const { return tucked_; }
   bool grumpy() const { return grumpyMs_ > 0; }
+  uint32_t grumpyLeftMs() const { return grumpyMs_; }   // awake grumpy time still to show (logs)
+
+  // On screen or not (every-animal-alive D5). Runtime only, default true. The grumpy countdown runs
+  // only while shown, so an off-screen animal keeps its grumpy morning until it is next shown; the
+  // bedtime edge still ends a mood that was never shown. Nothing else depends on it.
+  void setShown(bool shown) { shown_ = shown; }
+  bool shown() const { return shown_; }
 
   // Morning appetite (need-pacing D3). setNight()'s wake edge (a real night -> day edge, never the
   // first call after boot) latches a wake; takeWake() returns it and clears it (main reads it every
@@ -218,6 +225,7 @@ private:
   bool     wokeUp_       = false;   // a night -> day edge not yet taken by takeWake() (not saved)
   uint32_t nightElapsed_ = 0;       // real ms since bedtime without a tuck-in (not saved)
   uint32_t grumpyMs_     = 0;       // real awake ms of grumpy mood left (not saved)
+  bool     shown_        = true;    // on screen: only then does grumpyMs_ count down (not saved)
   bool     schoolWindow_ = false;   // set by main; true inside the school window (not saved)
   bool     homeEarly_    = false;   // called home from school; clears when the window ends
   uint32_t schoolRem_    = 0;       // real ms carried toward the next 1/4-speed world ms

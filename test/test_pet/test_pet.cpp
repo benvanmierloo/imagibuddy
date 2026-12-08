@@ -697,6 +697,43 @@ void test_missed_bedtime_grumpy_morning(void) {
   ASSERT_EMOTION(Emotion::Happy, p);
 }
 
+// every-animal-alive D5: an off-screen animal keeps its grumpy morning until it is shown.
+static void missBedtimeAndWake(Pet& p) {
+  p.setNight(false);                            // boot by day (level only)
+  p.setNight(true);                             // bedtime
+  p.update(Pet::TUCK_GRACE_MS);                 // nobody tucks it in for an hour
+  p.setNight(false);                            // wake: grumpy
+}
+
+void test_unshown_grumpy_waits_until_shown(void) {
+  Pet p(100, 100, 100, 100);
+  p.setShown(false);
+  missBedtimeAndWake(p);
+  TEST_ASSERT_TRUE(p.grumpy());
+  for (int i = 0; i < 120; i++) p.update(60000);   // 2 h of day off screen
+  TEST_ASSERT_TRUE(p.grumpy());                    // the mood waited
+  TEST_ASSERT_EQUAL_UINT32(Pet::GRUMPY_MS, p.grumpyLeftMs());
+  p.setShown(true);                                // shown: the 30 min now count
+  p.update(Pet::GRUMPY_MS - 1000);
+  TEST_ASSERT_TRUE(p.grumpy());
+  p.update(1000);
+  TEST_ASSERT_FALSE(p.grumpy());
+}
+
+void test_unshown_grumpy_ends_at_bedtime(void) {
+  Pet p(100, 100, 100, 100);
+  p.setShown(false);
+  missBedtimeAndWake(p);
+  p.update(12UL * 3600000);                        // a whole day, never shown
+  TEST_ASSERT_TRUE(p.grumpy());
+  p.setNight(true);                                // the next bedtime ends it
+  TEST_ASSERT_FALSE(p.grumpy());
+  p.tuckIn();                                      // tucked in this time
+  p.update(Pet::TUCK_GRACE_MS * 2);
+  p.setNight(false);                               // tucked in that night: not grumpy the morning after
+  TEST_ASSERT_FALSE(p.grumpy());
+}
+
 // ---- boot catch-up ----
 
 void test_catch_up_floor_and_not_sick(void) {
@@ -1033,6 +1070,8 @@ int main(int, char**) {
   RUN_TEST(test_boot_at_night_sleeps_at_once);
   RUN_TEST(test_night_off_is_normal);
   RUN_TEST(test_missed_bedtime_grumpy_morning);
+  RUN_TEST(test_unshown_grumpy_waits_until_shown);
+  RUN_TEST(test_unshown_grumpy_ends_at_bedtime);
   RUN_TEST(test_catch_up_floor_and_not_sick);
   RUN_TEST(test_catch_up_per_need_steps_floor);
   RUN_TEST(test_weight_drifts_toward_start);

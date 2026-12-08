@@ -14,12 +14,12 @@ Log each device result in `openspec/runs/<date>-every-animal-alive/device-checks
 
 ## 1. The herd in the core
 
-- [ ] 1.1 Add `Pet::setShown(bool)` (runtime only, default true) to `src/pet.{h,cpp}`. `update()` lowers the grumpy countdown only while shown (design D5). In `test/test_pet`, add tests:
+- [x] 1.1 Add `Pet::setShown(bool)` (runtime only, default true) to `src/pet.{h,cpp}`. `update()` lowers the grumpy countdown only while shown (design D5). In `test/test_pet`, add tests:
   - a missed bedtime with `setShown(false)`: after 2 h of day the pet is still grumpy, and with `setShown(true)` the mood ends after 30 min;
   - an unshown grumpy mood ends at the next bedtime edge.
 
   Verify: `bun native` passes, with every existing pet test unchanged.
-- [ ] 1.2 Add `src/core/herd.{h,cpp}` (design D1, D3, D9). It holds `Pet pets[MAX_SLOTS]`, a `live` flag per slot and the active index, with these functions:
+- [x] 1.2 Add `src/core/herd.{h,cpp}` (design D1, D3, D9). It holds `Pet pets[MAX_SLOTS]`, a `live` flag per slot and the active index, with these functions:
   - `store`, `take` and `load`;
   - `update(ms)`, which returns whether any flag changed (sick, away, tucked, missed);
   - `setNight`, which takes the wake edge and applies morning appetite;
@@ -28,7 +28,7 @@ Log each device result in `openspec/runs/<date>-every-animal-alive/device-checks
   - `badge(pet, hatched, nightWindow)` and `othersNeedCare`.
 
   Every function skips the active slot and non-live slots. Verify: it compiles under `env:native`, with no Arduino include.
-- [ ] 1.3 Add `test/test_herd` with these tests:
+- [x] 1.3 Add `test/test_herd` with these tests:
   - **Same rules.** An off-screen pet and a lone `Pet`, given the same steps, flags and rate, end in the same `CareState` (2 h day, a night, a school morning).
   - **Inactive slots.** The active slot and non-live slots are never touched.
   - **Wakes.** A wake edge gives every live pet Hunger ≤ 25 and Thirst ≤ 30, but not one at grandma's.
@@ -41,7 +41,7 @@ Log each device result in `openspec/runs/<date>-every-animal-alive/device-checks
   - **`othersNeedCare`.** It ignores the active slot, grandma's and school.
 
   Verify: `bun native` passes.
-- [ ] 1.4 In `docs/architecture.md` §12, add a "Herd" paragraph:
+- [x] 1.4 In `docs/architecture.md` §12, add a "Herd" paragraph:
   - one live `Pet` per hatched slot;
   - every world-clock input goes to `pet` and the herd;
   - the grumpy countdown counts only while shown;

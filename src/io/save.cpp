@@ -1,5 +1,6 @@
 #include "save.h"
 #include "../pet.h"
+#include "../core/herd.h"
 #include "../species/registry.h"
 #include <Arduino.h>
 #include <Preferences.h>
@@ -11,6 +12,7 @@
 // time the device was off is a separate, capped step (kind-care-rules D8).
 namespace {
   const int MAX_SP = 8;                     // fixed capacity (registry has fewer)
+  static_assert(MAX_SP == herd::MAX_SLOTS, "one per-animal slot count (herd::MAX_SLOTS)");
 
   // --- v1 (magic 0x69): read only, for the one-time migration ---
   struct CareBlockV1 { uint8_t hu, th, fn, hy, poop, dead; };
