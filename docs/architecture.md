@@ -185,7 +185,7 @@ screen
     screen (`lightForEdge`: `litWake` + SLPOUT, relit at the next loop top); everything else saves when dirty
     and sleeps again. Dark minutes count as powered-on life minutes; a baby's nap counter runs in the dark.
     The armed reason is a `DarkTimer` (`Edge`, `OfflineNap`, `NapStart`, `NapEnd`, `TimeCheck`, `ClockRetry`,
-    `Blink`, and the developer's `Test`), logged `[power] timer Ns (<name>)` when it changes; `None` (no timer,
+    `Blink`, `BatteryCheck`, and the developer's `Test`), logged `[power] timer Ns (<name>)` when it changes; `None` (no timer,
     touch and BOOT only) logs `[power] timer none (touch / BOOT only)`;
   - **the battery on every dark wake** (battery-awareness D2): `readBattery()` runs right after `darkSleep()`
     returns, before anything is lit (a resting finger's unconfirmed laps at most once a second);
@@ -199,13 +199,39 @@ screen
     refreshed, dark again; only an edge lights). The pads keep their level through light sleep, so the dark point
     drives IO22 high before it sleeps or restarts, a shutdown handler does on every `esp_restart()`, and a boot
     drives IO22/16/17 high first. Nothing else lights while dark: the RGB LED's other colours stay off;
+  - **the empty stop** (battery-awareness D6): `s_battEmpty` follows the Monitor in `readBattery()`: set at Empty,
+    cleared silently at any other level, Unknown included (`[battery] empty: recovered`; the next lit wake is the
+    normal `leaveDark` + `wakeRoom`). Set while lit, the stop runs at two loop tops in `powerDarkPoint`: first
+    `battEmptyClose` (`[battery] empty: stop`) cancels what is open (a game through `setMode(Normal)` with
+    `s_gameNoResult`, so `gameFinish` counts nothing and the best stays; bath, bedtime; picker and keypad through
+    `powerCancelModals("empty")`) and swallows the finger, and that pass's `lv_timer_handler` runs the panels'
+    async deletes (a closed keypad stays pending, `s_nameHeld`, until a lit wake after the recovery); then
+    `power::Idle::startDark` (as a dark boot: no edge, no dim write) and the normal dark entry (charge, refresh,
+    `enterDark`); unless `pet.night()`, everything is saved and the charge-me screen shows before `enterDark`. Set on a dark wake read, it only
+    sets the flag. While empty: `lightForEdge` never lights (`[battery] empty: the edge stays dark`; the edge is
+    applied in the dark, so care gets its morning); `powerActivity` does nothing while Dark (a BOOT poll or a key
+    cannot wake it), and `leaveDark` re-forces Dark as a safety net; a touch or BOOT wake reads a whole run
+    (`RUN_READINGS`) first, so a charged cell lights normally at once, else it sets `s_chargeMeDue` and the next
+    loop top shows the charge-me screen (at night too: it was asked for) and sleeps again; `darkTimerUs` offers
+    `DarkTimer::BatteryCheck` `BATTERY_CHECK_MS` (5 min) after the last read, consumed by the read every dark wake
+    does. **The charge-me screen** (`showChargeMe`, only from the loop top) is a cream panel on `lv_layer_top()`
+    with `icon_plug_big` and `tr(ChargeMe)`, built and deleted in the call (nothing kept, like the grown-ups'
+    panels). It is static, so one `lv_refr_now` draws it (scene root hidden meanwhile), then DISPON when the panel
+    slept and one `[power] backlight 255`; then a blocking hold of 4 s that also lasts until the finger and BOOT
+    are up (at most 10 s), so the asking press cannot wake the next sleep. Nothing else runs in the hold: no
+    `lv_timer_handler` (no `touchRead`, no widget event) and no care tick (the next pass charges the gap; the
+    wake pass before it already did). The caller writes backlight 0 and puts the panel to sleep (`enterDark`
+    when the stop was lit). An empty boot (`[battery] empty at boot`, after the boot burst) draws no first
+    frame: it starts Dark like a dark boot, and a lit boot shows the charge-me screen from the first loop top;
   - **loop order is load-bearing**: `chargeCare(now)` runs before `refreshCareFlags()`, so a gap is charged under
     the flags that held for all of it. Never move a flag refresh above the care tick. Before the first dark sleep
     main charges and refreshes too (an edge in the throttle's last minute must not be slept across). Which edge woke
     the board is read from the flag flip after the wake, never from the armed timer (the light-sleep clock runs fast,
     and a 0 timer would mean "no timer");
   - **the backlight is lit in one place per path**: a lit boot at the end of `setup()` after the first frame, setup
-    mode after its first frame, a dark wake in `leaveDark` after a fresh frame. At night only a tap or BOOT lights
+    mode after its first frame, a dark wake in `leaveDark` after a fresh frame, and the charge-me screen in
+    `showChargeMe` after its frame (the empty stop, a tap or BOOT while empty, an empty lit boot). While the
+    battery is empty only the last one lights; the schedule never does. At night only a tap or BOOT lights
     it; the schedule's own lit wakes are the wake time, bedtime (untucked) and school end;
   - **dark boots** (`s_darkBoot`) draw no frame and never write a backlight above 0: `setup()` ends in `enterDark()`
     with `power::Idle::startDark`. They are the nightly time check and the clock retry (the `RTC_NOINIT` record

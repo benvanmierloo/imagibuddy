@@ -83,13 +83,13 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
 
 ## 6. The empty stop
 
-- [ ] 6.1 Add the stop (design D6 steps 1–2):
+- [x] 6.1 Add the stop (design D6 steps 1–2):
   - on Empty, close any open game, bath, bedtime overlay, picker or keypad through their cancel paths, then save everything;
   - build the "charge me" screen on `lv_layer_top()` (`plug_big` and `ChargeMe`), light it for about 4 s, delete it and go Dark;
   - skip the screen inside the night window.
 
   Verify: with `=` at 3440 during a catch game, the game closes with no result, the best is unchanged, and the charge-me screen shows and goes dark. The log shows `[battery] empty: stop` and one `[power] backlight` write for the screen.
-- [ ] 6.2 Make the empty state quiet (design D6 steps 3–4):
+- [x] 6.2 Make the empty state quiet (design D6 steps 3–4):
   - `lightForEdge` does not light while empty;
   - a touch or BOOT wake reads first, then shows the charge-me screen for 4 s and sleeps again, with the tap swallowed;
   - `DarkTimer::BatteryCheck` runs every 5 min;
@@ -99,13 +99,19 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
   - while empty, a tap shows only the charge-me screen;
   - a forced wake edge stays dark;
   - after `=` off and three reads, a tap shows the pet.
-- [ ] 6.3 Handle Empty at boot (design D6 step 5). A lit boot shows the charge-me screen and goes dark, and a dark boot stays dark. Verify: build with `-DBATTERY_FAKE_MV=3440`; the boot logs `[battery] empty at boot` and behaves as described.
-- [ ] 6.4 Update `docs/architecture.md` §3 Power: the empty flag, the charge-me screen as one more lit path, and that empty never lights for the schedule. Verify: the doc's list of lit paths matches the code.
+- [x] 6.3 Handle Empty at boot (design D6 step 5). A lit boot shows the charge-me screen and goes dark, and a dark boot stays dark. Verify: build with `-DBATTERY_FAKE_MV=3440`; the boot logs `[battery] empty at boot` and behaves as described.
+- [x] 6.4 Update `docs/architecture.md` §3 Power: the empty flag, the charge-me screen as one more lit path, and that empty never lights for the schedule. Verify: the doc's list of lit paths matches the code.
+  - *Note (2026-12-08):* the log passes (a)–(f) on the board, see the run log. Still for the maintainer:
+    - the charge-me screen's look;
+    - a real finger tap and BOOT press while empty;
+    - stopping a bath, a bedtime or the memory game, and a lit stop inside the night, argued from the code only;
+    - an open grown-ups confirm or erase panel is not closed by the stop.
 
 ## 7. Device checks (batched)
 
 - [ ] 7.1 Calibration: measure the cell with a multimeter against the `[battery]` log, set `BATTERY_SCALE`, and re-check that the reading is within 50 mV. Log both numbers.
-- [ ] 7.2 USB only, no cell: log 2 min of readings. Verify: the level is Unknown, or a harmless steady value with no warning. If it reads plausibly low, tighten the spread limit in 1.1 and re-run.
+- [x] 7.2 USB only, no cell: log 2 min of readings. Verify: the level is Unknown, or a harmless steady value with no warning. If it reads plausibly low, tighten the spread limit in 1.1 and re-run.
+  - *Note (2026-12-08):* with the cell unplugged, 25 reads over 2 min gave 4060–4126 mV (±4–18), 85–93% Ok, never Unknown. This is the harmless steady case: no warning.
 - [ ] 7.3 Run the `=` sequence on the real board, with captures ≤ 15 min:
   - plug thought and the picker's battery icon (3900, 3655);
   - blink lit and dark, none in the night (3620);

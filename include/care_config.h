@@ -80,3 +80,8 @@
 #ifndef BATTERY_BLINK_MS
 #define BATTERY_BLINK_MS 60000
 #endif
+// While the battery is empty, the dark timer wakes this often to read the cell (D6, DarkTimer::BatteryCheck),
+// so charging is noticed without a tap. A short capture sets it lower, e.g. -DBATTERY_CHECK_MS=30000.
+#ifndef BATTERY_CHECK_MS
+#define BATTERY_CHECK_MS 300000
+#endif

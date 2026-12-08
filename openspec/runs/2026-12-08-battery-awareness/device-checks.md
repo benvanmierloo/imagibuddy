@@ -294,3 +294,191 @@ after:  giraffe H17 T18 F68 · groundhog H23 T27 F68 · panda H17 T18 F68 · dra
  While day was forced, the baby's nap counter ran (`timer 5196s (nap start)`). `N` was then a bedtime edge back onto the real night. The final normal flash boots into the real night with no override (`[care] boot at night: asleep at once`). The Hunger and Thirst caps stay until the real morning applies them again.
 
 **For the maintainer's eyes:** the red LED itself. Check that it flashes briefly in red, that no other colour shows, and that it is fully off between blinks, lit and dark, and after a restart. The log proves only the pin's timing.
+
+## Group 6: the empty stop
+
+Two test builds, a fix and a re-run of the first, then the normal build. The real clock was 23:25–23:53, inside the night window (20:00–07:00). Five captures, about 12.5 min in all.
+
+```
+PLATFORMIO_BUILD_FLAGS="-DDEBUG_KEYS -DBATTERY_READ_MS=5000 -DBATTERY_CHECK_MS=30000" bun upload   # (a), (b), (d), (e)
+PLATFORMIO_BUILD_FLAGS="-DDEBUG_KEYS -DBATTERY_FAKE_MV=3440 -DBATTERY_READ_MS=5000 -DBATTERY_CHECK_MS=30000 -DSCHEDULE_FROM_BUILD -DCARE_WAKE_MIN=1418" bun upload   # (f), (c)
+```
+
+Nobody touched the board: the presses are the script's `--boot` (DTR), and the cell was unplugged (USB only) for all of it.
+
+**(a) Empty during a catch game.** Capture 1 (`--reset`): `D` at 25 s (the pet was asleep for the night), `=` ×4 at 27 s, `v` at 33 s:
+
+```
+[battery] DEBUG fake 3440
+[battery] 3440 mV (±0) 0% Ok
+[heap] catch start: free=77060 largest8bit=25588 minfree=73596
+[play] mode 3
+[battery] 3440 mV (±0) 0% Ok
+[battery] 3440 mV (±0) 0% Empty
+[battery] blink
+[battery] empty: stop
+[heap] catch end: free=76344 largest8bit=25588 minfree=73176
+[play] catch closed by the empty stop: 2 not counted -> pts=1 best=0 (unchanged)
+[rooms] auto -> 2 (game end), already there
+[play] mode 0
+[power] backlight 255                           <- the charge-me screen's one write (it was lit at 255 already)
+[battery] charge me: shown (131 ms to light)
+[battery] charge me: 4002 ms
+[save] write groundhog last-seen 1796768878
+[power] backlight 0
+[heap] dark: free=76344 largest8bit=25588 minfree=72948
+[power] timer 26s (battery check)
+```
+
+In this first build the save came after the screen. That was fixed (everything is saved before the screen, then `enterDark` saves once more) and re-checked in capture 3 below.
+
+The boot line had `[play] groundhog pts=1 tricks=0 best=0`: the 2 caught were not counted, so no play point, no best and no banner. The heap at dark equals the heap at the game's end.
+
+**(e) BatteryCheck wakes while empty and dark.** They come every 30 s after the last read. When the blink is due sooner (day was forced), its wake comes first. Every wake reads, then sleeps again with no backlight write:
+
+```
+[power] wake timer gap=26532ms heap=76344 sleep#1
+[battery] 3440 mV (±0) 0% Empty
+[power] timer 29s (blink)
+[power] wake timer gap=29933ms heap=76344 sleep#2
+[battery] 3440 mV (±0) 0% Empty
+[battery] blink
+[power] timer 30s (battery check)
+```
+
+**(b) A BOOT press while empty: only the charge-me screen.** At 120 s:
+
+```
+[power] wake boot gap=20731ms heap=76344 sleep#3
+[battery] 3440 mV (±0) 0% Empty                 <- the burst of RUN_READINGS
+[battery] 3440 mV (±0) 0% Empty
+[battery] 3440 mV (±0) 0% Empty
+[battery] empty: charge-me screen (asked)
+[power] backlight 255
+[battery] charge me: shown (138 ms to light)
+[battery] charge me: 4001 ms
+[power] backlight 0
+[power] timer 26s (battery check)
+```
+
+There was no `[power] awake`, no `[rooms] auto` and no `[power] lit`. The heap was 76344 before and after.
+
+**(d) Recovery.** `=` at 122 s, sent inside the 4 s hold, was taken by the next timer wake (`[battery] DEBUG fake off`). That wake had already read the fake 3440, and the next one read the real ADC. Then BOOT at 170 s:
+
+```
+[power] wake timer gap=9062ms heap=76196 sleep#5
+[battery] 4086 mV (±12) 88% Empty
+[power] wake boot gap=9870ms heap=76196 sleep#6
+[battery] 4072 mV (±6) 87% Empty
+[battery] 4066 mV (±4) 86% Ok                   <- the third real reading of the run: Empty -> Ok in one step
+[battery] 4062 mV (±8) 85% Ok
+[battery] empty: recovered
+[power] awake
+[rooms] auto -> 2 (wake: day), already there
+[power] backlight 255
+[power] lit in 170ms
+```
+
+**(f) Empty at boot, lit, then dark.** Capture 2 (`--reset`, a fake of 3440 from boot, the night shifted to 20:00–23:38). The boot burst gives Empty before LVGL. No first frame is drawn and nothing lights until the charge-me screen:
+
+```
+[battery] 3440 mV (±0) --% Unknown
+[battery] 3440 mV (±0) --% Unknown
+[battery] 3440 mV (±0) 0% Empty
+[battery] empty at boot
+[power] backlight 0                             <- setup()'s pin-low write, as on every boot
+[care] boot at night: asleep at once
+[power] backlight 0                             <- enterDark (no [heap] first frame line)
+[care] empty boot H21 T24 ... night1 ...
+[power] backlight 255
+[battery] charge me: shown (248 ms to light)    <- SLPOUT + the frame + DISPON
+[battery] charge me: 4001 ms
+[power] backlight 0
+[power] timer 25s (battery check)
+```
+
+A lit boot inside the night window still shows the screen: a power-on is asked-for light, like a tap. A BOOT press at 60 s showed it again, as in (b). `!` was sent inside that hold and taken at the next timer wake, so the abort happened at night:
+
+```
+[power] DEBUG: abort (a crash at night must boot dark)
+rst:0xc (SW_CPU_RESET),boot:0x17 (SPI_FAST_FLASH_BOOT)
+[battery] 3440 mV (±0) 0% Empty
+[battery] empty at boot
+[power] dark boot (reset at night, reset reason 4): the backlight stays 0
+[power] backlight 0
+[power] backlight 0
+[care] dark boot H21 T24 ... night1 ...
+[power] timer 29s (battery check)               <- no backlight 255, no charge-me screen
+```
+
+**(c) A wake edge while empty stays dark.** At 23:38, still in capture 2:
+
+```
+[power] timer 1s (edge)
+[power] wake timer gap=1809ms heap=77872 sleep#6
+[battery] 3440 mV (±0) 0% Empty
+[care] night end H21 T24 ... night0 ...
+[power] edge wake (lights)
+[battery] empty: the edge stays dark
+[care] morning appetite H21 T24 ...
+[grove] groundhog day=20795 stars=15 good=0 lvl=0 reveal=0 (starsDay 20795, credited 0) (wake)
+[battery] blink
+[power] timer 30s (battery check)
+```
+
+The care got its morning in the dark. There was no backlight write until the end of the capture.
+
+**Capture 3: the picker path, the save order, the heap.** The fixed build is the capture 1 build. `--reset`, `D`, `P` (the picker), `=` ×4, `h` every 5 s, then three BOOT presses 10 s apart:
+
+```
+[battery] 3440 mV (±0) 0% Empty
+[picker] battery 0 steps red
+[battery] blink
+[battery] empty: stop
+[power] picker closed (empty)
+[heap] picker closed: free=58088 largest8bit=7668 minfree=54968    <- the panel's async delete is still pending
+[save] write groundhog last-seen 1796770198      <- saved before the screen
+[power] backlight 255
+[battery] charge me: shown (130 ms to light)
+[battery] charge me: 4002 ms
+[save] write groundhog last-seen 1796770202      <- enterDark
+[power] backlight 0
+[heap] dark: free=77032 largest8bit=13812 minfree=54968    <- the pass between the two steps deleted the picker
+[power] wake boot gap=16786ms heap=77032 sleep#1   -> burst, charge me 4001 ms, backlight 0
+[power] wake boot gap=5834ms heap=77032 sleep#2    -> burst, charge me 4001 ms, backlight 0
+[power] wake boot gap=5784ms heap=77032 sleep#3    -> burst, charge me 4002 ms, backlight 0
+```
+
+`h` at 46 s came while the board was empty and dark. It was taken at the next wake and lit nothing.
+
+**Heap.** The charge-me screen keeps nothing:
+- Capture 3 stays at 77032 across three screens in one boot.
+- Capture 1 stays at 76344 across two.
+- Capture 2 dropped 80 B over each of its two BOOT screens' wake passes (78016 → 77936, 77952 → 77872). Each was the first press after a boot. It then stayed flat at 77872 for the next four wakes. That looks like a one-time allocation after boot, not a cost per screen.
+
+**7.2 (USB only, no cell).** After `=` off, the pet was lit for 2 min with reads every 5 s (capture 1, 175–300 s; `h` kept it awake). The readings were plausible and steady, at Ok:
+
+```
+[battery] 4120 mV (±10) 92% Ok
+[battery] 4123 mV (±12) 92% Ok
+[battery] 4094 mV (±8) 89% Ok
+[battery] 4100 mV (±4) 90% Ok
+[battery] 4110 mV (±12) 91% Ok
+[battery] 4110 mV (±8) 91% Ok
+[battery] 4118 mV (±6) 92% Ok
+[battery] 4109 mV (±16) 91% Ok
+[battery] 4072 mV (±8) 87% Ok
+[battery] 4126 mV (±6) 93% Ok
+[battery] 4061 mV (±6) 85% Ok
+[battery] 4119 mV (±6) 92% Ok
+[battery] 4069 mV (±10) 86% Ok
+...                                             <- 25 reads from the recovery on: 4060-4126 mV, spread ±4-18, 85-93% Ok
+```
+
+So USB alone reads like a charged cell: 4.06–4.13 V with a spread of at most 18 mV, never Unknown. That is the harmless case from the design's risks: no warning ever shows. The final boot read 4124, 4120 and 4072 (Ok).
+
+**Final build.** `PLATFORMIO_BUILD_FLAGS="-DDEBUG_KEYS" bun upload` with no fake and no schedule override, flashed last at 23:52. Its boot: `night 1200-420`, `[battery] 4105 mV (±6) 91% Ok`, `[care] boot at night: asleep at once`, `[power] backlight 255`, `[heap] first frame`. The `D` override is gone with the reset.
+
+**Side effects on the pets.** There were three wake edges: `D` in captures 1 and 3, and the shifted wake time in capture 2. Each applied morning appetite and a `[grove] ... (wake)` score. Hunger and Thirst were already under the caps (H17–23, T18–27) from group 5, so neither changed them. The grove record did not move (`groundhog day=20795 stars=15 good=0`). Nobody was tucked in before or after (`tucked0`). The catch round counted nothing (`pts=1 best=0` unchanged). The final boot's herd: `giraffe H14 T13 F67 · groundhog H20 T22 F67 · panda H14 T13 F67 · dragon H20 T22 F87`. That is about 28 min of decay, partly at the day rate while day was forced or shifted.
+
+**For the maintainer's eyes:** the charge-me screen's look (the plug and "Laad me op!" on cream, placement), and a real finger tap and BOOT press while empty, including a held finger: the hold lasts until it lifts, at most 10 s.
