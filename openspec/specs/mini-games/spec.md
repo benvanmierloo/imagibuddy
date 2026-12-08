@@ -36,11 +36,15 @@ Starting a game SHALL hide the care controls and the top bar. While a game is op
 - **THEN** no care button or meter is visible, and the close control is at a screen corner
 
 ### Requirement: No care decay while playing
-While a game is open, no need SHALL decay, no poop SHALL appear and no sick or away timer SHALL advance. The time spent in the game SHALL NOT be charged to the needs when the game ends.
+While a game is open, no need SHALL decay, no poop SHALL appear and no sick or away timer SHALL advance, for the playing animal and for every other hatched animal alike. The time spent in the game SHALL NOT be charged to any animal's needs when the game ends.
 
 #### Scenario: Long memory game
 - **WHEN** Hunger is 50 and the child plays memory for 4 minutes
 - **THEN** Hunger is 50 when the child leaves the game, apart from what the game itself gives
+
+#### Scenario: The others wait too
+- **WHEN** the duck is off screen with Thirst 40 and the child plays memory with the panda for 4 minutes
+- **THEN** the duck's Thirst is still 40 when the game ends
 
 ### Requirement: Games end on their own
 A game SHALL end when its round is over, when the child taps close, or after 60 s without a touch. Ending a game SHALL return to the scene the child came from, with the pet's state otherwise unchanged.
