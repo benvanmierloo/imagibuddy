@@ -116,6 +116,14 @@ void test_grove_texts_in_both_languages(void) {
   for (int i = 1; i < 5; i++) TEST_ASSERT_TRUE(strlen(tr(TextId::GroveGrew)) + 1 + strlen(tr(ids[i])) < 48);
 }
 
+// battery-awareness D6: the empty stop's screen text, in both languages (the font-range test above covers its glyphs).
+void test_charge_me_in_both_languages(void) {
+  setLanguage(Lang::NL);
+  TEST_ASSERT_EQUAL_STRING("Laad me op!", tr(TextId::ChargeMe));
+  setLanguage(Lang::EN);
+  TEST_ASSERT_EQUAL_STRING("Charge me!", tr(TextId::ChargeMe));
+}
+
 int main(int, char**) {
   s_bootLang = language();
   UNITY_BEGIN();
@@ -125,6 +133,7 @@ int main(int, char**) {
   RUN_TEST(test_every_text_is_valid_utf8_in_font_range);
   RUN_TEST(test_room_names_in_both_languages);
   RUN_TEST(test_grove_texts_in_both_languages);
+  RUN_TEST(test_charge_me_in_both_languages);
   RUN_TEST(test_refusal_texts_fit_the_speech_bubble);
   return UNITY_END();
 }

@@ -45,6 +45,8 @@ enum class TextId : uint16_t {
   RoomBedroom, RoomBathroom, RoomGrove, RoomKitchen, RoomGames,
   // grove-and-rooms D4c, D13: the morning reveal's banner and the unlock names, in grove::Unlock order
   GroveGrew, GroveFlowers, GrovePond, GroveSwing, GroveTreehouse,
+  // battery-awareness D6: the empty stop's screen, shown with the big plug
+  ChargeMe,
   Count
 };
 

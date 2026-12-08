@@ -27,6 +27,33 @@ int percentFromMv(int mv) {
   return 0;   // not reached: the end clamps above cover every mv
 }
 
+int iconSteps(int percent) {
+  if (percent >= 75) return 4;
+  if (percent >= 50) return 3;
+  if (percent >= 25) return 2;
+  return percent > 0 ? 1 : 0;
+}
+
+Tone iconTone(Level level, int percent) {
+  switch (level) {
+    case Level::Unknown: return Tone::None;
+    case Level::Low:
+    case Level::VeryLow:
+    case Level::Empty:   return Tone::Red;
+    default:             return percent > ICON_GREEN_ABOVE ? Tone::Green : Tone::Orange;
+  }
+}
+
+const char* toneName(Tone t) {
+  switch (t) {
+    case Tone::None:   return "none";
+    case Tone::Green:  return "green";
+    case Tone::Orange: return "orange";
+    case Tone::Red:    return "red";
+  }
+  return "?";
+}
+
 namespace {
 
 bool plausible(int mv, int spreadMv) {

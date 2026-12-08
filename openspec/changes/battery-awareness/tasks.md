@@ -59,8 +59,8 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
 
 ## 4. The battery in the animal picker
 
-- [ ] 4.1 Add the `tr()` string `ChargeMe` ("Laad me op!" / "Charge me!"), used in group 6. Verify: `bun native` passes, including the font-range test.
-- [ ] 4.2 Add the battery to the picker's bottom row (design D4):
+- [x] 4.1 Add the `tr()` string `ChargeMe` ("Laad me op!" / "Charge me!"), used in group 6. Verify: `bun native` passes, including the font-range test.
+- [x] 4.2 Add the battery to the picker's bottom row (design D4):
   - narrow the back button to 104 px;
   - add a non-clickable 32×34 container with the outline, tip and fill objects;
   - `pickerBattery()` sets the steps and colour from the Monitor, is called on build and after each read while the picker is open, and hides the container when the level is Unknown.
@@ -70,8 +70,9 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
   - a tap on it does nothing;
   - with `=` off on USB only, no icon shows;
   - `[heap]` after the picker closes matches before it opened.
-- [ ] 4.3 Check the look: a sim shot of the picker with `-DBATTERY_FAKE_MV=3900` and `=3655`, if the sim builds the picker, or a device photo. Verify: the row fits within 320 px, with the icon centred on the buttons' height and clear of the gear.
-- [ ] 4.4 Docs: in `docs/architecture.md` §6 invariant 10 (the picker), mention the battery in the bottom row and that it is rebuilt with the picker. Verify: the doc matches `buildPicker()`.
+- [x] 4.3 Check the look: a sim shot of the picker with `-DBATTERY_FAKE_MV=3900` and `=3655`, if the sim builds the picker, or a device photo. Verify: the row fits within 320 px, with the icon centred on the buttons' height and clear of the gear.
+  - *Note (2026-12-08):* the sim shots (`--picker-battery`) and the device geometry log pass: the row is 200 px, or 290 px with "more", the icon is centred on y 215.5, and it sits 10 px clear of the gear. Still for the maintainer: a finger tap on the icon (the synthetic tap passed) and the colours on the real panel.
+- [x] 4.4 Docs: in `docs/architecture.md` §6 invariant 10 (the picker), mention the battery in the bottom row and that it is rebuilt with the picker. Verify: the doc matches `buildPicker()`.
 
 ## 5. The red blink
 

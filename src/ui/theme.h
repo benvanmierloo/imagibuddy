@@ -35,10 +35,15 @@ constexpr uint32_t NIGHT_TEXT  = 0xfbe9f4;   // text on navy
 
 // Care bar meters (need-pacing D6): the fill colour follows the value (core/meter.h:
 // green from 60, yellow 30-59, red below the low threshold) on a faint track. The red
-// is a meter colour only, so the palette rule still holds.
+// (and the battery icon's orange below) are status colours only, so the palette rule still holds.
 constexpr uint32_t METER_OK    = 0x3cbe6e;   // candy green (>= 60)
 constexpr uint32_t METER_MID   = SUN;        // sunshine yellow (30-59)
 constexpr uint32_t METER_LOW   = 0xf0505a;   // clear red (< 30)
+// The picker's battery icon (battery-awareness D4) reuses the meter green and red; its orange (20-40 %) is
+// the one colour the meters do not have (their middle band is yellow).
+constexpr uint32_t BATT_OK     = METER_OK;
+constexpr uint32_t BATT_MID    = 0xf59a2b;   // orange
+constexpr uint32_t BATT_LOW    = METER_LOW;
 constexpr uint32_t METER_TRACK_DAY   = 0xc8d2e6;   // track on the cream bar
 constexpr uint32_t METER_TRACK_NIGHT = NAVY_ACCENT;   // track on the navy bar
 // A resting care button (need-pacing D5): greyed out while its ring (in the button's colour) refills.

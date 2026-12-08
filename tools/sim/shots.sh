@@ -48,6 +48,13 @@ q --shot "$OUT/picker_faces.png"  --frames 2 --faces                         # e
 # cover the face or the name, and the dot on the animals button's rim, clear of the face.
 q --shot "$OUT/picker_badges.png"      --frames 2 --picker-badges
 q --shot "$OUT/picker_badges_all.png"  --frames 2 --picker-badges all
+# Battery-awareness D4: the picker's bottom row with its battery icon (3900 = green, 3 steps; 3655 = red, 1 step;
+# 0 = no cell, no icon), and the widest row with the "more" button. Look for: the row inside 320 px, the icon
+# centred on the buttons' height and clear of the gear.
+q --shot "$OUT/picker_battery_ok.png"       --frames 2 --picker-battery 3900
+q --shot "$OUT/picker_battery_low.png"      --frames 2 --picker-battery 3655
+q --shot "$OUT/picker_battery_none.png"     --frames 2 --picker-battery 0
+q --shot "$OUT/picker_battery_ok_more.png"  --frames 2 --picker-battery 3900 more
 q --shot "$OUT/animals_dot.png"        --frames 40 --room 2 --animals-dot
 q --shot "$OUT/animals_dot_away.png"   --frames 40 --page 5 --away --animals-dot
 q --shot "$OUT/swap_return.png"   --frames 40 --swap-at 20

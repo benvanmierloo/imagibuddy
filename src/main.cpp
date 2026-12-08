@@ -43,6 +43,7 @@
 #include "ui/memorygame.h"
 #include "ui/pethit.h"
 #include "ui/pickerbadge.h"
+#include "ui/pickerbattery.h"
 #include "ui/rooms.h"
 #include "ui/stars.h"
 #include "ui/grove.h"
@@ -1385,6 +1386,8 @@ static lv_obj_t* s_pkFace[PK_PAGE];          // the tile's face container (rebui
 static lv_obj_t* s_pkBadge[PK_PAGE];         // the tile's badge image (every-animal-alive D9), null when it has none
 static lv_obj_t* s_pkName[PK_PAGE];
 static lv_obj_t* s_pkMore;
+static lv_obj_t* s_pkBatt = nullptr;         // the battery icon's box in the bottom row (battery-awareness D4); null when the picker is closed
+static int s_pkBattLog = -1;                 // the last look logged (tone * 8 + steps), -1 = none yet this open: pickerBattery() logs on a change only
 static lv_obj_t* s_pkSwapping;
 static const uint32_t GEAR_HOLD_MS = 3000;   // grown-ups' gear: only a 3 s hold opens the confirm (D13)
 static const uint32_t GEAR_HINT_MS = 3000;   // a tap shows "hold for 3 s" in the title this long
@@ -1442,6 +1445,7 @@ static void pickerFill(int page) {
 }
 
 static void buildPicker();
+static void pickerBattery();            // the battery icon, from the one Monitor (defined with the battery, below)
 static void openPicker() {
   if (s_mode != Mode::Normal) return;   // the picker opens only in Normal (D2)
   buildPicker();                        // built on open, deleted on close: ~11 KB only while up
@@ -1459,6 +1463,7 @@ static void openPicker() {
 static void hidePicker() {
   if (s_pk) lv_obj_delete_async(s_pk);  // async: may be called from one of its own events
   s_pk = nullptr;
+  s_pkBatt = nullptr;                   // (deleted with the panel: pickerBattery() is a no-op until the next build)
   s_pkAskEgg = nullptr;                 // (deleted with the panel)
   s_pkAskIdx = -1;
   s_gearAt = 0;
@@ -1569,7 +1574,7 @@ static void buildPicker() {
   lv_obj_t* row = draw::obj(s_pkBody, 0, 0, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
   lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
   lv_obj_set_style_pad_column(row, 10, 0);
-  lv_obj_t* back = pickerButton(row, 120, 34, &theme::pickerButton);
+  lv_obj_t* back = pickerButton(row, 104, 34, &theme::pickerButton);   // 120 before the battery: 104 + 80 + 44 + 32 + 3 x 10 = 290 px
   lv_obj_add_event_cb(back, onPickerBack, LV_EVENT_PRESSED, nullptr);
   lv_obj_center(label(back, tr(TextId::PickBack)));
   s_pkMore = pickerButton(row, 80, 34, &theme::pickerButton);
@@ -1583,6 +1588,9 @@ static void buildPicker() {
   lv_image_set_src(gearImg, &icon_gear);
   lv_obj_center(gearImg);
   lv_obj_set_flag(gearImg, LV_OBJ_FLAG_CLICKABLE, false);
+  s_pkBatt = pickerbattery::add(row);   // after the gear; not a button: a tap on it lands on the panel, which absorbs it
+  s_pkBattLog = -1;
+  pickerBattery();
 
   // The egg confirm: egg (added when asked), question, Yes / back. Hidden until an egg's tile is tapped.
   s_pkAsk = draw::obj(s_pk, 0, 0, SCR_W, SCR_H);
@@ -1724,6 +1732,22 @@ static int s_battFakeMv = BATTERY_FAKE_MV;
 #else
 static int s_battFakeMv = 0;        // 0 = the real ADC
 #endif
+// The picker's battery icon (battery-awareness D4): steps and colour from the one Monitor, by the core's rule
+// (battery::iconSteps / iconTone; hidden while Unknown). Called from buildPicker() and after every read while the
+// picker is open; a no-op once it is closed (s_pkBatt is cleared with the panel). The widgets are touched, and
+// the line logged, only when the look changes.
+static void pickerBattery() {
+  if (!s_pkBatt) return;
+  const int pct = s_batt.percent();
+  const battery::Tone tone = battery::iconTone(s_batt.level(), pct);
+  const int steps = battery::iconSteps(pct);
+  const int look = (int)tone * 8 + steps;
+  if (look == s_pkBattLog) return;
+  s_pkBattLog = look;
+  pickerbattery::set(s_pkBatt, tone, steps);
+  if (tone == battery::Tone::None) Serial.println("[picker] battery hidden");
+  else Serial.printf("[picker] battery %d steps %s\n", steps, battery::toneName(tone));
+}
 static void readBattery(int n = 1) {
   if (WiFi.getMode() != WIFI_MODE_NULL) return;   // radio bursts sag the cell (D2): never with Wi-Fi up
   static bool s_adcReady = false;
@@ -1755,8 +1779,9 @@ static void readBattery(int n = 1) {
     if (pct >= 0) Serial.printf("[battery] %d mV (±%d) %d%% %s\n", mv, spread, pct, battery::levelName(s_batt.level()));
     else          Serial.printf("[battery] %d mV (±%d) --%% %s\n", mv, spread, battery::levelName(s_batt.level()));
   }
-  // Later groups act on the level here, after the reads: the picker's battery while it is open
-  // (group 4, pickerBattery), the red blink's level (group 5), the empty stop (group 6, s_battEmpty).
+  // Later groups act on the level here, after the reads: the red blink's level (group 5), the empty stop
+  // (group 6, s_battEmpty). The picker's battery follows while it is open (a no-op when closed).
+  pickerBattery();
 }
 #ifdef DEBUG_KEYS
 // DEBUG_KEYS '=': cycle the fake cell voltage off -> 3900 (Ok) -> 3655 (Low) -> 3620 (VeryLow) -> 3440 (Empty)
@@ -2185,6 +2210,37 @@ static void dbgTap(int x, int y) {
   s_dbgTapUntil = millis() + 120;
   s_dbgTapUp = false;
   Serial.printf("[rooms] synthetic tap at %d,%d\n", x, y);
+}
+// DEBUG_KEYS '$' (the picker open): the bottom row's boxes in screen pixels (layout updated first: flex is lazy),
+// LVGL's hit search at the battery icon's centre (the panel absorbing it is the pass), then a synthetic tap there.
+static void dbgPickerRow() {
+  if (!s_pkBatt) return;
+  lv_obj_t* row = lv_obj_get_parent(s_pkBatt);
+  lv_obj_update_layout(row);
+  lv_area_t a;
+  lv_obj_get_coords(row, &a);
+  Serial.printf("[picker] row x %d..%d (%d px of %d), y %d..%d\n", (int)a.x1, (int)a.x2, (int)lv_area_get_width(&a), (int)SCR_W, (int)a.y1, (int)a.y2);
+  static const char* const NAME[] = {"back", "more", "gear", "battery"};
+  for (uint32_t i = 0; i < lv_obj_get_child_count(row) && i < 4; i++) {
+    lv_obj_t* o = lv_obj_get_child(row, (int32_t)i);
+    lv_obj_get_coords(o, &a);
+    Serial.printf("[picker] row %s: x %d..%d (%d wide) y %d..%d%s\n", NAME[i], (int)a.x1, (int)a.x2, (int)lv_area_get_width(&a), (int)a.y1, (int)a.y2,
+                  lv_obj_is_hidden(o) ? " (hidden)" : "");
+  }
+  lv_obj_get_coords(s_pkBatt, &a);
+  for (uint32_t i = 0; i < lv_obj_get_child_count(s_pkBatt) && i < 3; i++) {
+    static const char* const PART[] = {"outline", "tip", "fill"};
+    lv_area_t p;
+    lv_obj_get_coords(lv_obj_get_child(s_pkBatt, (int32_t)i), &p);
+    Serial.printf("[picker] battery %s: x %d..%d y %d..%d (box centre y %d, clickable %d)\n", PART[i], (int)p.x1, (int)p.x2, (int)p.y1, (int)p.y2,
+                  (int)((a.y1 + a.y2) / 2), (int)lv_obj_has_flag(lv_obj_get_child(s_pkBatt, (int32_t)i), LV_OBJ_FLAG_CLICKABLE));
+  }
+  lv_point_t pt = {(int32_t)((a.x1 + a.x2) / 2), (int32_t)((a.y1 + a.y2) / 2)};
+  lv_obj_t* hit = lv_indev_search_obj(lv_layer_top(), &pt);
+  Serial.printf("[picker] hit search at %d,%d: %s (battery box clickable %d)\n", (int)pt.x, (int)pt.y,
+                hit == s_pk ? "the picker's panel (it absorbs the tap)" : hit == s_pkBatt ? "the battery box" : hit ? "another object" : "nothing",
+                (int)lv_obj_has_flag(s_pkBatt, LV_OBJ_FLAG_CLICKABLE));
+  dbgTap(pt.x, pt.y);
 }
 // DEBUG_KEYS '#' then '1'..'6': a synthetic tap on the n-th button of the page shown now (left to right).
 static bool s_dbgBarKey = false;
@@ -3534,6 +3590,7 @@ void loop() {
     else if (c == '-' && !s_pickerOpen && !s_eggOn && !namepad::isOpen()) s_pendingSwap = (activeSpeciesIndex() + speciesCount() - 1) % speciesCount();   // previous species
     else if (c == 'P' && !s_pickerOpen && !s_eggOn && !namepad::isOpen()) openPicker();
     else if (c == 'B' && s_pickerOpen) closePicker();
+    else if (c == '$' && s_pickerOpen) dbgPickerRow();   // the row's boxes, the hit search on the battery icon, a tap there
     else if (c == 'h') { logHeap("probe"); ui::sceneryStatus(); }
     else if (c == ']' || c == '[') rooms::go(rooms::current() + (c == ']' ? 1 : -1), true);   // one room (logs the change's frame times)
     else if (c == '>' || c == '<') { int x, y; rooms::debugTabCentre(c == '>', x, y); dbgTap(x, y); }   // tap a tab

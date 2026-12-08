@@ -386,6 +386,53 @@ void test_mv_and_percent_follow_the_latest_reading(void) {
   TEST_ASSERT_EQUAL(21, m.percent());
 }
 
+// --- The picker icon (design D4) -----------------------------------------------------------
+
+void test_icon_steps_follow_the_four_bands(void) {
+  TEST_ASSERT_EQUAL(4, battery::iconSteps(100));
+  TEST_ASSERT_EQUAL(4, battery::iconSteps(75));
+  TEST_ASSERT_EQUAL(3, battery::iconSteps(74));
+  TEST_ASSERT_EQUAL(3, battery::iconSteps(64));   // 3900 mV: the device check's three steps
+  TEST_ASSERT_EQUAL(3, battery::iconSteps(50));
+  TEST_ASSERT_EQUAL(2, battery::iconSteps(49));
+  TEST_ASSERT_EQUAL(2, battery::iconSteps(25));
+  TEST_ASSERT_EQUAL(1, battery::iconSteps(24));
+  TEST_ASSERT_EQUAL(1, battery::iconSteps(18));   // 3655 mV: the device check's one step
+  TEST_ASSERT_EQUAL(1, battery::iconSteps(1));
+  TEST_ASSERT_EQUAL(0, battery::iconSteps(0));
+  TEST_ASSERT_EQUAL(0, battery::iconSteps(-1));   // Unknown
+}
+
+void test_icon_tone_green_above_40_orange_from_there_down(void) {
+  using battery::Tone;
+  TEST_ASSERT_EQUAL(Tone::Green,  battery::iconTone(Level::Ok, 64));
+  TEST_ASSERT_EQUAL(Tone::Green,  battery::iconTone(Level::Ok, 41));
+  TEST_ASSERT_EQUAL(Tone::Orange, battery::iconTone(Level::Ok, 40));
+  TEST_ASSERT_EQUAL(Tone::Orange, battery::iconTone(Level::Ok, 20));
+  TEST_ASSERT_EQUAL(Tone::Orange, battery::iconTone(Level::Ok, 18));   // still Ok: the level has not debounced yet
+}
+
+void test_icon_tone_is_red_from_low_down_and_none_when_unknown(void) {
+  using battery::Tone;
+  TEST_ASSERT_EQUAL(Tone::Red,  battery::iconTone(Level::Low, 18));
+  TEST_ASSERT_EQUAL(Tone::Red,  battery::iconTone(Level::Low, 24));      // rising, still Low: red until the margin clears
+  TEST_ASSERT_EQUAL(Tone::Red,  battery::iconTone(Level::VeryLow, 13));
+  TEST_ASSERT_EQUAL(Tone::Red,  battery::iconTone(Level::Empty, 0));
+  TEST_ASSERT_EQUAL(Tone::None, battery::iconTone(Level::Unknown, -1));
+  TEST_ASSERT_EQUAL_STRING("orange", battery::toneName(Tone::Orange));
+}
+
+void test_icon_follows_a_settled_monitor(void) {
+  const Monitor ok = settledAt(3900);   // 64% Ok
+  TEST_ASSERT_EQUAL(3, battery::iconSteps(ok.percent()));
+  TEST_ASSERT_EQUAL(battery::Tone::Green, battery::iconTone(ok.level(), ok.percent()));
+  const Monitor low = settledAt(3655);  // 18% Low
+  TEST_ASSERT_EQUAL(1, battery::iconSteps(low.percent()));
+  TEST_ASSERT_EQUAL(battery::Tone::Red, battery::iconTone(low.level(), low.percent()));
+  const Monitor none;                   // Unknown
+  TEST_ASSERT_EQUAL(battery::Tone::None, battery::iconTone(none.level(), none.percent()));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_table_end_points_and_midpoint);
@@ -426,5 +473,9 @@ int main(int, char**) {
   RUN_TEST(test_start_lands_in_the_level_the_latest_reading_gives);
   RUN_TEST(test_start_after_unknown_forgets_the_old_level);
   RUN_TEST(test_mv_and_percent_follow_the_latest_reading);
+  RUN_TEST(test_icon_steps_follow_the_four_bands);
+  RUN_TEST(test_icon_tone_green_above_40_orange_from_there_down);
+  RUN_TEST(test_icon_tone_is_red_from_low_down_and_none_when_unknown);
+  RUN_TEST(test_icon_follows_a_settled_monitor);
   return UNITY_END();
 }

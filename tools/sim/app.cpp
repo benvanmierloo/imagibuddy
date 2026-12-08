@@ -12,6 +12,8 @@
 #include "ui/theme.h"            // the real candy chrome (candy-redesign groups 1-2)
 #include "ui/actionbar.h"
 #include "ui/pickerbadge.h"   // the picker tiles' badges (firmware: pickerFill)
+#include "ui/pickerbattery.h" // the picker row's battery icon (firmware: buildPicker / pickerBattery)
+#include "core/battery.h"      // the rule behind it: iconSteps / iconTone
 #include "ui/stars.h"
 #include "ui/icons.h"
 #include "ui/hud.h"
@@ -653,6 +655,73 @@ void showPickerBadges(bool all) {
     if (hatched) pickerbadge::add(t, list[i]);   // after the face, as pickerFill does
   }
   printf("[sim] picker badges: %d tiles\n", (int)shown);
+}
+
+void showPickerBattery(int mv, bool more) {
+  const int32_t COLS = 4, TW = 72, TH = 80, GAP = 5, ICON = 64, EGGH = 54;
+  lv_obj_t* pk = rect(lv_layer_top(), 0, 0, SCR_W, SCR_H);
+  lv_obj_add_style(pk, &theme::pickerPanel, 0);
+  lv_obj_t* body = draw::obj(pk, 0, 0, SCR_W, SCR_H);   // as buildPicker: a centred column
+  lv_obj_set_flex_flow(body, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_flex_align(body, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_row(body, GAP, 0);
+  lv_label_set_text(lv_label_create(body), tr(TextId::PickChoose));
+
+  lv_obj_t* grid = draw::obj(body, 0, 0, COLS * TW + (COLS - 1) * GAP, LV_SIZE_CONTENT);
+  lv_obj_set_flex_flow(grid, LV_FLEX_FLOW_ROW_WRAP);
+  lv_obj_set_style_pad_row(grid, GAP, 0);
+  lv_obj_set_style_pad_column(grid, GAP, 0);
+  for (int i = 0; i < SPECIES_COUNT && i < 8; i++) {   // as showPickerNames: the first two hatched, the rest eggs
+    const bool noRig = i == SPECIES_COUNT - 1 && SPECIES_COUNT > 3;
+    const bool hatched = i < 2 && !noRig;
+    lv_obj_t* t = draw::obj(grid, 0, 0, TW, TH);
+    lv_obj_add_style(t, &theme::pickerTile, 0);
+    if (i == 0) {
+      lv_obj_set_style_border_width(t, 3, 0);
+      lv_obj_set_style_border_color(t, theme::col(theme::PINK_DEEP), 0);
+    }
+    lv_obj_t* f = hatched ? buildFaceIcon(t, SPECIES[i].parts, ICON) : egg::drawIcon(t, &SPECIES[i].egg, EGGH);
+    if (f) lv_obj_align(f, LV_ALIGN_TOP_MID, 0, hatched ? 2 : 2 + (ICON - EGGH) / 2);
+    lv_obj_t* l = lv_label_create(t);
+    lv_obj_set_width(l, TW - 4);
+    lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_CLIP);
+    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_text(l, SPECIES[i].name);
+    lv_obj_align(l, LV_ALIGN_BOTTOM_MID, 0, -1);
+  }
+
+  // The bottom row, the firmware's numbers: back 104, more 80 (only past eight animals), gear 44, battery 32, 10 apart.
+  lv_obj_t* row = draw::obj(body, 0, 0, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+  lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+  lv_obj_set_style_pad_column(row, 10, 0);
+  auto button = [&](int32_t w) {
+    lv_obj_t* b = draw::obj(row, 0, 0, w, 34);
+    lv_obj_add_style(b, &theme::pickerButton, 0);
+    lv_obj_set_style_border_width(b, 0, 0);
+    return b;
+  };
+  auto textButton = [&](int32_t w, const char* text) {
+    lv_obj_t* l = lv_label_create(button(w));
+    lv_label_set_text(l, text);
+    lv_obj_center(l);
+  };
+  textButton(104, tr(TextId::PickBack));
+  if (more) textButton(80, tr(TextId::PickMore));
+  lv_obj_t* gear = button(44);
+  lv_obj_t* gearImg = lv_image_create(gear);
+  lv_image_set_src(gearImg, &icon_gear);
+  lv_obj_center(gearImg);
+  lv_obj_t* box = pickerbattery::add(row);
+  battery::Monitor mon;
+  for (int i = 0; i < battery::RUN_READINGS; i++) mon.feed(mv, 0, 0);   // the boot burst: lands straight in the level
+  const battery::Tone tone = battery::iconTone(mon.level(), mon.percent());
+  const int steps = battery::iconSteps(mon.percent());
+  pickerbattery::set(box, tone, steps);
+  lv_obj_update_layout(row);
+  lv_area_t a;
+  lv_obj_get_coords(row, &a);
+  printf("[sim] picker battery: %d mV -> %d%% %s: %d steps %s; row x %d..%d (%d px)%s\n", mv, mon.percent(), battery::levelName(mon.level()), steps,
+         battery::toneName(tone), (int)a.x1, (int)a.x2, (int)lv_area_get_width(&a), more ? " (with more)" : "");
 }
 
 void showNamepad(const char* prefill, bool accents) {

@@ -64,6 +64,11 @@ void showPickerNames();
 // The firmware's picker with each tile's badge (every-animal-alive D9): tiles hatched with food, moon, house and
 // none (the active tile ringed), the rest eggs with none. all = every badge kind in eight tiles.
 void showPickerBadges(bool all);
+// The firmware's picker as buildPicker lays it out (a centred flex column: title, tile grid, bottom row), with the
+// battery icon at the end of the row from ui/pickerbattery (the firmware's own call) for a Monitor settled at `mv`
+// (battery-awareness D4; 0 = no cell: no icon). `more` adds the "more" button, as the firmware shows it past eight
+// animals: the widest row. The sim cannot run buildPicker, so this row is a copy: its widths come from the same numbers.
+void showPickerBattery(int mv, bool more);
 // The naming keypad (hatch-and-grow 3.2), pre-filled; accents = the accent pad open.
 void showNamepad(const char* prefill, bool accents);
 // A species swap away and back: detach (a sprite species takes over and

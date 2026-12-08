@@ -70,6 +70,17 @@ const char* levelName(Level l);
 // Cell millivolts -> 0..100, integer maths, rounded to nearest. >= 4200 is 100, <= 3450 is 0.
 int percentFromMv(int mv);
 
+// The picker's battery icon (battery-awareness D4): how it fills and what colour it takes.
+// Steps: 4 for >= 75%, 3 for >= 50%, 2 for >= 25%, 1 for anything above 0, else 0 (also for -1).
+// Tone: None while Unknown (no icon). Red from Low down (Low, VeryLow, Empty: the level decides, so
+// the icon agrees with the plug thought). Otherwise green above 40%, orange from there down.
+constexpr int ICON_STEPS = 4;
+constexpr int ICON_GREEN_ABOVE = 40;
+enum class Tone : uint8_t { None, Green, Orange, Red };
+int iconSteps(int percent);
+Tone iconTone(Level level, int percent);
+const char* toneName(Tone t);   // "none" / "green" / "orange" / "red", for logs
+
 class Monitor {
 public:
   // One averaged reading: cell millivolts, the min-max spread of its samples, and the time

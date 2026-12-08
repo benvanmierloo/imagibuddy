@@ -21,6 +21,7 @@
 //                 [--needs H,T,F,C] [--name N] [--age A] [--badge B]      (top bar, candy-redesign)
 //                 [--rest feed|drink,STEP ...]   (a resting care button: greyed out, ring at STEP x 15 degrees; 24 = normal)
 //                 [--picker-badges [all]]   (the picker with each tile's badge, every-animal-alive D9: food, moon, house, none; all = every kind)
+//                 [--picker-battery MV [more]]   (the picker as the firmware lays it out, with its battery icon for a cell at MV millivolts, e.g. 3900 / 3655; 0 = no cell: no icon; more = with the "more" button, the widest row)
 //                 [--animals-dot]   (the animals button's marker dot on the Grove's bar; implies --scene; combine with --page 5 for the away page)
 //                 [--page N] [--not-now ID ...]   (the room bar, grove-and-rooms D3: 0 Bedroom 1 Bathroom 2 Grove 3 Kitchen
 //                                                  (default) 4 Games corner 5 Grove away; a pale "not now" button by ui::Btn id)
@@ -209,6 +210,8 @@ int main(int argc, char** argv) {
   int nRests = 0, restId[3], restStep[3];   // --rest BTN,STEP (repeatable)
   bool say = false, langEn = false, pickerNames = false, namepad = false, accents = false;
   int pickerBadges = 0;                  // 1 = --picker-badges, 2 = --picker-badges all
+  int pickerBattMv = -1;                 // --picker-battery MV (-1 = off)
+  bool pickerBattMore = false;           // ... [more]
   bool animalsDot = false;               // --animals-dot
   const char* namepadText = "";
   int dateM = 0, dateD = 0, bdayM = 0, bdayD = 0;
@@ -329,6 +332,7 @@ int main(int argc, char** argv) {
     else if (!strcmp(a, "--faces")) faces = true;
     else if (!strcmp(a, "--picker-names")) pickerNames = true;
     else if (!strcmp(a, "--picker-badges")) { pickerBadges = 1; if (i + 1 < argc && !strcmp(argv[i + 1], "all")) { pickerBadges = 2; i++; } }
+    else if (!strcmp(a, "--picker-battery")) { if (!(v = next()) || (pickerBattMv = atoi(v)) < 0) return usage(a); if (i + 1 < argc && !strcmp(argv[i + 1], "more")) { pickerBattMore = true; i++; } }
     else if (!strcmp(a, "--animals-dot")) { animalsDot = true; scene = true; }
     else if (!strcmp(a, "--namepad")) { namepad = true; if (i + 1 < argc && strncmp(argv[i + 1], "--", 2)) namepadText = argv[++i]; }
     else if (!strcmp(a, "--accents")) accents = true;   // the picker's tile grid over the scene
@@ -379,6 +383,7 @@ int main(int argc, char** argv) {
   if (faces) app::showFaces();
   if (pickerNames) app::showPickerNames();
   if (pickerBadges) app::showPickerBadges(pickerBadges == 2);
+  if (pickerBattMv >= 0) app::showPickerBattery(pickerBattMv, pickerBattMore);
   if (animalsDot) app::setMarker(true);
   if (namepad) app::showNamepad(namepadText, accents);
   if (eggWarmth >= 0) app::showEgg(eggWarmth);
