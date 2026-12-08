@@ -9,7 +9,7 @@ rewrites byte-identical PNGs. Edit a shape here (or replace a PNG in img/ui/ wit
 your own art at 4x size) and run `bun run icons` to regenerate src/ui/icons.{c,h}.
 
 Sizes (target px; the PNG here is 4x): actions + context + game/bubble pictures 20, particles 12,
-cake 40x42, pumpkin 26x22. The four need icons (12 / 16 px) are made from the
+cake 40x42, pumpkin 26x22, plug 40 and 64. The four need icons (12 / 16 px) are made from the
 bowl / drop / ball / soap sources by ui_icons.py, and so are the four 40 px wish
 icons (books-tricks-wishes D9) from glass / ball / soap / medicine.
 """
@@ -313,6 +313,60 @@ def sun():
     save(im, "sun")
 
 
+def plug(size, name):
+    """An electrical plug with a yellow lightning bolt: the 'charge me' picture (battery-awareness D3, D6).
+    The same drawing at two sizes, wish_plug in the thought bubble (40) and plug_big on the charge-me screen (64).
+    Drawn straight at the size, in 40-unit design coordinates scaled by u: two grey metal prongs, a green body
+    with a darker outline (the weight of the glass), a strain-relief neck with a short cable that curls to the
+    right, and a sunny bolt. Green reads as 'charging' and keeps clear of the pink ball and the blue glass."""
+    u = size / 40.0
+    im, d = canvas(size, size)
+    METAL, METAL_D = (0xD3, 0xDB, 0xE8, 255), (0x55, 0x66, 0x84, 255)
+
+    def P(*pts):
+        return [(x * u * K, y * u * K) for x, y in pts]
+
+    def B(x0, y0, x1, y1):
+        return [x0 * u * K, y0 * u * K, x1 * u * K, y1 * u * K]
+
+    def W(w):
+        return max(1, int(round(w * u * K)))
+
+    def bez(p0, p1, p2, p3, n=24):
+        out = []
+        for i in range(n + 1):
+            t = i / n
+            a, b, c, e = (1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3
+            out.append((a * p0[0] + b * p1[0] + c * p2[0] + e * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + e * p3[1]))
+        return out
+
+    for x0 in (10.4, 24.1):                                                   # prongs, under the body
+        d.rounded_rectangle(B(x0, 1.0, x0 + 5.5, 14.5), radius=1.6 * u * K, fill=METAL, outline=METAL_D, width=W(1.6))
+        d.rounded_rectangle(B(x0 + 1.3, 3.2, x0 + 2.4, 9.0), radius=0.5 * u * K, fill=WHITE)           # shine
+
+    cable = bez((20, 32), (20, 38.6), (27, 39.8), (32.6, 35.4))              # cable: dark edge, then the core
+    d.line(P(*cable), fill=GREEN_D, width=W(5.4), joint="curve")
+    for p in (cable[0], cable[-1]):
+        circle(d, p[0] * u, p[1] * u, 2.7 * u, GREEN_D)
+    d.line(P(*cable), fill=GREEN, width=W(3.4), joint="curve")
+    for p in (cable[0], cable[-1]):
+        circle(d, p[0] * u, p[1] * u, 1.7 * u, GREEN)
+
+    d.rounded_rectangle(B(14.4, 28.6, 25.6, 34.0), radius=2.2 * u * K, fill=GREEN, outline=GREEN_D, width=W(1.7))   # neck
+    d.rounded_rectangle(B(6.2, 11.2, 33.8, 32.0), radius=7.0 * u * K, fill=GREEN, outline=GREEN_D, width=W(1.9))    # body
+    d.rounded_rectangle(B(9.2, 14.4, 11.0, 22.4), radius=0.9 * u * K, fill=(255, 255, 255, 170))                    # shine
+
+    bolt = [(23.0, 12.4), (13.2, 22.6), (19.4, 22.6), (16.6, 30.6), (27.0, 18.8), (21.2, 18.8)]       # lightning bolt
+    d.polygon(P(*bolt), fill=SUN)
+    d.line(P(*bolt, bolt[0]), fill=SUN_D, width=W(1.1), joint="curve")
+
+    # centre the picture on the canvas from its own extent (the cable curls to one side)
+    x0, y0, x1, y1 = im.getchannel("A").getbbox()
+    shifted = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    shifted.paste(im, (int(round((im.width - (x1 - x0)) / 2 - x0)), int(round((im.height - (y1 - y0)) / 2 - y0))))
+    save(shifted, name)
+
+
 # ----------------------------------------------------------------- particles (12 px)
 def particles():
     im, d = canvas(12, 12)
@@ -393,6 +447,8 @@ def pumpkin():
 def main():
     for f in (bowl, drop, ball, soap, glass, book, house, medicine, moon, gear, treat, catch, memory, sun, particles, cake, pumpkin):
         f()
+    plug(40, "wish_plug")      # drawn at its own size (wish_* are 40 px; the others are the 20 px sources shown at 40)
+    plug(64, "plug_big")
     print("wrote img/ui/*.png (4x sources)")
 
 

@@ -31,6 +31,8 @@ extern const lv_image_dsc_t icon_wish_glass;   /* 40x40 */
 extern const lv_image_dsc_t icon_wish_ball;   /* 40x40 */
 extern const lv_image_dsc_t icon_wish_soap;   /* 40x40 */
 extern const lv_image_dsc_t icon_wish_medicine;   /* 40x40 */
+extern const lv_image_dsc_t icon_wish_plug;   /* 40x40 */
+extern const lv_image_dsc_t icon_plug_big;   /* 64x64 */
 extern const lv_image_dsc_t icon_p_heart;   /* 12x12 */
 extern const lv_image_dsc_t icon_p_star;   /* 12x12 */
 extern const lv_image_dsc_t icon_p_spark;   /* 12x12 */

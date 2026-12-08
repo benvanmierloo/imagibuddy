@@ -46,15 +46,16 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
 
 ## 3. The pet asks to be charged
 
-- [ ] 3.1 Draw `wish_plug` (40 px) and `plug_big` (64 px) in `tools/draw_ui_icons.py`, then run `bun run icons:draw && bun run icons`. Verify: `src/ui/icons.{c,h}` hold both images, and the PNGs look right when opened.
-- [ ] 3.2 Add the plug to `bubbleTick` (design D3, spec "The pet asks to be charged"):
+- [x] 3.1 Draw `wish_plug` (40 px) and `plug_big` (64 px) in `tools/draw_ui_icons.py`, then run `bun run icons:draw && bun run icons`. Verify: `src/ui/icons.{c,h}` hold both images, and the PNGs look right when opened.
+- [x] 3.2 Add the plug to `bubbleTick` (design D3, spec "The pet asks to be charged"):
   - with no wish, it replaces the daydream turn, in any mood;
   - with a wish, every third shown bubble is the plug;
   - it is not tappable;
   - it logs `[bubble] plug`.
 
   Verify: with `=` at 3655 and a content pet, the log shows `[bubble] plug` and no `dream`. With `d` withheld (Thirst < 40), the pattern is wish, wish, plug.
-- [ ] 3.3 Check the look. Take a sim shot, or a device photo if the sim can't fake a battery, of the plug bubble on the panda and on one other animal. Verify: the bubble is clear of the tabs and the plug reads as a plug.
+- [x] 3.3 Check the look. Take a sim shot, or a device photo if the sim can't fake a battery, of the plug bubble on the panda and on one other animal. Verify: the bubble is clear of the tabs and the plug reads as a plug.
+  - *Note (2026-12-08):* the sim shots (`--wish plug`, all seven animals) read clearly. The sim draws no tabs: by the numbers, the cloud's right edge is at most x 261 and the right tab starts at 288. A device photo against the real tabs is optional, for the maintainer.
 
 ## 4. The battery in the animal picker
 

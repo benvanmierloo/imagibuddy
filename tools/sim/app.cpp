@@ -126,7 +126,7 @@ lv_obj_t* s_prop = nullptr;   // stand-in for the kick ball
 lv_obj_t* s_eatImg = nullptr;   // the meal / snack image (anim::showEat)
 lv_obj_t* s_glass = nullptr;    // the drink glass
 int s_eatKind = 0, s_glassFill = 100;   // 0 meal, 1 snack, 2 drink
-enum Anim { A_NONE, A_EAT, A_KICK, A_DREAM, A_WISH };
+enum Anim { A_NONE, A_EAT, A_KICK, A_DREAM, A_WISH, A_PLUG };
 int s_dreamIdx = 0;               // the daydream picture (Species::dreams index)
 Wish s_wish = Wish::None;         // the wish picture (A_WISH)
 Anim s_anim = A_NONE;
@@ -347,8 +347,9 @@ void tick(const RigInput& in0) {
     }
   }
   const void* thought = nullptr;
-  if ((s_anim == A_DREAM || s_anim == A_WISH) && live) {
+  if ((s_anim == A_DREAM || s_anim == A_WISH || s_anim == A_PLUG) && live) {
     if (t >= DREAM_MS) s_anim = A_NONE;
+    else if (s_anim == A_PLUG) thought = &icon_wish_plug;   // as bubbleTick's plug (main.cpp)
     else if (s_anim == A_WISH) thought = anim::wishPicture(s_wish);
     else if (activeSpecies().dreamN > 0) thought = activeSpecies().dreams[s_dreamIdx % activeSpecies().dreamN];
   }
@@ -704,6 +705,10 @@ void playDaydream(uint32_t now_ms, int index) {
 void playWish(uint32_t now_ms, Wish w) {
   s_anim = A_WISH; s_animT0 = now_ms; s_wish = w;
   printf("[sim] wish %d%s\n", (int)w, anim::wishPicture(w) ? "" : " (no picture: no bubble)");
+}
+void playPlug(uint32_t now_ms) {
+  s_anim = A_PLUG; s_animT0 = now_ms;
+  printf("[sim] plug\n");
 }
 void playTrick(int kind, uint32_t now) { s_trickOn = true; s_trick = (play::Trick)kind; s_trickT0 = now; s_trickKey = 0xFF; }
 void playIdle(const char* name) { s_rig.playIdle(name); printf("[sim] idle %s\n", name); }

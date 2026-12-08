@@ -2626,17 +2626,26 @@ static const char* const WISH_NAME[] = {"none", "food", "drink", "play", "clean"
 // Once per frame (D8): a wish first (3.8 s on, the next wish 12 s after it hides), else while Happy the
 // next daydream (the next one 20 s after). Only on the plain home screen with a hatched, awake pet and
 // nothing else going on; a pause, a changed or granted wish, or a mood change hides it at once.
+// While the cell is Low / VeryLow (battery-awareness D3) the plug is a third kind under the same gate: with
+// no wish it takes the daydream's turn, in any mood; with a wish, every third bubble is the plug (wish, wish,
+// plug), so a wish still shows at least every 32 s. It is never tappable and only a pause or a recovered
+// battery hides it early.
 // Returns the picture to show (nullptr = none).
 static const void* bubbleTick(uint32_t now) {
   BubbleAnim& b = s_bubble;
   const Emotion e = shownEmotion();
+  const battery::Level bl = s_batt.level();
+  const bool lowBatt = bl == battery::Level::Low || bl == battery::Level::VeryLow;
+  if (!lowBatt) b.wishRun = 0;   // the every-third count only runs while the plug is asked for
   const bool allowed = activeLife().kind == (uint8_t)life::Kind::Hatched && petShownNow() &&
                        !slp.active && !pet.napping() && !pet.stageNapping() && !pet.nightSleeping() &&
                        !eat.active && !play_.active && !cln.active && s_mode == Mode::Normal && !s_party.active &&
                        !s_pickerOpen && !namepad::isOpen() && !pet_view::tricking() && e != Emotion::Reading;
   const Wish w = pet.wish();
   if (b.active) {
-    const char* why = !allowed ? "paused" : w != b.what ? "wish changed"
+    const char* why = !allowed ? "paused"
+                    : b.plug ? (lowBatt ? nullptr : "battery")   // no wish / mood rule: it shows in any mood, beside a wish
+                    : w != b.what ? "wish changed"
                     : (b.what == Wish::None && e != Emotion::Happy) ? "mood" : nullptr;
     if (why || now - b.start >= BUBBLE_ON_MS) {
       if (why) Serial.printf("[bubble] hide (%s)\n", why);
@@ -2646,18 +2655,25 @@ static const void* bubbleTick(uint32_t now) {
   }
   const Species& sp = activeSpecies();
   if (!b.active && allowed && (int32_t)(now - b.next) >= 0) {
-    if (w != Wish::None) {
+    const bool dreamTurn = (int32_t)(now - b.next) >= (int32_t)(DREAM_GAP_MS - WISH_GAP_MS);
+    if (lowBatt && (w != Wish::None ? b.wishRun >= 2 : dreamTurn)) {
+      b.active = true; b.start = now; b.what = Wish::None; b.plug = true; b.wishRun = 0;
+      b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
+      Serial.println("[bubble] plug");
+    } else if (w != Wish::None) {
       if (anim::wishPicture(w)) {
-        b.active = true; b.start = now; b.what = w; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;   // (a hide moves it)
+        b.active = true; b.start = now; b.what = w; b.plug = false; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;   // (a hide moves it)
+        if (lowBatt) b.wishRun++;
         Serial.printf("[bubble] wish %s\n", WISH_NAME[(int)w]);
       }
-    } else if (e == Emotion::Happy && sp.dreamN > 0 && (int32_t)(now - b.next) >= (int32_t)(DREAM_GAP_MS - WISH_GAP_MS)) {
+    } else if (e == Emotion::Happy && sp.dreamN > 0 && dreamTurn) {
       b.dream = (b.dream + 1) % sp.dreamN;
-      b.active = true; b.start = now; b.what = Wish::None; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
+      b.active = true; b.start = now; b.what = Wish::None; b.plug = false; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
       Serial.printf("[bubble] dream %d\n", b.dream);
     }
   }
   if (!b.active) return nullptr;
+  if (b.plug) return &icon_wish_plug;
   if (b.what != Wish::None) return anim::wishPicture(b.what);
   return b.dream < sp.dreamN ? sp.dreams[b.dream] : nullptr;
 }
@@ -2865,7 +2881,7 @@ static void dbgShortcutTap(int k) {
   int x = 30, y = hud::TAP_H / 2;   // 5: the name, at the top left
   if (k == 0) {
     if (!anim::thoughtCentre(x, y)) { Serial.println("[rooms] debug tap: no thought bubble shown"); return; }
-    Serial.printf("[rooms] debug tap on the thought bubble (%s)\n", s_bubble.what == Wish::None ? "daydream" : WISH_NAME[(int)s_bubble.what]);
+    Serial.printf("[rooms] debug tap on the thought bubble (%s)\n", s_bubble.plug ? "plug" : s_bubble.what == Wish::None ? "daydream" : WISH_NAME[(int)s_bubble.what]);
   } else if (k <= 4) {
     hud::debugMeterCentre(k - 1, x, y);
   }
@@ -3902,7 +3918,7 @@ void loop() {
   const bool playing = play_.active;
   anim::showEat(eat.active, now - eat.start, (Consume)eat.kind);
   anim::showSleepZ(slp.active, now - slp.start);
-  anim::showThought(s_bubble.active && !fx::speaking(), thought, s_bubble.what != Wish::None);   // only a wish is tappable (D7)
+  anim::showThought(s_bubble.active && !fx::speaking(), thought, s_bubble.what != Wish::None);   // only a wish is tappable (D7); the plug has what == None, so a press falls through to the pet
   anim::showButterfly(playing && play_.kind == PLAY_BUTTERFLY, now - play_.start, PLAY_MS[PLAY_BUTTERFLY]);
   anim::showBubbles(playing && play_.kind == PLAY_BUBBLES, now - play_.start);
   showKite(playing && play_.kind == PLAY_KITE, now - play_.start);

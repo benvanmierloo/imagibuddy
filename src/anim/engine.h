@@ -20,9 +20,11 @@ static const int      EAT_BITES   = 3;
 
 struct EatAnim      { bool active = false; uint32_t start = 0; int kind = (int)Consume::Food; };
 struct SleepAnim    { bool active = false; uint32_t start = 0; };
-// The thought bubble (books-tricks-wishes D8): `what` is the wish it shows (None = daydream `dream`).
-// `next` is when the next wish may show; a daydream waits a little longer (main.cpp).
-struct BubbleAnim   { bool active = false; uint32_t start = 0; uint32_t next = 8000; Wish what = Wish::None; int dream = 0; };
+// The thought bubble (books-tricks-wishes D8): `what` is the wish it shows (None = daydream `dream`, or the
+// battery's plug when `plug`, battery-awareness D3). `next` is when the next wish may show; a daydream or a
+// plug waits a little longer. `wishRun` counts the wishes shown since the last plug (main.cpp).
+struct BubbleAnim   { bool active = false; uint32_t start = 0; uint32_t next = 8000; Wish what = Wish::None; int dream = 0;
+                      bool plug = false; uint8_t wishRun = 0; };
 
 namespace anim {
 // Create the foreground object pool (once, at boot) under `parent`, after the pet.

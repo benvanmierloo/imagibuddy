@@ -41,6 +41,8 @@ ICONS = [
     # animal's food, from the 4x action sources (80 -> 40, the glass source is drawn for this)
     ("wish_glass", "glass", 40, 40), ("wish_ball", "ball", 40, 40),
     ("wish_soap", "soap", 40, 40), ("wish_medicine", "medicine", 40, 40),
+    # battery-awareness D3, D6: the plug thought (40 px, drawn at 4x = 160) and the charge-me screen (64 px, 256)
+    ("wish_plug", "wish_plug", 40, 40), ("plug_big", "plug_big", 64, 64),
     # particles, 12 px
     ("p_heart", "p_heart", 12, 12), ("p_star", "p_star", 12, 12), ("p_spark", "p_spark", 12, 12),
     ("p_flake", "p_flake", 12, 12), ("p_petal", "p_petal", 12, 12), ("p_leaf", "p_leaf", 12, 12),
