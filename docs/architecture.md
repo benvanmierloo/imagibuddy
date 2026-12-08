@@ -280,7 +280,7 @@ append-only (the blobs index by slot). A factory reset erases the whole NVS.
 | RGB LED (unused) | GPIO 4/16/17, active low: driven high (off) at boot | — |
 | Speaker (unused) | GPIO 26 | — |
 
-Touch is calibrated with raw bounds `TS_MINX/MAXX/MINY/MAXY`; the display is upright (`setRotation(1)`, 320×240) — there is no flipped build.
+Touch is calibrated with raw bounds `TS_MINX/MAXX/MINY/MAXY`; the display is upright (`setRotation(3)` on the ESP32-32E board, 320×240; the 2432S028R used 1), and `touchPoint` mirrors both touch axes to match — there is no flipped build.
 
 ## 8. Art pipeline (AD-14)
 

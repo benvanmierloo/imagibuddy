@@ -90,6 +90,9 @@
 static const int TS_MINX = 200, TS_MAXX = 3700;
 static const int TS_MINY = 240, TS_MAXY = 3800;
 static const int SCR_W = 320, SCR_H = 240;
+// Upright on the ESP32-32E board: its panel sits 180 degrees from the 2432S028R's (which used rotation 1),
+// so the display turns with rotation 3 and the touch point is mirrored on both axes to match.
+static const uint8_t TFT_ROTATION = 3;
 
 TFT_eSPI tft = TFT_eSPI();
 SPIClass touchSPI(VSPI);
@@ -1697,8 +1700,8 @@ static bool touchPoint(int& x, int& y) {
   if (!ts.touched()) return false;
   const TS_Point p = ts.getPoint();
   if (p.z <= 0) return false;   // ignore ghost / zero-pressure reads
-  x = constrain(map(p.x, TS_MINX, TS_MAXX, 0, SCR_W), 0, SCR_W - 1);
-  y = constrain(map(p.y, TS_MINY, TS_MAXY, 0, SCR_H), 0, SCR_H - 1);
+  x = SCR_W - 1 - constrain(map(p.x, TS_MINX, TS_MAXX, 0, SCR_W), 0, SCR_W - 1);   // mirrored: TFT_ROTATION
+  y = SCR_H - 1 - constrain(map(p.y, TS_MINY, TS_MAXY, 0, SCR_H), 0, SCR_H - 1);
   return true;
 }
 
@@ -3070,7 +3073,7 @@ static void openSettingsFromPet() {
 // Display + touch bring-up, shared by the pet boot and setup mode (setupmode::Hooks).
 static void displayBegin() {
   tft.init();                    // no TFT_BACKLIGHT_ON: init() leaves GPIO21 alone (power-saving D8)
-  tft.setRotation(1);            // landscape 320x240, upright (the only orientation)
+  tft.setRotation(TFT_ROTATION); // landscape 320x240, upright (the only orientation)
   ledcAttach(TFT_BL, 5000, 8);
   backlight(0);                  // stays dark: lit only after the first frame (setup() end / setup mode)
   display::begin(tft);
