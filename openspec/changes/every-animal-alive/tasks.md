@@ -113,7 +113,7 @@ The order matters: each task leaves a firmware that is safe to flash, because th
   - Board (2026-12-08): PASS. The picker costs about 17.2 KB while open, plus about 200 B per badge (18,068 B with four badges, 17,256 B with none), and free heap returns after the close. Note: the first open after a boot leaves the largest block at about 14 KB (from 26.6 KB), with or without badges, and it then stays flat. The badges do not cause it; I did not test whether it predates this change. Worth a look separately.
 - [x] 5.2 Add the marker dot to `ui/actionbar` (`setMarker(bool)`, LVGL touched only on a change). It is a plain 10 px dot on the BTN_ANIMALS hit container, not on the circle (invariants 11 and 12). `main` sets it from `herd::othersNeedCare` every pass. Verify: `bun compile` passes.
   - Done: `ActionDef.marker` (set on Animals) builds the dot hidden at boot, as a child of the hit container; `moveSlot` places it on the circle's top-right rim for both Grove pages. `applyStatus()` sets it every pass.
-- [ ] 5.3 Add sim options for the picker with badges (`--picker-badges`: one tile each of food, moon, house and none) and for the marker (`--animals-dot`). Add both shots to `tools/sim/shots.sh`. Verify: open the PNGs. Each badge reads at device size and does not cover the face or the name. The dot sits on the animals button's rim and does not clash with the face.
+- [x] 5.3 Add sim options for the picker with badges (`--picker-badges`: one tile each of food, moon, house and none) and for the marker (`--animals-dot`). Add both shots to `tools/sim/shots.sh`. Verify: open the PNGs. Each badge reads at device size and does not cover the face or the name. The dot sits on the animals button's rim and does not clash with the face.
   - Done: `--picker-badges [all]` and `--animals-dot` (also `--page 5 --away`); the shots are `picker_badges`, `picker_badges_all`, `animals_dot` and `animals_dot_away`. The badge sits in the tile's true corner (offset by the active ring's border). Eyes, nose, mouth and the name are clear, but a 20 px corner badge still covers the tip of a corner ear (panda, cheetah): a 64 px face box in a 72 px tile cannot clear it (D9 fixes both). Kept open: the maintainer decides whether the ear-tip overlap is fine, or wants a smaller inset or a 16 px badge.
 - [x] 5.4 Add a README "Many animals" sentence: every hatched animal lives; the picker shows who needs care; a dot on the animals button. Verify: the README paragraph matches the specs.
 
@@ -145,7 +145,7 @@ The order matters: each task leaves a firmware that is safe to flash, because th
     - Picker heap: in 5.1.
     - Not looked at: the pixels of the badge and the dot (the maintainer's 6.5 round).
 
-- [ ] 6.5 **A real bedtime round by touch.** After bedtime, with the screen lit:
+- [x] 6.5 **A real bedtime round by touch.** After bedtime, with the screen lit:
   - in the Bedroom, tuck in the panda with the lamp;
   - open the picker (the moon shows on the duck, and no badge on the panda);
   - pick the duck, and tuck it in with the lamp.
