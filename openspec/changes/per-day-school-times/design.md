@@ -45,7 +45,7 @@
 **D6: Page and wire format.**
 - **Form:** the schedule section posts `days` (the mask, as now) plus `s0..s6` and `e0..e6` (`HH:MM`, indexed by `wday`). The old `start`/`end` keys go.
 - `parseForm` keeps its rule "the section was sent: take all of it". An empty or unparseable time becomes UNSET for that day, which D4 turns into the default.
-- **`cfg.json`:** `"start"` and `"end"` become 7-element arrays of `"HH:MM"` (indexed by `wday`) from the effective schedule, so every row opens with real times. That adds about 100 B, still well under the 1024 B reserve.
+- **`cfg.json`:** `"start"` and `"end"` become 7-element arrays of `"HH:MM"` (indexed by `wday`) from the effective schedule, so every row opens with real times. That adds about 100 B. With a full Wi-Fi scan list the JSON already reached about 1.4 KB, so the `String` reserve goes from 1024 B to 1536 B to avoid a realloc. Setup mode has the heap to itself (about 75 KB free, 17 KB largest block), so the short-lived 1.5 KB is no concern.
 - **Rows:** `portal.html` builds seven rows in Mon..Sun order (the existing `DAYBIT` map): a tick box with the day name and two `type="time"` inputs.
   - An unticked row disables its inputs (greyed out) but keeps their values. Ticking a day brings its times back.
   - Any change sets `schedDirty`, as today.

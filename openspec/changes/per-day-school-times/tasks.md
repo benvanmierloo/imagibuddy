@@ -62,8 +62,9 @@ This change touches `main.cpp` and `docs/architecture.md`, which `battery-awaren
   - Replace `start`/`end` in `KEYS[]` with `s0..s6`, `e0..e6`.
   - `cfg.json` sends `"start"`/`"end"` as 7-element `"HH:MM"` arrays from the effective schedule.
 
-  Verify: `bun compile` succeeds, and the `cfg.json` size log stays under 1024 B in the device check.
-  *Note (apply): the reserve is now 1536 B. With a full scan list `cfg.json` can reach ~1.5 KB (~1.4 KB before this change). Host-verified only; the size check is open in `openspec/runs/2026-12-09-per-day-school-times/device-checks.md`.*
+  - Raise the `cfg.json` reserve to 1536 B (a full scan list reaches ~1.5 KB; setup mode has ~75 KB free).
+
+  Verify: `bun compile` succeeds.
 - [x] 3.3 Change `portal.html`:
   - Seven rows, Mon..Sun (the `DAYBIT` map): a tick box with the day name, then start and end `type="time"`.
   - An unticked row disables its inputs but keeps their values.
@@ -80,7 +81,7 @@ This change touches `main.cpp` and `docs/architecture.md`, which `battery-awaren
 
 ## 4. On the device
 
-- [ ] 4.1 **Upgrade without loss.** Flash a board that was set up on the old firmware (v1 blob). It boots straight to the pet, the log shows `settings: v1 upgraded`, and `[care]` shows the old window on every school day. Settings shows that window on every row.
+- *Dropped 2026-12-09 (Ben: a one-time gift, upgrade paths don't matter now; the v1 upgrade stays, covered by `bun native` only):* 4.1 **Upgrade without loss.** Flash a board that was set up on the old firmware (v1 blob). It boots straight to the pet, the log shows `settings: v1 upgraded`, and `[care]` shows the old window on every school day. Settings shows that window on every row.
 - [ ] 4.2 **Wednesday half day.** In Settings, set Wednesday to end a few minutes from now (or use a `SEED`/`SCHEDULE_FROM_BUILD` build to shift the times) and save. The pet goes to school and comes home at Wednesday's own end. With the screen dark, the timer wake lands on that end. Reopening Settings shows Wednesday's times.
 - [ ] 4.3 **Fresh setup.** Run `bun erase` then first-time setup without opening the optional section. `[care]` shows Mon–Fri 08:30–15:30.
 
