@@ -1,0 +1,59 @@
+[life] DEBUG: egg auto-tap fast (10/s)
+[life] need rate x384/256
+[save] write panda last-seen 1796822047
+[life] hatched panda epoch 0
+[bubble] dream 1
+[bubble] cloud centre 230,63, right of the head
+[grove] ball resting in the grass
+[save] write panda last-seen 1796822047
+[rooms] nav on (mode 0, egg 0, presence 0)
+[rig] head anchor: 1 x=156 y=108 halfW=32
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[life] DEBUG: egg auto-tap calm (1/s)
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[heap] naming open: free=72352 largest8bit=21492 minfree=72272
+[life] DEBUG: egg auto-tap off
+[life] named panda: Oreo
+[heap] naming closed: free=72332 largest8bit=21492 minfree=70564
+[rig] idle ears_up
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] panda rig: 46 frames, 39.7 ms avg, 211.0 ms max (pet parts 2.9 avg, 22.7 max), free=72408 largest8bit=21492
+[rig] idle ears_down
+[rig] idle happy
+[rig] idle happy2
+[rig] head anchor: 1 x=153 y=108 halfW=32
+[rig] head anchor: 1 x=153 y=107 halfW=32
+[holiday] break 20261208..20261209 (covers today)
+[care] holiday test H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=happy
+[rig] panda rig: 72 frames, 24.8 ms avg, 169.0 ms max (pet parts 4.0 avg, 22.8 max), free=76696 largest8bit=24564
+[rig] head anchor: 1 x=153 y=108 halfW=32
+[rig] idle happy3
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[care] state H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=happy
+[daynight] clock known, 14:14:19 local, last sync 1796821982, last check 0
+[grove] panda day=20796 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (state)
+[grove] powered-on 1 min, bar stars 0
+[play] panda pts=0 books=0 tricks=0x00
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] panda rig: 66 frames, 29.2 ms avg, 51.6 ms max (pet parts 4.7 avg, 15.4 max), free=76696 largest8bit=24564
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[life] counters sparkly 0 sporty 0 sleepy 0 foodie 0 | style 0 flourish 0 gifts 0 stage 1 rate 384 nap 0
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] idle happy
+[rig] idle tail_left
+[rig] idle happy
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] panda rig: 75 frames, 24.1 ms avg, 54.7 ms max (pet parts 2.4 avg, 17.0 max), free=76616 largest8bit=24564
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] idle happy2
+[rig] head anchor: 1 x=156 y=108 halfW=32
+[rig] panda rig: 75 frames, 24.0 ms avg, 46.8 ms max (pet parts 2.8 avg, 15.1 max), free=76616 largest8bit=24564
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[rig] idle blink
+[rig] idle happy2
+[rig] head anchor: 1 x=154 y=108 halfW=32
+[rig] head anchor: 1 x=153 y=108 halfW=32
+[rig] idle happy3
+[rig] panda rig: 74 frames, 25.2 ms avg, 57.6 ms max (pet parts 5.2 avg, 16.8 max), free=76616 largest8bit=24564
+[rig] head anchor: 1 x=155 y=108 halfW=32

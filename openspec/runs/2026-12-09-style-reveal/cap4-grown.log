@@ -1,0 +1,196 @@
+[rig] head anchor: 1 x=156 y=63 halfW=45
+[rig] head anchor: 1 x=156 y=63 halfW=45
+[rig] head anchor: 1 x=156 y=62 halfW=45
+[life] stage g panda: 3 -> 4 (day 7, party pending)
+[life] DEBUG: +1 day -> day 7 stage 4 celebrated 3
+[rig] idle blink
+[rig] idle happy3
+[rig] panda rig: 12 frames, 17.7 ms avg, 37.1 ms max (pet parts 9.6 avg, 18.1 max), free=76428 largest8bit=24564
+[life] counters sparkly 0 sporty 4 sleepy 0 foodie 4 | style 4 flourish 4 gifts 3 stage 4 rate 256 nap 0
+[rig] head anchor: 1 x=156 y=63 halfW=45
+[rig] idle happy
+[life] DEBUG: +1 day -> day 8 stage 4 celebrated 3
+[rig] head anchor: 1 x=156 y=63 halfW=45
+[rig] head anchor: 1 x=156 y=62 halfW=45
+[life] counters sparkly 0 sporty 4 sleepy 0 foodie 4 | style 4 flourish 4 gifts 3 stage 4 rate 256 nap 0
+[rig] panda rig: 15 frames, 14.9 ms avg, 37.0 ms max (pet parts 8.5 avg, 18.0 max), free=76384 largest8bit=24564
+[heap] minute: free=76428 largest8bit=24564 minfree=70564
+[rig] head anchor: 1 x=156 y=63 halfW=45
+[rig] idle happy2
+[rig] head anchor: 1 x=154 y=63 halfW=45
+[life] party start: panda stage 3 -> 4 style 4
+[rig] head anchor: 1 x=154 y=62 halfW=45
+[battery] 4151 mV (±4) 95% Ok
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] idle happy2
+[rig] panda rig: 22 frames, 41.6 ms avg, 86.0 ms max (pet parts 12.6 avg, 30.6 max), free=76428 largest8bit=24564
+[rig] head anchor: 1 x=157 y=40 halfW=52
+[life] party done: panda celebrated 4, gifts 0x23 (+0x20)
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] idle happy3
+[bubble] wish drink
+[bubble] cloud centre 232,63, right of the head
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] head anchor: 1 x=158 y=39 halfW=53
+[rig] panda rig: 34 frames, 37.0 ms avg, 75.1 ms max (pet parts 8.6 avg, 29.4 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=158 y=38 halfW=53
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] idle happy
+[life] counters sparkly 0 sporty 4 sleepy 0 foodie 4 | style 4 flourish 4 gifts 35 stage 4 rate 256 nap 0
+[rig] head anchor: 1 x=156 y=40 halfW=53
+[rig] panda rig: 15 frames, 35.5 ms avg, 86.7 ms max (pet parts 9.1 avg, 20.4 max), free=76336 largest8bit=24564
+[rig] idle tail_left
+[rig] head anchor: 1 x=156 y=39 halfW=53
+[rig] idle happy
+[rig] head anchor: 1 x=156 y=40 halfW=53
+[rig] idle happy2
+[rig] head anchor: 1 x=155 y=41 halfW=53
+[rig] panda rig: 11 frames, 23.0 ms avg, 41.5 ms max (pet parts 7.5 avg, 12.3 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=154 y=39 halfW=53
+[rig] head anchor: 1 x=154 y=40 halfW=53
+[rig] head anchor: 1 x=154 y=41 halfW=53
+[rig] idle happy3
+[rig] panda rig: 11 frames, 23.6 ms avg, 41.5 ms max (pet parts 8.1 avg, 12.3 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=156 y=40 halfW=53
+[rig] head anchor: 1 x=156 y=39 halfW=53
+[rig] idle blink
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] idle happy3
+[rig] panda rig: 13 frames, 19.1 ms avg, 41.4 ms max (pet parts 7.3 avg, 12.3 max), free=76336 largest8bit=24564
+[rig] idle happy
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=39 halfW=53
+[bubble] wish drink
+[bubble] cloud centre 230,63, right of the head
+[rig] head anchor: 1 x=158 y=39 halfW=53
+[rig] panda rig: 9 frames, 37.7 ms avg, 59.0 ms max (pet parts 10.3 avg, 13.7 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=38 halfW=53
+[rig] head anchor: 1 x=158 y=38 halfW=53
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] idle happy2
+[rig] panda rig: 11 frames, 29.7 ms avg, 46.3 ms max (pet parts 8.9 avg, 12.3 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=154 y=41 halfW=53
+[rig] idle happy3
+[rig] head anchor: 1 x=156 y=40 halfW=53
+[rig] head anchor: 1 x=156 y=39 halfW=53
+[rig] panda rig: 12 frames, 30.3 ms avg, 41.8 ms max (pet parts 9.3 avg, 12.3 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=156 y=40 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] idle happy
+[rig] head anchor: 1 x=156 y=39 halfW=53
+[rig] panda rig: 8 frames, 21.0 ms avg, 41.6 ms max (pet parts 7.6 avg, 12.3 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=156 y=40 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] idle tail_left
+[rig] idle happy
+[battery] 4152 mV (±4) 95% Ok
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] panda rig: 15 frames, 21.4 ms avg, 41.5 ms max (pet parts 7.4 avg, 12.3 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=158 y=39 halfW=53
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] idle happy3
+[bubble] wish drink
+[bubble] cloud centre 231,63, right of the head
+[rig] panda rig: 11 frames, 26.9 ms avg, 59.1 ms max (pet parts 8.6 avg, 13.8 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=158 y=38 halfW=53
+[rig] idle blink
+[rig] idle happy3
+[rig] head anchor: 1 x=158 y=39 halfW=53
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] panda rig: 9 frames, 29.6 ms avg, 46.3 ms max (pet parts 8.8 avg, 12.3 max), free=76336 largest8bit=24564
+[rig] idle happy
+[rig] head anchor: 1 x=158 y=38 halfW=53
+[fx] bubble 219,32 36x28 tail left (head 158,38 half 53)
+[life] flourish style 4 (stage 4)
+[fx] bubble 218,33 36x28 tail left (head 157,39 half 53)
+[fx] bubble 217,33 36x28 tail left (head 156,39 half 53)
+[rig] head anchor: 1 x=156 y=39 halfW=53
+[fx] bubble 217,34 36x28 tail left (head 156,40 half 53)
+[fx] bubble 217,35 36x28 tail left (head 156,41 half 53)
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 13 frames, 26.5 ms avg, 51.7 ms max (pet parts 7.7 avg, 12.5 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=156 y=40 halfW=53
+[rig] idle happy2
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] head anchor: 1 x=154 y=39 halfW=53
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] panda rig: 16 frames, 32.6 ms avg, 41.5 ms max (pet parts 9.7 avg, 12.4 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] idle happy3
+[rig] head anchor: 1 x=156 y=39 halfW=53
+[rig] head anchor: 1 x=156 y=40 halfW=53
+[rig] panda rig: 13 frames, 23.7 ms avg, 41.6 ms max (pet parts 8.0 avg, 12.3 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=40 halfW=53
+[rig] idle happy
+[rig] head anchor: 1 x=156 y=39 halfW=53
+[rig] idle tail_left
+[rig] panda rig: 9 frames, 19.4 ms avg, 41.7 ms max (pet parts 7.2 avg, 12.4 max), free=76336 largest8bit=24564
+[rig] idle happy
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[bubble] wish drink
+[bubble] cloud centre 230,63, right of the head
+[rig] head anchor: 1 x=158 y=39 halfW=53
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=38 halfW=53
+[rig] panda rig: 13 frames, 29.5 ms avg, 59.1 ms max (pet parts 8.6 avg, 13.8 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=158 y=39 halfW=53
+[rig] head anchor: 1 x=155 y=41 halfW=53
+[rig] idle blink
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=39 halfW=53
+[rig] idle happy3
+[rig] panda rig: 22 frames, 28.7 ms avg, 46.2 ms max (pet parts 9.0 avg, 13.1 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=156 y=40 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=40 halfW=53
+[heap] minute: free=76336 largest8bit=24564 minfree=70564
+[rig] panda rig: 4 frames, 41.5 ms avg, 41.6 ms max (pet parts 12.3 avg, 12.3 max), free=76336 largest8bit=24564
+[rig] idle happy
+[rig] head anchor: 1 x=156 y=39 halfW=53
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] idle happy
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[battery] 4152 mV (±6) 95% Ok
+[rig] head anchor: 1 x=156 y=40 halfW=53
+[rig] panda rig: 10 frames, 25.2 ms avg, 42.3 ms max (pet parts 8.6 avg, 13.2 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=156 y=39 halfW=53
+[rig] idle happy2
+[rig] head anchor: 1 x=154 y=40 halfW=53
+[rig] head anchor: 1 x=154 y=41 halfW=53
+[rig] panda rig: 12 frames, 22.3 ms avg, 41.5 ms max (pet parts 7.7 avg, 12.3 max), free=76336 largest8bit=24564
+[rig] idle tail_left
+[rig] idle happy2
+[rig] head anchor: 1 x=157 y=39 halfW=53
+[rig] idle happy3
+[bubble] wish drink
+[bubble] cloud centre 230,63, right of the head
+[rig] head anchor: 1 x=158 y=38 halfW=53
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[life] counters sparkly 0 sporty 4 sleepy 0 foodie 4 | style 4 flourish 4 gifts 35 stage 4 rate 256 nap 0
+[rig] panda rig: 17 frames, 33.0 ms avg, 60.6 ms max (pet parts 9.4 avg, 15.5 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=158 y=39 halfW=53
+[rig] head anchor: 1 x=158 y=38 halfW=53
+[rig] idle happy
+[fx] bubble 219,33 36x28 tail left (head 158,39 half 53)
+[life] flourish style 4 (stage 4)
+[fx] bubble 218,34 36x28 tail left (head 157,40 half 53)
+[fx] bubble 217,34 36x28 tail left (head 156,40 half 53)
+[fx] bubble 217,35 36x28 tail left (head 156,41 half 53)
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] idle blink
+[rig] idle happy
+[rig] panda rig: 18 frames, 23.4 ms avg, 51.7 ms max (pet parts 7.2 avg, 12.5 max), free=76336 largest8bit=24564
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[fx] bubble 217,34 36x28 tail left (head 156,40 half 53)
+[fx] bubble 217,33 36x28 tail left (head 156,39 half 53)
+[rig] head anchor: 1 x=156 y=39 halfW=53
