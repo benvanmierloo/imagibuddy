@@ -198,6 +198,8 @@ static Rect stagePetBox() {
 #ifdef DEBUG_KEYS
 static bool s_dbgMemSolve = false;   // DEBUG_KEYS 'j': solve the memory board (all pairs) on the next loop
 static uint32_t s_dbgScrubUntil = 0; // DEBUG_KEYS '%': a synthetic finger scrubs the bath until then (0 = off)
+static uint8_t  s_dbgEggTap = 0;     // DEBUG_KEYS ';': synthetic egg presses, 0 off / 1 fast (10 a second) / 2 calm (1 a second)
+static uint32_t s_dbgEggTapNext = 0; // the next synthetic egg press
 #endif
 static uint32_t s_modeIdleAt = 0;    // last touch in Bedtime / a game: the idle timeouts count from here
 static bool     s_cdDown = false;       // a touch that started on the pet is down
@@ -998,10 +1000,10 @@ static void reloadBall() {
 // meters; needs are frozen (pet.update is skipped in loop()) and the catch-up is skipped.
 static bool     s_eggOn = false;        // the egg screen is up
 static uint8_t  s_eggTaps = 0;          // presses since the last eggStep
-static uint32_t s_eggRem = 0;           // eggStep's passive-warmth remainder (runtime only)
+static uint32_t s_eggRem = 0;           // eggStep's tap-rate credit (runtime only)
 static uint32_t s_eggLast = 0;          // last eggStep time
 static uint8_t  s_eggSavedW = 0;        // warmth at the last "dirty" mark
-static const uint32_t EGG_STEP_MS = 250;   // one eggStep per EGG_TAP_GAP_MS: taps are counted at most that often
+static const uint32_t EGG_STEP_MS = 250;   // eggStep cadence; eggStep itself counts at most one tap per EGG_TAP_GAP_MS
 
 static life::LifeRec& activeLife() { return save::lifeRec(activeSpeciesIndex()); }
 
@@ -1285,7 +1287,7 @@ static void hatchNow(uint32_t now) {
   Serial.printf("[life] hatched %s epoch %lu\n", activeSpecies().name, (unsigned long)r.hatchEpoch);
 }
 
-// One egg frame: warmth from time and taps, cracks, save progress, hatch at 100.
+// One egg frame: warmth from taps (only), cracks, save progress, hatch at 100.
 static void eggTick(uint32_t now) {
   egg::tick(now);
   egg::setGround(GROUND_COLOR);
@@ -1311,7 +1313,8 @@ static void eggTick(uint32_t now) {
     save::markLifeDirty();
   }
   // The hatching moment is meant to be seen (banner, sparkle, then naming): a full egg on a dark timer
-  // wake waits, warm, and hatches on the first lit pass (the touch that lights the screen).
+  // wake waits, warm, and hatches on the first lit pass (the touch that lights the screen). Warmth comes
+  // from taps only now, so the screen is lit when it fills; this stays as a guard.
   if (full && !s_dark) hatchNow(now);
 }
 
@@ -3840,6 +3843,11 @@ void loop() {
       esp_restart();
     }
     else if (c == 'W' && s_eggOn) { activeLife().warmth = 99; activeLife().tapPts = 0; s_eggSavedW = 99; Serial.println("[life] DEBUG: warmth 99"); }   // next step hatches
+    else if (c == ';') {                  // synthetic egg presses: off -> fast (10/s) -> calm (1/s) -> off
+      s_dbgEggTap = (uint8_t)((s_dbgEggTap + 1) % 3);
+      s_dbgEggTapNext = now;
+      Serial.printf("[life] DEBUG: egg auto-tap %s\n", s_dbgEggTap == 1 ? "fast (10/s)" : s_dbgEggTap == 2 ? "calm (1/s)" : "off");
+    }
     else if (c == 'u' && s_eggOn) {       // +25 warmth (cracks at 33 / 66 / 90)
       life::LifeRec& r = activeLife();
       r.warmth = r.warmth > 75 ? 99 : (uint8_t)(r.warmth + 25);
@@ -4179,6 +4187,12 @@ void loop() {
 
   // The egg screen: it replaces the pet, the controls and the meters (hatch-and-grow D6).
   if (s_eggOn) {
+#ifdef DEBUG_KEYS
+    if (s_dbgEggTap && (int32_t)(now - s_dbgEggTapNext) >= 0) {   // ';': a synthetic press through the egg's handler
+      onEggPress(nullptr);
+      s_dbgEggTapNext = now + (s_dbgEggTap == 1 ? 100 : 1000);
+    }
+#endif
     eggTick(now);
     if (s_eggOn) {                      // (hatching leaves the egg screen this frame; the rest of loop runs next time)
       save::tick(now, pet);

@@ -50,27 +50,40 @@ void test_stage_is_monotonic_and_clock_adopts(void) {
   TEST_ASSERT_EQUAL_UINT32(4, currentDay(o, DEC30_NOON, 0));
 }
 
-void test_egg_cannot_hatch_faster_than_tap_cap(void) {
+void test_egg_hatches_from_taps_only(void) {
   LifeRec r; clear(r, Kind::Egg);
-  uint32_t rem = 0; bool hatched = false; uint32_t ms = 0;
-  while (!hatched && ms < 3600000u) {                         // tap on every 250 ms frame
+  uint32_t rem = 0; bool hatched = false; uint32_t ms = 0; uint32_t steps = 0;
+  while (!hatched && ms < 3600000u) {                         // tap on every 250 ms frame: 2 counted a second
     hatched = eggStep(r, rem, 250, 1);
-    ms += 250;
+    ms += 250; steps++;
   }
   TEST_ASSERT_TRUE(hatched);
-  TEST_ASSERT_EQUAL_UINT8(EGG_TAP_CAP, r.tapPts);
-  TEST_ASSERT_TRUE(ms >= 190000u && ms <= 215000u);           // ~3.3 min: 40 passive points x 5 s
+  TEST_ASSERT_EQUAL_UINT8(100, r.warmth);
+  TEST_ASSERT_EQUAL_UINT8(100, r.tapPts);                     // all of it from taps
+  TEST_ASSERT_EQUAL_UINT32(25000, ms);                        // 50 counted taps, one per 500 ms
   TEST_ASSERT_EQUAL_UINT8(3, crackLevel(r.warmth));
 
-  LifeRec q; clear(q, Kind::Egg);                              // untouched: ~8.3 min
+  LifeRec c; clear(c, Kind::Egg);                              // calm: one tap a second -> ~50 s
   rem = 0; ms = 0; hatched = false;
-  while (!hatched) { hatched = eggStep(q, rem, 1000, 0); ms += 1000; }
-  TEST_ASSERT_TRUE(ms >= 480000u && ms <= 520000u);
+  while (!hatched && ms < 3600000u) { hatched = eggStep(c, rem, 1000, 1); ms += 1000; }
+  TEST_ASSERT_EQUAL_UINT32(50000, ms);
 
-  LifeRec m; clear(m, Kind::Egg);                              // a burst of taps in one call is clamped
+  LifeRec q; clear(q, Kind::Egg);                              // untouched: an hour of steps, no warmth
   rem = 0;
-  eggStep(m, rem, 10, 50);
-  TEST_ASSERT_TRUE(m.warmth <= 2 * EGG_TAP_PTS);
+  for (uint32_t t = 0; t < 3600000u; t += 250) TEST_ASSERT_FALSE(eggStep(q, rem, 250, 0));
+  TEST_ASSERT_EQUAL_UINT8(0, q.warmth);
+  TEST_ASSERT_EQUAL_UINT8(0, crackLevel(q.warmth));
+
+  LifeRec m; clear(m, Kind::Egg);                              // a burst of taps in one call counts once
+  rem = 0;
+  eggStep(m, rem, 600000, 50);                                 // even after a 10 min pause: banks one tap only
+  TEST_ASSERT_EQUAL_UINT8(EGG_TAP_PTS, m.warmth);
+  eggStep(m, rem, 10, 5);                                      // no credit left: dropped
+  TEST_ASSERT_EQUAL_UINT8(EGG_TAP_PTS, m.warmth);
+
+  LifeRec h; clear(h, Kind::Hatched);                          // not an egg: no-op
+  rem = 0;
+  TEST_ASSERT_FALSE(eggStep(h, rem, 1000, 1));
 }
 
 void test_style_tie_order_and_all_zero(void) {
@@ -190,7 +203,7 @@ int main(int, char**) {
   RUN_TEST(test_stage_from_day);
   RUN_TEST(test_day_counting_across_year);
   RUN_TEST(test_stage_is_monotonic_and_clock_adopts);
-  RUN_TEST(test_egg_cannot_hatch_faster_than_tap_cap);
+  RUN_TEST(test_egg_hatches_from_taps_only);
   RUN_TEST(test_style_tie_order_and_all_zero);
   RUN_TEST(test_care_cap_and_rates);
   RUN_TEST(test_sanitize_cuts_broken_name);

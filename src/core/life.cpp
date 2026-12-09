@@ -184,7 +184,6 @@ void sanitize(LifeRec& r) {
   }
   if (r.celebrated > r.stage) r.celebrated = r.stage;
   if (r.warmth > 100) r.warmth = 100;
-  if (r.tapPts > EGG_TAP_CAP) r.tapPts = EGG_TAP_CAP;
   if (r.tapPts > r.warmth) r.tapPts = r.warmth;
   if (r.style > (uint8_t)Style::Foodie) r.style = (uint8_t)Style::None;
   r.gifts &= 0x3F;
@@ -193,16 +192,14 @@ void sanitize(LifeRec& r) {
 
 bool eggStep(LifeRec& r, uint32_t& remMs, uint32_t elapsedMs, uint8_t taps) {
   if (r.kind != (uint8_t)Kind::Egg) return false;
-  remMs += elapsedMs;
-  const uint32_t passive = remMs / EGG_PASSIVE_MS;
-  remMs %= EGG_PASSIVE_MS;
-  const uint32_t maxTaps = elapsedMs / EGG_TAP_GAP_MS + 1;   // one per gap, +1 for the press that opened it
-  if (taps > maxTaps) taps = (uint8_t)maxTaps;
-  uint32_t tp = (uint32_t)taps * EGG_TAP_PTS;
-  const uint32_t room = r.tapPts >= EGG_TAP_CAP ? 0 : EGG_TAP_CAP - r.tapPts;
-  if (tp > room) tp = room;
-  r.tapPts = (uint8_t)(r.tapPts + tp);
-  const uint32_t w = (uint32_t)r.warmth + passive + tp;
+  remMs = remMs >= EGG_TAP_GAP_MS || elapsedMs >= EGG_TAP_GAP_MS - remMs ? EGG_TAP_GAP_MS   // a pause banks
+                                                                         : remMs + elapsedMs;  // at most one tap
+  const uint32_t counted = taps && remMs >= EGG_TAP_GAP_MS ? 1 : 0;                  // so one tap per call at most
+  remMs -= counted * EGG_TAP_GAP_MS;
+  const uint32_t tp = counted * EGG_TAP_PTS;
+  const uint32_t t = (uint32_t)r.tapPts + tp;
+  r.tapPts = t > 100 ? 100 : (uint8_t)t;
+  const uint32_t w = (uint32_t)r.warmth + tp;
   r.warmth = w > 100 ? 100 : (uint8_t)w;
   return r.warmth >= 100;
 }

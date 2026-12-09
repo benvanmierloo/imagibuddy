@@ -27,7 +27,7 @@ struct LifeRec {
   uint8_t  kind;                // Kind
   uint8_t  stage;               // last stage reached (monotonic; Egg until hatched)
   uint8_t  celebrated;          // last stage whose party played (pending = stage > celebrated)
-  uint8_t  warmth, tapPts;      // egg progress 0..100, and the share that came from taps (<= EGG_TAP_CAP)
+  uint8_t  warmth, tapPts;      // egg progress 0..100, and the share that came from taps (<= warmth; all of it since tap-to-hatch)
   uint8_t  style;               // Style (None until grown-up)
   uint8_t  gifts;               // GIFT_* bitmask
 };
@@ -79,13 +79,12 @@ void nameFrom(char* buf, const char* src);
 void setName(LifeRec& r, const char* src);            // nameFrom() into r.name
 
 // ---- the egg (D6) -----------------------------------------------------------
-static constexpr uint32_t EGG_PASSIVE_MS = 5000;      // 1 warmth point per 5 s: 100 points ~ 8.3 min
-static constexpr uint8_t  EGG_TAP_PTS    = 2;         // per tap
-static constexpr uint32_t EGG_TAP_GAP_MS = 250;       // at most one tap per 250 ms counts
-static constexpr uint8_t  EGG_TAP_CAP    = 60;        // tap points cap: fastest hatch ~3.3 min
-// Advance the egg: passive warmth for elapsedMs (remMs carries the fraction, not saved)
-// plus `taps` presses (limited to one per EGG_TAP_GAP_MS of elapsed time, +1). True when
-// warmth reaches 100 (it stays 100). No-op unless the record is an Egg.
+static constexpr uint8_t  EGG_TAP_PTS    = 2;         // per counted tap: 50 counted taps hatch the egg
+static constexpr uint32_t EGG_TAP_GAP_MS = 500;       // at most one counted tap per 500 ms (2 a second): fastest hatch ~25 s
+// Advance the egg: warmth comes from taps only (no passive warmth, an untouched egg waits). remMs is the
+// tap-rate credit (runtime only, not saved): elapsedMs is added and capped at one EGG_TAP_GAP_MS, each
+// counted tap spends one gap, taps without credit are dropped. True when warmth reaches 100 (it stays 100).
+// No-op unless the record is an Egg.
 bool eggStep(LifeRec& r, uint32_t& remMs, uint32_t elapsedMs, uint8_t taps);
 uint8_t crackLevel(uint8_t warmth);                   // 0..3 cracks, at ~1/3, ~2/3, ~9/10
 // Hatch: Hatched, Baby on day 1, its party already celebrated (the hatch is its own),
