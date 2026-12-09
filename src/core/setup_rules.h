@@ -3,6 +3,13 @@
 #include <stdint.h>
 #include "care.h"
 
+// First-time setup deep-sleeps after this long with no touch, BOOT press or joined
+// phone (setup-deep-sleep D4). A macro, like SETTINGS_IDLE_MS, so `-DSETUP_SLEEP_MS=N`
+// overrides it: write it unqualified, not setup_rules::SETUP_SLEEP_MS.
+#ifndef SETUP_SLEEP_MS
+#define SETUP_SLEEP_MS (5UL * 60 * 1000)
+#endif
+
 // Hardware-free setup rules (first-time-setup D9): the POD the setup page fills
 // and the settings blob stores, plus validation and fallbacks. No Arduino or NVS
 // includes, so `bun native` can test it.
@@ -143,14 +150,40 @@ FormResult parseForm(const Form& f, const SetupValues& current, bool netSecured)
 // --- the BOOT button hold (D13), as a pure state machine fed the debounced level ---
 static constexpr uint32_t BOOT_HINT_MS  = 3000;    // hint overlay; a release from here opens settings
 static constexpr uint32_t BOOT_ERASE_MS = 10000;   // the erase screen opens at once (no release needed)
-enum class BootAct : uint8_t { None, Hint, Settings, Erase, Cancel };
+static constexpr uint32_t BOOT_WAKE_GRACE_MS = 150;  // a wake mark also covers a press starting this soon (debounce is 50)
+// Sleep is last so the older values keep their numbers.
+enum class BootAct : uint8_t { None, Hint, Settings, Erase, Cancel, Sleep };
 struct BootHold {
   bool     down = false;
   uint32_t since = 0;
   bool     hinted = false, erased = false;
+  bool     wake = false;      // the press down now (or one starting within the grace of wakeAt) woke the device
+  uint32_t wakeAt = 0;        // when it was marked
 };
 // Call every poll. Hint once at 3 s held; Erase once at 10 s; on release: Settings
-// when held 3..10 s, Cancel when a hint was shown but no action (closes it), else None.
+// when held 3..10 s, Cancel when a hint was shown but no action (closes it), else
+// Sleep (setup-deep-sleep D5: a short press means "sleep now"). A waking press
+// (bootHoldMarkWake) gives None instead of Sleep; its holds work as usual.
 BootAct bootHoldStep(BootHold& h, bool pressed, uint32_t nowMs);
+// Mark the press that woke the device: it applies to the press down now, or to one
+// that starts within BOOT_WAKE_GRACE_MS of the mark, and clears at that press's
+// release. Dropped (at the next step) when no press starts within the grace, so a
+// stray mark cannot eat a later short press. Wrap-safe; a mark a few ms ahead of
+// the step's `now` still counts as just made.
+void bootHoldMarkWake(BootHold& h, uint32_t nowMs);
+
+// --- setup mode's idle decision (setup-deep-sleep D4), a pure function of the clocks ---
+static constexpr uint32_t SETUP_DIM_MS = 2UL * 60 * 1000;   // dim after this long with no touch or BOOT press
+// (SETUP_SLEEP_MS, the deep-sleep limit, is the macro at the top of this file.)
+enum class SetupIdle : uint8_t { Awake, Dim, Sleep };
+// Dim: lastActivity (touch or BOOT) is SETUP_DIM_MS old, whoever is joined. Sleep:
+// first-time setup only, not busy (Wi-Fi check running or a save pending), and
+// both lastActivity and lastPhone (the last time a phone was joined) are sleepMs
+// old, i.e. sleepMs after the later of the two. Sleep wins over Dim. Settings
+// mode (firstTime false) never sleeps here. sleepMs defaults to SETUP_SLEEP_MS;
+// setup mode passes a runtime limit so the DEBUG_KEYS `i` key can shorten it to 60 s.
+// Wrap-safe (elapsed = now - t on uint32); a stamp slightly ahead of `now` counts as 0 ms old.
+SetupIdle setupIdle(uint32_t now, uint32_t lastActivity, uint32_t lastPhone, bool busy, bool firstTime,
+                    uint32_t sleepMs = SETUP_SLEEP_MS);
 
 }  // namespace setup_rules

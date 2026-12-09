@@ -325,12 +325,13 @@ void test_form_one_bad_day_falls_back_alone(void) {
   }
 }
 
-// D13: a short press does nothing, 4 s opens settings on release, 10 s opens the erase screen at once.
+// D13 + setup-deep-sleep D5: a short press means "sleep now", 4 s opens settings on release, 10 s opens
+// the erase screen at once.
 void test_boot_button_hold(void) {
   using setup_rules::BootAct;
   setup_rules::BootHold h;
   TEST_ASSERT_EQUAL(int(BootAct::None), int(setup_rules::bootHoldStep(h, true, 1000)));
-  TEST_ASSERT_EQUAL(int(BootAct::None), int(setup_rules::bootHoldStep(h, false, 3500)));    // 2.5 s: nothing
+  TEST_ASSERT_EQUAL(int(BootAct::Sleep), int(setup_rules::bootHoldStep(h, false, 3500)));   // 2.5 s: sleep now
   setup_rules::bootHoldStep(h, true, 10000);
   TEST_ASSERT_EQUAL(int(BootAct::Hint), int(setup_rules::bootHoldStep(h, true, 13000)));
   TEST_ASSERT_EQUAL(int(BootAct::None), int(setup_rules::bootHoldStep(h, true, 13050)));     // hint only once
@@ -339,6 +340,199 @@ void test_boot_button_hold(void) {
   setup_rules::bootHoldStep(h, true, 23000);
   TEST_ASSERT_EQUAL(int(BootAct::Erase), int(setup_rules::bootHoldStep(h, true, 30000)));
   TEST_ASSERT_EQUAL(int(BootAct::None), int(setup_rules::bootHoldStep(h, false, 31000)));   // no settings after erase
+}
+
+using setup_rules::BootAct;
+using setup_rules::BootHold;
+using setup_rules::SetupIdle;
+static BootAct step(BootHold& h, bool pressed, uint32_t t) { return setup_rules::bootHoldStep(h, pressed, t); }
+#define ASSERT_ACT(want, got) TEST_ASSERT_EQUAL_INT(int(want), int(got))
+#define ASSERT_IDLE(want, got) TEST_ASSERT_EQUAL_INT(int(want), int(got))
+
+// setup-deep-sleep D5: any release before the 3 s hint is "sleep now", however short.
+void test_boot_short_press_is_sleep(void) {
+  BootHold h;
+  step(h, true, 1000);
+  ASSERT_ACT(BootAct::Sleep, step(h, false, 1050));      // a 50 ms press
+  step(h, true, 2000);
+  ASSERT_ACT(BootAct::Sleep, step(h, false, 4999));      // 2999 ms: still short
+  step(h, true, 6000);
+  step(h, true, 9000);                                   // 3000 ms: the hint
+  ASSERT_ACT(BootAct::Settings, step(h, false, 9000));   // released at the hint threshold: settings, not sleep
+}
+
+// The holds are untouched: hint at 3 s, settings on release before 10 s, erase at 10 s.
+void test_boot_long_holds_unchanged(void) {
+  BootHold h;
+  step(h, true, 1000);
+  ASSERT_ACT(BootAct::None, step(h, true, 3999));
+  ASSERT_ACT(BootAct::Hint, step(h, true, 4000));
+  ASSERT_ACT(BootAct::None, step(h, true, 5000));
+  ASSERT_ACT(BootAct::Settings, step(h, false, 5000));   // a 4 s hold
+  step(h, true, 20000);
+  ASSERT_ACT(BootAct::Hint, step(h, true, 23000));
+  ASSERT_ACT(BootAct::None, step(h, true, 29999));
+  ASSERT_ACT(BootAct::Erase, step(h, true, 30000));      // a 10 s hold
+  ASSERT_ACT(BootAct::None, step(h, false, 31000));      // nothing on release after erase
+}
+
+// A press marked while it is down (the BOOT wake the debounce has already seen): short = None.
+void test_boot_wake_press_marked_while_down(void) {
+  BootHold h;
+  step(h, true, 1000);
+  setup_rules::bootHoldMarkWake(h, 1060);
+  ASSERT_ACT(BootAct::None, step(h, true, 1500));
+  ASSERT_ACT(BootAct::None, step(h, false, 2000));       // released at 1 s: stays awake
+}
+
+// A waking press that is kept down still opens the settings (and erase) as usual.
+void test_boot_wake_press_keeps_the_holds(void) {
+  BootHold h;
+  step(h, true, 1000);
+  setup_rules::bootHoldMarkWake(h, 1010);
+  ASSERT_ACT(BootAct::Hint, step(h, true, 4000));
+  ASSERT_ACT(BootAct::Settings, step(h, false, 5000));   // 4 s: settings
+  step(h, true, 10000);
+  setup_rules::bootHoldMarkWake(h, 10010);
+  step(h, true, 13000);
+  ASSERT_ACT(BootAct::Erase, step(h, true, 20000));      // 10 s: erase
+  ASSERT_ACT(BootAct::None, step(h, false, 21000));
+}
+
+// The usual wake: marked before the debounce has seen the press, which starts 100 ms later.
+void test_boot_wake_mark_before_the_press(void) {
+  BootHold h;
+  setup_rules::bootHoldMarkWake(h, 500);
+  ASSERT_ACT(BootAct::None, step(h, false, 550));        // not down yet: the mark waits
+  ASSERT_ACT(BootAct::None, step(h, true, 600));         // starts 100 ms after the mark
+  ASSERT_ACT(BootAct::None, step(h, false, 1100));       // honoured: a short release does nothing
+  step(h, true, 2000);
+  ASSERT_ACT(BootAct::Sleep, step(h, false, 2100));      // and the mark is spent
+}
+
+// The grace is 150 ms: a press at exactly 150 ms is honoured, later ones are not.
+void test_boot_wake_grace_edge(void) {
+  BootHold h;
+  setup_rules::bootHoldMarkWake(h, 500);
+  step(h, true, 650);                                    // exactly BOOT_WAKE_GRACE_MS
+  ASSERT_ACT(BootAct::None, step(h, false, 700));
+  setup_rules::bootHoldMarkWake(h, 1000);
+  step(h, true, 1151);                                   // 151 ms: too late, with no step in between
+  ASSERT_ACT(BootAct::Sleep, step(h, false, 1200));
+}
+
+// A mark nobody follows is dropped, so it cannot eat a later short press.
+void test_boot_wake_mark_dropped_without_a_press(void) {
+  BootHold h;
+  setup_rules::bootHoldMarkWake(h, 500);
+  ASSERT_ACT(BootAct::None, step(h, false, 700));        // 200 ms with no press: dropped
+  step(h, true, 710);
+  ASSERT_ACT(BootAct::Sleep, step(h, false, 800));       // the next short press sleeps
+}
+
+// The flag clears at the release of the press it covered.
+void test_boot_wake_flag_clears_at_release(void) {
+  BootHold h;
+  step(h, true, 1000);
+  setup_rules::bootHoldMarkWake(h, 1000);
+  ASSERT_ACT(BootAct::None, step(h, false, 1600));       // the waking press
+  step(h, true, 1700);                                   // within the old grace of the mark: still a fresh press
+  ASSERT_ACT(BootAct::Sleep, step(h, false, 1800));
+  step(h, true, 3000);
+  ASSERT_ACT(BootAct::Sleep, step(h, false, 3200));
+}
+
+// A mark stamped a few ms after the step's `now` (taken later in the same loop pass) still counts.
+void test_boot_wake_mark_slightly_ahead_of_now(void) {
+  BootHold h;
+  setup_rules::bootHoldMarkWake(h, 1005);
+  step(h, true, 1000);
+  ASSERT_ACT(BootAct::None, step(h, false, 1200));
+}
+
+// millis() overflow: holds, short presses and the wake grace all use differences.
+void test_boot_hold_wraps_with_millis(void) {
+  BootHold h;
+  step(h, true, 0xFFFFFF00u);
+  ASSERT_ACT(BootAct::Sleep, step(h, false, 0x00000100u));      // 512 ms across the wrap
+  step(h, true, 0xFFFFF000u);
+  ASSERT_ACT(BootAct::Hint, step(h, true, 0xFFFFFFFFu));        // 4095 ms
+  ASSERT_ACT(BootAct::Settings, step(h, false, 0x00000200u));   // 4608 ms
+  step(h, true, 0xFFFFD000u);
+  ASSERT_ACT(BootAct::Erase, step(h, true, 0x00000100u));       // 12.5 s
+  ASSERT_ACT(BootAct::None, step(h, false, 0x00000200u));
+
+  setup_rules::bootHoldMarkWake(h, 0xFFFFFFC0u);                // 64 ms before the wrap
+  step(h, true, 0x00000020u);                                   // starts 96 ms after the mark
+  ASSERT_ACT(BootAct::None, step(h, false, 0x00000100u));       // honoured
+  setup_rules::bootHoldMarkWake(h, 0xFFFFFF00u);
+  ASSERT_ACT(BootAct::None, step(h, false, 0x00000100u));       // 512 ms: dropped
+  step(h, true, 0x00000110u);
+  ASSERT_ACT(BootAct::Sleep, step(h, false, 0x00000200u));
+}
+
+// setup-deep-sleep D4: dim after 2 min, deep sleep after 5 min (first-time setup only).
+void test_setup_idle_dims_then_sleeps(void) {
+  const uint32_t t0 = 1000000;
+  const uint32_t SLEEP = SETUP_SLEEP_MS, DIM = setup_rules::SETUP_DIM_MS;
+  TEST_ASSERT_EQUAL_UINT32(120000, DIM);
+  ASSERT_IDLE(SetupIdle::Awake, setup_rules::setupIdle(t0 + 5000, t0, 0, false, true));
+  ASSERT_IDLE(SetupIdle::Awake, setup_rules::setupIdle(t0 + DIM - 1, t0, 0, false, true));
+  ASSERT_IDLE(SetupIdle::Dim, setup_rules::setupIdle(t0 + DIM, t0, 0, false, true));
+  ASSERT_IDLE(SetupIdle::Dim, setup_rules::setupIdle(t0 + SLEEP - 1, t0, 0, false, true));
+  ASSERT_IDLE(SetupIdle::Sleep, setup_rules::setupIdle(t0 + SLEEP, t0, 0, false, true));
+  ASSERT_IDLE(SetupIdle::Sleep, setup_rules::setupIdle(t0 + SLEEP + 60000, t0, 0, false, true));
+  ASSERT_IDLE(SetupIdle::Awake, setup_rules::setupIdle(t0 + 3 * SLEEP, t0 + 3 * SLEEP - 1000, 0, false, true));   // a touch resets it
+}
+
+// The sleep limit is a parameter: the debug key shortens it to 60 s (before the 2 min dim).
+void test_setup_idle_runtime_sleep_limit(void) {
+  const uint32_t t0 = 500000;
+  ASSERT_IDLE(SetupIdle::Awake, setup_rules::setupIdle(t0 + 59999, t0, 0, false, true, 60000));
+  ASSERT_IDLE(SetupIdle::Sleep, setup_rules::setupIdle(t0 + 60000, t0, 0, false, true, 60000));
+  ASSERT_IDLE(SetupIdle::Awake, setup_rules::setupIdle(t0 + 60000, t0, 0, false, false, 60000));  // settings mode: no sleep
+  ASSERT_IDLE(SetupIdle::Sleep, setup_rules::setupIdle(t0 + 60000, t0, t0 - 1000, false, true, 60000));
+  ASSERT_IDLE(SetupIdle::Awake, setup_rules::setupIdle(t0 + 60000, t0, t0 + 1000, false, true, 60000));   // phone seen 59 s ago
+}
+
+// Settings mode has its own 10 min return; a pending check or save is never slept through.
+void test_setup_idle_never_sleeps_settings_or_busy(void) {
+  const uint32_t t0 = 1000000, late = t0 + 60UL * 60 * 1000;                      // an hour on
+  ASSERT_IDLE(SetupIdle::Dim, setup_rules::setupIdle(late, t0, 0, false, false));  // settings mode: dim, no sleep
+  ASSERT_IDLE(SetupIdle::Dim, setup_rules::setupIdle(late, t0, 0, true, true));    // busy: dim, no sleep
+  ASSERT_IDLE(SetupIdle::Dim, setup_rules::setupIdle(late, t0, 0, true, false));
+  ASSERT_IDLE(SetupIdle::Sleep, setup_rules::setupIdle(late, t0, 0, false, true)); // the same clocks, idle and first-time
+}
+
+// A joined phone keeps the device awake without undimming it: sleep is 5 min after the phone left.
+void test_setup_idle_phone_defers_sleep(void) {
+  const uint32_t now = 10UL * 60 * 1000, SLEEP = SETUP_SLEEP_MS;
+  const uint32_t longAgo = 1000;                                                    // last touch, ~9 min ago
+  ASSERT_IDLE(SetupIdle::Sleep, setup_rules::setupIdle(now, longAgo, 0, false, true));                 // no phone: asleep
+  ASSERT_IDLE(SetupIdle::Dim, setup_rules::setupIdle(now, longAgo, now - 60000, false, true));         // left 1 min ago: stays up
+  ASSERT_IDLE(SetupIdle::Dim, setup_rules::setupIdle(now, longAgo, now - (SLEEP - 1), false, true));
+  ASSERT_IDLE(SetupIdle::Sleep, setup_rules::setupIdle(now, longAgo, now - SLEEP, false, true));       // 5 min after it left
+  ASSERT_IDLE(SetupIdle::Dim, setup_rules::setupIdle(now, longAgo, now, false, true));                 // phone joined now
+  // The phone is older than the last touch: the touch is the later of the two.
+  ASSERT_IDLE(SetupIdle::Awake, setup_rules::setupIdle(now, now - 1000, longAgo, false, true));
+  ASSERT_IDLE(SetupIdle::Dim, setup_rules::setupIdle(now, now - setup_rules::SETUP_DIM_MS, now, false, true));   // phone does not stop the dim
+}
+
+// millis() overflow: the stamps sit just before 0xFFFFFFFF and now just after 0.
+void test_setup_idle_wraps_with_millis(void) {
+  const uint32_t SLEEP = SETUP_SLEEP_MS, DIM = setup_rules::SETUP_DIM_MS;
+  const uint32_t act = 0xFFFFFFFFu - 1000;                 // touched 1 s before the wrap
+  ASSERT_IDLE(SetupIdle::Awake, setup_rules::setupIdle(5, act, act, false, true));            // 1 s later
+  ASSERT_IDLE(SetupIdle::Dim, setup_rules::setupIdle(act + DIM, act, act, false, true));      // now wrapped past 0
+  ASSERT_IDLE(SetupIdle::Awake, setup_rules::setupIdle(act + DIM - 1, act, 0, false, false));
+  ASSERT_IDLE(SetupIdle::Sleep, setup_rules::setupIdle(act + SLEEP, act, act, false, true));
+  // The phone stamp is after the wrap, the touch before it: the phone is the later one.
+  const uint32_t now = 130000, phone = 70000;              // phone left 60 s ago, just after the wrap
+  ASSERT_IDLE(SetupIdle::Dim, setup_rules::setupIdle(now, act, phone, false, true));
+  ASSERT_IDLE(SetupIdle::Sleep, setup_rules::setupIdle(phone + SLEEP, act, phone, false, true));
+  // A touch stamped a few ms ahead of `now` is "just now", not 49 days ago.
+  ASSERT_IDLE(SetupIdle::Awake, setup_rules::setupIdle(1000, 1005, 0, false, true));
+  ASSERT_IDLE(SetupIdle::Awake, setup_rules::setupIdle(0xFFFFFFFFu, 3, 3, false, true));
 }
 
 int main(int, char**) {
@@ -359,6 +553,21 @@ int main(int, char**) {
   RUN_TEST(test_form_without_days_keeps_per_day_values);
   RUN_TEST(test_form_one_bad_day_falls_back_alone);
   RUN_TEST(test_boot_button_hold);
+  RUN_TEST(test_boot_short_press_is_sleep);
+  RUN_TEST(test_boot_long_holds_unchanged);
+  RUN_TEST(test_boot_wake_press_marked_while_down);
+  RUN_TEST(test_boot_wake_press_keeps_the_holds);
+  RUN_TEST(test_boot_wake_mark_before_the_press);
+  RUN_TEST(test_boot_wake_grace_edge);
+  RUN_TEST(test_boot_wake_mark_dropped_without_a_press);
+  RUN_TEST(test_boot_wake_flag_clears_at_release);
+  RUN_TEST(test_boot_wake_mark_slightly_ahead_of_now);
+  RUN_TEST(test_boot_hold_wraps_with_millis);
+  RUN_TEST(test_setup_idle_dims_then_sleeps);
+  RUN_TEST(test_setup_idle_runtime_sleep_limit);
+  RUN_TEST(test_setup_idle_never_sleeps_settings_or_busy);
+  RUN_TEST(test_setup_idle_phone_defers_sleep);
+  RUN_TEST(test_setup_idle_wraps_with_millis);
   RUN_TEST(test_no_stored_birthday_means_none);
   return UNITY_END();
 }

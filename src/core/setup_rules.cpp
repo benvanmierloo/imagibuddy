@@ -313,7 +313,18 @@ FormResult parseForm(const Form& f, const SetupValues& cur, bool netSecured) {
   return r;
 }
 
+// Signed view of a uint32 difference: wrap-safe, and a stamp a few ms ahead of `now`
+// (taken later in the same loop pass) reads as slightly negative, not as 49 days.
+static int32_t diff(uint32_t now, uint32_t t) { return (int32_t)(now - t); }
+
+void bootHoldMarkWake(BootHold& h, uint32_t now) {
+  h.wake = true;
+  h.wakeAt = now;
+}
+
 BootAct bootHoldStep(BootHold& h, bool pressed, uint32_t now) {
+  // A mark with no press down only waits out the grace; after that it is a stray one.
+  if (h.wake && !h.down && diff(now, h.wakeAt) > (int32_t)BOOT_WAKE_GRACE_MS) h.wake = false;
   if (pressed && !h.down) { h.down = true; h.since = now; h.hinted = h.erased = false; return BootAct::None; }
   if (!h.down) return BootAct::None;
   const uint32_t held = now - h.since;
@@ -323,9 +334,22 @@ BootAct bootHoldStep(BootHold& h, bool pressed, uint32_t now) {
     return BootAct::None;
   }
   h.down = false;                                        // released
+  const bool waking = h.wake;
+  h.wake = false;                                        // the mark covers this press only
   if (h.erased) return BootAct::None;                    // the erase screen is already up
   if (held >= BOOT_HINT_MS) return BootAct::Settings;
-  return h.hinted ? BootAct::Cancel : BootAct::None;
+  if (h.hinted) return BootAct::Cancel;
+  return waking ? BootAct::None : BootAct::Sleep;        // short press: sleep now, unless it woke the device
+}
+
+SetupIdle setupIdle(uint32_t now, uint32_t lastActivity, uint32_t lastPhone, bool busy, bool firstTime,
+                    uint32_t sleepMs) {
+  const int32_t a = diff(now, lastActivity), p = diff(now, lastPhone);
+  const uint32_t sinceAct = a < 0 ? 0 : (uint32_t)a;
+  const uint32_t sincePhone = p < 0 ? 0 : (uint32_t)p;
+  const uint32_t idle = sinceAct < sincePhone ? sinceAct : sincePhone;   // since the later of the two
+  if (firstTime && !busy && idle >= sleepMs) return SetupIdle::Sleep;
+  return sinceAct >= SETUP_DIM_MS ? SetupIdle::Dim : SetupIdle::Awake;
 }
 
 }  // namespace setup_rules

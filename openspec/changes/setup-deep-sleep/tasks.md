@@ -44,15 +44,15 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 2. The rules in the core
 
-- [ ] 2.1 In `src/core/setup_rules.{h,cpp}` (design D5):
+- [x] 2.1 In `src/core/setup_rules.{h,cpp}` (design D5):
   - `BootAct::Sleep`: a release before `BOOT_HINT_MS` with no hint returns it.
   - `BootHold` gets a `wake` flag and `wakeAt`. Add `bootHoldMarkWake(h, now)`, which applies to the press that is down, or to one starting within `BOOT_WAKE_GRACE_MS` = 150. A `wake` press returns `None` on a short release but still gives `Hint`, `Settings` and `Erase`. The flag clears at that release, or when no press starts within the grace.
 
   Verify: it compiles under `env:native`.
-- [ ] 2.2 In `setup_rules` (design D4): `SETUP_DIM_MS` (2 min), `SETUP_SLEEP_MS` (5 min, `#ifndef` so `-D` overrides) and `setupIdle(now, lastActivity, lastPhone, busy, firstTime)` returning `Awake` / `Dim` / `Sleep`. Wrap-safe.
+- [x] 2.2 In `setup_rules` (design D4): `SETUP_DIM_MS` (2 min), `SETUP_SLEEP_MS` (5 min, `#ifndef` so `-D` overrides) and `setupIdle(now, lastActivity, lastPhone, busy, firstTime)` returning `Awake` / `Dim` / `Sleep`. Wrap-safe.
 
   Verify: it compiles under `env:native`.
-- [ ] 2.3 In `test/test_setup`:
+- [x] 2.3 In `test/test_setup`:
   - Update the existing short-press assertion: a 2.5 s release now gives `Sleep`.
   - Add:
     - a 50 ms press gives `Sleep`;
