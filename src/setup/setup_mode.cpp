@@ -418,6 +418,10 @@ void stopPortal() {
   static const uint8_t OFF_HIGH[] = {22, 16, 17, 4};   // RGB LED (common anode) + AUDIO_EN: high = off
   for (uint8_t p : OFF_HIGH) { pinMode(p, OUTPUT); digitalWrite(p, HIGH); gpio_hold_en((gpio_num_t)p); }
   gpio_deep_sleep_hold_en();
+  // GPIO16/17 (green, blue) sit in the VDD_SDIO power domain, which deep sleep switches off by default:
+  // the held high then collapses to ~0 V and the green glows through it. Keep VDD_SDIO up (the flash
+  // stays in standby on it, tens of uA) so those holds really stay high.
+  esp_sleep_pd_config(ESP_PD_DOMAIN_VDDSDIO, ESP_PD_OPTION_ON);
   // Step 4 / D3: BOOT on ext0 (low; the digital pull-up is off in deep sleep, so the RTC one).
   // Touch on ext1, which on the classic ESP32 only has ALL_LOW / ANY_HIGH: armed for a tap if
   // PENIRQ is high now, else for the release. The XPT2046 needs nothing: every library read

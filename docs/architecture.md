@@ -355,7 +355,7 @@ append-only (the blobs index by slot). A factory reset erases the whole NVS.
 | Backlight PWM | GPIO 21 via `ledc` ch 0, 5 kHz, 8-bit; driven low first in `setup()`, duty 0 while dark | — |
 | Wake sources (light sleep) | GPIO 36 (touch PENIRQ), GPIO 0 (BOOT), both low-level | — |
 | Wake sources (deep sleep, setup mode) | GPIO 0 (BOOT) through ext0, level low, RTC pull-up on (the digital pull-up is off in deep sleep). GPIO 36 (touch PENIRQ) through ext1 on its own pin, which on the classic ESP32 can only wake on all-low or any-high: `ALL_LOW` when the screen is free at entry (a tap wakes it), `ANY_HIGH` when it is pressed at entry (it sleeps through the pressure and wakes when it goes) — setup-deep-sleep D3 | — |
-| Pad holds (deep sleep, setup mode) | GPIO 21 held low; 22, 16, 17 and 4 held high (`gpio_hold_en` on each + `gpio_deep_sleep_hold_en()`), so the backlight, LED and amp stay off; released at the top of `setup()` (§3) | — |
+| Pad holds (deep sleep, setup mode) | GPIO 21 held low; 22, 16, 17 and 4 held high (`gpio_hold_en` on each + `gpio_deep_sleep_hold_en()`), so the backlight, LED and amp stay off. 16 and 17 are in the VDD_SDIO domain, which deep sleep powers down by default (their hold then sinks the green), so VDD_SDIO is kept on (`esp_sleep_pd_config(ESP_PD_DOMAIN_VDDSDIO, ESP_PD_OPTION_ON)`); released at the top of `setup()` (§3) | — |
 | Battery sense | GPIO 34 (ADC1_CH6, input only): the cell through a 100k/100k divider, read at 11 dB and scaled by `BATTERY_SCALE` (`readBattery()`) | — |
 | RGB LED | red GPIO 22, green 16, blue 17; common anode, lit when low: all three driven high (off) at boot; only the red ever lights, in the very-low battery blink (§3 Power) | — |
 | Speaker (unused) | GPIO 26 (DAC) into the amplifier | — |
