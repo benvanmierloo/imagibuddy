@@ -253,8 +253,8 @@ screen
   - **developer**: `-DPOWER_NO_SLEEP` caps the chain at Dimmed (see the development guide's "Debug builds" for it
     and the other test flags). Every backlight write logs `[power] backlight N`.
 - **Setup mode deep sleep (setup-deep-sleep D1-D3, D7)**: the exception to "light sleep only" above. Setup mode keeps
-  no state worth keeping (nothing is stored before Save), so it deep-sleeps and the wake is a fresh boot. One
-  function, `deepSleep(why)` in `setup/setup_mode`, never returns:
+  no state worth keeping (nothing is stored before Save), so it deep-sleeps and the wake is a fresh boot (when
+  it sleeps: §12). One function, `deepSleep(why)` in `setup/setup_mode`, never returns:
   - **shutdown order** (D2): the web server and DNS server stop, the AP goes down (`softAPdisconnect(true)`) and
     `WiFi.mode(WIFI_OFF)`; backlight 0, then the panel's DISPOFF + SLPIN through a `setupmode::Hooks` entry (main
     passes `display::sleep`, so invariant 4 holds); the outputs are held at their off level (GPIO21 low; 22/16/17 and 4
@@ -747,15 +747,33 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
     changed; off-screen meter changes do not mark the save dirty.
 - **Setup mode** (`setup/setup_mode`): the boot gate in `setup()` sends a board without complete settings, or
   with a settings request (`Intent`), into a path that never builds the pet scene: AP + captive portal,
-  the gzipped bilingual page (`portal.html`), a Wi-Fi check, a "Later" option; it always leaves by restart.
-  Settings come back via the picker's gear (3 s hold) or BOOT (3 s). Factory reset = `settings::factoryReset()`
-  (`nvs_flash_erase()` + restart), from BOOT held 10 s or the page's reset form. `[env:gift]` injects no
-  credentials; the developer `.env` only seeds `SEED_*` values.
+  the gzipped bilingual page (`portal.html`), a Wi-Fi check, a "Later" option; it leaves by restart, or by deep
+  sleep (below). Settings come back via the picker's gear (3 s hold) or BOOT (3 s). Factory
+  reset = `settings::factoryReset()` (`nvs_flash_erase()` + restart), from BOOT held 10 s or the page's reset
+  form. `[env:gift]` injects no credentials; the developer `.env` only seeds `SEED_*` values.
   - **Schedule section:** seven rows, Mon..Sun, each a tick (school day) plus a start and an end time; an
     unticked row greys its times out but keeps them. It posts `days` plus `s0..s6` / `e0..e6` (`HH:MM`, index =
     weekday, Sun = 0) only when it was touched (`parseForm` then takes the whole section; an empty or bad time is
     unset). `cfg.json` sends each day's effective start and end as 7-element `"HH:MM"` arrays, so a row never
     opens empty. `setup_rules::schedule` falls back per day: one bad pair never resets the other days.
+  - **First-time setup sleeps by itself** (setup-deep-sleep D4): `housekeeping()` asks the core's `setup_rules::setupIdle`
+    (`SETUP_DIM_MS` 2 min, `SETUP_SLEEP_MS` 5 min, `-DSETUP_SLEEP_MS=N` overrides) every loop pass, in the language loop
+    and the portal loop alike. Dim at 2 min with no touch or BOOT press (backlight 28; settings mode dims too). Deep
+    sleep (`deepSleep("idle")`, §3) 5 min after the later of the last touch or BOOT press and the last time a phone
+    was joined: `pollStations()` stamps `s_lastPhone` every 500 ms while `softAPgetStationNum() > 0`. A joined phone
+    only defers the sleep: it does not undim the screen and does not feed settings mode's 10 min return. Never while
+    busy (a save is pending, `s_saveAt`, or the Wi-Fi check runs, `Phase::Checking`); the Failed screen is not busy.
+    Settings mode never sleeps by idle; its 10 min return to the pet is unchanged.
+  - **BOOT short press = deep sleep now** (D5): `grownups::poll` turns a release before the 3 s hint
+    (`BootAct::Sleep`) into `Hooks::sleep`; setup mode's hook calls `deepSleep("boot")` unless busy (`[setup] BOOT: busy,
+    no sleep`), in settings mode too (the wake is then a fresh boot into the pet). `poll` does nothing while the settings confirm or the erase screen is open (`grownups::modal()`). It
+    runs from `housekeeping()`, between `lv_timer_handler()` passes (the flush is blocking), so the never-returning
+    sleep cuts no flush short. The 3 s hint, settings and 10 s erase holds are as before.
+  - **The waking press does not re-sleep** (D5): a BOOT wake is a fresh boot with GPIO0 still low. `grownups::begin()`
+    calls `grownups::markWakePress()` when it reads low; the press that is down is then flagged `wake`, and its short
+    release gives `None` instead of `Sleep` (its 3 s and 10 s holds still work). When BOOT is physically down,
+    `markWakePress` starts the hold's press and settles the debouncer itself, so a late first `poll` cannot let the
+    150 ms grace (`BOOT_WAKE_GRACE_MS`) run out. A mark with no press is dropped, so it never eats a later short press.
 
 ## 12b. The grove's care stars (grove-and-rooms D10, D12, D13; grove-steady-care D1-D7)
 

@@ -40,3 +40,21 @@ Needs a meter: Method A (multimeter in series with the cell lead, USB unplugged,
 | Deep sleep | | | |
 
 Decision:
+
+## Group 3 — setup sleeps by itself and on BOOT (2026-12-09)
+
+Build: DEBUG_KEYS, no `.env`, first-time setup (no settings). `cap3-idle-boot.log` (`--reset --keys "8:i" --boot "70:1.0,85:0.3,95:4.5,110:4.0" --allow-reset`):
+- `i` → `settings timeout 60 s, setup sleep 60 s`; then `[setup] idle 60 s: deep sleep`, `deep sleep (idle): touch armed`. That is 60 s after the boot (the last activity), before the 2 min dim.
+- A 1.0 s BOOT wake → `woke from deep sleep (boot)`, `level at start: LOW (held?)`. Nothing on its release: it **stays awake** (the waking press is marked).
+- A 0.3 s BOOT on the lit screen → `[setup] BOOT: deep sleep`, `deep sleep (boot): touch armed`.
+- A 4.5 s BOOT wake → `hint shown`, `released after 4137 ms`, `settings: already in setup mode`. A marked press keeps its holds and does not sleep.
+- A 4.0 s hold on the lit screen → `hint shown`, `released after 4019 ms`, `settings: already in setup mode`. Nothing else.
+
+No crash signature.
+
+Changed during apply: in setup mode a touch is activity only when it starts, not on every read while held. Without this, pressure resting on the screen in a box kept setup awake (every touch read called `activity()`). Recorded in design D4.
+
+### Still open, for Ben
+- [ ] A tap wakes it after a BOOT or idle sleep (language screen).
+- [ ] A phone joined to the setup network, then `i`: no sleep for 3 min. After the phone leaves (Wi-Fi off), `idle 60 s: deep sleep` about 60 s later.
+- [ ] Pressure, with the touch-edge change: hold a finger on the language screen after `i`. About 60 s after the press starts → `deep sleep (idle): touch on release`. Lift → `woke from deep sleep (touch released)`.

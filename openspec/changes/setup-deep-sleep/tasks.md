@@ -70,7 +70,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 3. Setup mode sleeps by itself and on BOOT
 
-- [ ] 3.1 In `src/setup/grownups.{h,cpp}`:
+- [x] 3.1 In `src/setup/grownups.{h,cpp}`:
   - `Hooks` gets `void (*sleep)()`.
   - `poll` handles `BootAct::Sleep`: nothing while the settings confirm or erase screen is open, else `hooks.sleep` (or log `[boot] short press: no sleep hook`).
   - Add `markWakePress()`, which calls `bootHoldMarkWake` with `millis()`.
@@ -78,7 +78,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   - The pet passes `nullptr` for now (group 4 wires it).
 
   Verify: `bun compile` succeeds.
-- [ ] 3.2 In `setup_mode.cpp`:
+- [x] 3.2 In `setup_mode.cpp`:
   - `housekeeping()` uses `setupIdle` for the dim and for the first-time sleep (`deepSleep("idle")`, logged `[setup] idle N s: deep sleep` with the real limit).
   - `pollStations()` refreshes `s_lastPhone` while a station is joined.
   - `busy` = `s_phase == Phase::Checking || s_saveAt`.
@@ -95,7 +95,9 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   - With a phone joined to the setup network and `i`: no sleep for 3 min. After the phone leaves, it sleeps 60 s later.
 
   Log it in the run file.
-- [ ] 3.4 Update `docs/development-guide.md`: the `i` key's new meaning, `-DSETUP_SLEEP_MS=N`, and the `S` key if kept. Update `docs/architecture.md` §12 (setup mode): the idle sleep, the phone guard, and BOOT short press = deep sleep.
+
+  > **Note (2026-12-09):** passes except the phone check (`cap3-idle-boot.log`): `i` → `idle 60 s: deep sleep`; a 1 s BOOT wake stays awake; a short BOOT on a lit screen → `BOOT: deep sleep`; a 4 s hold (waking or not) → hint, nothing on release. Still open, for Ben: a tap wakes it; a phone joined + `i` keeps it awake 3 min, then it sleeps 60 s after the phone leaves. Also changed during apply: a touch is activity only when it starts (design D4 note), so pressure in a box no longer keeps setup awake.
+- [x] 3.4 Update `docs/development-guide.md`: the `i` key's new meaning, `-DSETUP_SLEEP_MS=N`, and the `S` key if kept. Update `docs/architecture.md` §12 (setup mode): the idle sleep, the phone guard, and BOOT short press = deep sleep.
 
   Verify: each documented key and flag exists in the code.
 

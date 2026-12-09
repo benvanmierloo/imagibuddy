@@ -12,17 +12,21 @@ struct Hooks {
   void (*openSettings)();   // confirm "Open": the pet saves + restarts into settings. nullptr (setup
                             // mode): a 3..10 s BOOT release does nothing
   void (*erase)();          // the erase screen's 3 s hold: factory reset (task 7.1). nullptr = log only
+  void (*sleep)();          // a BOOT release before 3 s: "sleep now" (setup-deep-sleep D5). Not called while the
+                            // settings confirm or the erase screen is open. nullptr = log only
 };
 
 void begin(const Hooks& h);                // GPIO0 as INPUT_PULLUP: read only after boot (D13)
 void poll(uint32_t nowMs, bool touchDown); // BOOT debounce (50 ms) + hold rule + overlay timers; every loop
 bool modal();                              // the settings confirm or the erase screen is up
+void markWakePress();                      // BOOT is down because it woke the device: its release must not sleep again
 bool buttonDown();                         // BOOT held (debounced): activity for setup-mode timeouts
 void openSettingsConfirm();                // "Instellingen voor volwassenen..." Open / Cancel
 
 #ifdef DEBUG_KEYS
-// T toggles a virtual BOOT press (so "10:T,14:T" is a 4 s hold), Y = Open on the
-// settings confirm, C = Cancel on either screen. True when the key was used.
+// T toggles a virtual BOOT press (so "10:T,14:T" is a 4 s hold, and a T...T under 3 s is a short
+// press: sleep), Y = Open on the settings confirm, C = Cancel on either screen. True when the key
+// was used.
 bool debugKey(int c);
 #endif
 

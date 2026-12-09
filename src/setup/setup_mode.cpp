@@ -14,6 +14,7 @@
 #include <driver/rtc_io.h>
 #include <time.h>
 #include "care_config.h"
+#include "../core/setup_rules.h"
 #include "../core/text.h"
 #include "../io/settings.h"
 #include "../render/draw.h"
@@ -63,14 +64,16 @@ Phase    s_phase = Phase::Portal;
 uint32_t s_saveAt = 0;               // tear down + check (or restart) at this millis(); 0 = none
 bool     s_saveCheck = false;
 
-// D13: settings mode returns to the pet after 10 min with no page request, touch
-// or BOOT press; first-time setup never times out. Both dim the backlight after 2 min.
+// D13: settings mode returns to the pet after 10 min with no touch or BOOT press; first-time
+// setup never times out but deep-sleeps after 5 min with no touch, BOOT press or joined phone
+// (setup-deep-sleep D4, SETUP_SLEEP_MS in setup_rules.h). Both dim the backlight after 2 min.
 #ifndef SETTINGS_IDLE_MS
 #define SETTINGS_IDLE_MS (10UL * 60 * 1000)
 #endif
 uint32_t s_idleLimit = SETTINGS_IDLE_MS;
-const uint32_t DIM_AFTER_MS = 2UL * 60 * 1000;
-uint32_t s_lastActivity = 0;
+uint32_t s_sleepLimit = SETUP_SLEEP_MS;   // runtime, so the DEBUG_KEYS `i` key can shorten it
+uint32_t s_lastActivity = 0;               // a touch or a BOOT press: undims, restarts both timeouts
+uint32_t s_lastPhone = 0;                  // a phone was last joined (pollStations): defers sleep only
 bool     s_dimmed = false;
 bool     s_touchDown = false;
 
@@ -521,8 +524,10 @@ void finishSave() {
 void touchRead(lv_indev_t*, lv_indev_data_t* d) {
   static int x = 0, y = 0;
   const bool down = s_hw.touchPoint(x, y);
+  // Activity at the press, not while held (setup-deep-sleep D3/D4): pressure resting on the
+  // screen in a wrapped box must not keep setup mode awake; it sleeps armed for the release.
+  if (down && !s_touchDown) activity();
   s_touchDown = down;
-  if (down) activity();
   d->point.x = x;
   d->point.y = y;
   d->state = down ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
@@ -534,6 +539,7 @@ void pollStations() {
   if ((int32_t)(now - next) < 0) return;
   next = now + 500;
   const int n = WiFi.softAPgetStationNum();
+  if (n > 0) s_lastPhone = now;   // not activity(): a joined phone neither undims nor feeds settings mode's timeout
   if (s_phase != Phase::Portal) return;
   if (s_screen == Screen::Join && n > 0) { Serial.printf("[setup] phone joined (%d)\n", n); buildOpenPageScreen(); logHeap("phone joined"); }
   else if (s_screen == Screen::OpenPage && n == 0) { Serial.println("[setup] no phone"); buildJoinScreen(); }
@@ -544,7 +550,7 @@ void serialKeys() {
   while (Serial.available()) {
     const int c = Serial.read();
     if (c == 'h') logHeap("probe");
-    else if (c == 'S') deepSleep("debug");    // setup-deep-sleep 1.1 (temporary): any screen, the language one too
+    else if (c == 'S') deepSleep("debug");    // deep sleep now, on any screen (the language one too): pressure checks
     else if (c == 'E' && s_screen == Screen::Language) chooseLang(Lang::EN);
     else if (c == 'N' && s_screen == Screen::Language) chooseLang(Lang::NL);
     else if (c == 'n' && s_screen == Screen::Language) s_nextTapped = true;
@@ -561,7 +567,7 @@ void serialKeys() {
     else if (c == 'C' && s_confirm) closeConfirm();
     else if (grownups::debugKey(c)) {}        // T virtual BOOT, C cancel the erase screen
     else if (c == 'b' && !s_firstTime) { Serial.println("[setup] DEBUG_KEYS b: back to my pet"); restartInto(Intent::None); }
-    else if (c == 'i') { s_idleLimit = 60000; Serial.println("[setup] DEBUG_KEYS i: settings timeout 60 s"); }
+    else if (c == 'i') { s_idleLimit = s_sleepLimit = 60000; Serial.println("[setup] DEBUG_KEYS i: settings timeout 60 s, setup sleep 60 s"); }
     // D14 without a phone: as a settings-mode Save of the unchanged values with holiday
     // mode ticked (flag set, no Wi-Fi check, restart into the pet).
     else if (c == 'Z' && !s_firstTime && s_phase == Phase::Portal && s_server) {
@@ -576,12 +582,29 @@ void serialKeys() {
 #endif
 }
 
-// Called every loop pass: BOOT button, backlight dim, settings-mode timeout.
+// A saved setup is being checked or is about to be: nothing may cut it short (D4).
+bool busy() { return s_phase == Phase::Checking || s_saveAt != 0; }
+
+// grownups::Hooks::sleep: a BOOT release before 3 s (D5). Runs inside grownups::poll, called from
+// housekeeping() between lv_timer_handler() passes, so no flush is in progress when it never returns.
+void onBootSleep() {
+  if (busy()) { Serial.println("[setup] BOOT: busy, no sleep"); return; }
+  Serial.println("[setup] BOOT: deep sleep");
+  deepSleep("boot");
+}
+
+// Called every loop pass, in the language loop too (D4): BOOT button, backlight dim, first-time
+// deep sleep, settings-mode timeout.
 void housekeeping() {
   grownups::poll(millis(), s_touchDown);
   if (grownups::buttonDown()) activity();
   const uint32_t now = millis();                  // after activity(): never older than s_lastActivity
-  if (!s_dimmed && now - s_lastActivity >= DIM_AFTER_MS) {
+  const setup_rules::SetupIdle idle = setup_rules::setupIdle(now, s_lastActivity, s_lastPhone, busy(), s_firstTime, s_sleepLimit);
+  if (idle == setup_rules::SetupIdle::Sleep) {
+    Serial.printf("[setup] idle %lu s: deep sleep\n", (unsigned long)(s_sleepLimit / 1000));
+    deepSleep("idle");
+  }
+  if (idle == setup_rules::SetupIdle::Dim && !s_dimmed) {
     s_dimmed = true;
     if (s_hw.backlight) s_hw.backlight(28);
     Serial.println("[setup] idle 2 min: backlight dimmed");
@@ -659,8 +682,9 @@ void run(const Hooks& hw, bool firstTime, bool askLanguage) {
   lv_indev_set_read_cb(indev, touchRead);
   lv_timer_set_period(lv_indev_get_read_timer(indev), 10);
 
-  grownups::begin({nullptr, settings::factoryReset});      // BOOT: hint + erase screen; settings release = nothing here
+  grownups::begin({nullptr, settings::factoryReset, onBootSleep});   // BOOT: hint + erase screen + short press = deep sleep; settings release = nothing here
   activity();
+  s_lastPhone = s_lastActivity;           // no phone yet: never defers the sleep
   if (s_askLanguage) {
     buildLanguageScreen();
     logHeap("screen");

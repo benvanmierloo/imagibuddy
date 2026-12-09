@@ -16,7 +16,7 @@ const uint32_t ERASE_IDLE_MS = 30000;    // no touch on the erase screen -> it c
 const int SCR_W = 320, SCR_H = 240;
 const uint16_t PANEL = 0x2104, BTN = 0x4208, RED = 0xC000;
 
-Hooks s_hooks = {nullptr, nullptr};
+Hooks s_hooks = {nullptr, nullptr, nullptr};
 bool s_begun = false;
 
 // BOOT level, debounced
@@ -188,7 +188,26 @@ void begin(const Hooks& h) {
   s_hooks = h;
   pinMode(BOOT_PIN, INPUT_PULLUP);
   s_begun = true;
-  Serial.printf("[boot] BOOT button (GPIO0) level at start: %s\n", digitalRead(BOOT_PIN) == LOW ? "LOW (held?)" : "high");
+  const bool low = digitalRead(BOOT_PIN) == LOW;
+  Serial.printf("[boot] BOOT button (GPIO0) level at start: %s\n", low ? "LOW (held?)" : "high");
+  if (low) markWakePress();   // held at start: a BOOT deep-sleep wake, or a boot with BOOT held (setup-deep-sleep D5)
+}
+
+// The press that woke the device must not sleep it again on its release (setup-deep-sleep D5). The
+// rule drops a mark when no debounced press starts within BOOT_WAKE_GRACE_MS, but the first poll after
+// a wake (panel wake, screen build) plus the 50 ms debounce can come later than that. So when BOOT is
+// physically down now, settle the debouncer as down and start the hold's press here (since = now), and
+// mark it: the mark then covers a press that is already down, with no grace to run out. Only a press
+// that ended before this call leaves the mark to the grace, which then drops it (nothing to cover).
+void markWakePress() {
+  if (!s_begun) return;
+  const uint32_t now = millis();
+  if (digitalRead(BOOT_PIN) == LOW) {
+    s_candidate = s_stable = true;
+    s_candAt = now;
+    if (!s_hold.down) setup_rules::bootHoldStep(s_hold, true, now);   // starts the press (None); one already down just gets the mark
+  }
+  setup_rules::bootHoldMarkWake(s_hold, now);
 }
 
 void poll(uint32_t now, bool touchDown) {
@@ -207,6 +226,11 @@ void poll(uint32_t now, bool touchDown) {
       break;
     case setup_rules::BootAct::Erase:    openErase(now); break;
     case setup_rules::BootAct::Cancel:   closeHint(); break;
+    case setup_rules::BootAct::Sleep:    // a short press: sleep now, unless a grown-ups' screen is open (D5)
+      if (modal()) break;
+      if (s_hooks.sleep) s_hooks.sleep();   // may not return (setup mode's deep sleep)
+      else Serial.println("[boot] short press: no sleep hook");
+      break;
     case setup_rules::BootAct::None:     break;
   }
   if (s_hint && s_hold.down) updateHint(now);

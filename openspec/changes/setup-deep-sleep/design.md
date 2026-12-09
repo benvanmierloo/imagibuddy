@@ -50,6 +50,7 @@ See proposal.md for why.
 - `busy` = the Wi-Fi check is running (`Phase::Checking`) or a save is pending (`s_saveAt`). The Failed screen is not busy: the values are already stored, and a wake reopens setup pre-filled (`device-setup`, "Abandoned setup harms nothing").
 - The timings are `SETUP_DIM_MS` (2 min) and `SETUP_SLEEP_MS` (5 min) in `setup_rules.h`. `SETUP_SLEEP_MS` can be overridden with `-D`, like `SETTINGS_IDLE_MS`. The DEBUG_KEYS `i` key also sets the setup sleep to 60 s for serial checks.
 - The language screen loop and the portal loop both run `housekeeping()`, so both can sleep.
+- A touch counts as activity when it starts, not on every read while it is held (found during apply). Otherwise pressure resting on the screen in a box would keep first-time setup awake until the cell was flat. Now it sleeps 5 min after the press starts, armed for the release (D3).
 
 **D5: `bootHoldStep` reports a short release as `BootAct::Sleep`, except for a waking press.**
 - A release before `BOOT_HINT_MS` with no hint now returns `Sleep` instead of `None`. The 3 s and 10 s holds are unchanged.

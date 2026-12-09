@@ -3677,7 +3677,7 @@ void setup() {
   lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
   lv_indev_set_read_cb(indev, touchRead);
   lv_timer_set_period(lv_indev_get_read_timer(indev), 10);   // ~100 Hz, like the old polling
-  grownups::begin({openSettingsFromPet, settings::factoryReset});   // BOOT button; 3 s erase hold = factory reset (D15)
+  grownups::begin({openSettingsFromPet, settings::factoryReset, nullptr});   // BOOT button; 3 s erase hold = factory reset (D15); no sleep hook yet
 
   updateDayNight(true);   // starting phase (scene exists now) before the first paint
   // A boot inside the night is not a bedtime and not a care action: the pet is asleep at once (no
