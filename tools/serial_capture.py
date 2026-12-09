@@ -8,6 +8,9 @@ captures N seconds of output, and can send DEBUG_KEYS characters at given times.
   bun run serial:capture -- --seconds 60 --reset --keys "10:f,12:d,15:h"
   bun run serial:capture -- --seconds 60 --reset --boot "20:0.3,40:3.5"   # BOOT press 0.3 s at 20 s, held 3.5 s at 40 s
 
+The --out file is redacted (home SSID, LAN IP, child name/birthday, setup AP code and password):
+those logs are committed to a public repo. The live terminal output is not.
+
 Exit code 1 if the log shows a crash signature (panic, [lv-assert], abort, boot loop).
 --allow-reset: a software restart (esp_restart, e.g. the nightly time check) or a deep-sleep
 wake is expected: non-POWERON `rst:` lines and extra boots no longer count as a crash
@@ -28,6 +31,23 @@ import serial  # pyserial (bundled with PlatformIO)
 CRASH = re.compile(r"Guru Meditation|\[lv-assert\]|abort\(\)|Backtrace:|assert failed|Stack smashing|rst:0x[0-9a-f]+ \((?!POWERON)")
 # With --allow-reset only the resets that mean a crash count (watchdogs, brownout); SW / deep-sleep don't.
 CRASH_ALLOW_RESET = re.compile(r"Guru Meditation|\[lv-assert\]|abort\(\)|Backtrace:|assert failed|Stack smashing|rst:0x[0-9a-f]+ \((?:[A-Z_]*WDT|RTCWDT|TG[01]WDT|BROWN)")
+
+
+# --out logs get committed to a public repo: strip what the firmware prints about the household.
+REDACT = [
+    (re.compile(r"(connecting to WiFi ')[^']*(')"), r"\1<home-wifi>\2"),
+    (re.compile(r"(WiFi connected \()[0-9.]+(\))"), r"\1<lan-ip>\2"),
+    (re.compile(r"(child name ')[^']+(')"), r"\1<child>\2"),
+    (re.compile(r"(birthday set )\d+/\d+"), r"\1<dd/mm>"),
+    (re.compile(r"(Imagi(?:Buddy|Gotchi)-)[0-9A-F]{4}"), r"\1XXXX"),
+    (re.compile(r"( pw )\S+(:)"), r"\1<redacted>\2"),
+]
+
+
+def redact(text):
+    for pat, rep in REDACT:
+        text = pat.sub(rep, text)
+    return text
 
 
 def press_boot(s, hold):
@@ -98,7 +118,7 @@ def main() -> int:
     text = buf.decode("utf-8", "replace")
     if a.out:
         with open(a.out, "w") as f:
-            f.write(text)
+            f.write(redact(text))
     boots = len(re.findall(r"rst:0x", text))
     bad = (CRASH_ALLOW_RESET if a.allow_reset else CRASH).search(text)
     print(f"\n=== captured {len(text)} chars in {a.seconds:.0f}s; boots={boots}; crash={'YES: ' + bad.group(0) if bad else 'no'}")
