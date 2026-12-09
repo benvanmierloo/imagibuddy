@@ -95,7 +95,7 @@ While a speech bubble is showing, the pet's daydream thought bubble SHALL be hid
 - **THEN** the daydream disappears and only the speech bubble is visible
 
 ### Requirement: Asking for a low need
-While a need is below 40, the pet SHALL ask for it with its thought bubble showing what fixes it. The lowest need wins, with ties in the order Hunger, Thirst, Fun, Hygiene. The pictures are: Hunger, the animal's own food (none if it has no food art); Thirst, a drink glass; Fun, a ball; Hygiene, soap. A sick pet SHALL wish for medicine instead. A wish SHALL show for about 3.8 s, at least every 16 s. There SHALL be no other need-ask bubble.
+While a need is below 40, the pet SHALL ask for it with its thought bubble showing what fixes it. The lowest need wins, with ties in the order Hunger, Thirst, Fun, Hygiene. The pictures are: Hunger, the animal's own food (none if it has no food art); Thirst, a drink glass; Fun, a ball; Hygiene, soap. A sick pet SHALL wish for medicine instead. A wish SHALL show for about 3.8 s, at least every 16 s, or every 32 s while the battery's plug thought takes its turn (`battery`). There SHALL be no other need-ask bubble; the plug is not a need-ask.
 
 #### Scenario: Thirsty pet asks
 - **WHEN** Thirst is 35, the other needs are higher, and the pet is awake, well and idle
@@ -124,6 +124,10 @@ While a need is below 40, the pet SHALL ask for it with its thought bubble showi
 #### Scenario: Wish granted
 - **WHEN** the pet wishes for food and the child presses FEED so Hunger rises to 40 or above
 - **THEN** the food wish stops, and the next bubble shows the next lowest need's wish, or a daydream if none is below 40
+
+#### Scenario: Low battery shares the bubble
+- **WHEN** Thirst is 35 and the battery is low
+- **THEN** the drink glass still shows at least every 32 s, with the plug thought between
 
 ### Requirement: Happy daydreams
 When the pet has no wish and is content, its thought bubble SHALL show the animal's own daydream pictures, one at a time in turn. Each SHALL stay about 3.8 s, with about 20 s between them. Daydreams SHALL NOT show while the pet shows any other mood, or when the conditions that pause a wish apply.
