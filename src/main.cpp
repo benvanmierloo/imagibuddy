@@ -1927,7 +1927,16 @@ static void chargeCare(uint32_t now) {
   }
   // Only an off-screen flag change marks the save dirty; their meters ride the heartbeat (D6).
   if (herdFlags) { save::markDirty(); logHerd("change"); }
-  if (s_eggOn) return;   // the stage nap and the offline nap stay as before for an egg (darkTimerUs arms them alike)
+  // Clock unknown: no night window, so nap after NAP_AFTER_MS untouched (D7). The offline nap is the
+  // world's: it runs with an egg on screen too, or the hatched animals off screen would decay with no
+  // rest for as long as the egg is shown. `pet` (the egg's object then) carries the flag like any other
+  // time: the touch wake, the swap and darkTimerUs all read pet.napping() as the world's nap.
+  if (!s_timeSynced && !pet.napping() && now - s_lastInteract >= NAP_AFTER_MS) {
+    pet.setNap(true);
+    s_herd.setNap(true);
+    logCare("offline nap");
+  }
+  if (s_eggOn) return;   // no stage nap for an egg (darkTimerUs arms it alike)
   const bool countNap = s_dark && napCountsInDark();
   if (s_dark) {
     if (pet.stageNapping() && s_napEndMs && (int32_t)(now - s_napEndMs) >= 0) wakeFromStageNap("done, dark");
@@ -1942,12 +1951,6 @@ static void chargeCare(uint32_t now) {
         Serial.printf("[life] nap start (%u min, dark)\n", (unsigned)np.napMin);
       }
     }
-  }
-  // Clock unknown: no night window, so nap after NAP_AFTER_MS untouched (D7).
-  if (!s_timeSynced && !pet.napping() && now - s_lastInteract >= NAP_AFTER_MS) {
-    pet.setNap(true);
-    s_herd.setNap(true);                 // the offline nap is the world's
-    logCare("offline nap");
   }
 }
 
@@ -2099,7 +2102,7 @@ static uint64_t darkTimerUs(DarkTimer& why) {
     // A due check never gets here (powerDarkPoint restarts instead of sleeping): only a future one.
     const int64_t check = timeCheckAt((int64_t)tv.tv_sec);
     if (check > (int64_t)tv.tv_sec) offer((check - (int64_t)tv.tv_sec) * 1000000LL - (int64_t)tv.tv_usec, DarkTimer::TimeCheck);
-  } else if (!pet.napping() && !s_eggOn) {
+  } else if (!pet.napping()) {   // with an egg on screen too: the herd naps (chargeCare)
     offer((int64_t)(int32_t)(s_lastInteract + NAP_AFTER_MS - now) * 1000LL, DarkTimer::OfflineNap);
   }
   if (clockRetryArmed()) offer((int64_t)(int32_t)(s_clockRetryAt - now) * 1000LL, DarkTimer::ClockRetry);   // also while napping
