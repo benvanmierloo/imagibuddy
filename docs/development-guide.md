@@ -338,6 +338,7 @@ Build flags (add to `PLATFORMIO_BUILD_FLAGS`, e.g. `"-DDEBUG_KEYS -DPOWER_NO_SLE
 | `-DLIFE_DEMO` | a life day lasts 3 minutes (see below) |
 | `-DBATTERY_FAKE_MV=N` | a fake cell voltage from boot (cell mV, e.g. 3655), as the `=` key sets it; works without `DEBUG_KEYS` |
 | `-DBATTERY_READ_MS=N` | the battery read interval while lit (default 30000), e.g. 5000 so three reads take 15 s in a capture |
+| `-DBATTERY_BLINK=1` | build the red low-battery blink in (default 0, off: the cell covers the LED in the case). The two flags below only matter with it on |
 | `-DBATTERY_BLINK_MS=N` | the red blink's period while VeryLow or Empty (default 60000), e.g. 20000 for a short capture (`[battery] blink`, dark `[power] timer Ns (blink)`) |
 | `-DBATTERY_BLINK_ON_MS=N` | how long each red blink stays on (default 2000) |
 | `-DBATTERY_CHECK_MS=N` | while the battery is empty, the dark timer's battery read every N ms (default 300000), e.g. 30000 for a short capture (`[power] timer Ns (battery check)`) |

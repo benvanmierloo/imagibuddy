@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets the device know how full its battery is and say so without taking screen space. The pet asks to be charged, the animal picker shows a battery icon, a red blink warns when it is nearly empty, and the device stops safely before the cell runs out.
+Lets the device know how full its battery is and say so without taking screen space. The pet asks to be charged, the animal picker shows a battery icon, a red blink (a build option, off by default) can warn when it is nearly empty, and the device stops safely before the cell runs out.
 
 ## ADDED Requirements
 
@@ -78,14 +78,18 @@ The animal picker SHALL show a small battery icon in its bottom row, next to its
 - **THEN** the icon follows the charging voltage and may show fuller than the cell's real charge
 
 ### Requirement: A red blink when the battery is very low
-While the battery is very low (below about 15%), the board's red LED SHALL blink briefly, about once a minute. It SHALL blink both while the screen is lit and while it is dark. It SHALL NOT blink during the night window, or while the pet sleeps for the night when the clock is unknown. The LED SHALL otherwise stay off, in every colour.
+The red blink is a build option and SHALL be off by default: in the case, the cell covers the LED on the back of the board, so nobody would see it. With the blink off, the LED SHALL stay off in every colour, and the device SHALL NOT wake to blink. With the blink built in, while the battery is very low (below about 15%), the board's red LED SHALL blink about once a minute, for about 2 seconds. It SHALL blink both while the screen is lit and while it is dark. It SHALL NOT blink during the night window, or while the pet sleeps for the night when the clock is unknown. The LED SHALL otherwise stay off, in every colour.
 
-#### Scenario: Very low on a shelf
-- **WHEN** the battery is at 12% at 16:00 and the screen has been dark for an hour
-- **THEN** the red LED has blinked briefly about once a minute, and the screen stayed dark
+#### Scenario: Default build
+- **WHEN** the device runs the default build and the battery is at 12% at 16:00
+- **THEN** the LED stays off and the screen stays dark; the plug thought and the picker still warn
+
+#### Scenario: Very low on a shelf, blink built in
+- **WHEN** the blink is built in, the battery is at 12% at 16:00 and the screen has been dark for an hour
+- **THEN** the red LED has blinked about once a minute, and the screen stayed dark
 
 #### Scenario: Night
-- **WHEN** the battery is at 12% at 23:00
+- **WHEN** the blink is built in and the battery is at 12% at 23:00
 - **THEN** the LED stays off until the night window ends
 
 #### Scenario: Normal battery

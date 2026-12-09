@@ -89,6 +89,8 @@ The one new string is `ChargeMe` ("Laad me op!" / "Charge me!"), within the exis
 
 ### D5. The red blink: a loop pulse awake, a timer reason dark
 
+*Revised 2026-12-09:* the blink is built only with `BATTERY_BLINK=1` (default 0). In the case the cell covers the LED on the back of the board, so nobody would see it. With it off, `battBlinkAllowed()` is always false: no pulse, and no `DarkTimer::Blink` wake. The pulse is 2 s (`BATTERY_BLINK_ON_MS`), because 80 ms was too faint.
+
 The blink is allowed when `level ∈ {VeryLow, Empty}`, the time is outside the night window by the kept clock, and, if the clock is unknown, `!pet.nightSleeping()`.
 
 - **Awake.** Every 60 s, IO22 goes low for 2 s (`BATTERY_BLINK_ON_MS`), timed off `millis()` in the loop and not blocking.

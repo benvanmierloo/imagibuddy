@@ -77,6 +77,8 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
 
 ## 5. The red blink
 
+*2026-12-09:* the blink is now a build option, `BATTERY_BLINK`, off by default (the cell covers the LED in the case). The checks below ran with it built in.
+
 - [x] 5.1 Add the awake blink (design D5). While the level is VeryLow or Empty and the blink is allowed (outside the night window; with an unknown clock, not while the pet sleeps for the night), pulse IO22 low for 2 s (`BATTERY_BLINK_ON_MS`; first 80 ms, too faint to notice on the device) every 60 s. The loop must not block. Verify: with `=` at 3620 the LED blinks red about once a minute and the log shows `[battery] blink`. With `N` (force night) it stops.
 - [x] 5.2 Add the dark blink: `DarkTimer::Blink` in `darkTimerUs()` at the next minute when the blink is allowed. Its wake pulses IO22, reads the battery and sleeps again, while the normal pass still charges care. Verify: dark with `=` at 3620, the log shows `[power] timer ... (blink)` and a red blink each minute, the screen stays dark, and nothing changes at 3900.
 - [x] 5.3 Update `docs/architecture.md` §3 Power: the blink wake, the battery read on every dark wake, and that the LED is the only light allowed while dark. Verify: the doc matches the `DarkTimer` names in the code.
@@ -115,7 +117,7 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
   - *Note (2026-12-08):* with the cell unplugged, 25 reads over 2 min gave 4060–4126 mV (±4–18), 85–93% Ok, never Unknown. This is the harmless steady case: no warning.
 - [ ] 7.3 Run the `=` sequence on the real board, with captures ≤ 15 min:
   - plug thought and the picker's battery icon (3900, 3655);
-  - blink lit and dark, none in the night (3620);
+  - blink lit and dark, none in the night (3620), only with `-DBATTERY_BLINK=1` (off by default);
   - empty stop, tap while empty, and recovery (3440 → off).
 
   Log each result.

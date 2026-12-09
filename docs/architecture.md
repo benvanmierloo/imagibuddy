@@ -189,7 +189,9 @@ screen
     touch and BOOT only) logs `[power] timer none (touch / BOOT only)`;
   - **the battery on every dark wake** (battery-awareness D2): `readBattery()` runs right after `darkSleep()`
     returns, before anything is lit (a resting finger's unconfirmed laps at most once a second);
-  - **the red blink is the only light allowed while dark** (battery-awareness D5): while the level is VeryLow or
+  - **the red blink is the only light allowed while dark** (battery-awareness D5), and only when built with
+    `BATTERY_BLINK=1`. It is off by default because the cell covers the LED in the case, and then the LED never lights and no
+    `Blink` wake is armed. When built in: while the level is VeryLow or
     Empty and `battBlinkAllowed()` (outside the night window as fed to the animals, `pet.night()`, so `N`/`D`
     count; with the clock unknown, not while `pet.nightSleeping()`), IO22 goes low for `BATTERY_BLINK_ON_MS` (2 s) every
     `BATTERY_BLINK_MS` (`[battery] blink`). One tick, `battBlinkTick`, in the loop after the flags refresh: lit it

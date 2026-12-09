@@ -76,7 +76,12 @@
 #ifndef BATTERY_READ_MS
 #define BATTERY_READ_MS 30000
 #endif
-// The red blink's period while the level is VeryLow or Empty (D5).
+// The red blink (D5) is a build option, off by default: in the case the cell covers the LED on the back of the
+// board, so nobody would see it. 0 = the LED stays off and the device never wakes to blink; 1 = it blinks.
+#ifndef BATTERY_BLINK
+#define BATTERY_BLINK 0
+#endif
+// The red blink's period while the level is VeryLow or Empty (D5), when BATTERY_BLINK is 1.
 #ifndef BATTERY_BLINK_MS
 #define BATTERY_BLINK_MS 60000
 #endif

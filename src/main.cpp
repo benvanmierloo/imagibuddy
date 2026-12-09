@@ -1839,6 +1839,9 @@ static uint32_t s_blinkOnAt   = 0;   // millis() the lit pulse began (0 = none)
 // (feedNight, so DEBUG_KEYS N / D / M count); with the clock unknown, not while the pet sleeps for the
 // night (the offline nap included).
 static bool battBlinkAllowed() {
+#if !BATTERY_BLINK
+  return false;                                     // a build option, off by default (care_config.h)
+#endif
   const battery::Level l = s_batt.level();
   if (l != battery::Level::VeryLow && l != battery::Level::Empty) return false;
   return s_timeSynced ? !pet.night() : !pet.nightSleeping();
