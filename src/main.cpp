@@ -167,6 +167,14 @@ static const int BOOK_SLOTS = 8;                // the registry's fixed capacity
 static uint32_t s_lastBookMs[BOOK_SLOTS] = {};
 static uint8_t  s_haveBook = 0;                 // bit per slot: s_lastBookMs is valid
 
+// Forget a stamp whose gap is over (bookCounts would count the next book either way), so a ~49.7-day-old
+// stamp can never wrap back into "recent" and block a book. Once per loop pass, like Rest::clearIfReady.
+static void clearOldBookStamps(uint32_t now) {
+  if (!s_haveBook) return;
+  for (int i = 0; i < BOOK_SLOTS; i++)
+    if ((s_haveBook & (1u << i)) && now - s_lastBookMs[i] >= play_tune::BOOK_GAP_MS) s_haveBook &= (uint8_t)~(1u << i);
+}
+
 // --- interaction mode (play-and-games D2) ---
 // One mode at a time. Entering a mode first exits the current one; a species swap forces Normal;
 // the picker opens only in Normal. Catch and Memory are "game modes": the care clock is frozen
@@ -4211,6 +4219,7 @@ void loop() {
   // swap shows the new animal's ring on the first pass). Every slot's expired rest is forgotten, not just
   // the shown one's: an off-screen rest must not wrap back into "resting" after ~49.7 days.
   for (int i = 0; i < CARE_SLOTS; i++) { s_feedRest[i].clearIfReady(now); s_drinkRest[i].clearIfReady(now); }
+  clearOldBookStamps(now);   // the same for the counted-book gap stamps
   const Rest* feedRest = restFor(ui::BTN_FEED);
   const Rest* drinkRest = restFor(ui::BTN_DRINK);
   actionbar::setRest(ui::BTN_FEED, feedRest ? feedRest->progress(now, actionbar::REST_STEPS) : actionbar::REST_STEPS);
