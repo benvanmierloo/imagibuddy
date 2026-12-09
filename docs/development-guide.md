@@ -333,7 +333,7 @@ Build flags (add to `PLATFORMIO_BUILD_FLAGS`, e.g. `"-DDEBUG_KEYS -DPOWER_NO_SLE
 
 | Flag | Effect |
 |---|---|
-| `-DPOWER_NO_SLEEP` | the power chain stops at Dimmed (never dark). Serial input cannot wake light sleep, so use it with `DEBUG_KEYS` for long serial sessions. (Not `NO_SLEEP`: ESP-IDF's `rtc.h` has an enum of that name.) |
+| `-DPOWER_NO_SLEEP` | the power chain stops at Dimmed (never dark), and a short BOOT press in the pet does not go dark (`[boot] short press: sleep skipped (POWER_NO_SLEEP)`). Serial input cannot wake light sleep, so use it with `DEBUG_KEYS` for long serial sessions. (Not `NO_SLEEP`: ESP-IDF's `rtc.h` has an enum of that name.) |
 | `-DSETUP_SLEEP_MS=N` | first-time setup deep-sleeps after N ms with no touch, BOOT press or joined phone (default 300000, 5 min). Works without `DEBUG_KEYS`; with it, serial `i` in setup mode sets 60 s at run time |
 | `-DPOWER_TEST_TIMER_MS=N` | a silent timer wake at least every N ms while dark (unattended checks of the dark path) |
 | `-DSCHEDULE_FROM_BUILD` | the `-DCARE_*` times (bedtime, wake, school days/start/end, the same start/end on every school day) win over the stored settings, to shift the schedule a few minutes ahead without the portal (`[power] edge ...`, `[power] timer Ns (edge)`) |

@@ -938,15 +938,18 @@ static bool     s_nameHeld     = false;       // the naming keypad was closed by
 static bool     s_lightsOutPending = false;   // dim once the BED tap's finger lifts
 static bool     s_dark         = false;       // Dark is applied: panel asleep, backlight 0; loop() light-sleeps at its top
 static bool     s_swallowTouch = false;       // the tap that woke a dark screen: LVGL sees RELEASED until a raw release (D6)
-// The empty stop (battery-awareness D6). s_battEmpty follows the Monitor (readBattery): set at Empty, cleared
-// when the level is anything else (Unknown included: no cell, no stop). While it is set, only the charge-me
-// screen lights the panel. The lit stop runs at two loop tops (powerDarkPoint): Close (cancel what is open;
-// that pass's lv_timer_handler runs the async deletes), then Dark (save, charge-me unless night, dark).
-enum class BattStop : uint8_t { None, Close, Dark };
+// The dark stop: the empty stop (battery-awareness D6) and a short BOOT press (setup-deep-sleep D6).
+// s_battEmpty follows the Monitor (readBattery): set at Empty, cleared when the level is anything else
+// (Unknown included: no cell, no stop). While it is set, only the charge-me screen lights the panel. The lit
+// stop runs at two loop tops (powerDarkPoint): Close (cancel what is open; that pass's lv_timer_handler runs
+// the async deletes), then Dark (save, charge-me only for Empty and unless night, dark). Empty wins over Boot.
+enum class DarkStop : uint8_t { None, Close, Dark };
+enum class DarkWhy : uint8_t { Empty, Boot };
 static bool     s_battEmpty    = false;
-static BattStop s_battStop     = BattStop::None;
+static DarkStop s_darkStop     = DarkStop::None;
+static DarkWhy  s_darkStopWhy  = DarkWhy::Empty;
 static bool     s_chargeMeDue  = false;       // show the charge-me screen at the next loop top (dark point)
-static bool     s_gameNoResult = false;       // gameFinish: the empty stop closes the game, nothing is counted
+static bool     s_gameNoResult = false;       // gameFinish: the dark stop closes the game, nothing is counted
 
 // The ONE backlight writer (D8): logs every write, so "no flash at boot" and "never lit at night"
 // are checkable on the serial log. Lit only after a fresh frame (setup() end, leaveDark()).
@@ -1681,7 +1684,7 @@ static void powerSetDim(bool dim) {
   s_loopDelay = dim ? LOOP_DIM_MS : LOOP_FULL_MS;
 }
 
-// The idle chain would doze with a modal open: close it like Back (D9). The empty stop does the same (why "empty").
+// The idle chain would doze with a modal open: close it like Back (D9). The dark stop does the same (why "empty" / "boot").
 static void powerCancelModals(const char* why = "idle") {
   if (s_pickerOpen) { Serial.printf("[power] picker closed (%s)\n", why); closePicker(); }
   if (namepad::isOpen()) {
@@ -1706,8 +1709,9 @@ static void powerApply(power::Result r) {
   // Dark itself is applied at the top of loop() (powerDarkPoint): this only latches the stage, because
   // it also runs from touchRead inside lv_timer_handler.
   powerSetDim(r.stage == Stage::Dimmed || r.stage == Stage::Dark);
-  // (empty: held until a lit wake after the recovery, battery-awareness D6)
-  if (s_nameHeld && r.stage == Stage::Awake && !s_battEmpty) { s_nameHeld = false; scheduleNaming(millis(), NAME_AFTER_BOOT_MS); }
+  // (empty: held until a lit wake after the recovery, battery-awareness D6; a dark stop's Close pass: held
+  // through the dark, setup-deep-sleep D6)
+  if (s_nameHeld && r.stage == Stage::Awake && !s_battEmpty && s_darkStop == DarkStop::None) { s_nameHeld = false; scheduleNaming(millis(), NAME_AFTER_BOOT_MS); }
 }
 
 static void powerStep() {
@@ -1809,11 +1813,11 @@ static void readBattery(int n = 1) {
   const bool empty = s_batt.level() == battery::Level::Empty;
   if (empty && !s_battEmpty) {
     s_battEmpty = true;
-    if (!s_dark) s_battStop = BattStop::Close;
+    if (!s_dark) { s_darkStop = DarkStop::Close; s_darkStopWhy = DarkWhy::Empty; }   // (over a pending Boot stop)
     else Serial.println("[battery] empty (dark): stays dark");
   } else if (!empty && s_battEmpty) {
     s_battEmpty = false;
-    s_battStop = BattStop::None;
+    if (s_darkStopWhy == DarkWhy::Empty) s_darkStop = DarkStop::None;
     s_chargeMeDue = false;
     Serial.println("[battery] empty: recovered");
   }
@@ -2199,6 +2203,7 @@ static DarkWake darkSleep() {
   if (w == DarkWake::Boot && s_dbgBootIsTouch) {   // '5': the shortest waking tap, for the reveal's check (D13)
     s_dbgBootIsTouch = false;
     w = DarkWake::Touch;
+    grownups::markWakePress();                    // still BOOT's press: its release must not sleep (setup-deep-sleep D5)
     Serial.println("[power] DEBUG: this BOOT wake counts as a waking tap");
   }
 #endif
@@ -2217,24 +2222,38 @@ static DarkWake darkSleep() {
   return w;
 }
 
-// --- the empty stop (battery-awareness D6) ---
+// --- the dark stop (battery-awareness D6, setup-deep-sleep D6) ---
 // Step 1, at a lit loop top: close whatever is open through its cancel path (a game counts nothing), as
 // the idle chain closes the picker / keypad. The rest of that pass runs as usual, so its lv_timer_handler
 // deletes the picker / keypad panels (async) before anything goes dark. The finger that was down is
 // swallowed. Step 2 is at the next loop top (powerDarkPoint).
-static void battEmptyClose() {
-  s_battStop = BattStop::Dark;
-  Serial.println("[battery] empty: stop");
+static void darkStopClose() {
+  const bool empty = s_darkStopWhy == DarkWhy::Empty;
+  s_darkStop = DarkStop::Dark;
+  if (empty) Serial.println("[battery] empty: stop");
   if (s_mode != Mode::Normal) {
     s_gameNoResult = true;
     setMode(Mode::Normal);                        // bath::stop / bedtime::close / gameFinish (no result)
     s_gameNoResult = false;
   }
-  if (s_pickerOpen || namepad::isOpen()) powerCancelModals("empty");
+  if (s_pickerOpen || namepad::isOpen()) powerCancelModals(empty ? "empty" : "boot");
   s_swallowTouch = true;                          // LVGL sees RELEASED until the finger lifts: nothing acts
   s_swallowUpAt = 0;
   s_touchDown = false;
   s_bookHolding = false;
+}
+
+// The pet's grownups::Hooks::sleep (setup-deep-sleep D5/D6): a short BOOT press, lit, goes dark through the
+// dark stop. Called from grownups::poll mid-loop, so it only latches; powerDarkPoint applies it.
+static void sleepFromBoot() {
+  if (kNoSleep) { Serial.println("[boot] short press: sleep skipped (POWER_NO_SLEEP)"); return; }
+  if (s_dark || s_darkStop != DarkStop::None) {
+    Serial.printf("[boot] short press: ignored (%s)\n", s_dark ? "dark" : "stop pending");
+    return;
+  }
+  Serial.println("[boot] short press: sleep");
+  s_darkStop = DarkStop::Close;
+  s_darkStopWhy = DarkWhy::Boot;
 }
 
 // The charge-me screen: the 64 px plug and "Laad me op!" on a cream panel on lv_layer_top() (like the
@@ -2281,19 +2300,24 @@ static void showChargeMe() {
   lv_obj_delete(p);
   p = img = l = nullptr;
   if (sceneShown) draw::show(scene, true);
+  grownups::forgetPress();                        // BOOT went up unpolled: no stale held press at the next wake
   Serial.printf("[battery] charge me: %lu ms\n", (unsigned long)(millis() - lit));
 }
 
 // The top of loop() (see above). Returns after a wake, lit or silent.
 static void powerDarkPoint() {
-  if (s_battStop != BattStop::None && !s_dark) {    // the empty stop (D6), at a lit loop top
-    if (s_battStop == BattStop::Close) { battEmptyClose(); return; }
+  if (s_darkStop != DarkStop::None && !s_dark) {    // the dark stop (D6), at a lit loop top
+    if (s_darkStop == DarkStop::Close) { darkStopClose(); return; }
     // Step 2: forced Dark (as a dark boot: no edge, no dim write), then the dark entry below charges, refreshes
-    // (an edge cannot light: empty), shows the charge-me screen outside the night, saves and sleeps.
-    s_battStop = BattStop::None;
+    // (an edge cannot light when empty), shows the charge-me screen outside the night (Empty only), saves and sleeps.
+    s_darkStop = DarkStop::None;
     s_swallowTouch = false;                         // (the charge-me hold waits for the finger instead)
-    s_chargeMeDue = !pet.night();
-    if (!s_chargeMeDue) Serial.println("[battery] empty at night: no charge-me screen");
+    if (s_darkStopWhy == DarkWhy::Empty) {
+      s_chargeMeDue = !pet.night();
+      if (!s_chargeMeDue) Serial.println("[battery] empty at night: no charge-me screen");
+    } else {
+      Serial.println("[power] dark (boot)");       // (setup-deep-sleep D7; startDark reports no stage change)
+    }
     s_idle.startDark(millis());
   }
   if (s_idle.stage() == power::Stage::Dark) {
@@ -2327,6 +2351,9 @@ static void powerDarkPoint() {
     if (timeCheckDue()) timeCheckRestart();         // D8: dark, clock known, due tonight: the quiet restart
     if (clockRetryDue()) clockRetryRestart();       // dark, clock unknown, network stored: ask NTP again (quiet restart)
     const DarkWake w = darkSleep();
+    // The waking BOOT press must not sleep again on its release (setup-deep-sleep D5): marked now, while it is
+    // still down and before the empty early return, so the press that asked for "charge me" is covered too.
+    if (w == DarkWake::Boot) grownups::markWakePress();
     // The battery first, on every wake (D2): nothing is lit yet and Wi-Fi is off (a time check or clock
     // retry restarts only at the next dark point). A sleep that a resting finger keeps rejecting loops
     // here: its unconfirmed laps read at most once a second.
@@ -3279,10 +3306,11 @@ static void gameFinish(Mode m) {
     ui::repaint();
   }
   logHeap(m == Mode::Catch ? "catch end" : "memory end");
-  if (s_gameNoResult) {                           // the empty stop (battery-awareness D6): closed, nothing counted
+  if (s_gameNoResult) {                           // the dark stop (battery-awareness D6, setup-deep-sleep D6): closed, nothing counted
     const play_save::Rec& r = play_save::rec(activeSpeciesIndex());
-    Serial.printf("[play] %s closed by the empty stop: %d not counted -> pts=%u best=%u (unchanged)\n",
-                  m == Mode::Catch ? "catch" : "memory", n, (unsigned)r.points, (unsigned)r.bestCatch);
+    Serial.printf("[play] %s closed by the %s stop: %d not counted -> pts=%u best=%u (unchanged)\n",
+                  m == Mode::Catch ? "catch" : "memory", s_darkStopWhy == DarkWhy::Empty ? "empty" : "boot", n,
+                  (unsigned)r.points, (unsigned)r.bestCatch);
     return;
   }
   if (n <= 0) {                                   // nothing caught / found: no play, no failure
@@ -3677,7 +3705,7 @@ void setup() {
   lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
   lv_indev_set_read_cb(indev, touchRead);
   lv_timer_set_period(lv_indev_get_read_timer(indev), 10);   // ~100 Hz, like the old polling
-  grownups::begin({openSettingsFromPet, settings::factoryReset, nullptr});   // BOOT button; 3 s erase hold = factory reset (D15); no sleep hook yet
+  grownups::begin({openSettingsFromPet, settings::factoryReset, sleepFromBoot});   // BOOT button; 3 s erase hold = factory reset (D15); short press = dark (setup-deep-sleep D6)
 
   updateDayNight(true);   // starting phase (scene exists now) before the first paint
   // A boot inside the night is not a bedtime and not a care action: the pet is asleep at once (no
@@ -3737,7 +3765,7 @@ void setup() {
   // step 5) starts the same way, with nothing open to close: a dark boot stays dark, a lit boot shows only the
   // charge-me screen from the loop's dark point (never the normal first frame).
   if (s_darkBoot != DarkBoot::None || s_battEmpty) {
-    s_battStop = BattStop::None;
+    s_darkStop = DarkStop::None;
     s_chargeMeDue = s_battEmpty && s_darkBoot == DarkBoot::None;
     s_idle.startDark(lastTick);
     enterDark();                       // save, backlight 0, panel asleep: exactly the state after a normal enterDark

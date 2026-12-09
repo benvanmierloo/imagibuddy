@@ -210,6 +210,20 @@ void markWakePress() {
   setup_rules::bootHoldMarkWake(s_hold, now);
 }
 
+// The pet's charge-me hold blocks the loop until BOOT is up, then sleeps again: poll never saw the release.
+// Left as is, the next wake's first poll would still read the debounced press as down, minutes long (Hint /
+// Erase in a dark pass). So settle the debouncer to the level now and, when up, end the press with no action
+// (setup-deep-sleep D5).
+void forgetPress() {
+  if (!s_begun) return;
+  const bool level = digitalRead(BOOT_PIN) == LOW || s_virtual;
+  s_candidate = s_stable = level;
+  s_candAt = millis();
+  if (level) return;                         // still held (the hold's 10 s cap): the press goes on
+  s_hold.down = s_hold.wake = s_hold.hinted = s_hold.erased = false;
+  closeHint();
+}
+
 void poll(uint32_t now, bool touchDown) {
   if (!s_begun) return;
   const bool level = digitalRead(BOOT_PIN) == LOW || s_virtual;

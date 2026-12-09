@@ -171,7 +171,10 @@ screen
   - **wake sources**: GPIO36 (PENIRQ) and GPIO0 (BOOT), armed with the touch ISR disabled first
     (`gpio_intr_disable`), restored after (NEGEDGE + `gpio_intr_enable`); the touch is confirmed with
     `ts.isrWake = true; ts.touched()` (the waking edge is lost), BOOT with `digitalRead(0)`; a rejected sleep
-    (a pin already low) is a GPIO wake; unconfirmed wakes are silent (dark again, counted);
+    (a pin already low) is a GPIO wake; unconfirmed wakes are silent (dark again, counted). A `DarkWake::Boot` wake
+    calls `grownups::markWakePress()` right after `darkSleep()` returns, before the battery read and the empty early
+    return (setup-deep-sleep D5), so the waking press's release does not sleep again, the press that asked for the
+    charge-me screen included (its 3 s and 10 s holds still work; the `5` debug key's BOOT-as-tap is marked too);
   - **after any wake** one loop pass runs with the panel asleep and nothing rendered, so the normal care tick
     charges the gap first; a lit wake then **picks the room** (`wakeRoom`: the Grove for an egg / away / school,
     else the Bedroom in the night window, else the Grove; grove-and-rooms D8) and **refreshes before the
@@ -202,15 +205,21 @@ screen
     refreshed, dark again; only an edge lights). The pads keep their level through light sleep, so the dark point
     drives IO22 high before it sleeps or restarts, a shutdown handler does on every `esp_restart()`, and a boot
     drives IO22/16/17 high first. Nothing else lights while dark: the RGB LED's other colours stay off;
+  - **the dark stop** (`s_darkStop`: `DarkStop::None` / `Close` / `Dark`, with a reason `s_darkStopWhy`:
+    `DarkWhy::Empty` or `Boot`) takes a lit screen to Dark at two loop tops in `powerDarkPoint`, for an empty cell
+    or a short BOOT press. First `darkStopClose` cancels what is open (a game through `setMode(Normal)` with
+    `s_gameNoResult`, so `gameFinish` counts nothing and the best stays, `[play] <game> closed by the empty|boot
+    stop: ...`; bath, bedtime; picker and keypad through `powerCancelModals("empty"|"boot")`) and swallows the
+    finger, and that pass's `lv_timer_handler` runs the panels' async deletes (a closed keypad stays pending,
+    `s_nameHeld`, held while a stop is pending, so it reopens after a later lit wake); then
+    `power::Idle::startDark` (as a dark boot: no edge, no dim write) and the normal dark entry (charge, refresh,
+    `enterDark`, which saves). Only `Empty` sets `s_chargeMeDue`. Empty wins: an empty read sets `Close` + `Empty`
+    over a pending BOOT stop, and the recovery clears only an `Empty` stop;
   - **the empty stop** (battery-awareness D6): `s_battEmpty` follows the Monitor in `readBattery()`: set at Empty,
     cleared silently at any other level, Unknown included (`[battery] empty: recovered`; the next lit wake is the
-    normal `leaveDark` + `wakeRoom`). Set while lit, the stop runs at two loop tops in `powerDarkPoint`: first
-    `battEmptyClose` (`[battery] empty: stop`) cancels what is open (a game through `setMode(Normal)` with
-    `s_gameNoResult`, so `gameFinish` counts nothing and the best stays; bath, bedtime; picker and keypad through
-    `powerCancelModals("empty")`) and swallows the finger, and that pass's `lv_timer_handler` runs the panels'
-    async deletes (a closed keypad stays pending, `s_nameHeld`, until a lit wake after the recovery); then
-    `power::Idle::startDark` (as a dark boot: no edge, no dim write) and the normal dark entry (charge, refresh,
-    `enterDark`); unless `pet.night()`, everything is saved and the charge-me screen shows before `enterDark`. Set on a dark wake read, it only
+    normal `leaveDark` + `wakeRoom`). Set while lit, it starts the dark stop with `DarkWhy::Empty`
+    (`[battery] empty: stop` at Close; the keypad stays pending until a lit wake after the recovery); at Dark,
+    unless `pet.night()`, everything is saved and the charge-me screen shows before `enterDark`. Set on a dark wake read, it only
     sets the flag. While empty: `lightForEdge` never lights (`[battery] empty: the edge stays dark`; the edge is
     applied in the dark, so care gets its morning); `powerActivity` does nothing while Dark (a BOOT poll or a key
     cannot wake it), and `leaveDark` re-forces Dark as a safety net; a touch or BOOT wake reads a whole run
@@ -221,7 +230,9 @@ screen
     with `icon_plug_big` and `tr(ChargeMe)`, built and deleted in the call (nothing kept, like the grown-ups'
     panels). It is static, so one `lv_refr_now` draws it (scene root hidden meanwhile), then DISPON when the panel
     slept and one `[power] backlight 255`; then a blocking hold of 4 s that also lasts until the finger and BOOT
-    are up (at most 10 s), so the asking press cannot wake the next sleep. Nothing else runs in the hold: no
+    are up (at most 10 s), so the asking press cannot wake the next sleep; then `grownups::forgetPress()` settles the
+    BOOT debouncer, since `poll` never saw that release (else the next wake would read a minutes-long hold: the
+    hint or erase screen in a dark pass). Nothing else runs in the hold: no
     `lv_timer_handler` (no `touchRead`, no widget event) and no care tick (the next pass charges the gap; the
     wake pass before it already did). The caller writes backlight 0 and puts the panel to sleep (`enterDark`
     when the stop was lit). An empty boot (`[battery] empty at boot`, after the boot burst) draws no first
@@ -250,6 +261,13 @@ screen
     `syncTime` waits for a real SNTP answer (`sntp_get_sync_status`), since `getLocalTime` returns at once on a
     kept clock. The **clock retry** (no NTP, a network stored) is the same quiet restart on `care::clockRetryDelayMs`
     (count in the record; only while Dark and in Normal mode);
+  - **BOOT short press = sleep now** (setup-deep-sleep D5, D6): the pet's `grownups::Hooks::sleep` is
+    `sleepFromBoot()`. `grownups::poll` runs mid-loop, so it only latches the dark stop (`Close`, `DarkWhy::Boot`),
+    and only when lit (`!s_dark`) with no stop pending: `[boot] short press: sleep`, else `[boot] short press: ignored
+    (dark|stop pending)`. The next loop top closes what is open (above), the one after logs `[power] dark (boot)` and
+    goes Dark through the normal dark entry (saved; a tap or BOOT wakes it as usual). `poll` does nothing while the
+    settings confirm or the erase screen is open. A `-DPOWER_NO_SLEEP` build skips it (`[boot] short press: sleep
+    skipped (POWER_NO_SLEEP)`): a forced Dark would light-sleep there, out of reach of the serial keys;
   - **developer**: `-DPOWER_NO_SLEEP` caps the chain at Dimmed (see the development guide's "Debug builds" for it
     and the other test flags). Every backlight write logs `[power] backlight N`.
 - **Setup mode deep sleep (setup-deep-sleep D1-D3, D7)**: the exception to "light sleep only" above. Setup mode keeps

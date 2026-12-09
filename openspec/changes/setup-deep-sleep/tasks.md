@@ -103,14 +103,14 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 4. The pet goes dark on a short BOOT press
 
-- [ ] 4.1 In `src/main.cpp` (design D6):
+- [x] 4.1 In `src/main.cpp` (design D6):
   - Rename `BattStop` to `DarkStop`, with a reason (`Empty`, `Boot`). Step 1, Close, is shared. Step 2 forces Dark with `s_idle.startDark()` and sets `s_chargeMeDue` only for `Empty`.
   - Add `sleepFromBoot()`, which latches `DarkStop::Close` with `Boot` when the screen is lit and no stop is pending, and logs `[boot] short press: sleep`.
   - Pass it as the pet's `grownups::Hooks::sleep`.
   - The dark entry logs `[power] dark (boot)` for this reason.
 
   Verify: `bun compile` succeeds and `bun native` passes.
-- [ ] 4.2 In `powerDarkPoint`, call `grownups::markWakePress()` on `DarkWake::Boot` right after `darkSleep()` returns, before the empty-battery early return.
+- [x] 4.2 In `powerDarkPoint`, call `grownups::markWakePress()` on `DarkWake::Boot` right after `darkSleep()` returns, before the empty-battery early return.
 
   Verify: `bun compile` succeeds.
 - [ ] 4.3 Serial capture on a dev build with a completed setup (a hatched pet):
@@ -122,7 +122,9 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   - A short BOOT while the settings confirm is open does nothing.
 
   Log it in the run file.
-- [ ] 4.4 Update `docs/architecture.md` §3 "Power":
+
+  > **Note (2026-12-09):** passes except the tap (`cap4-pet-boot.log`, `cap5-hatch.log`): a short BOOT while lit → `short press: sleep`, `dark (boot)`, save; a 1 s BOOT wake stays lit; a short BOOT in a catch game → `catch closed by the boot stop ... (unchanged)`, dark; a 4 s hold → settings confirm; a short BOOT with the confirm open → nothing. Still open, for Ben: a tap wakes it as usual, and the physical button. Also added during apply: `grownups::forgetPress()` after the charge-me hold, so a BOOT wake while empty leaves no stale held press (it would read as a minutes-long hold → Erase at the next wake).
+- [x] 4.4 Update `docs/architecture.md` §3 "Power":
   - The dark stop now has two reasons (empty, BOOT).
   - The BOOT short press is "sleep now".
   - The waking press is marked so its release does not re-sleep.

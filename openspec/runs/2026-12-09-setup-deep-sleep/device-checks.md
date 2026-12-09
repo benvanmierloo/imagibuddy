@@ -58,3 +58,24 @@ Changed during apply: in setup mode a touch is activity only when it starts, not
 - [ ] A tap wakes it after a BOOT or idle sleep (language screen).
 - [ ] A phone joined to the setup network, then `i`: no sleep for 3 min. After the phone leaves (Wi-Fi off), `idle 60 s: deep sleep` about 60 s later.
 - [ ] Pressure, with the touch-edge change: hold a finger on the language screen after `i`. About 60 s after the press starts → `deep sleep (idle): touch on release`. Lift → `woke from deep sleep (touch released)`.
+
+## Group 4 — the pet goes dark on a short BOOT press (2026-12-09)
+
+Build: DEBUG_KEYS (no `POWER_NO_SLEEP`), with the main checkout's `.env` (`SETUP_SKIP`). With no stored settings the seed wrote complete settings (`complete=1 seeded=1`) and booted the pet. The board already had no pet save at the start of this session (`no valid save (len 0) -> fresh`), so the panda starts as an egg.
+
+`cap4-pet-boot.log` (`--reset --keys "45:v,80:C" --boot "25:0.3,35:1.0,48:0.3,58:0.3,66:4.0,76:0.3"`):
+- A 0.3 s BOOT while lit → `[boot] short press: sleep`, `[power] dark (boot)`, `[save] write panda ...`, `backlight 0`; the light sleep follows (the next wake is `sleep#1`). The dark line comes before the save (the dark entry logs first); the task text had them the other way round.
+- A 1.0 s BOOT from dark → `[power] wake boot ... sleep#1`, `lit in 101ms`. Nothing on the release: it **stays lit**.
+- The `v` at 45 s did nothing (an egg can't play), so the 48 s BOOT was a plain short press → dark (boot) again. The 58 s BOOT woke it (`sleep#2`) and it stayed lit.
+- A 4.0 s hold → `hint shown`, `released after 4031 ms`, `settings confirm`. No sleep.
+- A 0.3 s BOOT with the settings confirm open → **no line** (`poll` drops Sleep while a grown-ups' screen is open). `C` → `settings confirm closed`.
+
+`cap5-hatch.log` (`--reset --keys "12:W,30:8,36:H,42:v" --boot "48:0.3"`):
+- `W` → the panda hatched and was named (`8`: Oreo). `H` → at home. `v` → catch round (`[play] mode 3`).
+- A 0.3 s BOOT during the game → `[boot] short press: sleep`, `[play] catch closed by the boot stop: 0 not counted -> pts=0 best=0 (unchanged)`, `[play] mode 0`, `[power] dark (boot)`.
+
+No crash signature.
+
+### Still open, for Ben
+- [ ] A tap wakes the pet after a BOOT dark, as usual.
+- [ ] The physical BOOT button (the captures drive IO0 through DTR).

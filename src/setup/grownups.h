@@ -20,6 +20,7 @@ void begin(const Hooks& h);                // GPIO0 as INPUT_PULLUP: read only a
 void poll(uint32_t nowMs, bool touchDown); // BOOT debounce (50 ms) + hold rule + overlay timers; every loop
 bool modal();                              // the settings confirm or the erase screen is up
 void markWakePress();                      // BOOT is down because it woke the device: its release must not sleep again
+void forgetPress();                        // poll did not run while BOOT went up (the charge-me hold): drop that press, no action
 bool buttonDown();                         // BOOT held (debounced): activity for setup-mode timeouts
 void openSettingsConfirm();                // "Instellingen voor volwassenen..." Open / Cancel
 
