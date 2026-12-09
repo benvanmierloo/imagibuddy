@@ -82,8 +82,8 @@ This change touches `main.cpp` and `docs/architecture.md`, which `battery-awaren
 ## 4. On the device
 
 - *Dropped 2026-12-09 (Ben: a one-time gift, upgrade paths don't matter now; the v1 upgrade stays, covered by `bun native` only):* 4.1 **Upgrade without loss.** Flash a board that was set up on the old firmware (v1 blob). It boots straight to the pet, the log shows `settings: v1 upgraded`, and `[care]` shows the old window on every school day. Settings shows that window on every row.
-- [ ] 4.2 **Wednesday half day.** In Settings, set Wednesday to end a few minutes from now (or use a `SEED`/`SCHEDULE_FROM_BUILD` build to shift the times) and save. The pet goes to school and comes home at Wednesday's own end. With the screen dark, the timer wake lands on that end. Reopening Settings shows Wednesday's times.
-- [ ] 4.3 **Fresh setup.** Run `bun erase` then first-time setup without opening the optional section. `[care]` shows Mon–Fri 08:30–15:30.
+- [x] 4.2 **Wednesday half day.** In Settings, set Wednesday to end a few minutes from now (or use a `SEED`/`SCHEDULE_FROM_BUILD` build to shift the times) and save. The pet goes to school and comes home at Wednesday's own end. With the screen dark, the timer wake lands on that end. Reopening Settings shows Wednesday's times.
+- [x] 4.3 **Fresh setup.** Run `bun erase` then first-time setup without opening the optional section. `[care]` shows Mon–Fri 08:30–15:30.
 
 ## Workflow follow-up
 

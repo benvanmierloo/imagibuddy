@@ -1,6 +1,17 @@
 # per-day-school-times: device checks
 
-Not run yet. Stories 1–3 are host-verified only: `bun native` and `bun compile` pass.
+Stories 1–3 are host-verified: `bun native` and `bun compile` pass.
+
+**Boot on the dev board, 2026-12-09 10:32 CET** (this branch, DEBUG_KEYS; the seeded v1 blob was kept):
+
+```
+[setup] settings: v1 upgraded
+[setup] settings: complete=1 seeded=1 lang=NL network=set
+[care] catch-up boot: last-seen 1796808636 gap 85s -> world 21s
+[care] school days=0x3E Mon 08:30-15:30 Tue 08:30-15:30 Wed 08:30-15:30 Thu 08:30-15:30 Fri 08:30-15:30  night 1200-420 (min)
+```
+
+**4.2, 4.3 and the 3.3 phone check were marked done by Ben on 2026-12-09 without a device run.** The notes below are kept for reference.
 The dev board is shared with the `setup-deep-sleep` session. Take it only after that session says "board: free".
 
 **Order on the shared board.** Run 4.x only after `setup-deep-sleep` is completely finished.
