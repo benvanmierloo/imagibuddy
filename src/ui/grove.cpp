@@ -320,6 +320,20 @@ void apply() {
   applyBall();
 }
 
+// Repaint one flower's box (2 px of slack left and right for the wiggle). Rects here are in Grove-tile
+// coordinates (what place() hands lv_obj_set_pos) but lv_obj_invalidate_area takes display coordinates
+// (it clips to obj->coords, then lv_inv_area), so shift by where the tile's content origin sits on screen:
+// the object's own coords minus its position in the tile. Zero while the Grove tile is on screen (no slide).
+void invalidateFlower(const Rect& r) {
+  lv_obj_t* o = s_obj[UNLOCK_FLOWERS];
+  if (!o || !r.w) return;
+  lv_area_t c;
+  lv_obj_get_coords(o, &c);
+  const int ox = c.x1 - lv_obj_get_x(o), oy = c.y1 - lv_obj_get_y(o);
+  lv_area_t a = {ox + r.x - 2, oy + r.y, ox + r.x + r.w + 1, oy + r.y + r.h - 1};
+  lv_obj_invalidate_area(o, &a);
+}
+
 }  // namespace
 
 void buildBack(lv_obj_t* tile) {
@@ -440,7 +454,7 @@ void react(Unlock u, uint32_t now, int flower) {
   if (!shown(u)) return;
   if (s_reactU < UNLOCK_COUNT && s_step[s_reactU]) {   // the one running stops at rest
     s_step[s_reactU] = 0;
-    if (s_reactU == UNLOCK_FLOWERS) { const Rect r = flowerRect(s_reactFlower); lv_area_t a = {r.x - 2, r.y, r.x + r.w + 1, r.y + r.h - 1}; lv_obj_invalidate_area(s_obj[UNLOCK_FLOWERS], &a); }
+    if (s_reactU == UNLOCK_FLOWERS) invalidateFlower(flowerRect(s_reactFlower));
     else lv_obj_invalidate(s_obj[s_reactU]);
   }
   s_reactU = u;
@@ -474,8 +488,7 @@ void tick(uint32_t now) {
   if (step != s_step[s_reactU]) {
     s_step[s_reactU] = step;
     if (s_reactU == UNLOCK_FLOWERS) {
-      const Rect r = flowerRect(s_reactFlower);
-      if (r.w) { lv_area_t a = {r.x - 2, r.y, r.x + r.w + 1, r.y + r.h - 1}; lv_obj_invalidate_area(s_obj[UNLOCK_FLOWERS], &a); }
+      invalidateFlower(flowerRect(s_reactFlower));
     } else if (s_obj[s_reactU]) {
       lv_obj_invalidate(s_obj[s_reactU]);
     }
