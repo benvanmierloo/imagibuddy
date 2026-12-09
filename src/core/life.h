@@ -99,6 +99,11 @@ struct CareCap { uint32_t winStartMs[4]; uint8_t pts[4]; bool started[4]; };
 bool noteCare(LifeRec& r, CareCap& cap, CareKind k, uint32_t nowMs);
 Style decideStyle(const uint16_t counters[4]);        // highest normalised score; ties sparkly>sporty>sleepyhead>foodie; all zero = sparkly
 uint8_t styleGift(Style s);
+// The style whose idle flourish the pet does (style-reveal D3): a hatched grown-up its settled style,
+// a hatched teen the style it would get now (the hint follows the care), anything else None.
+Style flourishStyle(const LifeRec& r);
+// Minutes between those flourishes: grown-up 4, teen 8 (a rarer hint), else 0 (none).
+uint16_t flourishEveryMin(Stage s);
 // The gift bits earned by the stages in (celebrated, stage] (D7: a skip gives every skipped
 // gift): kid = bow, teen = star clip, grown-up = the style's gift (tiara/sweatband/nightcap/chef).
 uint8_t giftsEarned(uint8_t celebrated, uint8_t stage, uint8_t style);

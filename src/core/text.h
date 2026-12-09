@@ -36,7 +36,10 @@ enum class TextId : uint16_t {
   SayFull, SayNotThirsty,
   // growing up (hatch-and-grow group 5): the party banners take the pet's name (%s);
   // AgeFmt takes the day number ("dag 1"; no stage word, the top bar has no room for it)
-  GrewKid, GrewTeen, GrewAdult, AgeFmt,
+  GrewKid, GrewTeen, GrewAdult,
+  // style-reveal D1: the grown-up party's second banner, what the pet loves (%s = its name); in Style order
+  LovesSparkly, LovesSporty, LovesSleepy, LovesFoodie,
+  AgeFmt,
   // the picker gear's hint after a tap (the settings need a 3 s hold)
   PickGearHint,
   // the picker's confirm before an unhatched animal's egg starts (the egg screen has no way back until it hatches)

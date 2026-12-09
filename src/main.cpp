@@ -1048,14 +1048,20 @@ static void wakeFromStageNap(const char* why) {
   if (pet.stageNapping()) { pet.setStageNap(false); s_napEndMs = 0; Serial.printf("[life] nap over (%s)\n", why); }
 }
 
-// The favourite idle flourish of a grown-up (D10); s_dbgStyle (debug key 'r') overrides the style.
+// The favourite idle flourish of a grown-up (D10), and a teen's hint at the style it is heading for
+// (style-reveal D3): life::flourishStyle / flourishEveryMin. s_dbgStyle (debug key 'r') overrides the style.
 static int s_dbgStyle = -1;
 static uint32_t s_nextFlourish = 0;
 #ifdef LIFE_DEMO
-static const uint32_t FLOURISH_EVERY_MS = 30000;
+static const uint32_t FLOURISH_DIV = 8;   // grown-up every 30 s, teen every 60 s
 #else
-static const uint32_t FLOURISH_EVERY_MS = 4 * 60000;
+static const uint32_t FLOURISH_DIV = 1;
 #endif
+static uint32_t flourishEveryMs(const life::LifeRec& r) {
+  uint32_t min = life::flourishEveryMin((life::Stage)r.stage);
+  if (min == 0) min = life::flourishEveryMin(life::Stage::Grown);   // only the debug override flourishes here
+  return min * 60000u / FLOURISH_DIV;
+}
 
 // The top bar's name slot: the child's given name once the pet is named, else the species' default.
 static void refreshHudName() {
@@ -1143,7 +1149,15 @@ static void startParty(uint32_t now) {
   fx::burst(fx::Particle::Spark, hx, hy, 6, 60);
   fx::burst(fx::Particle::Heart, hx, hy + 20, 4, 50);
   fx::banner(buf, fx::Burst::Stars);
-  Serial.printf("[life] party start: %s stage %u -> %u\n", activeSpecies().name, r.celebrated, r.stage);
+  // style-reveal D1: a grown-up's party then says what it loves, queued so the gift pops on in between
+  static const TextId LOVES[] = {TextId::LovesSparkly, TextId::LovesSporty, TextId::LovesSleepy, TextId::LovesFoodie};
+  static_assert(sizeof(LOVES) / sizeof(LOVES[0]) == (unsigned)life::Style::Foodie, "one style banner per Style");
+  if (r.stage == (uint8_t)life::Stage::Grown && r.style >= (uint8_t)life::Style::Sparkly &&
+      r.style <= (uint8_t)life::Style::Foodie) {
+    snprintf(buf, sizeof(buf), tr(LOVES[r.style - 1]), life::named(r) ? r.name : activeSpecies().displayName);
+    fx::banner(buf);
+  }
+  Serial.printf("[life] party start: %s stage %u -> %u style %u\n", activeSpecies().name, r.celebrated, r.stage, r.style);
 }
 
 static void tickParty(uint32_t now) {
@@ -2879,8 +2893,9 @@ static void lifeBehaviourTick(uint32_t now, bool home) {
     s_napAwakeMs = 0;
   }
 
-  // ---- favourite flourish: a grown-up, home, Happy, awake, about every 4 minutes ----
-  life::Style style = hatched && r.stage == (uint8_t)life::Stage::Grown ? (life::Style)r.style : life::Style::None;
+  // ---- favourite flourish: a grown-up about every 4 minutes, a teen's hint about every 8 (style-reveal);
+  //      home, Happy, awake. A teen's style is its current leader, so the hint follows the care ----
+  life::Style style = life::flourishStyle(r);
 #ifdef DEBUG_KEYS
   if (s_dbgStyle >= 0) style = (life::Style)(s_dbgStyle + 1);
 #endif
@@ -2888,9 +2903,9 @@ static void lifeBehaviourTick(uint32_t now, bool home) {
       pet.nightSleeping() || fx::speaking() || !pet_view::visible()) {
     return;
   }
-  if (s_nextFlourish == 0) { s_nextFlourish = now + FLOURISH_EVERY_MS; return; }
+  if (s_nextFlourish == 0) { s_nextFlourish = now + flourishEveryMs(r); return; }
   if ((int32_t)(now - s_nextFlourish) < 0) return;
-  s_nextFlourish = now + FLOURISH_EVERY_MS;
+  s_nextFlourish = now + flourishEveryMs(r);
   int hx = 160, hy = 90, hw = 0;
   headForFx(hx, hy, hw);
   switch (style) {
@@ -2900,7 +2915,7 @@ static void lifeBehaviourTick(uint32_t now, bool home) {
     case life::Style::Foodie:     fx::say(&icon_treat); break;     // thinking of a snack
     default: break;
   }
-  Serial.printf("[life] flourish style %u\n", (unsigned)style);
+  Serial.printf("[life] flourish style %u (stage %u)\n", (unsigned)style, (unsigned)r.stage);
 }
 
 static const char* const WISH_NAME[] = {"none", "food", "drink", "play", "clean", "medicine"};   // indexed by Wish
@@ -4017,9 +4032,10 @@ void loop() {
       else if (c == 'z') { s_bubble.next = now - (DREAM_GAP_MS - WISH_GAP_MS); }   // the next bubble (a daydream too) now
       else if (c == 'l') {                                 // life counters + style
         const life::LifeRec& r = activeLife();
-        Serial.printf("[life] counters sparkly %u sporty %u sleepy %u foodie %u | style %u gifts %u stage %u rate %u nap %d\n",
-                      r.counters[0], r.counters[1], r.counters[2], r.counters[3], r.style, r.gifts, r.stage,
-                      (unsigned)pet.stageRateQ8(), (int)pet.stageNapping());
+        Serial.printf("[life] counters sparkly %u sporty %u sleepy %u foodie %u | style %u flourish %u gifts %u stage %u rate %u nap %d\n",
+                      r.counters[0], r.counters[1], r.counters[2], r.counters[3], r.style,
+                      (unsigned)life::flourishStyle(r), r.gifts, r.stage, (unsigned)pet.stageRateQ8(),
+                      (int)pet.stageNapping());
       }
       else if (c == 'r') {                                 // cycle a forced style flourish: off, sparkly, sporty, sleepyhead, foodie
         s_dbgStyle = s_dbgStyle >= 3 ? -1 : s_dbgStyle + 1;

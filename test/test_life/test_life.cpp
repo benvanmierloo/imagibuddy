@@ -102,6 +102,35 @@ void test_style_tie_order_and_all_zero(void) {
   TEST_ASSERT_EQUAL_UINT8(GIFT_SWEATBAND, styleGift((Style)r.style));
 }
 
+void test_flourish_style_by_stage(void) {
+  LifeRec r{}; r.kind = (uint8_t)Kind::Egg;                     // an egg: no flourish
+  TEST_ASSERT_EQUAL((int)Style::None, (int)flourishStyle(r));
+  TEST_ASSERT_EQUAL_UINT16(0, flourishEveryMin(Stage::Egg));
+
+  hatch(r, DEC30_NOON);
+  r.counters[1] = 20;                                           // mostly play: sporty leads (20/40 > 0)
+  TEST_ASSERT_EQUAL((int)Style::None, (int)flourishStyle(r));   // baby: no hint
+  TEST_ASSERT_EQUAL_UINT16(0, flourishEveryMin(Stage::Baby));
+  refresh(r, DEC30_NOON + 2 * 86400, 0);
+  TEST_ASSERT_EQUAL((int)Stage::Kid, (int)r.stage);
+  TEST_ASSERT_EQUAL((int)Style::None, (int)flourishStyle(r));   // kid: no hint
+  TEST_ASSERT_EQUAL_UINT16(0, flourishEveryMin(Stage::Kid));
+
+  refresh(r, DEC30_NOON + 4 * 86400, 0);
+  TEST_ASSERT_EQUAL((int)Stage::Teen, (int)r.stage);
+  TEST_ASSERT_EQUAL((int)Style::Sporty, (int)flourishStyle(r)); // teen: hints at the leader
+  TEST_ASSERT_EQUAL_UINT16(8, flourishEveryMin(Stage::Teen));
+  r.counters[3] = 10;                                           // snacks: 10/18 beats 20/40, the hint follows
+  TEST_ASSERT_EQUAL((int)Style::Foodie, (int)flourishStyle(r));
+
+  refresh(r, DEC30_NOON + 6 * 86400, 0);
+  TEST_ASSERT_EQUAL((int)Stage::Grown, (int)r.stage);
+  TEST_ASSERT_EQUAL((int)Style::Foodie, (int)r.style);
+  r.counters[1] = 400;                                          // the settled style holds, whatever the counters say
+  TEST_ASSERT_EQUAL((int)Style::Foodie, (int)flourishStyle(r));
+  TEST_ASSERT_EQUAL_UINT16(4, flourishEveryMin(Stage::Grown));
+}
+
 void test_care_cap_and_rates(void) {
   LifeRec r; hatch(r, DEC30_NOON);
   CareCap cap; memset(&cap, 0, sizeof(cap));
@@ -210,5 +239,6 @@ int main(int, char**) {
   RUN_TEST(test_gifts_for_skipped_stages);
   RUN_TEST(test_name_letters_utf8);
   RUN_TEST(test_name_from_normalises_and_bounds);
+  RUN_TEST(test_flourish_style_by_stage);
   return UNITY_END();
 }

@@ -124,6 +124,31 @@ void test_charge_me_in_both_languages(void) {
   TEST_ASSERT_EQUAL_STRING("Charge me!", tr(TextId::ChargeMe));
 }
 
+// style-reveal D2: the grown-up party's style banner, exact in both languages, and it fits the party's
+// 48-byte buffer (fx::TEXT_MAX) even with an 8-letter name that is all accents (16 bytes).
+void test_style_banners_fit(void) {
+  const TextId ids[] = {TextId::LovesSparkly, TextId::LovesSporty, TextId::LovesSleepy, TextId::LovesFoodie};
+  const char* nl[] = {"Mochi houdt van in bad gaan!", "Mochi houdt van spelen!", "Mochi houdt van verhaaltjes!",
+                      "Mochi houdt van snoepjes!"};
+  const char* en[] = {"Mochi loves bath time!", "Mochi loves to play!", "Mochi loves bedtime stories!",
+                      "Mochi loves snacks!"};
+  const char* longName = "\xC3\x89\xC3\xA9\xC3\xA8\xC3\xAA\xC3\xAB\xC3\xA0\xC3\xA7\xC3\xAF";   // "Ééèêëàçï"
+  TEST_ASSERT_EQUAL(16, (int)strlen(longName));
+  char b[64];
+  for (int i = 0; i < 4; i++) {
+    setLanguage(Lang::NL);
+    snprintf(b, sizeof(b), tr(ids[i]), "Mochi");
+    TEST_ASSERT_EQUAL_STRING(nl[i], b);
+    snprintf(b, sizeof(b), tr(ids[i]), longName);
+    TEST_ASSERT_TRUE_MESSAGE(strlen(b) <= 47, b);
+    setLanguage(Lang::EN);
+    snprintf(b, sizeof(b), tr(ids[i]), "Mochi");
+    TEST_ASSERT_EQUAL_STRING(en[i], b);
+    snprintf(b, sizeof(b), tr(ids[i]), longName);
+    TEST_ASSERT_TRUE_MESSAGE(strlen(b) <= 47, b);
+  }
+}
+
 int main(int, char**) {
   s_bootLang = language();
   UNITY_BEGIN();
@@ -135,5 +160,6 @@ int main(int, char**) {
   RUN_TEST(test_grove_texts_in_both_languages);
   RUN_TEST(test_charge_me_in_both_languages);
   RUN_TEST(test_refusal_texts_fit_the_speech_bubble);
+  RUN_TEST(test_style_banners_fit);
   return UNITY_END();
 }

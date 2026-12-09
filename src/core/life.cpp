@@ -237,6 +237,21 @@ uint8_t styleGift(Style s) {
   return 0;
 }
 
+Style flourishStyle(const LifeRec& r) {
+  if (r.kind != (uint8_t)Kind::Hatched) return Style::None;
+  if (r.stage == (uint8_t)Stage::Grown) return (Style)r.style;
+  if (r.stage == (uint8_t)Stage::Teen) return decideStyle(r.counters);   // computed live: no cache, no save field (D4)
+  return Style::None;
+}
+
+uint16_t flourishEveryMin(Stage s) {
+  switch (s) {
+    case Stage::Grown: return 4;
+    case Stage::Teen:  return 8;
+    default:           return 0;
+  }
+}
+
 bool noteCare(LifeRec& r, CareCap& cap, CareKind k, uint32_t nowMs) {
   if (r.kind != (uint8_t)Kind::Hatched) return false;
   if (r.stage < (uint8_t)Stage::Baby || r.stage > (uint8_t)Stage::Teen) return false;
