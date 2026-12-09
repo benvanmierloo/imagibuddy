@@ -11,7 +11,7 @@ Stories 1–3 are host-verified: `bun native` and `bun compile` pass.
 [care] school days=0x3E Mon 08:30-15:30 Tue 08:30-15:30 Wed 08:30-15:30 Thu 08:30-15:30 Fri 08:30-15:30  night 1200-420 (min)
 ```
 
-**4.2, 4.3 and the 3.3 phone check were marked done by Ben on 2026-12-09 without a device run.** The notes below are kept for reference.
+**4.2, 4.3 and the 3.3 phone check were marked done by the maintainer on 2026-12-09 without a device run.** The notes below are kept for reference.
 The dev board is shared with the `setup-deep-sleep` session. Take it only after that session says "board: free".
 
 **Order on the shared board.** Run 4.x only after `setup-deep-sleep` is completely finished.

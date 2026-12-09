@@ -27,7 +27,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
   Log all of it in the run file.
 
-  > **Note (2026-12-09):** the BOOT wake passes (DTR-driven `--boot`: reason 8, `(boot)`, normal boot, not download mode), and so do `S` from the language screen and from the open portal. Still open, for Ben: tap wake, physical BOOT, pressure, dark-room glow, network gone. See `openspec/runs/2026-12-09-setup-deep-sleep/device-checks.md`.
+  > **Note (2026-12-09):** the BOOT wake passes (DTR-driven `--boot`: reason 8, `(boot)`, normal boot, not download mode), and so do `S` from the language screen and from the open portal. Still open, for the maintainer: tap wake, physical BOOT, pressure, dark-room glow, network gone. See `openspec/runs/2026-12-09-setup-deep-sleep/device-checks.md`.
 - [x] 1.4 Measure the board current, asleep and awake, and log it in the run file with the method used:
   - **Method A (preferred):** a multimeter in series with the cell lead, mA range then µA if it reads under 2 mA. USB unplugged, cell full.
   - **Method B:** a USB-C power meter with the cell unplugged (board-only draw; resolution is often 1 mA).
@@ -96,7 +96,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
   Log it in the run file.
 
-  > **Note (2026-12-09):** passes except the phone check (`cap3-idle-boot.log`): `i` → `idle 60 s: deep sleep`; a 1 s BOOT wake stays awake; a short BOOT on a lit screen → `BOOT: deep sleep`; a 4 s hold (waking or not) → hint, nothing on release. Still open, for Ben: a tap wakes it; a phone joined + `i` keeps it awake 3 min, then it sleeps 60 s after the phone leaves. Also changed during apply: a touch is activity only when it starts (design D4 note), so pressure in a box no longer keeps setup awake.
+  > **Note (2026-12-09):** passes except the phone check (`cap3-idle-boot.log`): `i` → `idle 60 s: deep sleep`; a 1 s BOOT wake stays awake; a short BOOT on a lit screen → `BOOT: deep sleep`; a 4 s hold (waking or not) → hint, nothing on release. Still open, for the maintainer: a tap wakes it; a phone joined + `i` keeps it awake 3 min, then it sleeps 60 s after the phone leaves. Also changed during apply: a touch is activity only when it starts (design D4 note), so pressure in a box no longer keeps setup awake.
 - [x] 3.4 Update `docs/development-guide.md`: the `i` key's new meaning, `-DSETUP_SLEEP_MS=N`, and the `S` key if kept. Update `docs/architecture.md` §12 (setup mode): the idle sleep, the phone guard, and BOOT short press = deep sleep.
 
   Verify: each documented key and flag exists in the code.
@@ -123,7 +123,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
   Log it in the run file.
 
-  > **Note (2026-12-09):** passes except the tap (`cap4-pet-boot.log`, `cap5-hatch.log`): a short BOOT while lit → `short press: sleep`, `dark (boot)`, save; a 1 s BOOT wake stays lit; a short BOOT in a catch game → `catch closed by the boot stop ... (unchanged)`, dark; a 4 s hold → settings confirm; a short BOOT with the confirm open → nothing. Still open, for Ben: a tap wakes it as usual, and the physical button. Also added during apply: `grownups::forgetPress()` after the charge-me hold, so a BOOT wake while empty leaves no stale held press (it would read as a minutes-long hold → Erase at the next wake).
+  > **Note (2026-12-09):** passes except the tap (`cap4-pet-boot.log`, `cap5-hatch.log`): a short BOOT while lit → `short press: sleep`, `dark (boot)`, save; a 1 s BOOT wake stays lit; a short BOOT in a catch game → `catch closed by the boot stop ... (unchanged)`, dark; a 4 s hold → settings confirm; a short BOOT with the confirm open → nothing. Still open, for the maintainer: a tap wakes it as usual, and the physical button. Also added during apply: `grownups::forgetPress()` after the charge-me hold, so a BOOT wake while empty leaves no stale held press (it would read as a minutes-long hold → Erase at the next wake).
 - [x] 4.4 Update `docs/architecture.md` §3 "Power":
   - The dark stop now has two reasons (empty, BOOT).
   - The BOOT short press is "sleep now".

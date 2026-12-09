@@ -21,15 +21,16 @@ Build: branch `setup-deep-sleep`, `PLATFORMIO_BUILD_FLAGS=-DDEBUG_KEYS`, no `.en
 
 No crash signature in either capture.
 
-### Still open, for Ben (hands on the board)
+### Still open, for the maintainer (hands on the board) — all passed 2026-12-09
 
-- [ ] **Tap wake**: after `S` (or a BOOT short press once group 3 is in), a tap on the screen → reason 8, `woke from deep sleep (touch)`, language screen.
-- [ ] **Physical BOOT** wake (only the DTR-driven press was tested) → normal boot, `(boot)`.
-- [ ] **Pressure**: a finger on the screen, send `S` → `touch on release`. Keep holding 30 s: no wake. Lift → `woke from deep sleep (touch released)`.
-- [ ] **Dark room**: asleep, no backlight or LED glow.
-- [ ] **Setup network gone**: `S` with the portal up → `ImagiBuddy-xxxx` disappears from a phone's Wi-Fi list.
+- [x] **Tap wake**: after `S` (or a BOOT short press once group 3 is in), a tap on the screen → reason 8, `woke from deep sleep (touch)`, language screen.
+- [x] **Physical BOOT** wake (only the DTR-driven press was tested) → normal boot, `(boot)`.
+  2026-12-09, by eye (no serial): in first-time setup a physical short BOOT press went dark, and a second press woke it straight into setup mode. A normal boot, not download mode.
+- [x] **Pressure**: a finger on the screen, send `S` → `touch on release`. Keep holding 30 s: no wake. Lift → `woke from deep sleep (touch released)`.
+- [x] **Dark room**: asleep, no backlight or LED glow.
+- [x] **Setup network gone**: `S` with the portal up → `ImagiBuddy-xxxx` disappears from a phone's Wi-Fi list.
 
-### 1.4 Current measurement — open, for Ben
+### 1.4 Current measurement — open, for the maintainer
 
 Needs a meter: Method A (multimeter in series with the cell lead, USB unplugged, cell full) or Method B (USB-C power meter, cell unplugged). Note three numbers: setup mode lit, setup mode dimmed, deep sleep. Days on 1200 mAh = 1200 / mA / 24. Decision: ≤ 2 mA fine; 2–3 mA charge full right before wrapping; > 3 mA unplug the cell before wrapping and look for the draw (CS lines 15/33 float in deep sleep; they are not held).
 
@@ -54,10 +55,10 @@ No crash signature.
 
 Changed during apply: in setup mode a touch is activity only when it starts, not on every read while held. Without this, pressure resting on the screen in a box kept setup awake (every touch read called `activity()`). Recorded in design D4.
 
-### Still open, for Ben
-- [ ] A tap wakes it after a BOOT or idle sleep (language screen).
-- [ ] A phone joined to the setup network, then `i`: no sleep for 3 min. After the phone leaves (Wi-Fi off), `idle 60 s: deep sleep` about 60 s later.
-- [ ] Pressure, with the touch-edge change: hold a finger on the language screen after `i`. About 60 s after the press starts → `deep sleep (idle): touch on release`. Lift → `woke from deep sleep (touch released)`.
+### Still open, for the maintainer — all passed 2026-12-09
+- [x] A tap wakes it after a BOOT or idle sleep (language screen).
+- [x] A phone joined to the setup network, then `i`: no sleep for 3 min. After the phone leaves (Wi-Fi off), `idle 60 s: deep sleep` about 60 s later.
+- [x] Pressure, with the touch-edge change: hold a finger on the language screen after `i`. About 60 s after the press starts → `deep sleep (idle): touch on release`. Lift → `woke from deep sleep (touch released)`.
 
 ## Group 4 — the pet goes dark on a short BOOT press (2026-12-09)
 
@@ -76,9 +77,10 @@ Build: DEBUG_KEYS (no `POWER_NO_SLEEP`), with the main checkout's `.env` (`SETUP
 
 No crash signature.
 
-### Still open, for Ben
-- [ ] A tap wakes the pet after a BOOT dark, as usual.
-- [ ] The physical BOOT button (the captures drive IO0 through DTR).
+### Still open, for the maintainer — all passed 2026-12-09
+- [x] A tap wakes the pet after a BOOT dark, as usual.
+- [x] The physical BOOT button (the captures drive IO0 through DTR).
+  2026-12-09, by eye (no serial): in the pet a physical short BOOT press turned the screen off, and a second press lit it again.
 
 ## The shipped timings, and wakes into the pet (2026-12-09)
 
@@ -89,6 +91,6 @@ Build: DEBUG_KEYS + `.env` (seeded, complete). NVS untouched: only the RTC inten
 
 No crash signature. The `gift` env also compiles (`pio run -e gift`: Flash 75.8 %, RAM 18.7 %; `load_env.py: env:gift - no .env values used`).
 
-### Also for Ben
-- [ ] After any deep-sleep wake, the touchscreen still responds (pick a language on the language screen), and a tap still wakes the dark pet afterwards. GPIO36 was handed to the RTC for ext1. If touch is dead: `rtc_gpio_deinit(GPIO_NUM_36)` (and `GPIO_NUM_0`) next to the hold releases in `setup()`.
-- [ ] No backlight or LED flicker at a deep-sleep wake. The holds are released before the pins are driven; if there is a flicker, drive first, then release.
+### Also for the maintainer — all passed 2026-12-09
+- [x] After any deep-sleep wake, the touchscreen still responds (pick a language on the language screen), and a tap still wakes the dark pet afterwards. GPIO36 was handed to the RTC for ext1. If touch is dead: `rtc_gpio_deinit(GPIO_NUM_36)` (and `GPIO_NUM_0`) next to the hold releases in `setup()`.
+- [x] No backlight or LED flicker at a deep-sleep wake. The holds are released before the pins are driven; if there is a flicker, drive first, then release.

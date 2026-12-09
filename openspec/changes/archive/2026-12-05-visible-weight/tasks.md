@@ -52,7 +52,7 @@ The working tree holds the uncommitted mock (`PetRig::setBodyWidth`, sim `--widt
 
   - Done: panda `neck_top_y` 560→640, `neck_inset` 4→10 (art −10 KB). Groundhog (`split = "line"`, no neck keys):
     new opt-in `overlap_stretch`/`overlap_min_px` in `tools/cut_parts.py` (absent = old output); groundhog uses
-    1.25 / 5, so head lifts up to 5 px stay gap-free at 1.0 and the 1.25 shelf shrinks to a small lip (Ben accepted the lip
+    1.25 / 5, so head lifts up to 5 px stay gap-free at 1.0 and the 1.25 shelf shrinks to a small lip (the maintainer accepted the lip
     2026-12-05; the scenario "Nothing pokes out" now allows a thin lip). Duck/cheetah dark pixels are their own neck outline, stretched, not
     hidden band: left as is. Dragon, flamingo, giraffe clean. Art total 60.2% of APP_BUDGET; flash 74.9%.
 
@@ -74,7 +74,7 @@ The working tree holds the uncommitted mock (`PetRig::setBodyWidth`, sim `--widt
   little. Reboot: the width comes back from the saved weight.
   - Serial part PASS 2026-12-05 (kid panda): every `[care] change` `w` matched `care::bodyWidth` from 12 to 40; swap to
     the duck (23, w1.01) and back kept each width; `p`×3 slimmed 40 → 37; reboot restored w1.21. On-screen look
-    checked off by Ben 2026-12-05.
+    checked off by the maintainer 2026-12-05.
 
 ## 5. Frame time
 
@@ -84,7 +84,7 @@ The working tree holds the uncommitted mock (`PetRig::setBodyWidth`, sim `--widt
   - Done 2026-12-05 (grown-up via the new `Y` key, 10 s sweep): widening adds ~0.5–4 ms (window noise). Pet cost
     (refresh minus pet hidden), panda w1.25: 26–29 ms snow / 20 ms decor off (≤ 33, PASS); w1.00: 24.9 / 19.9 ms.
     Whole refresh exceeds both limits even at w1.00 (panda 43.7 ms snow, 29.3 decor off): the scene and snow decor,
-    which predates this change (see `openspec/runs/2026-12-04-glow-up/frame-time-regression.md`). Accepted by Ben on
+    which predates this change (see `openspec/runs/2026-12-04-glow-up/frame-time-regression.md`). Accepted by the maintainer on
     pet cost; the spec now defines the metric (pet cost, decor off); no fallback applied.
 
 ## Workflow follow-up
