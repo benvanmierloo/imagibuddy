@@ -95,6 +95,94 @@ void test_next_edge_night_wraps_midnight(void) {
   TEST_ASSERT_EQUAL_INT64(0, care::nextEdgeUtc(none, utcOf(2026, 12, 4, 12, 0, 0), 0));
 }
 
+// ---- per-weekday school windows (per-day-school-times D1, D2) ----
+// 2026-12-09 is a Wednesday (wday 3), 12-10 a Thursday (wday 4). Default night 20:00-07:00.
+
+static care::Schedule shortWednesday() {
+  care::Schedule s = care::defaultSchedule();            // Mon-Fri 08:30-15:30 on every day
+  s.schoolEndMin[3] = 12 * 60;                           // Wednesday is a half day: 08:30-12:00
+  return s;
+}
+
+void test_school_short_wednesday(void) {
+  const care::Schedule s = shortWednesday();
+  TEST_ASSERT_TRUE(care::inSchool(s, 20261209, 3, 11 * 60 + 59));    // Wed 11:59 in
+  TEST_ASSERT_FALSE(care::inSchool(s, 20261209, 3, 12 * 60));        // Wed 12:00 out (end exclusive)
+  TEST_ASSERT_FALSE(care::inSchool(s, 20261209, 3, 13 * 60));        // Wed 13:00 home
+  TEST_ASSERT_TRUE(care::inSchool(s, 20261210, 4, 13 * 60));         // Thu 13:00 still at school
+  TEST_ASSERT_TRUE(care::inSchool(s, 20261208, 2, 13 * 60));         // Tue 13:00 still at school
+  TEST_ASSERT_FALSE(care::inSchool(s, 20261209, 3, 8 * 60 + 29));    // Wed 08:29 not yet (the start is its own)
+  TEST_ASSERT_TRUE(care::inSchool(s, 20261209, 3, 8 * 60 + 30));
+}
+
+void test_unticked_day_ignores_its_times(void) {
+  care::Schedule s = shortWednesday();
+  s.schoolDays &= (uint8_t)~(1u << 3);                   // Wednesday is no school day: its times do not matter
+  TEST_ASSERT_FALSE(care::inSchool(s, 20261209, 3, 10 * 60));
+  // after Tue school: Tue bedtime, Wed wake, then Wed bedtime with no Wed school edge between them
+  int64_t t = care::nextEdgeUtc(s, utcOf(2026, 12, 8, 15, 30, 0), 0);
+  TEST_ASSERT_EQUAL_INT64(utcOf(2026, 12, 8, 20, 0, 0), t);
+  t = care::nextEdgeUtc(s, t, 0);
+  TEST_ASSERT_EQUAL_INT64(utcOf(2026, 12, 9, 7, 0, 0), t);
+  t = care::nextEdgeUtc(s, t, 0);
+  TEST_ASSERT_EQUAL_INT64(utcOf(2026, 12, 9, 20, 0, 0), t);
+}
+
+void test_next_edge_per_day_end(void) {
+  const care::Schedule s = shortWednesday();
+  // Wed 10:00 -> Wed 12:00 (its own end), then bedtime, not 15:30
+  int64_t t = care::nextEdgeUtc(s, utcOf(2026, 12, 9, 10, 0, 0), 0);
+  TEST_ASSERT_EQUAL_INT64(utcOf(2026, 12, 9, 12, 0, 0), t);
+  t = care::nextEdgeUtc(s, t, 0);
+  TEST_ASSERT_EQUAL_INT64(utcOf(2026, 12, 9, 20, 0, 0), t);
+  // Thu 10:00 -> Thu 15:30
+  TEST_ASSERT_EQUAL_INT64(utcOf(2026, 12, 10, 15, 30, 0), care::nextEdgeUtc(s, utcOf(2026, 12, 10, 10, 0, 0), 0));
+  // Wed 08:00 -> Wed 08:30 start; in CET too (edges are local time)
+  TEST_ASSERT_EQUAL_INT64(utcOf(2026, 12, 9, 8, 30, 60), care::nextEdgeUtc(s, utcOf(2026, 12, 9, 8, 0, 60), 60));
+  TEST_ASSERT_EQUAL_INT64(utcOf(2026, 12, 9, 12, 0, 60), care::nextEdgeUtc(s, utcOf(2026, 12, 9, 10, 0, 60), 60));
+}
+
+void test_catch_up_across_short_wednesday(void) {
+  const care::Schedule s = shortWednesday();              // no night overlap: 09:00-14:00 is all day time
+  const int64_t off = utcOf(2026, 12, 9, 9, 0, 60), back = utcOf(2026, 12, 9, 14, 0, 60);
+  // 09:00-12:00 at school (3 h x 1/4 = 45 min) + 12:00-14:00 home (2 h) = 2 h 45 min of world time
+  TEST_ASSERT_EQUAL_UINT32((45u + 120u) * 60 * 1000, care::catchUpWorldMs(s, off, back, 60));
+  // the same gap on a Thursday is all school (5 h x 1/4 = 1 h 15 min)
+  TEST_ASSERT_EQUAL_UINT32(75u * 60 * 1000,
+                           care::catchUpWorldMs(s, utcOf(2026, 12, 10, 9, 0, 60), utcOf(2026, 12, 10, 14, 0, 60), 60));
+}
+
+void test_empty_school_window_has_no_edge(void) {
+  care::Schedule s = care::defaultSchedule();
+  s.schoolDays = 1u << 3;                                 // Wednesday is the only school day
+  s.schoolStartMin[3] = s.schoolEndMin[3] = 12 * 60;      // ... and its window is empty (start == end)
+  s.wakeMin = s.bedtimeMin;                               // no night either: nothing else can produce an edge
+  for (int m = 0; m < 1440; m++) TEST_ASSERT_FALSE(care::inSchool(s, 20261209, 3, m));
+  TEST_ASSERT_EQUAL_INT64(0, care::nextEdgeUtc(s, utcOf(2026, 12, 9, 6, 0, 0), 0));
+  TEST_ASSERT_EQUAL_INT64(0, care::nextEdgeUtc(s, utcOf(2026, 12, 5, 6, 0, 0), 0));    // nor from the days before it
+  // end before start is empty as well
+  s.schoolStartMin[3] = 15 * 60; s.schoolEndMin[3] = 8 * 60;
+  for (int m = 0; m < 1440; m++) TEST_ASSERT_FALSE(care::inSchool(s, 20261209, 3, m));
+  TEST_ASSERT_EQUAL_INT64(0, care::nextEdgeUtc(s, utcOf(2026, 12, 9, 6, 0, 0), 0));
+  // a gap across the empty day is plain world time: 3 h counts as 3 h, not as school
+  TEST_ASSERT_EQUAL_UINT32(3u * 3600 * 1000,
+                           care::catchUpWorldMs(s, utcOf(2026, 12, 9, 9, 0, 0), utcOf(2026, 12, 9, 12, 0, 0), 0));
+  // with a night, an empty school day still has its bedtime and wake edges, and nothing between
+  s.wakeMin = 7 * 60; s.bedtimeMin = 20 * 60;
+  s.schoolStartMin[3] = s.schoolEndMin[3] = 12 * 60;
+  int64_t t = care::nextEdgeUtc(s, utcOf(2026, 12, 9, 0, 30, 0), 0);
+  TEST_ASSERT_EQUAL_INT64(utcOf(2026, 12, 9, 7, 0, 0), t);                             // wake, not a school edge
+  t = care::nextEdgeUtc(s, t, 0);
+  TEST_ASSERT_EQUAL_INT64(utcOf(2026, 12, 9, 20, 0, 0), t);                            // straight to bedtime
+  // a mixed week, no night: the empty Wednesday is skipped and Thursday's own start is the next edge
+  s.schoolDays = (1u << 3) | (1u << 4);
+  s.wakeMin = s.bedtimeMin;
+  t = care::nextEdgeUtc(s, utcOf(2026, 12, 9, 6, 0, 0), 0);
+  TEST_ASSERT_EQUAL_INT64(utcOf(2026, 12, 10, 8, 30, 0), t);
+  t = care::nextEdgeUtc(s, t, 0);
+  TEST_ASSERT_EQUAL_INT64(utcOf(2026, 12, 10, 15, 30, 0), t);
+}
+
 // ---- timeCheckUtc (power-saving D8) ----
 
 void test_time_check_due_once_a_night(void) {
@@ -209,6 +297,11 @@ int main(int, char**) {
   RUN_TEST(test_next_edge_friday_evening_to_monday);
   RUN_TEST(test_next_edge_skips_holiday_range);
   RUN_TEST(test_next_edge_night_wraps_midnight);
+  RUN_TEST(test_school_short_wednesday);
+  RUN_TEST(test_unticked_day_ignores_its_times);
+  RUN_TEST(test_next_edge_per_day_end);
+  RUN_TEST(test_catch_up_across_short_wednesday);
+  RUN_TEST(test_empty_school_window_has_no_edge);
   RUN_TEST(test_time_check_due_once_a_night);
   RUN_TEST(test_time_check_outside_night_or_no_night);
   RUN_TEST(test_clock_retry_backoff);

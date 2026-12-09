@@ -3480,6 +3480,18 @@ static void decideDarkBoot() {
                   : s_darkBoot == DarkBoot::ClockRetry ? "clock retry" : "reset at night", (int)rr);
 }
 
+// The boot "[care]" line: appended piecewise into a stack buffer and printed with println, because
+// Serial.printf mallocs for any line over 64 chars and the heap is tight (docs/architecture.md §6).
+static void careLogAdd(char* buf, size_t cap, size_t& pos, const char* fmt, ...) __attribute__((format(printf, 4, 5)));
+static void careLogAdd(char* buf, size_t cap, size_t& pos, const char* fmt, ...) {
+  if (pos >= cap - 1) return;
+  va_list ap;
+  va_start(ap, fmt);
+  const int n = vsnprintf(buf + pos, cap - pos, fmt, ap);
+  va_end(ap);
+  if (n > 0) pos += (size_t)n < cap - pos ? (size_t)n : cap - pos - 1;
+}
+
 void setup() {
   // Backlight off FIRST (power-saving D8): nothing lights the panel before a frame is drawn. The
   // bootloader's ~0.3 s before this is out of firmware reach (GPIO21 floats there).
@@ -3506,8 +3518,10 @@ void setup() {
   {   // developer only: the -DCARE_* times win over the stored ones (shift the schedule without the portal)
     const care::Schedule d = care::defaultSchedule();
     s_schedule.schoolDays = d.schoolDays;
-    s_schedule.schoolStartMin = d.schoolStartMin;
-    s_schedule.schoolEndMin = d.schoolEndMin;
+    for (int w = 0; w < 7; w++) {
+      s_schedule.schoolStartMin[w] = d.schoolStartMin[w];
+      s_schedule.schoolEndMin[w] = d.schoolEndMin[w];
+    }
     s_schedule.bedtimeMin = d.bedtimeMin;
     s_schedule.wakeMin = d.wakeMin;
     Serial.println("[care] SCHEDULE_FROM_BUILD: the build's CARE_* times override the settings");
@@ -3693,8 +3707,22 @@ void setup() {
     if (s_retryUntouchedMs >= NAP_AFTER_MS) { pet.setNap(true); s_herd.setNap(true); logCare("offline nap (after the clock retry)"); }
   }
   s_idle.reset(lastTick);
-  Serial.printf("[care] school days=0x%02X %u-%u  night %u-%u (min)\n", s_schedule.schoolDays,
-                s_schedule.schoolStartMin, s_schedule.schoolEndMin, s_schedule.bedtimeMin, s_schedule.wakeMin);
+  {   // each school day's own window, Mon..Sun, then the night
+    static const char* const DAY[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+    char line[200];
+    size_t pos = 0;
+    line[0] = 0;
+    careLogAdd(line, sizeof(line), pos, "[care] school days=0x%02X", (unsigned)s_schedule.schoolDays);
+    for (int k = 1; k <= 7; k++) {
+      const int w = k % 7;                                           // Mon (1) .. Sat (6), then Sun (0)
+      if (!(s_schedule.schoolDays & (1u << w))) continue;
+      careLogAdd(line, sizeof(line), pos, " %s %02u:%02u-%02u:%02u", DAY[w],
+                 (unsigned)(s_schedule.schoolStartMin[w] / 60), (unsigned)(s_schedule.schoolStartMin[w] % 60),
+                 (unsigned)(s_schedule.schoolEndMin[w] / 60), (unsigned)(s_schedule.schoolEndMin[w] % 60));
+    }
+    careLogAdd(line, sizeof(line), pos, "  night %u-%u (min)", (unsigned)s_schedule.bedtimeMin, (unsigned)s_schedule.wakeMin);
+    Serial.println(line);
+  }
   {   // D11 accessors, as other features read them (the name is shown only by the candy font)
     uint8_t bm = 0, bd = 0;
     const bool bday = settings::birthday(bm, bd);

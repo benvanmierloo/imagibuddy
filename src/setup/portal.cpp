@@ -68,8 +68,10 @@ void buildCfg(String& j) {
   j += ",\"tzIana\":"; jsonStr(j, v.tzIana);
   j += ",\"tz\":"; jsonStr(j, v.tzPosix);
   j += ",\"days\":"; j += String(s.schoolDays);
-  j += ",\"start\":"; hm(j, s.schoolStartMin);
-  j += ",\"end\":"; hm(j, s.schoolEndMin);
+  int sd = 1;   // story-1 bridge: still ONE start/end pair on the page: the first school day's (Mon first), else Monday's
+  for (int k = 1; k <= 7; k++) if (s.schoolDays & (1u << (k % 7))) { sd = k % 7; break; }
+  j += ",\"start\":"; hm(j, s.schoolStartMin[sd]);
+  j += ",\"end\":"; hm(j, s.schoolEndMin[sd]);
   j += ",\"bed\":"; hm(j, s.bedtimeMin);
   j += ",\"wake\":"; hm(j, s.wakeMin);
   j += ",\"breaks\":[";

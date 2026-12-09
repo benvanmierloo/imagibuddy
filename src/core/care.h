@@ -20,9 +20,10 @@ static constexpr int MAX_BREAKS = 6;            // school-holiday ranges (first-
 struct DateRange { uint32_t from, to; };        // local dates yyyymmdd, inclusive; 0 = unused
 
 struct Schedule {
-  uint8_t  schoolDays;          // weekday bitmask, Sun = bit 0
-  uint16_t schoolStartMin;      // minutes after local midnight
-  uint16_t schoolEndMin;        // exclusive
+  uint8_t  schoolDays;          // weekday bitmask, Sun = bit 0: which days are school days
+  uint16_t schoolStartMin[7];   // per weekday, indexed by wday (Sun = 0): minutes after local midnight
+  uint16_t schoolEndMin[7];     // per weekday, exclusive. A day with end <= start has no school window.
+                                // Ignored on a day whose schoolDays bit is clear.
   uint16_t bedtimeMin;          // night starts
   uint16_t wakeMin;             // night ends (exclusive); may wrap past midnight
   uint8_t  birthdayMonth, birthdayDay;
@@ -53,13 +54,14 @@ uint32_t catchUpWorldMs(const Schedule& s, int64_t lastSeenUtc, int64_t nowUtc, 
 // tzOffsetMin = local - UTC in minutes, ONE fixed offset (like catchUpWorldMs).
 bool wakeBetween(const Schedule& s, int64_t lastSeenUtc, int64_t nowUtc, int tzOffsetMin);
 
-// The next schedule edge strictly after nowUtc (UTC seconds): bedtime, wake time, and on a
-// school day (schoolDays bit set and not inBreak, same rules as inSchool) school start and
-// school end. Used to arm the dark device's timer wake (power-saving D7), so the care flags
-// never change inside a sleep. tzOffsetMin = local - UTC in minutes, ONE fixed offset for the
+// The next schedule edge strictly after nowUtc (UTC seconds): bedtime and wake time (every day), and
+// on a school day (schoolDays bit set and not inBreak, same rules as inSchool) that day's own school
+// start and school end. A school day whose own window is empty (end <= start) has no school edges;
+// bedtime and wake still count. Used to arm the dark device's timer wake (power-saving D7), so the
+// care flags never change inside a sleep. tzOffsetMin = local - UTC in minutes, ONE fixed offset for the
 // whole search (like catchUpWorldMs; main re-reads it after every wake, so a DST change only
 // shifts an edge computed across it until the next wake). Looks up to 15 local days ahead;
-// returns 0 when there is no edge (bedtime == wake and no school day in range).
+// returns 0 when there is no edge (bedtime == wake and no school day with a window in range).
 int64_t nextEdgeUtc(const Schedule& s, int64_t nowUtc, int tzOffsetMin);
 
 // The nightly time check (power-saving D8): the UTC of the next check moment that is not yet

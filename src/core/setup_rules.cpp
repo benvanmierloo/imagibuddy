@@ -96,9 +96,13 @@ bool validYmd(uint32_t ymd) { return validDate((int)(ymd / 10000), (int)(ymd / 1
 care::Schedule schedule(const SetupValues& v) {
   care::Schedule s = care::defaultSchedule();
   if (v.schoolDays != UNSET_DAYS) s.schoolDays = v.schoolDays & 0x7F;
-  const uint16_t start = v.schoolStartMin != UNSET_MIN ? v.schoolStartMin : s.schoolStartMin;
-  const uint16_t end   = v.schoolEndMin   != UNSET_MIN ? v.schoolEndMin   : s.schoolEndMin;
-  if (start < end && end <= 1440) { s.schoolStartMin = start; s.schoolEndMin = end; }   // else both default
+  // Story-1 bridge: SetupValues still holds ONE start/end pair; it applies to all seven days
+  // (replaced by per-day values in the stored-values story). Same rules as before: an unset side
+  // takes the compiled default, and an invalid pair leaves every day at the defaults.
+  const uint16_t start = v.schoolStartMin != UNSET_MIN ? v.schoolStartMin : s.schoolStartMin[1];
+  const uint16_t end   = v.schoolEndMin   != UNSET_MIN ? v.schoolEndMin   : s.schoolEndMin[1];
+  if (start < end && end <= 1440)
+    for (int d = 0; d < 7; d++) { s.schoolStartMin[d] = start; s.schoolEndMin[d] = end; }   // else all default
   const uint16_t bed  = v.bedMin  != UNSET_MIN ? v.bedMin  : s.bedtimeMin;
   const uint16_t wake = v.wakeMin != UNSET_MIN ? v.wakeMin : s.wakeMin;
   if (bed < 1440 && wake < 1440 && bed != wake) { s.bedtimeMin = bed; s.wakeMin = wake; }

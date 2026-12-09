@@ -6,7 +6,7 @@ This change touches `main.cpp` and `docs/architecture.md`, which `battery-awaren
 
 ## 1. Per-day school windows in the core
 
-- [ ] 1.1 Give `care::Schedule` per-weekday times (design D1, D2):
+- [x] 1.1 Give `care::Schedule` per-weekday times (design D1, D2):
   - Replace `schoolStartMin`/`schoolEndMin` with `[7]` arrays indexed by `wday`.
   - `defaultSchedule()` fills all seven days from `CARE_SCHOOL_START_MIN`/`END_MIN`.
   - `inSchool` uses `[wday]`.
@@ -14,14 +14,14 @@ This change touches `main.cpp` and `docs/architecture.md`, which `battery-awaren
   - Update the comments in `care.h`.
 
   Verify: it compiles under `env:native`, and the existing `test_care` tests pass unchanged in behaviour.
-- [ ] 1.2 Add to `test/test_care`:
+- [x] 1.2 Add to `test/test_care`:
   - **Short Wednesday.** With Wed 08:30–12:00 and the other days 08:30–15:30: `inSchool` is true on Wednesday at 11:59 and false at 12:00 and 13:00, and true on Thursday at 13:00.
   - **Edges.** `nextEdgeUtc` from Wednesday 10:00 returns Wednesday 12:00, and from Thursday 10:00 returns Thursday 15:30.
   - **Catch-up.** Off from Wednesday 09:00 to 14:00 gives 3 h × 1/4 + 2 h (= 2 h 45 world time).
   - **Empty window.** A school day with start == end has no edge and is never in school.
 
   Verify: `bun native` passes.
-- [ ] 1.3 Update `main.cpp`:
+- [x] 1.3 Update `main.cpp`:
   - The `SCHEDULE_FROM_BUILD` block copies the per-day arrays.
   - The `[care]` boot line logs each school day's window (for example `Mon 08:30-15:30 … Wed 08:30-12:00`).
 

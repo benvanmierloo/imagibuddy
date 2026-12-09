@@ -6,8 +6,10 @@ namespace care {
 Schedule defaultSchedule() {
   Schedule s;
   s.schoolDays     = CARE_SCHOOL_DAYS;
-  s.schoolStartMin = CARE_SCHOOL_START_MIN;
-  s.schoolEndMin   = CARE_SCHOOL_END_MIN;
+  for (int d = 0; d < 7; d++) {                 // the compiled window applies to every weekday
+    s.schoolStartMin[d] = CARE_SCHOOL_START_MIN;
+    s.schoolEndMin[d]   = CARE_SCHOOL_END_MIN;
+  }
   s.bedtimeMin     = CARE_BEDTIME_MIN;
   s.wakeMin        = CARE_WAKE_MIN;
   s.birthdayMonth  = CARE_BIRTHDAY_MONTH;
@@ -40,7 +42,7 @@ bool inSchool(const Schedule& s, uint32_t ymd, int wday, int minuteOfDay) {
   if (wday < 0 || wday > 6) return false;
   if (inBreak(s, ymd)) return false;
   if (!(s.schoolDays & (1u << wday))) return false;
-  return minuteOfDay >= s.schoolStartMin && minuteOfDay < s.schoolEndMin;
+  return minuteOfDay >= s.schoolStartMin[wday] && minuteOfDay < s.schoolEndMin[wday];
 }
 
 bool inNight(const Schedule& s, int minuteOfDay) {
@@ -92,14 +94,14 @@ int64_t nextEdgeUtc(const Schedule& s, int64_t nowUtc, int tzOffsetMin) {
   const int64_t local = nowUtc + tzS;
   int64_t day0 = local / 86400;
   if (local % 86400 < 0) day0 -= 1;                          // floor for pre-1970 / negative local
-  const bool hasNight  = s.bedtimeMin != s.wakeMin;
-  const bool hasSchool = s.schoolEndMin > s.schoolStartMin;  // an empty window has no edges
+  const bool hasNight = s.bedtimeMin != s.wakeMin;
   for (int64_t d = day0; d <= day0 + 15; d++) {
     int cand[4], n = 0;
     if (hasNight) { cand[n++] = s.bedtimeMin; cand[n++] = s.wakeMin; }
     const int wday = (int)(((d + 4) % 7 + 7) % 7);
-    if (hasSchool && (s.schoolDays & (1u << wday)) && !inBreak(s, ymdFromDays(d))) {
-      cand[n++] = s.schoolStartMin; cand[n++] = s.schoolEndMin;
+    if ((s.schoolDays & (1u << wday)) && s.schoolEndMin[wday] > s.schoolStartMin[wday]   // that day's own window; empty has no edges
+        && !inBreak(s, ymdFromDays(d))) {
+      cand[n++] = s.schoolStartMin[wday]; cand[n++] = s.schoolEndMin[wday];
     }
     int64_t best = 0;
     for (int i = 0; i < n; i++) {

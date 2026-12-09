@@ -27,8 +27,10 @@ void test_school_end_before_start_uses_defaults(void) {
   v.schoolStartMin = 15 * 60;
   v.schoolEndMin = 8 * 60;
   const care::Schedule s = setup_rules::schedule(v), d = care::defaultSchedule();
-  TEST_ASSERT_EQUAL_UINT16(d.schoolStartMin, s.schoolStartMin);
-  TEST_ASSERT_EQUAL_UINT16(d.schoolEndMin, s.schoolEndMin);
+  for (int w = 0; w < 7; w++) {
+    TEST_ASSERT_EQUAL_UINT16(d.schoolStartMin[w], s.schoolStartMin[w]);
+    TEST_ASSERT_EQUAL_UINT16(d.schoolEndMin[w], s.schoolEndMin[w]);
+  }
 }
 
 void test_no_stored_birthday_means_none(void) {
