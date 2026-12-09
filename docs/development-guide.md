@@ -322,7 +322,8 @@ Setup mode has its own keys (`src/setup/setup_mode.cpp`): `E` / `N` language, `n
 `z` portal dry run, `c` / `x` Wi-Fi check with the right / a wrong password, `f` fix Wi-Fi, `o` continue offline, `h` heap.
 
 Serial lines worth watching: `[rig]` (frame time every 3 s, the pet's own draw ms, `[rig] head anchor`,
-`[rig] idle <pose>`), `[power]`, `[care]`, `[daynight]`, `[save]`, `[swap]`, `[life]`, `[play]`, `[heap]`.
+`[rig] idle <pose>`), `[power]`, `[care]` (the boot line lists each school day's own window, then bedtime and wake time in minutes:
+`[care] school days=0x3E Mon 08:30-15:30 Tue 08:30-15:30 ... Fri 08:30-15:30  night 1200-420 (min)`), `[daynight]`, `[save]`, `[swap]`, `[life]`, `[play]`, `[heap]`.
 
 Build flags (add to `PLATFORMIO_BUILD_FLAGS`, e.g. `"-DDEBUG_KEYS -DPOWER_NO_SLEEP"`):
 
@@ -330,7 +331,7 @@ Build flags (add to `PLATFORMIO_BUILD_FLAGS`, e.g. `"-DDEBUG_KEYS -DPOWER_NO_SLE
 |---|---|
 | `-DPOWER_NO_SLEEP` | the power chain stops at Dimmed (never dark). Serial input cannot wake light sleep, so use it with `DEBUG_KEYS` for long serial sessions. (Not `NO_SLEEP`: ESP-IDF's `rtc.h` has an enum of that name.) |
 | `-DPOWER_TEST_TIMER_MS=N` | a silent timer wake at least every N ms while dark (unattended checks of the dark path) |
-| `-DSCHEDULE_FROM_BUILD` | the `-DCARE_*` times (bedtime, wake, school days/start/end) win over the stored settings, to shift the schedule a few minutes ahead without the portal (`[power] edge ...`, `[power] timer Ns (edge)`) |
+| `-DSCHEDULE_FROM_BUILD` | the `-DCARE_*` times (bedtime, wake, school days/start/end, the same start/end on every school day) win over the stored settings, to shift the schedule a few minutes ahead without the portal (`[power] edge ...`, `[power] timer Ns (edge)`) |
 | `-DTIME_CHECK_MIN=M` | moves the nightly time check (with `SCHEDULE_FROM_BUILD`, inside the shifted night) |
 | `-DPOWER_TEST_NTP_FAIL` | skips the Wi-Fi join on the quiet boots (nightly check, clock retry): the router-off stand-in |
 | `-DPOWER_TEST_CLOCK_RETRY_MS=N` | the first clock retry N ms after boot (then doubling, cap 8 h) |

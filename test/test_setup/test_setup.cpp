@@ -242,6 +242,89 @@ void test_save_form_errors_and_unchanged_password(void) {
   for (int w = 0; w < 7; w++) TEST_ASSERT_EQUAL_UINT16(setup_rules::UNSET_MIN, r.v.schoolStartMin[w]);
 }
 
+// --- D6: the schedule section of POST /save: days + s0..s6 / e0..e6 (index = wday, Sun = 0) ---
+static setup_rules::SetupValues curWithNet() {
+  setup_rules::SetupValues cur = setup_rules::emptyValues();
+  strcpy(cur.ssid, "home");
+  strcpy(cur.pass, "secret123");
+  return cur;
+}
+
+void test_form_per_day_times_round_trip(void) {
+  const setup_rules::SetupValues cur = curWithNet();
+  const Kv form[] = {{"name", "Chlo\xC3\xAB"}, {"birth", "2015-06-21"}, {"ssid", "home"}, {"pass", ""},
+                     {"days", "62"}, {"bed", "20:30"}, {"wake", "07:15"},
+                     {"s1", "08:30"}, {"e1", "15:30"}, {"s2", "08:30"}, {"e2", "15:30"},
+                     {"s3", "08:30"}, {"e3", "12:00"},                        // Wednesday: half day
+                     {"s4", "08:30"}, {"e4", "15:30"}, {"s5", "08:30"}, {"e5", "15:00"},
+                     {"s6", "09:00"}, {"e6", "10:30"},                        // Saturday: not a school day, times kept
+                     {"s0", ""}, {"e0", ""},                                  // Sunday: empty = unset
+                     {nullptr, nullptr}};
+  const setup_rules::FormResult r = setup_rules::parseForm({kvGet, (void*)form}, cur, true);
+  TEST_ASSERT_TRUE(r.ok);
+  TEST_ASSERT_EQUAL_UINT8(62, r.v.schoolDays);
+  TEST_ASSERT_EQUAL_UINT16(8 * 60 + 30, r.v.schoolStartMin[1]);
+  TEST_ASSERT_EQUAL_UINT16(15 * 60 + 30, r.v.schoolEndMin[1]);
+  TEST_ASSERT_EQUAL_UINT16(12 * 60, r.v.schoolEndMin[3]);
+  TEST_ASSERT_EQUAL_UINT16(15 * 60, r.v.schoolEndMin[5]);
+  TEST_ASSERT_EQUAL_UINT16(9 * 60, r.v.schoolStartMin[6]);                   // an unticked day keeps its posted times
+  TEST_ASSERT_EQUAL_UINT16(10 * 60 + 30, r.v.schoolEndMin[6]);
+  TEST_ASSERT_EQUAL_UINT16(setup_rules::UNSET_MIN, r.v.schoolStartMin[0]);
+  TEST_ASSERT_EQUAL_UINT16(setup_rules::UNSET_MIN, r.v.schoolEndMin[0]);
+  TEST_ASSERT_EQUAL_UINT16(20 * 60 + 30, r.v.bedMin);
+  TEST_ASSERT_EQUAL_UINT16(7 * 60 + 15, r.v.wakeMin);
+  const care::Schedule s = setup_rules::schedule(r.v);                       // and through the effective schedule
+  TEST_ASSERT_EQUAL_UINT16(12 * 60, s.schoolEndMin[3]);
+  TEST_ASSERT_EQUAL_UINT16(15 * 60, s.schoolEndMin[5]);
+  TEST_ASSERT_EQUAL_UINT16(15 * 60 + 30, s.schoolEndMin[2]);
+  TEST_ASSERT_EQUAL_UINT16(CARE_SCHOOL_START_MIN, s.schoolStartMin[0]);      // Sunday unset: compiled times
+  TEST_ASSERT_EQUAL_UINT16(CARE_SCHOOL_END_MIN, s.schoolEndMin[0]);
+}
+
+void test_form_without_days_keeps_per_day_values(void) {
+  setup_rules::SetupValues cur = curWithNet();
+  cur.schoolDays = 62;
+  for (int w = 0; w < 7; w++) { cur.schoolStartMin[w] = (uint16_t)(8 * 60 + w); cur.schoolEndMin[w] = (uint16_t)(15 * 60 + w); }
+  cur.bedMin = 20 * 60 + 30;
+  // s*/e* alone (no `days`) are not read: the section was not sent.
+  const Kv form[] = {{"name", "Chlo\xC3\xAB"}, {"birth", "2015-06-21"}, {"ssid", "home"}, {"pass", ""},
+                     {"s3", "09:00"}, {"e3", "10:00"}, {nullptr, nullptr}};
+  const setup_rules::FormResult r = setup_rules::parseForm({kvGet, (void*)form}, cur, true);
+  TEST_ASSERT_TRUE(r.ok);
+  TEST_ASSERT_EQUAL_UINT8(62, r.v.schoolDays);
+  TEST_ASSERT_EQUAL_UINT16(20 * 60 + 30, r.v.bedMin);
+  for (int w = 0; w < 7; w++) {
+    TEST_ASSERT_EQUAL_UINT16(8 * 60 + w, r.v.schoolStartMin[w]);
+    TEST_ASSERT_EQUAL_UINT16(15 * 60 + w, r.v.schoolEndMin[w]);
+  }
+}
+
+// One bad day falls back alone: Mon 08:15-15:45 and Thu 08:30-12:00 are kept, Tue (end before
+// start), Wed (end 12:99) and Fri (end missing) use the compiled times; the form is still accepted.
+void test_form_one_bad_day_falls_back_alone(void) {
+  const setup_rules::SetupValues cur = curWithNet();
+  const Kv form[] = {{"name", "Chlo\xC3\xAB"}, {"birth", "2015-06-21"}, {"ssid", "home"}, {"pass", ""}, {"days", "62"},
+                     {"s1", "08:15"}, {"e1", "15:45"},
+                     {"s2", "15:00"}, {"e2", "08:00"},
+                     {"s3", "08:30"}, {"e3", "12:99"},
+                     {"s4", "08:30"}, {"e4", "12:00"},
+                     {"s5", "08:30"}, {"e5", ""},
+                     {nullptr, nullptr}};
+  const setup_rules::FormResult r = setup_rules::parseForm({kvGet, (void*)form}, cur, true);
+  TEST_ASSERT_TRUE(r.ok);
+  TEST_ASSERT_EQUAL_UINT16(setup_rules::UNSET_MIN, r.v.schoolEndMin[3]);     // the bad time itself is unset
+  const care::Schedule s = setup_rules::schedule(r.v);
+  TEST_ASSERT_EQUAL_UINT16(8 * 60 + 15, s.schoolStartMin[1]);
+  TEST_ASSERT_EQUAL_UINT16(15 * 60 + 45, s.schoolEndMin[1]);
+  TEST_ASSERT_EQUAL_UINT16(8 * 60 + 30, s.schoolStartMin[4]);
+  TEST_ASSERT_EQUAL_UINT16(12 * 60, s.schoolEndMin[4]);
+  const int bad[] = {2, 3, 5};
+  for (int w : bad) {
+    TEST_ASSERT_EQUAL_UINT16(CARE_SCHOOL_START_MIN, s.schoolStartMin[w]);   // both times fall back, not just the bad one
+    TEST_ASSERT_EQUAL_UINT16(CARE_SCHOOL_END_MIN, s.schoolEndMin[w]);
+  }
+}
+
 // D13: a short press does nothing, 4 s opens settings on release, 10 s opens the erase screen at once.
 void test_boot_button_hold(void) {
   using setup_rules::BootAct;
@@ -272,6 +355,9 @@ int main(int, char**) {
   RUN_TEST(test_posix_tz_syntax);
   RUN_TEST(test_sky_city_lookup);
   RUN_TEST(test_save_form_errors_and_unchanged_password);
+  RUN_TEST(test_form_per_day_times_round_trip);
+  RUN_TEST(test_form_without_days_keeps_per_day_values);
+  RUN_TEST(test_form_one_bad_day_falls_back_alone);
   RUN_TEST(test_boot_button_hold);
   RUN_TEST(test_no_stored_birthday_means_none);
   return UNITY_END();

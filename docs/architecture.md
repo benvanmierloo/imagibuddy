@@ -178,7 +178,7 @@ screen
   - **the waking tap is swallowed**: `touchRead` reports RELEASED until a ≥ 100 ms raw release (only wakes from
     Dark; Dozing/Dimmed taps act);
   - **care across dark (D7)**: the timer wakes the device 1 s after the earliest world-clock change
-    (`care::nextEdgeUtc`: bedtime, wake time, school start/end; or main's offline nap / stage nap start and
+    (`care::nextEdgeUtc`: bedtime, wake time, each school day's own start/end; or main's offline nap / stage nap start and
     end), so the flags never change inside a sleep. The wake pass charges the gap (`chargeCare`, ≤ 60 s steps
     of the normal `Pet::update`; no catch-up cap or floor), **then** refreshes the flags (`refreshCareFlags`,
     throttle bypassed). A flag flip there is the edge: wake time, bedtime (untucked) and school end light the
@@ -286,7 +286,7 @@ read or write each other); grown-up settings live in a fifth place:
 | `"life"` | `io/save` | `LIFE_MAGIC = 0x4C`, v1: one record per slot (kind Unstarted/Egg/Hatched, stage, celebrated, egg warmth, name, style counters, gifts; 40 B each). |
 | `"play"` | `io/play_save` | `PLAY_MAGIC = 0x50`, v2 (36 B): per slot play points, learned-trick bitmask (seven bits), best catch count, counted books. A v1 record (28 B, no books) migrates once on load (`[play] v1 -> v2`, books 0); anything else starts fresh. |
 | `"grove"` | `io/grove_save` | `0x47` (`'G'`), v1 (84 B): the global powered-on minute counter, the day clock (`grove::DayClock`: anchor day, the counter and minutes into that grove day when the clock was last known, the last day fed), and one `grove::GroveState` per slot (good-care days, the star count in the upper nibble of `stars` and its day, last credited day, pending reveal; 8 B each). The layout stays v1: the four-star firmware's star bits (low nibble) are converted to a count at load (`grove::upgradeLegacy`, saved at the next write), and older firmware, which masks the upper nibble, just sees no stars that day. Written at once on a star, a credit, the `+` debug key (story 7: a played reveal); the counter and day clock alone at most every 15 min and before dark / a restart. Absent or unknown → fresh. |
-| namespace `"setup"`, key `"cfg"` | `io/settings` | `MAGIC = 0x53`, v1: Wi-Fi, child name, birthday, language, sky city, time zone, school schedule and breaks. Read once at boot; written only by setup mode and the dev seed. |
+| namespace `"setup"`, key `"cfg"` | `io/settings` | `MAGIC = 0x53`, v2, 308 B (4 B header + the 304 B `setup_rules::SetupValues`): Wi-Fi, child name, birthday, language, sky city, time zone, school days, each weekday's own school start and end (two arrays of seven minutes, Sun = 0, `UNSET_MIN` = compiled default), bedtime, wake time and breaks. A v1 blob (284 B, one school window for every day) is still read: `settings::begin()` converts it in RAM (`setup_rules::upgradeV1`: the single start/end goes to all seven days, every other field and the complete / holiday / seeded flags are kept; log `[setup] settings: v1 upgraded`). Nothing is written at boot: the blob is written as v2 at the next save or flag change. **Downgrade caveat:** firmware from before v2 ignores a v2 blob (its length and version differ) and opens first-time setup, so reflash forward only. Read once at boot; written only by setup mode and the dev seed. |
 
 On boot the active id is validated against the registry (unknown → default species, no boot-loop);
 each animal's block is independent. Restore is as-is: the boot catch-up (`runCatchUp`, §12) applies
@@ -619,8 +619,8 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   school/night flags). The pet never dies: after 2 world-hours at Hunger/Hygiene 0 it is sick, after 24 sick
   hours it goes to grandma's (`away`, world paused, rig hidden through `pet_view::setVisible(false)`),
   and HOME returns it with every need at 50 or more. Needs, poop, sick timers and weight drift run on world
-  time: paused at night and at grandma's, 1/4 speed at school. `care::Schedule` (bedtime, wake, school days and
-  hours, holiday ranges) comes from `core/care` defaults overridden by `settings`.
+  time: paused at night and at grandma's, 1/4 speed at school. `care::Schedule` (bedtime, wake, school days, a school
+  start and end per weekday, holiday ranges) comes from `core/care` defaults overridden by `settings`.
 - **Need decay** (need-pacing D1): each timed need loses 1 point per its own interval (`Pet::DECAY_MS`,
   one runtime accumulator each, not saved): Hunger 4.0 min (empty in ~6 h 40), Thirst 2.7 min (~4 h 30),
   Fun 4.8 min (~8 h). Hygiene has no timer; it drops 15 per poop tick (every 70 min). The stage factor
@@ -733,6 +733,11 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   Settings come back via the picker's gear (3 s hold) or BOOT (3 s). Factory reset = `settings::factoryReset()`
   (`nvs_flash_erase()` + restart), from BOOT held 10 s or the page's reset form. `[env:gift]` injects no
   credentials; the developer `.env` only seeds `SEED_*` values.
+  - **Schedule section:** seven rows, Mon..Sun, each a tick (school day) plus a start and an end time; an
+    unticked row greys its times out but keeps them. It posts `days` plus `s0..s6` / `e0..e6` (`HH:MM`, index =
+    weekday, Sun = 0) only when it was touched (`parseForm` then takes the whole section; an empty or bad time is
+    unset). `cfg.json` sends each day's effective start and end as 7-element `"HH:MM"` arrays, so a row never
+    opens empty. `setup_rules::schedule` falls back per day: one bad pair never resets the other days.
 
 ## 12b. The grove's care stars (grove-and-rooms D10, D12, D13; grove-steady-care D1-D7)
 

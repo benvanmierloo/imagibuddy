@@ -29,9 +29,16 @@ void jsonStr(String& out, const char* s) {
 }
 
 void hm(String& out, uint16_t min) {
-  char b[8];
+  char b[12];                           // "HH:MM" in quotes; sized for any uint16 so the compiler can see it fits
   snprintf(b, sizeof(b), "\"%02u:%02u\"", (unsigned)(min / 60), (unsigned)(min % 60));
   out += b;
+}
+
+// Seven "HH:MM" strings, indexed by wday (Sun = 0, the Schedule's order; the page maps Mon..Sun onto it).
+void hmWeek(String& out, const uint16_t* mins) {
+  out += '[';
+  for (int w = 0; w < 7; w++) { if (w) out += ','; hm(out, mins[w]); }
+  out += ']';
 }
 
 void ymd(String& out, uint32_t d) {
@@ -57,7 +64,7 @@ void handlePage() {
 void buildCfg(String& j) {
   const setup_rules::SetupValues& v = settings::values();
   const care::Schedule s = settings::schedule();          // the effective schedule: stored or compiled defaults
-  j.reserve(1024);
+  j.reserve(1536);                        // worst case ~1.5 KB: 16 scan results of 32-char names + the longest strings + 6 breaks
   j += "{\"mode\":"; j += s_ctx.firstTime ? "\"first\"" : "\"settings\"";
   j += ",\"lang\":"; j += language() == Lang::EN ? "\"en\"" : "\"nl\"";
   j += ",\"name\":"; jsonStr(j, v.childName);
@@ -68,10 +75,8 @@ void buildCfg(String& j) {
   j += ",\"tzIana\":"; jsonStr(j, v.tzIana);
   j += ",\"tz\":"; jsonStr(j, v.tzPosix);
   j += ",\"days\":"; j += String(s.schoolDays);
-  int sd = 1;   // story-1 bridge: still ONE start/end pair on the page: the first school day's (Mon first), else Monday's
-  for (int k = 1; k <= 7; k++) if (s.schoolDays & (1u << (k % 7))) { sd = k % 7; break; }
-  j += ",\"start\":"; hm(j, s.schoolStartMin[sd]);
-  j += ",\"end\":"; hm(j, s.schoolEndMin[sd]);
+  j += ",\"start\":"; hmWeek(j, s.schoolStartMin);   // each weekday's own window (effective: stored or compiled), by wday
+  j += ",\"end\":"; hmWeek(j, s.schoolEndMin);
   j += ",\"bed\":"; hm(j, s.bedtimeMin);
   j += ",\"wake\":"; hm(j, s.wakeMin);
   j += ",\"breaks\":[";
@@ -103,7 +108,9 @@ void handleCfg() {
 }
 
 // Form fields read once per request, so the pointers the parser gets stay valid.
-const char* const KEYS[] = {"lang", "name", "birth", "ssid", "pass", "tz", "tzIana", "days", "start", "end", "bed", "wake",
+const char* const KEYS[] = {"lang", "name", "birth", "ssid", "pass", "tz", "tzIana", "days",
+                            "s0", "s1", "s2", "s3", "s4", "s5", "s6", "e0", "e1", "e2", "e3", "e4", "e5", "e6",   // school times by wday
+                            "bed", "wake",
                             "b0f", "b0t", "b1f", "b1t", "b2f", "b2t", "b3f", "b3t", "b4f", "b4t", "b5f", "b5t", "holiday"};
 const int NKEYS = sizeof(KEYS) / sizeof(KEYS[0]);
 struct Args { String val[NKEYS]; bool has[NKEYS]; };
@@ -141,7 +148,7 @@ void logSaved(const char* tag, const setup_rules::FormResult& r) {
 
 void handleSave() {
   activity();
-  Args* a = new Args();               // ~0.4 KB, only for this request
+  Args* a = new Args();               // ~0.6 KB (37 keys x (16 B String + 1 B flag)), only for this request
   for (int i = 0; i < NKEYS; i++) {
     a->has[i] = s_srv->hasArg(KEYS[i]);
     if (a->has[i]) a->val[i] = s_srv->arg(KEYS[i]);

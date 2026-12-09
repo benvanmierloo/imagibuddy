@@ -52,25 +52,25 @@ This change touches `main.cpp` and `docs/architecture.md`, which `battery-awaren
 
 ## 3. The setup page: one row per day
 
-- [ ] 3.1 Change `parseForm` in `setup_rules` (design D6). When `days` is sent, it reads `s0..s6`/`e0..e6` (by `wday`), and an empty or bad time becomes UNSET for that day. Drop `start`/`end`. Add to `test/test_setup`:
+- [x] 3.1 Change `parseForm` in `setup_rules` (design D6). When `days` is sent, it reads `s0..s6`/`e0..e6` (by `wday`), and an empty or bad time becomes UNSET for that day. Drop `start`/`end`. Add to `test/test_setup`:
   - a form with per-day times round-trips into `SetupValues`;
   - a form without `days` leaves the current values as they were;
   - one bad day falls back alone.
 
   Verify: `bun native` passes.
-- [ ] 3.2 Change `portal.cpp`:
+- [x] 3.2 Change `portal.cpp`:
   - Replace `start`/`end` in `KEYS[]` with `s0..s6`, `e0..e6`.
   - `cfg.json` sends `"start"`/`"end"` as 7-element `"HH:MM"` arrays from the effective schedule.
 
   Verify: `bun compile` succeeds, and the `cfg.json` size log stays under 1024 B in the device check.
-- [ ] 3.3 Change `portal.html`:
+- [x] 3.3 Change `portal.html`:
   - Seven rows, Mon..Sun (the `DAYBIT` map): a tick box with the day name, then start and end `type="time"`.
   - An unticked row disables its inputs but keeps their values.
   - `DEF`, the load from `cfg.json` arrays and `formBody` (`days` + `s<bit>`/`e<bit>`) change to match, and any change sets `schedDirty`.
   - Remove the old single start/end row, and update the NL + EN strings (drop or reuse `start`/`end` as column headings).
 
   Verify: `bun compile` regenerates `portal_html.h`, and opening the page on a phone shows seven rows that switch language.
-- [ ] 3.4 Update `docs/architecture.md`:
+- [x] 3.4 Update `docs/architecture.md`:
   - The settings row becomes v2 (308 B), with the v1 upgrade and the downgrade caveat.
   - The `care::Schedule` description says per-weekday school times.
 

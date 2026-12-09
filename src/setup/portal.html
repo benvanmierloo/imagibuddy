@@ -24,9 +24,12 @@ small{display:block;color:#666;font-size:.85em}
 .chk{display:flex;gap:.5em;align-items:flex-start;font-weight:400;margin:1em 0}.chk input{width:auto;flex:none;margin:.2em 0 0}
 .row{display:flex;gap:.8em}.row>label{flex:1;min-width:0}
 .pw{display:flex;gap:.4em}.pw input{flex:1}.pw button{flex:none}
-#days{display:flex;flex-wrap:wrap;gap:.3em}
-#days label{display:flex;align-items:center;gap:.2em;font-weight:400;margin:0;border:1px solid #ccc;border-radius:.5em;padding:.2em .5em}
-#days input{width:auto}
+.dr{display:grid;grid-template-columns:3.8em 1fr 1fr;gap:.3em;align-items:center;margin:.3em 0}
+.dr label{display:flex;align-items:center;gap:.3em;font-weight:400;margin:0}
+.dr input[type=checkbox]{width:1.2em;height:1.2em;flex:none;margin:0}
+.dr input[type=time]{padding:.4em .2em .4em .4em;font-size:.95em}
+.dh{font-size:.85em;color:#666;margin:.2em 0 0}.dh span{padding-left:.5em}
+input:disabled{background:#eee;color:#999}
 .hol{display:flex;gap:.4em;align-items:center;margin:.3em 0}.hol input{flex:1;min-width:0;padding:.4em .3em}.hol span{flex:none;font-size:.85em;color:#666}
 button{font:inherit}
 .link{background:none;border:none;color:#6a3fc1;text-decoration:underline;padding:.3em 0}
@@ -76,8 +79,9 @@ button{font:inherit}
 </section>
 <details id="opt"><summary data-t="opt"></summary>
 <label data-t="days"></label>
+<small data-t="daysHint"></small>
+<div class="dr dh"><span></span><span data-t="start"></span><span data-t="end"></span></div>
 <div id="days"></div>
-<div class="row"><label><span data-t="start"></span><input type="time" id="start"></label><label><span data-t="end"></span><input type="time" id="end"></label></div>
 <div class="row"><label><span data-t="bed"></span><input type="time" id="bed"></label><label><span data-t="wake"></span><input type="time" id="wake"></label></div>
 <label data-t="hol"></label>
 <small data-t="holHint"></small>
@@ -99,8 +103,8 @@ pass:"Wachtwoord",unchanged:"ongewijzigd",show:"toon",hide:"verberg",rescan:"Opn
 rescanNote:"Je gsm kan even de verbinding verliezen. Blijf verbonden met ImagiBuddy.",
 only24:"Staat je netwerk er niet bij? Het toestel ziet alleen 2,4 GHz-wifi.",tz:"Tijdzone",tzAuto:"Overgenomen van je gsm:",
 tzSaved:"Opgeslagen:",tzFallback:"Niet herkend, Brussel wordt gebruikt:",adv:"Geavanceerd",tzRule:"Tijdzoneregel (POSIX)",
-opt:"School en bedtijd (niet verplicht)",days:"Schooldagen",dayNames:["ma","di","wo","do","vr","za","zo"],start:"School begint",
-end:"School eindigt",bed:"Bedtijd",wake:"Opstaan",hol:"Schoolvakanties",holHint:"Van de eerste tot en met de laatste vakantiedag.",
+opt:"School en bedtijd (niet verplicht)",days:"Schooldagen en schooluren",daysHint:"Vink de schooldagen aan en kies per dag wanneer de school begint en eindigt.",
+dayNames:["ma","di","wo","do","vr","za","zo"],start:"Begint",end:"Eindigt",bed:"Bedtijd",wake:"Opstaan",hol:"Schoolvakanties",holHint:"Van de eerste tot en met de laatste vakantiedag.",
 reset:"Alles wissen (fabrieksinstellingen)",resetHint:"Wist alles: instellingen, huisdieren en voortgang. Typ WISSEN om te bevestigen.",resetPh:"WISSEN",resetGo:"Alles wissen",resetDone:"Gewist. Het toestel start opnieuw.",
 holiday:"Vakantiemodus: stuur het huisdier naar oma (we gaan op reis)",save:"Opslaan",saving:"Bezig...",saved:"Opgeslagen! Kijk nu naar het scherm van het huisdier.",savedRestart:"Opgeslagen! Het huisdier start opnieuw.",fix:"Kijk de rode velden na.",
 e_letters:"Alleen letters graag (en spaties, - of ').",e_length:"Hoogstens 12 tekens.",e_required:"Vul dit in.",
@@ -112,8 +116,8 @@ pass:"Password",unchanged:"unchanged",show:"show",hide:"hide",rescan:"Scan again
 rescanNote:"Your phone may lose the connection for a moment. Stay connected to ImagiBuddy.",
 only24:"Network missing? The device only sees 2.4 GHz Wi-Fi.",tz:"Time zone",tzAuto:"Taken from your phone:",
 tzSaved:"Saved:",tzFallback:"Not detected, Brussels is used:",adv:"Advanced",tzRule:"Time zone rule (POSIX)",
-opt:"School and bedtime (optional)",days:"School days",dayNames:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],start:"School starts",
-end:"School ends",bed:"Bedtime",wake:"Wake-up",hol:"School holidays",holHint:"From the first to the last day off.",
+opt:"School and bedtime (optional)",days:"School days and hours",daysHint:"Tick the school days and set when school starts and ends on each day.",
+dayNames:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],start:"Starts",end:"Ends",bed:"Bedtime",wake:"Wake-up",hol:"School holidays",holHint:"From the first to the last day off.",
 reset:"Erase everything (factory reset)",resetHint:"Erases everything: settings, pets and progress. Type ERASE to confirm.",resetPh:"ERASE",resetGo:"Erase everything",resetDone:"Erased. The device is restarting.",
 holiday:"Holiday mode: send the pet to grandma's (we're going away)",save:"Save",saving:"Saving...",saved:"Saved! Now look at the pet's screen.",savedRestart:"Saved! The pet is restarting.",fix:"Please check the fields in red.",
 e_letters:"Letters only, please (and spaces, - or ').",e_length:"12 characters at most.",e_required:"Please fill this in.",
@@ -187,14 +191,19 @@ function detectTz(forceFail){
 
 const $=id=>document.getElementById(id);
 let L="nl",errs={},hasPw=false,storedSsid="",schedDirty=false,tzInfo=null,tzKind="tzAuto",okMsg="";
-const DEF={days:62,start:"08:30",end:"15:30",bed:"20:00",wake:"07:00"};
+const D7=v=>Array(7).fill(v);                                             // one value per weekday, indexed by wday (Sun = 0)
+const DEF={days:62,start:D7("08:30"),end:D7("15:30"),bed:"20:00",wake:"07:00"};
 const DAYBIT=[1,2,3,4,5,6,0];                                             // Mon..Sun -> bit (Sun = 0)
 function tr(k){const v=T[L][k];return v!==undefined?v:(T.en[k]!==undefined?T.en[k]:k);}
 
-function buildDays(){
+function buildDays(){                                                      // one row per day: tick + name, start, end (ids s<bit>, e<bit>)
   const d=$("days");d.innerHTML="";
-  DAYBIT.forEach((bit,i)=>{const l=document.createElement("label");const c=document.createElement("input");
-    c.type="checkbox";c.dataset.bit=bit;l.appendChild(c);const s=document.createElement("span");s.dataset.day=i;l.appendChild(s);d.appendChild(l);});
+  DAYBIT.forEach((bit,i)=>{const r=document.createElement("div");r.className="dr";
+    r.innerHTML='<label><input type="checkbox" data-bit="'+bit+'"><span data-day="'+i+'"></span></label><input type="time" id="s'+bit+'"><input type="time" id="e'+bit+'">';
+    d.appendChild(r);});
+}
+function syncDays(){                                                       // an unticked day greys out its times but keeps them
+  document.querySelectorAll("#days input[type=checkbox]").forEach(c=>{$("s"+c.dataset.bit).disabled=$("e"+c.dataset.bit).disabled=!c.checked;});
 }
 function buildHols(){
   const h=$("hols");h.innerHTML="";
@@ -209,6 +218,7 @@ function relabel(){
   document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=tr(e.dataset.t);});
   document.querySelectorAll("[data-ph]").forEach(e=>{e.placeholder=tr(e.dataset.ph);});
   document.querySelectorAll("[data-day]").forEach(e=>{e.textContent=tr("dayNames")[+e.dataset.day];});
+  DAYBIT.forEach((bit,i)=>{$("s"+bit).setAttribute("aria-label",tr("dayNames")[i]+" "+tr("start"));$("e"+bit).setAttribute("aria-label",tr("dayNames")[i]+" "+tr("end"));});
   document.querySelectorAll("#langsw button").forEach(b=>b.classList.toggle("on",b.dataset.l===L));
   const net=$("net");
   if(net.options.length){net.options[0].textContent=tr("pick");net.options[net.options.length-1].textContent=tr("other");}
@@ -249,8 +259,10 @@ function apply(c){
   else{tzInfo=detectTz(false);tzKind=tzInfo.ok?"tzAuto":"tzFallback";}
   showTz();
   const days=c.days!=null?c.days:DEF.days;
-  document.querySelectorAll("#days input").forEach(x=>{x.checked=!!(days&(1<<+x.dataset.bit));});
-  ["start","end","bed","wake"].forEach(k=>{$(k).value=c[k]||DEF[k];});
+  document.querySelectorAll("#days input[type=checkbox]").forEach(x=>{x.checked=!!(days&(1<<+x.dataset.bit));});
+  [["start","s"],["end","e"]].forEach(([k,p])=>{const a=Array.isArray(c[k])?c[k]:[];DAYBIT.forEach(bit=>{$(p+bit).value=a[bit]||DEF[k][bit];});});
+  ["bed","wake"].forEach(k=>{$(k).value=c[k]||DEF[k];});
+  syncDays();
   (c.breaks||[]).forEach((b,i)=>{if(i<6){$("b"+i+"f").value=b[0]||"";$("b"+i+"t").value=b[1]||"";}});
   schedDirty=false;
   $("holrow").hidden=c.mode!=="settings";$("rf").hidden=c.mode!=="settings";$("holiday").checked=false;   // D14: settings mode only, one-shot
@@ -273,9 +285,10 @@ function formBody(){
   if(!$("holrow").hidden&&$("holiday").checked)b.set("holiday","1");
   b.set("tz",$("tz").value.trim());b.set("tzIana",tzInfo?tzInfo.iana:"");
   if(schedDirty){
-    let days=0;document.querySelectorAll("#days input").forEach(x=>{if(x.checked)days|=1<<+x.dataset.bit;});
+    let days=0;document.querySelectorAll("#days input[type=checkbox]").forEach(x=>{if(x.checked)days|=1<<+x.dataset.bit;});
     b.set("days",String(days));
-    ["start","end","bed","wake"].forEach(k=>b.set(k,$(k).value));
+    DAYBIT.forEach(bit=>{b.set("s"+bit,$("s"+bit).value);b.set("e"+bit,$("e"+bit).value);});   // all seven, ticked or not
+    ["bed","wake"].forEach(k=>b.set(k,$(k).value));
     for(let i=0;i<6;i++){b.set("b"+i+"f",$("b"+i+"f").value);b.set("b"+i+"t",$("b"+i+"t").value);}
   }
   return b;
@@ -316,7 +329,7 @@ $("ssid").addEventListener("input",passHint);
 $("show").addEventListener("click",()=>{const p=$("pass");p.type=p.type==="password"?"text":"password";relabel();});
 $("rescan").addEventListener("click",rescan);
 $("opt").addEventListener("input",()=>{schedDirty=true;});
-$("opt").addEventListener("change",()=>{schedDirty=true;});
+$("opt").addEventListener("change",()=>{schedDirty=true;syncDays();});
 $("f").addEventListener("submit",save);
 $("rf").addEventListener("submit",async ev=>{
   ev.preventDefault();const m=$("rmsg");

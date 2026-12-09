@@ -129,10 +129,12 @@ struct FormResult {
 };
 
 // Fields: lang (nl|en), name, birth (YYYY-MM-DD), ssid, pass, tz (POSIX), tzIana,
-// and the optional schedule: days (bitmask 0..127), start, end, bed, wake (HH:MM),
-// b0f/b0t .. b5f/b5t (YYYY-MM-DD). Story-3 bridge: the single start/end is written to
-// all seven days (s0..s6/e0..e6 replace it). Without `days` the schedule of `current`
-// (every day's times included) is kept. An empty pass keeps current's password for the same network; for another
+// and the optional schedule: days (bitmask 0..127), s0..s6 / e0..e6 (each weekday's
+// school start / end, HH:MM, index = wday, Sun = 0), bed, wake (HH:MM), b0f/b0t .. b5f/b5t
+// (YYYY-MM-DD). When `days` is sent the whole section is taken: an empty or unparseable
+// time becomes UNSET for that one value (schedule() then falls that day back to the
+// compiled times, D4). Without `days` the schedule of `current` (every day's times
+// included) is kept. An empty pass keeps current's password for the same network; for another
 // network it means an open one, refused when netSecured (the scan says it has a
 // password). Invalid optional values fall back to the defaults (UNSET).
 // holiday=1 sets FormResult::holiday (the caller ignores it outside settings mode).

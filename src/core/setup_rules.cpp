@@ -290,10 +290,11 @@ FormResult parseForm(const Form& f, const SetupValues& cur, bool netSecured) {
   if (days) {                                            // the optional section was sent: take all of it
     const long d = (*days && strspn(days, "0123456789") == strlen(days)) ? atol(days) : -1;
     v.schoolDays = (d >= 0 && d <= 0x7F) ? (uint8_t)d : UNSET_DAYS;
-    // Story-3 bridge: the page still posts ONE start/end; it goes to all seven days
-    // (per-day s0..s6/e0..e6 replace it in the setup-page story).
-    const uint16_t start = parseHm(get(f, "start")), end = parseHm(get(f, "end"));
-    for (int d = 0; d < 7; d++) { v.schoolStartMin[d] = start; v.schoolEndMin[d] = end; }
+    for (int w = 0; w < 7; w++) {                        // s0..s6 / e0..e6, by wday (Sun = 0); empty or bad = UNSET
+      const char ks[3] = {'s', (char)('0' + w), 0}, ke[3] = {'e', (char)('0' + w), 0};
+      v.schoolStartMin[w] = parseHm(get(f, ks));
+      v.schoolEndMin[w] = parseHm(get(f, ke));
+    }
     v.bedMin = parseHm(get(f, "bed"));
     v.wakeMin = parseHm(get(f, "wake"));
     for (int i = 0; i < MAX_BREAKS; i++) {
