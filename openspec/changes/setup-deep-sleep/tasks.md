@@ -4,7 +4,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 1. Deep sleep in setup mode, and the measurement
 
-- [ ] 1.1 Add `deepSleep(const char* why)` to `src/setup/setup_mode.cpp` (design D2, D3). It never returns:
+- [x] 1.1 Add `deepSleep(const char* why)` to `src/setup/setup_mode.cpp` (design D2, D3). It never returns:
   - Stop the server, DNS and AP, then `WiFi.mode(WIFI_OFF)`.
   - Backlight 0, then panel sleep through a new `setupmode::Hooks` entry (main passes `display::sleep`).
   - Hold GPIO21 low, 22/16/17 high and GPIO4 high (`gpio_hold_en` + `gpio_deep_sleep_hold_en()`).
@@ -14,7 +14,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   Add a temporary DEBUG_KEYS key `S` that calls `deepSleep("debug")`.
 
   Verify: `bun compile` succeeds.
-- [ ] 1.2 At the top of `setup()` in main, release the deep-sleep pad holds (`gpio_deep_sleep_hold_dis()`, `gpio_hold_dis` on 21/22/16/17/4) before the pins are driven.
+- [x] 1.2 At the top of `setup()` in main, release the deep-sleep pad holds (`gpio_deep_sleep_hold_dis()`, `gpio_hold_dis` on 21/22/16/17/4) before the pins are driven.
 
   In setup mode, log the wake once, after the reset-reason line: `[setup] woke from deep sleep (touch|boot|touch released)`. Use `esp_sleep_get_wakeup_cause()` and the ext1 mode that was armed.
 
@@ -26,6 +26,8 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   - **Pressure.** Hold a finger on the screen, send `S`, keep holding 30 s: no wake. Lift: it wakes with `(touch released)`.
 
   Log all of it in the run file.
+
+  > **Note (2026-12-09):** the BOOT wake passes (DTR-driven `--boot`: reason 8, `(boot)`, normal boot, not download mode), and so do `S` from the language screen and from the open portal. Still open, for Ben: tap wake, physical BOOT, pressure, dark-room glow, network gone. See `openspec/runs/2026-12-09-setup-deep-sleep/device-checks.md`.
 - [ ] 1.4 Measure the board current, asleep and awake, and log it in the run file with the method used:
   - **Method A (preferred):** a multimeter in series with the cell lead, mA range then µA if it reads under 2 mA. USB unplugged, cell full.
   - **Method B:** a USB-C power meter with the cell unplugged (board-only draw; resolution is often 1 mA).
@@ -36,7 +38,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   - More than 3 mA: deep sleep alone will not last. Tell the maintainer to unplug the cell before wrapping, and look for the draw (pin holds, LED, panel sleep) before group 2.
 
   Record the decision in the run file.
-- [ ] 1.5 Update `docs/architecture.md`:
+- [x] 1.5 Update `docs/architecture.md`:
   - §3 "Power": the pet uses light sleep only; setup mode deep-sleeps, with D2's order and the fresh-boot wake.
   - §7 pinout: a "Wake sources (deep sleep, setup mode)" row (GPIO0 ext0 low, GPIO36 ext1 all-low / any-high) and the pad holds.
 

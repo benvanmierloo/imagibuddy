@@ -9,6 +9,9 @@
 #include <esp_heap_caps.h>
 #include <esp_mac.h>
 #include <esp_system.h>
+#include <esp_sleep.h>
+#include <driver/gpio.h>
+#include <driver/rtc_io.h>
 #include <time.h>
 #include "care_config.h"
 #include "../core/text.h"
@@ -24,6 +27,10 @@ namespace {
 
 const uint32_t INTENT_SETTINGS = 0x5E771965, INTENT_FIRST = 0x5E77F125;
 RTC_NOINIT_ATTR uint32_t s_intent;
+// setup-deep-sleep D3/D7: the touch wake armed by the last deep sleep, so the wake can tell a
+// tap from a released pressure. RTC_DATA_ATTR: zero at power-on, kept through deep sleep.
+enum : uint8_t { EXT1_NONE, EXT1_TOUCH, EXT1_RELEASE };
+RTC_DATA_ATTR uint8_t s_ext1Armed = EXT1_NONE;
 
 const int SCR_W = 320, SCR_H = 240;
 const uint16_t BG = 0x10A2, BTN = 0x3186, BTN_ON = 0x2B5F, ACCENT = 0xFFE0;
@@ -388,6 +395,53 @@ void stopPortal() {
   logHeap("portal stopped");
 }
 
+// setup-deep-sleep D1-D3: deep sleep; the wake is a fresh boot (the boot gate decides again).
+// Also safe before openPortal(): the language screen has no server, DNS or AP, only STA for the scan.
+[[noreturn]] void deepSleep(const char* why) {
+  // D2 step 1: the portal and the radio. softAPdisconnect would bring an AP up just to drop it.
+  if (s_dns) { s_dns->stop(); delete s_dns; s_dns = nullptr; }
+  if (s_server) { s_server->stop(); delete s_server; s_server = nullptr; }
+  if (WiFi.getMode() & WIFI_MODE_AP) WiFi.softAPdisconnect(true);
+  WiFi.mode(WIFI_OFF);
+  // Step 2: backlight, then the panel (invariant: panel commands stay in render/display).
+  if (s_hw.backlight) s_hw.backlight(0);
+  if (s_hw.panelSleep) s_hw.panelSleep();
+  // Step 3: hold the outputs off through deep sleep. GPIO21 leaves LEDC first, so the held
+  // level is a plain GPIO low, not a PWM output that stops with the digital domain.
+  ledcDetach(TFT_BL);
+  pinMode(TFT_BL, OUTPUT);
+  digitalWrite(TFT_BL, LOW);
+  gpio_hold_en((gpio_num_t)TFT_BL);
+  static const uint8_t OFF_HIGH[] = {22, 16, 17, 4};   // RGB LED (common anode) + AUDIO_EN: high = off
+  for (uint8_t p : OFF_HIGH) { pinMode(p, OUTPUT); digitalWrite(p, HIGH); gpio_hold_en((gpio_num_t)p); }
+  gpio_deep_sleep_hold_en();
+  // Step 4 / D3: BOOT on ext0 (low; the digital pull-up is off in deep sleep, so the RTC one).
+  // Touch on ext1, which on the classic ESP32 only has ALL_LOW / ANY_HIGH: armed for a tap if
+  // PENIRQ is high now, else for the release. The XPT2046 needs nothing: every library read
+  // ends on 0xD0 (power-down, PENIRQ enabled), as for the pet's light sleep.
+  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+  esp_err_t e0 = esp_sleep_enable_ext0_wakeup(GPIO_NUM_0, 0);
+  rtc_gpio_pullup_en(GPIO_NUM_0);
+  rtc_gpio_pulldown_dis(GPIO_NUM_0);
+  const bool penUp = gpio_get_level(GPIO_NUM_36) == 1;
+  esp_err_t e1 = esp_sleep_enable_ext1_wakeup_io(1ULL << GPIO_NUM_36, penUp ? ESP_EXT1_WAKEUP_ALL_LOW : ESP_EXT1_WAKEUP_ANY_HIGH);
+  if (e0 != ESP_OK || e1 != ESP_OK) Serial.printf("[setup] deep sleep: wake arm FAILED (ext0 %d, ext1 %d)\n", (int)e0, (int)e1);
+  s_ext1Armed = penUp ? EXT1_TOUCH : EXT1_RELEASE;
+  Serial.printf("[setup] deep sleep (%s): touch %s\n", why, penUp ? "armed" : "on release");
+  Serial.flush();
+  esp_deep_sleep_start();
+}
+
+// setup-deep-sleep D7: what woke a deep sleep (a non-deep-sleep boot logs nothing).
+void logWake() {
+  if (esp_reset_reason() != ESP_RST_DEEPSLEEP) return;
+  const uint32_t c = esp_sleep_get_wakeup_causes();   // a bitmap (IDF 6: ..._cause() is deprecated)
+  const bool boot = c & (1UL << ESP_SLEEP_WAKEUP_EXT0), touch = c & (1UL << ESP_SLEEP_WAKEUP_EXT1);
+  if (!boot && !touch) return;
+  Serial.printf("[setup] woke from deep sleep (%s)\n", boot ? "boot"
+                : s_ext1Armed == EXT1_RELEASE ? "touch released" : "touch");
+}
+
 // D6 step 5: "Fix Wi-Fi" reopens setup (first time: the NVS flag does it; settings:
 // the boot intent). "Continue without Wi-Fi" completes the settings as saved.
 [[noreturn]] void fixWifi() {
@@ -490,6 +544,7 @@ void serialKeys() {
   while (Serial.available()) {
     const int c = Serial.read();
     if (c == 'h') logHeap("probe");
+    else if (c == 'S') deepSleep("debug");    // setup-deep-sleep 1.1 (temporary): any screen, the language one too
     else if (c == 'E' && s_screen == Screen::Language) chooseLang(Lang::EN);
     else if (c == 'N' && s_screen == Screen::Language) chooseLang(Lang::NL);
     else if (c == 'n' && s_screen == Screen::Language) s_nextTapped = true;
@@ -585,6 +640,7 @@ void run(const Hooks& hw, bool firstTime, bool askLanguage) {
   s_nets = new Net[MAX_NETS];
   s_firstTime = firstTime;
   Serial.printf("[setup] mode: %s\n", firstTime ? "first-time setup" : "settings");
+  logWake();
   setLanguage(settings::language() == UI_LANG_EN ? Lang::EN : Lang::NL);
   logHeap("boot");
 

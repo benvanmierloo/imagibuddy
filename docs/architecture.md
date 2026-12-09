@@ -164,7 +164,8 @@ screen
 - **Power (power-saving)**: `core/power` (`power::Idle`, pure) decides Awake → Dozing → Dimmed → Dark;
   `main` applies it. Doze = no look (the pet keeps its real mood; the sleeping look is real sleep only); Dim = backlight 28 + LVGL refresh 200 ms + loop delay
   20 ms; Dark is applied at one point, `powerDarkPoint()` at the top of `loop()`:
-  - **light sleep only** (`esp_light_sleep_start`, never deep sleep): RAM, LVGL, the rig and the arena stay;
+  - **light sleep only** (`esp_light_sleep_start`; power-saving D5): the pet never deep-sleeps. RAM, LVGL, the rig and
+    the arena stay. Setup mode is the one exception (the **Setup mode deep sleep** bullet below);
   - **enter**: save, `Serial.flush`, backlight 0 (LEDC duty 0 — no PWM duty during sleep), panel sleep through
     `render/display` only (`display::sleep`: waits for a flush, DISPOFF + SLPIN);
   - **wake sources**: GPIO36 (PENIRQ) and GPIO0 (BOOT), armed with the touch ISR disabled first
@@ -251,6 +252,21 @@ screen
     (count in the record; only while Dark and in Normal mode);
   - **developer**: `-DPOWER_NO_SLEEP` caps the chain at Dimmed (see the development guide's "Debug builds" for it
     and the other test flags). Every backlight write logs `[power] backlight N`.
+- **Setup mode deep sleep (setup-deep-sleep D1-D3, D7)**: the exception to "light sleep only" above. Setup mode keeps
+  no state worth keeping (nothing is stored before Save), so it deep-sleeps and the wake is a fresh boot. One
+  function, `deepSleep(why)` in `setup/setup_mode`, never returns:
+  - **shutdown order** (D2): the web server and DNS server stop, the AP goes down (`softAPdisconnect(true)`) and
+    `WiFi.mode(WIFI_OFF)`; backlight 0, then the panel's DISPOFF + SLPIN through a `setupmode::Hooks` entry (main
+    passes `display::sleep`, so invariant 4 holds); the outputs are held at their off level (GPIO21 low; 22/16/17 and 4
+    high) with `gpio_hold_en` on each plus `gpio_deep_sleep_hold_en()`, because the pads would otherwise float and
+    light the backlight or LED faintly; the wake sources are armed (§7); one log line
+    `[setup] deep sleep (<why>): touch <armed|on release>`, `Serial.flush()`, then `esp_deep_sleep_start()`;
+  - **the wake is a fresh boot** (D1): reset reason 8 (`ESP_RST_DEEPSLEEP`), through the normal boot gate (§12): first-time
+    setup again when settings are incomplete, else the pet. `setup()` releases the holds first thing
+    (`gpio_deep_sleep_hold_dis()` and `gpio_hold_dis` on 21/22/16/17/4), before it drives any pin. Setup mode then logs
+    `[setup] woke from deep sleep (touch|boot|touch released)` after the reset-reason line (D7, from
+    `esp_sleep_get_wakeup_cause()` and `esp_sleep_get_ext1_wakeup_status()`); a boot that was not a deep-sleep wake logs
+    no such line.
 
 ## 4. Live species swap (AD-13)
 
@@ -320,6 +336,8 @@ append-only (the blobs index by slot). A factory reset erases the whole NVS.
 | Touch (XPT2046) | IRQ 36, MOSI 32, MISO 39, CLK 25, CS 33 | VSPI |
 | Backlight PWM | GPIO 21 via `ledc` ch 0, 5 kHz, 8-bit; driven low first in `setup()`, duty 0 while dark | — |
 | Wake sources (light sleep) | GPIO 36 (touch PENIRQ), GPIO 0 (BOOT), both low-level | — |
+| Wake sources (deep sleep, setup mode) | GPIO 0 (BOOT) through ext0, level low, RTC pull-up on (the digital pull-up is off in deep sleep). GPIO 36 (touch PENIRQ) through ext1 on its own pin, which on the classic ESP32 can only wake on all-low or any-high: `ALL_LOW` when the screen is free at entry (a tap wakes it), `ANY_HIGH` when it is pressed at entry (it sleeps through the pressure and wakes when it goes) — setup-deep-sleep D3 | — |
+| Pad holds (deep sleep, setup mode) | GPIO 21 held low; 22, 16, 17 and 4 held high (`gpio_hold_en` on each + `gpio_deep_sleep_hold_en()`), so the backlight, LED and amp stay off; released at the top of `setup()` (§3) | — |
 | Battery sense | GPIO 34 (ADC1_CH6, input only): the cell through a 100k/100k divider, read at 11 dB and scaled by `BATTERY_SCALE` (`readBattery()`) | — |
 | RGB LED | red GPIO 22, green 16, blue 17; common anode, lit when low: all three driven high (off) at boot; only the red ever lights, in the very-low battery blink (§3 Power) | — |
 | Speaker (unused) | GPIO 26 (DAC) into the amplifier | — |

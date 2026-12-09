@@ -3493,6 +3493,9 @@ static void careLogAdd(char* buf, size_t cap, size_t& pos, const char* fmt, ...)
 }
 
 void setup() {
+  // setup-deep-sleep D2: a deep-sleep wake keeps the pads held off; release them before they are driven.
+  gpio_deep_sleep_hold_dis();
+  for (gpio_num_t p : {GPIO_NUM_21, GPIO_NUM_22, GPIO_NUM_16, GPIO_NUM_17, GPIO_NUM_4}) gpio_hold_dis(p);
   // Backlight off FIRST (power-saving D8): nothing lights the panel before a frame is drawn. The
   // bootloader's ~0.3 s before this is out of firmware reach (GPIO21 floats there).
   pinMode(TFT_BL, OUTPUT);
@@ -3529,7 +3532,7 @@ void setup() {
 #endif
   const setupmode::Intent intent = setupmode::takeBootIntent();
   if (!settings::complete() || intent != setupmode::Intent::None) {
-    static const setupmode::Hooks hw = {displayBegin, touchBegin, touchPoint, backlight};
+    static const setupmode::Hooks hw = {displayBegin, touchBegin, touchPoint, backlight, display::sleep};
     const bool firstTime = !settings::complete() || intent == setupmode::Intent::FirstTime;
     setupmode::run(hw, firstTime, !settings::present() || intent == setupmode::Intent::FirstTime);
   }

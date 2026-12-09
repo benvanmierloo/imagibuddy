@@ -3,7 +3,8 @@
 
 // Setup mode (first-time-setup D2): a separate boot path that never builds the
 // pet scene. It brings up the display + LVGL with its own small screens, opens the
-// ImagiBuddy access point and the setup page, and always leaves by esp_restart().
+// ImagiBuddy access point and the setup page, and always leaves by esp_restart() or by
+// deep sleep, whose wake is a fresh boot (setup-deep-sleep D1).
 namespace setupmode {
 
 // Hardware bring-up owned by main (pins, calibration), lent to setup mode so the
@@ -13,6 +14,7 @@ struct Hooks {
   void (*touchBegin)();                 // touch SPI + controller
   bool (*touchPoint)(int& x, int& y);   // pressed? + point in screen pixels
   void (*backlight)(uint8_t level);     // 0..255 (dims after 2 min idle)
+  void (*panelSleep)();                 // DISPOFF + SLPIN before deep sleep (setup-deep-sleep D2; display::sleep)
 };
 
 // Why the next boot should open setup mode. Kept in RTC_NOINIT memory, trusted
