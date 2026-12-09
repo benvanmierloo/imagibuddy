@@ -79,3 +79,16 @@ No crash signature.
 ### Still open, for Ben
 - [ ] A tap wakes the pet after a BOOT dark, as usual.
 - [ ] The physical BOOT button (the captures drive IO0 through DTR).
+
+## The shipped timings, and wakes into the pet (2026-12-09)
+
+Build: DEBUG_KEYS + `.env` (seeded, complete). NVS untouched: only the RTC intents `U` / `G`. `cap6-real-timings.log` (`--reset --allow-reset --keys "15:U,350:G" --boot "335:1.0,368:0.3,380:1.0"`, 400 s):
+- `U` → first-time setup (intent). No keys after that: `[setup] idle 2 min: backlight dimmed` (backlight 28), then `[setup] idle 300 s: deep sleep` from the dimmed screen, `deep sleep (idle): touch armed`. This is the real 2 then 5 min order, without the 60 s shortcut.
+- A 1.0 s BOOT wake → reason 8, settings complete → **the pet** boots lit. No `[boot] short press` line anywhere in the log, and no dark.
+- `G` → settings mode. A 0.3 s BOOT → `[setup] BOOT: deep sleep`, `deep sleep (boot): touch armed`. A 1.0 s BOOT wake → reason 8 → the pet, lit.
+
+No crash signature. The `gift` env also compiles (`pio run -e gift`: Flash 75.8 %, RAM 18.7 %; `load_env.py: env:gift - no .env values used`).
+
+### Also for Ben
+- [ ] After any deep-sleep wake, the touchscreen still responds (pick a language on the language screen), and a tap still wakes the dark pet afterwards. GPIO36 was handed to the RTC for ext1. If touch is dead: `rtc_gpio_deinit(GPIO_NUM_36)` (and `GPIO_NUM_0`) next to the hold releases in `setup()`.
+- [ ] No backlight or LED flicker at a deep-sleep wake. The holds are released before the pins are driven; if there is a flicker, drive first, then release.

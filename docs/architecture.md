@@ -776,7 +776,8 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
     opens empty. `setup_rules::schedule` falls back per day: one bad pair never resets the other days.
   - **First-time setup sleeps by itself** (setup-deep-sleep D4): `housekeeping()` asks the core's `setup_rules::setupIdle`
     (`SETUP_DIM_MS` 2 min, `SETUP_SLEEP_MS` 5 min, `-DSETUP_SLEEP_MS=N` overrides) every loop pass, in the language loop
-    and the portal loop alike. Dim at 2 min with no touch or BOOT press (backlight 28; settings mode dims too). Deep
+    and the portal loop alike. A touch counts when it starts, not while it is held (`touchRead`), so pressure resting
+    on the screen in a box doesn't keep setup awake. Dim at 2 min with no touch or BOOT press (backlight 28; settings mode dims too). Deep
     sleep (`deepSleep("idle")`, §3) 5 min after the later of the last touch or BOOT press and the last time a phone
     was joined: `pollStations()` stamps `s_lastPhone` every 500 ms while `softAPgetStationNum() > 0`. A joined phone
     only defers the sleep: it does not undim the screen and does not feed settings mode's 10 min return. Never while
