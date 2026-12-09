@@ -14,15 +14,11 @@ Everything on screen is in Dutch (the default) and English. A grown-up sets it u
 
 ## How it works
 
-```mermaid
-flowchart LR
-  N[A need runs low] --> C[Care in the room that helps] --> S[One star] --> D[Six stars: a good day] --> G[The grove grows]
-  C -. shapes .-> Y[Its grown-up style]
-```
+Want every rule, number and trigger? See [the game logic](docs/game-logic.md).
 
 ### Care
 
-Four meters (food, drink, fun, clean) run down while the pet is awake. Its thought bubble shows what it wishes for; tap the bubble or a meter and you go to the room that helps. Each room has its own buttons: meals and snacks in the Kitchen, a sponge bath and medicine in the Bathroom, bedtime and books in the Bedroom, games in the Games corner.
+Four needs run down over the day. The pet shows what it wishes for, and each room has the buttons that help.
 
 <table>
 <tr>
@@ -39,7 +35,7 @@ Four meters (food, drink, fun, clean) run down while the pet is awake. Its thoug
 
 ### The grove grows
 
-Care that meets a real need earns a star, plus one for tucking it in at night. Each kind of care counts once an hour, so a good day means coming back more than once. Six stars make a **good-care day**. Good days add flowers, then a pond (3 days), a swing (5) and a treehouse (8). Missed days just don't count; nothing is ever taken away.
+Care that meets a real need earns a star. Six stars make a good day, and good days grow flowers, a pond, a swing and a treehouse. Nothing is ever taken away.
 
 <table>
 <tr>
@@ -51,7 +47,7 @@ Care that meets a real need earns a star, plus one for tucking it in at night. E
 
 ### Growing up
 
-The child taps the egg until it hatches, then names the baby. Over about a week it grows from baby to kid, teen and grown-up, with a party and a gift at each step. How it was cared for decides its grown-up style: bath time makes it sparkly (a tiara), play makes it sporty, bedtime stories make it a sleepyhead, and snacks make it a foodie. Teens already hint at theirs.
+Tap the egg to hatch it, then name the baby. Over a week it grows up, with a party and a gift at each step. How it was cared for decides its grown-up style.
 
 <table>
 <tr>
@@ -63,7 +59,7 @@ The child taps the egg until it hatches, then names the baby. Over about a week 
 
 ### Kind rules
 
-Neglect makes the pet sick, never dead: medicine or a little care makes it better. After a whole day sick it goes to stay at grandma's, and it comes back when the child taps HOME, with every need at least half full. Skipping bedtime only makes it a little grumpy in the morning. There are no coins, shops or currency.
+Neglect makes the pet sick, never dead. A sick pet that's left alone goes to stay at grandma's, and comes back with one tap. There are no coins, shops or currency.
 
 <table>
 <tr>
@@ -73,13 +69,9 @@ Neglect makes the pet sick, never dead: medicine or a little care makes it bette
 </tr>
 </table>
 
-### Its day follows the child's
+### Play and its day
 
-The device gets the time from the internet at boot, then turns Wi-Fi off. Needs pause at night and slow to a quarter while the pet is at school. When the device was off, it catches up gently and the pet says "I napped". The sky follows the real sunrise and sunset for your city, with seasons, special days and a party on the child's birthday.
-
-### Play
-
-Rub the pet to cuddle it, or tap it to make it hop. The Games corner has **Catch**, **Memory** and a quick play with a butterfly, bubbles or a kite. Playing and reading books together teach it seven tricks. In the grove, the child can kick the ball or send the pet to the pond, swing or treehouse.
+Cuddle it, play Catch or Memory, and read books together to teach it tricks. Its day follows the child's: it sleeps at night, goes to school, and celebrates the child's birthday.
 
 <table>
 <tr>
@@ -91,7 +83,7 @@ Rub the pet to cuddle it, or tap it to make it hop. The Games corner has **Catch
 
 ### Seven animals
 
-Tap the animal button in the grove to switch animals. Each one has its own world, meal and snack, its own egg and its own grove. Every hatched animal stays alive when it's off screen, so the picker shows a small badge on any animal that needs you.
+Each animal has its own world, food, egg and grove. They all stay alive off screen, and the picker shows who needs you.
 
 <table>
 <tr>
@@ -107,8 +99,6 @@ Tap the animal button in the grove to switch animals. Each one has its own world
 <td align="center"><img src="docs/screens/picker.png" width="180"><br>The picker, with badges</td>
 </tr>
 </table>
-
-The exact numbers behind all of this (how fast needs drop, when it gets sick, how much catch-up) are in the [specs](openspec/specs/).
 
 ## For grown-ups
 
@@ -221,6 +211,7 @@ PlatformIO, Arduino and LVGL 9.6 on an ESP32 with no PSRAM. Everything is compil
 | `src/art/` | generated parts (never hand-edit) |
 | `src/ui*`, `src/render/` | the scene, rooms, buttons, effects and games |
 | `src/setup/`, `src/io/` | phone setup and saves |
+| [`docs/game-logic.md`](docs/game-logic.md) | what triggers what, in one page |
 | `openspec/specs/` | what the device must do (the source of truth) |
 | [`docs/architecture.md`](docs/architecture.md) | how it's built, and the rules that keep it from freezing |
 

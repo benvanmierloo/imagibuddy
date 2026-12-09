@@ -12,6 +12,7 @@ from the docs). When something changes, update the doc that owns it, not this fi
 | Need | Read |
 |---|---|
 | What the device must do (behaviour, numbers, scenarios) | `openspec/specs/<capability>/spec.md` (source of truth) |
+| The rules in one page (what triggers what) | `docs/game-logic.md` (a summary of the specs) |
 | How the code is built: layers, loop, power, swap, saves, rig, play | `docs/architecture.md` |
 | **Invariants that freeze or break the device** | `docs/architecture.md` §6, plus §3 (runtime, display, power) |
 | Commands, environments, simulator, art cut, debug keys and test flags | `docs/development-guide.md` |
@@ -28,7 +29,8 @@ from the docs). When something changes, update the doc that owns it, not this fi
 - **sleep, backlight, boot, Wi-Fi/NTP, the care tick order** → `docs/architecture.md` §3 "Power" and the
   `power-saving` spec.
 - **care, life, play rules** → the matching spec, then `docs/architecture.md` §11-13. Rule logic stays in the
-  hardware-free core (`src/pet.*`, `src/core/`), covered by `bun native`.
+  hardware-free core (`src/pet.*`, `src/core/`), covered by `bun native`. A rule change also updates its line in
+  `docs/game-logic.md` (the public summary).
 - **art** → never hand-edit `src/art/*` (generated); fix `tools/parts/<sp>.toml` or the art and re-cut.
 
 ## Everyday commands

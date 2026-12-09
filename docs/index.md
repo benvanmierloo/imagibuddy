@@ -16,10 +16,11 @@ _Updated 2026-12-04 · every animal on the pet rig; art compiled in · entry poi
 - **Entry point:** `src/main.cpp` (`setup()` / `loop()` + active-species pointer + swap)
 - **Pure core:** `src/pet.{h,cpp}` + `src/core/*` — native unit tests, no hardware
 - **Add an animal:** drop art → `bun run cleanart <name>` → `tools/parts/<name>.toml` → `bun run cutparts <name>` → `src/species/<name>.cpp` → register → `bun upload`. See the [README](../README.md#adding-an-animal).
-- **Board:** ESP32-2432S028R "Cheap Yellow Display" (ILI9341 + XPT2046)
+- **Board:** ESP32-32E 2.8" "Cheap Yellow Display" (ILI9341 + XPT2046)
 
 ## Documentation
 
+- [Game logic](./game-logic.md) — what triggers what: needs, stars, sickness, stages, tricks, power (a summary of the specs)
 - [Architecture](./architecture.md) — as-built layers, the species descriptor, live swap, invariants
 - [Project Overview](./project-overview.md) — what it is, tech stack, module roles
 - [Source Tree Analysis](./source-tree-analysis.md) — annotated directory tree

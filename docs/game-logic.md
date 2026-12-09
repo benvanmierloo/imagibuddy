@@ -1,0 +1,163 @@
+# Game logic
+
+What happens when, and what triggers what. This is a summary for the curious; the specs under
+[`openspec/specs/`](../openspec/specs/) are the source of truth, and each section links its spec.
+
+## The world clock
+
+Every need timer runs on a **world clock**, not the wall clock:
+
+| When | World clock |
+|---|---|
+| Awake at home | real speed |
+| At school | ¼ speed |
+| Night (bedtime to wake time, default 20:00–07:00) | paused, tucked in or not |
+| At grandma's | paused |
+| In a game | paused, for every animal |
+| A baby or kid napping | its needs don't drop |
+
+Babies use up their needs 1.5× as fast, kids 1.25×. Spec: [care-rules](../openspec/specs/care-rules/spec.md).
+
+## Needs
+
+Four needs, 0–100. Meters are green from 60, yellow from 30 and red below 30.
+
+| Need | Runs out in | Notes |
+|---|---|---|
+| Hunger | about 6 h 40 | drops to 25 every morning (the pet wakes hungry) |
+| Thirst | about 4 h 30 | drops to 30 every morning |
+| Fun | about 8 h | |
+| Hygiene | no timer of its own | a poop appears every 70 min (up to 4), each one −15 Hygiene |
+
+Below 40, the pet **wishes** for the lowest need in its thought bubble (its food, a drink, a ball or soap;
+medicine when sick). Tapping the bubble or a meter goes to the room that helps.
+
+## Care actions
+
+| Action | Room | Effect | Refused when |
+|---|---|---|---|
+| Meal | Kitchen | Hunger to 100 | Hunger ≥ 80 ("I'm full!") |
+| Drink | Kitchen | +50 Thirst | Thirst ≥ 80 ("I'm not thirsty!") |
+| Snack | Kitchen | +15 Fun, +10 Hunger, +2 weight | Hunger is 100 |
+| Bath | Bathroom | scrub about 500 px: +40 Hygiene, all poop gone | |
+| Medicine | Bathroom | cures sickness | not sick (button is pale) |
+| Book | Bedroom | reading; counted books teach tricks | |
+| Bedtime | Bedroom | blanket on, lamp off: asleep, lights out | outside the night window (pale) |
+| Play | Games corner, Grove | +25 Fun, −1 weight | |
+| Cuddle | anywhere | rub the pet: +3 Fun per 60 px of rubbing | |
+
+**Play** is a game with at least one catch or pair, a quick play, kicking the ball, or a visit to the pond,
+swing or treehouse. After a meal or snack, FEED rests for 5 minutes, and DRINK for 3 minutes after a drink.
+A refused action changes nothing at all.
+
+**Weight** (10–40, starting at 20) only changes the pet's body width. It drifts one step back toward 20
+every 2 hours and never has a penalty.
+
+## Stars and the grove
+
+| Trigger | Result |
+|---|---|
+| A meal, drink, play or finished bath when that meter was below 60 | one star |
+| A cuddle of at least 3 beats when Fun was below 60 | one star |
+| The first tuck-in of the night | one star |
+| The same kind of care again within the hour | the care works, no star |
+| Snacks, books, medicine | no star |
+| 6 stars in one grove day | a **good-care day** |
+
+A grove day runs from 03:00 to 03:00, so a late tuck-in still counts for the evening. Good-care days unlock:
+
+| Good-care days | Unlock |
+|---|---|
+| 1 | flowers (one more each good day, up to 8) |
+| 3 | a pond |
+| 5 | a swing |
+| 8 | a treehouse |
+
+The next morning, at the child's first touch, a banner says "Je tuin groeit!" and the new unlock
+sparkles. Days with fewer stars simply don't count, and nothing is ever taken away. Spec:
+[grove-progression](../openspec/specs/grove-progression/spec.md).
+
+## Sick and grandma's
+
+| Trigger | Result |
+|---|---|
+| Hunger or Hygiene at 0 for 2 hours (world time) | sick |
+| Medicine, or any two care actions while sick | better |
+| Sick for 24 hours | goes to grandma's: hidden, clock paused, a house in the Grove |
+| Tap the house | home, every need at least 50, nothing lost |
+
+Thirst and Fun at 0 never make it sick. Spec: [care-rules](../openspec/specs/care-rules/spec.md).
+
+## Night and school
+
+| Trigger | Result |
+|---|---|
+| Bedtime | the night window starts; the screen lights up with the bedtime button ready |
+| Bedtime (blanket and lamp) | asleep, lights out, dark a minute later |
+| Not tucked in within an hour of bedtime | a grumpy mood the next morning, for up to 30 min (mood only) |
+| A care action at night | awake for 5 minutes, then asleep again |
+| Wake time | Hunger and Thirst drop to their morning values; the screen lights up |
+| School start (per weekday, default Mon–Fri 08:30–15:30) | the pet goes too: hidden, clock at ¼ |
+| HOME during school | every animal comes home for the rest of that day's school time |
+| School end | home again; the screen lights up |
+
+There is no school on the hatch day, on school holidays, or without a network clock.
+
+## Growing up
+
+| Trigger | Result |
+|---|---|
+| 50 taps on the egg (at most 2 counted per second) | it hatches and the name keyboard opens |
+| Day 3 / 5 / 7 since hatching | kid / teen / grown-up |
+| A new stage | a party at the next touch, with a gift: a bow (kid), a star clip (teen), the style's accessory (grown-up) |
+
+A baby naps about 20 minutes after 90 minutes awake, and a kid after 3 hours. Until it is grown up, care adds
+to its **style**:
+
+| Care | Style | Grown-up accessory | Idle flourish |
+|---|---|---|---|
+| Bath | sparkly | tiara | a sparkle |
+| Play | sporty | sweatband | a hop |
+| Books, a tuck-in within the bedtime hour | sleepyhead | nightcap | a yawn |
+| Snacks | foodie | chef hat | a snack bubble |
+
+Each count is weighted by how often that care normally happens, and the highest wins when the pet grows up.
+Teens show the flourish of the style they're heading for. Spec:
+[life-stages](../openspec/specs/life-stages/spec.md).
+
+## Tricks and games
+
+| Trigger | Result |
+|---|---|
+| A game with something caught or found, or a cuddle of 3+ beats | one play point |
+| 3 / 7 play points | learns flip / dance |
+| 2 / 4 / 7 / 10 / 14 counted books (at least 20 min apart) | learns wink / bow / peekaboo / wiggle / big jump |
+| Tap the pet | a random learned trick, or a hop |
+| Happy and idle in the Grove | shows off a trick every 45–90 s |
+
+**Catch** lasts 15 seconds: steer the pet under the animal's own falling food (1 point, a star is 2).
+**Memory** is 12 cards, six pairs of animal faces, no timer. Games end after 60 s without a touch. Specs:
+[play-activities](../openspec/specs/play-activities/spec.md), [mini-games](../openspec/specs/mini-games/spec.md).
+
+## Many animals
+
+Every hatched animal follows all of the above on its own, on screen or not; an egg waits frozen until
+it is picked. Care only reaches the animal on screen. The picker shows one badge per animal: a house at
+grandma's, a moon at night until tucked in, otherwise its wish. A dot on the animals button means
+another animal needs care.
+
+## Off, dark and battery
+
+| Trigger | Result |
+|---|---|
+| 2.5 min without a touch | the pet dozes |
+| 30 s later | the screen dims |
+| 1 min later, or a short BOOT press | dark (light sleep); the day goes on under the normal rules |
+| A tap or BOOT on a dark screen | wakes; that tap does nothing else |
+| Switched back on after being off | catches up the gap: night counts 0, school ¼, at most 4 hours, never below 25. "I napped" after 15+ min |
+| Battery below about 20% | the plug thought now and then; red battery in the picker |
+| Battery empty (about 3.45 V) | saves, shows "Charge me!", goes dark until charged |
+
+Without a network clock at boot there is no school, night window or catch-up: the pet sleeps after 2 hours
+without a touch instead. Specs: [power-saving](../openspec/specs/power-saving/spec.md),
+[battery](../openspec/specs/battery/spec.md).
