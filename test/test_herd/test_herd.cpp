@@ -224,6 +224,19 @@ void test_send_all_away_sends_every_live_pet(void) {
   TEST_ASSERT_FALSE(h.update(MIN_MS));
 }
 
+// The count (and the boot log's "N animals went to grandma's") is only the pets that changed: one
+// already at grandma's is left alone, and a second call finds nobody to send.
+void test_send_all_away_counts_only_the_pets_that_moved(void) {
+  Herd h; h.setActive(0);
+  h.load(1, awayWith(70), true);                         // already at grandma's
+  h.load(2, needs(70), true);
+  const CareState was1 = h.at(1).state();
+  TEST_ASSERT_EQUAL(1, h.sendAllAway());
+  TEST_ASSERT_EQUAL(0, h.sendAllAway());
+  assertSameState(was1, h.at(1).state());
+  TEST_ASSERT_EQUAL(int(Presence::Grandma), int(h.at(2).presence()));
+}
+
 // ---- swap round trip and eggs ----
 
 // One step short of a point stays one step short: the accumulator survives store/take.
@@ -358,6 +371,7 @@ int main(int, char**) {
   RUN_TEST(test_catch_up_skips_grandma_and_keeps_the_floor);
   RUN_TEST(test_call_home_from_school_brings_only_school_pets);
   RUN_TEST(test_send_all_away_sends_every_live_pet);
+  RUN_TEST(test_send_all_away_counts_only_the_pets_that_moved);
   RUN_TEST(test_swap_round_trip_keeps_the_accumulator);
   RUN_TEST(test_store_unnaps_and_unshows_the_copy);
   RUN_TEST(test_eggs_are_not_live);

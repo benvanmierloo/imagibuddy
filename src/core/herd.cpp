@@ -98,7 +98,7 @@ void Herd::callHomeFromSchool() {
 int Herd::sendAllAway() {
   int n = 0;
   for (int i = 0; i < MAX_SLOTS; i++) {
-    if (!offScreen(i)) continue;
+    if (!offScreen(i) || pets_[i].presence() == Presence::Grandma) continue;   // already there: untouched, not counted
     CareState c = pets_[i].state();
     c.away = true;
     pets_[i].restore(c);

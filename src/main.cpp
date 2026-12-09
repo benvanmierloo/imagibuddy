@@ -3580,13 +3580,13 @@ void setup() {
     // Every hatched animal goes (every-animal-alive): the herd (already loaded and attached) and the
     // active pet when hatched; an egg stays as it is. Nothing hatched: no effect, the option still clears.
     int n = s_herd.sendAllAway();
-    if (save::lifeRec(activeSpeciesIndex()).kind == (uint8_t)life::Kind::Hatched) {
-      CareState c = pet.state();
+    if (save::lifeRec(activeSpeciesIndex()).kind == (uint8_t)life::Kind::Hatched && pet.presence() != Presence::Grandma) {
+      CareState c = pet.state();   // (one already at grandma's is left as it is and not counted, as in Herd::sendAllAway)
       c.away = true;
       pet.restore(c);
       n++;
     }
-    if (n) save::writeNow(pet);
+    if (n) save::writeNow(pet);   // nothing moved (all already away, or none hatched): nothing new to persist
     Serial.printf("[setup] holiday mode: %d animals went to grandma's\n", n);
     settings::setHolidayPending(false);
   }
