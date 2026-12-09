@@ -4,6 +4,10 @@ Not run yet. Stories 1–3 are host-verified only: `bun native` and `bun compile
 The dev board is shared with the `setup-deep-sleep` session. Take it only after that session says "board: free".
 Check 4.1 needs the board to still hold a complete **v1** settings blob (284 B). That means flashing this branch before any save on it.
 
+**Order on the shared board.** Run 4.x only after `setup-deep-sleep` is completely finished.
+- The first save here writes a v2 blob, which that branch's firmware ignores (it opens first-time setup).
+- 4.3's `bun erase` wipes the pets.
+
 ## Open
 
 - **4.1 Upgrade without loss.** Flash a board holding a v1 blob (`bun upload`, NVS kept). Expect:
@@ -11,7 +15,9 @@ Check 4.1 needs the board to still hold a complete **v1** settings blob (284 B).
   - `[care]` lists the old window on every school day;
   - Settings shows that window on every row.
   - Then change one day and save. The next boot reads a 308 B v2 blob, with no "unknown blob" and no first-time setup.
-- **4.2 Wednesday half day.** Set Wednesday's end a few minutes ahead in Settings and save. Expect:
+  - **Make the window non-default first.** The `.env` `SETUP_SKIP` seed stores no school times, so a seeded v1 blob upgrades to the compiled 08:30–15:30 and the check proves little. On the old firmware, save e.g. 08:15–15:45 via Settings first, then flash this branch.
+  - **Exercise the flag-only write too.** After the upgrade and before any save, trigger a `setFlag` write (e.g. holiday on/off, or the seeded flag) and reboot. Expect no "unknown blob": the RAM header was already stamped v2.
+- **4.2 Wednesday half day.** `SCHEDULE_FROM_BUILD` gives every day the same times, so this needs a save through the page (a phone). Set Wednesday's end a few minutes ahead in Settings and save. Expect:
   - the pet goes to school and comes home at Wednesday's own end;
   - dark: `[power] timer … (edge)` lands on that end;
   - reopening Settings shows Wednesday's times.

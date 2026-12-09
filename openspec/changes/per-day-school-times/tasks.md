@@ -63,6 +63,7 @@ This change touches `main.cpp` and `docs/architecture.md`, which `battery-awaren
   - `cfg.json` sends `"start"`/`"end"` as 7-element `"HH:MM"` arrays from the effective schedule.
 
   Verify: `bun compile` succeeds, and the `cfg.json` size log stays under 1024 B in the device check.
+  *Note (apply): the reserve is now 1536 B. With a full scan list `cfg.json` can reach ~1.5 KB (~1.4 KB before this change). Host-verified only; the size check is open in `openspec/runs/2026-12-09-per-day-school-times/device-checks.md`.*
 - [x] 3.3 Change `portal.html`:
   - Seven rows, Mon..Sun (the `DAYBIT` map): a tick box with the day name, then start and end `type="time"`.
   - An unticked row disables its inputs but keeps their values.
@@ -70,6 +71,7 @@ This change touches `main.cpp` and `docs/architecture.md`, which `battery-awaren
   - Remove the old single start/end row, and update the NL + EN strings (drop or reuse `start`/`end` as column headings).
 
   Verify: `bun compile` regenerates `portal_html.h`, and opening the page on a phone shows seven rows that switch language.
+  *Note (apply): checked in desktop Chrome at 320/360 px only. The phone check is open in the run log.*
 - [x] 3.4 Update `docs/architecture.md`:
   - The settings row becomes v2 (308 B), with the v1 upgrade and the downgrade caveat.
   - The `care::Schedule` description says per-weekday school times.
