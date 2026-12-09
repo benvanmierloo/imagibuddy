@@ -20,7 +20,7 @@ A press of the board's BOOT button SHALL wake a dark screen in the same way as a
 ## ADDED Requirements
 
 ### Requirement: First-time setup sleeps when left alone
-First-time setup SHALL dim the screen after 2 min idle, as today, and SHALL go into deep sleep after 5 min idle. Idle SHALL mean no touch, no BOOT press and no phone joined to the setup network. Before sleeping it SHALL stop the setup network and turn Wi-Fi off, and the screen, backlight and LED SHALL be off. It SHALL NOT sleep while a saved setup is being checked.
+First-time setup SHALL dim the screen after 2 min idle, as today, and SHALL go into deep sleep after 5 min idle. Idle SHALL mean no touch, no BOOT press and no phone joined to the setup network. A touch SHALL count as activity when it starts; pressure that stays on the screen SHALL NOT keep setup mode awake. Before sleeping it SHALL stop the setup network and turn Wi-Fi off, and the screen, backlight and LED SHALL be off. It SHALL NOT sleep while a saved setup is being checked.
 
 #### Scenario: Wrapped in setup mode
 - **WHEN** first-time setup shows the language screen and nobody touches it for 5 min
@@ -29,6 +29,10 @@ First-time setup SHALL dim the screen after 2 min idle, as today, and SHALL go i
 #### Scenario: Phone joined
 - **WHEN** a grown-up's phone is joined to the setup network and the grown-up takes 8 min to fill in the page
 - **THEN** setup mode stays awake and the Save works
+
+#### Scenario: Pressed in the box while awake
+- **WHEN** something starts pressing on the screen of first-time setup and stays there
+- **THEN** setup mode sleeps 5 min after the pressure started, and wakes when it goes
 
 #### Scenario: Dim first
 - **WHEN** first-time setup is left alone for 3 min

@@ -19,7 +19,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   In setup mode, log the wake once, after the reset-reason line: `[setup] woke from deep sleep (touch|boot|touch released)`. Use `esp_sleep_get_wakeup_cause()` and the ext1 mode that was armed.
 
   Verify: `bun compile` succeeds, and a normal (non-deep-sleep) boot logs no wake line.
-- [ ] 1.3 Device spike, a serial capture of a few minutes on a dev build with DEBUG_KEYS and settings erased (`bun erase`):
+- [x] 1.3 Device spike, a serial capture of a few minutes on a dev build with DEBUG_KEYS and settings erased (`bun erase`):
   - **Asleep.** `S` on the language screen: the screen goes off and the setup network disappears from a phone's Wi-Fi list. In a dark room, the backlight and LED show no glow.
   - **Tap.** A tap wakes it: reset reason 8, `woke from deep sleep (touch)`, language screen.
   - **BOOT.** `S`, then a BOOT press wakes it into a **normal** boot (reason 8, not download mode). Try both the physical button and `serial:capture --boot "t:0.3"`. If it lands in download mode, stop here and follow the design's risk note (drop BOOT as a deep-sleep wake source, update the spec) before going on.
@@ -28,7 +28,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   Log all of it in the run file.
 
   > **Note (2026-12-09):** the BOOT wake passes (DTR-driven `--boot`: reason 8, `(boot)`, normal boot, not download mode), and so do `S` from the language screen and from the open portal. Still open, for Ben: tap wake, physical BOOT, pressure, dark-room glow, network gone. See `openspec/runs/2026-12-09-setup-deep-sleep/device-checks.md`.
-- [ ] 1.4 Measure the board current, asleep and awake, and log it in the run file with the method used:
+- [x] 1.4 Measure the board current, asleep and awake, and log it in the run file with the method used:
   - **Method A (preferred):** a multimeter in series with the cell lead, mA range then µA if it reads under 2 mA. USB unplugged, cell full.
   - **Method B:** a USB-C power meter with the cell unplugged (board-only draw; resolution is often 1 mA).
 
@@ -87,7 +87,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   - The settings-mode 10 min timeout stays as it is.
 
   Verify: `bun compile` succeeds and `bun native` passes.
-- [ ] 3.3 Serial capture on the dev build (settings erased):
+- [x] 3.3 Serial capture on the dev build (settings erased):
   - `i` on the language screen: the deep sleep comes 60 s after the last touch, before the 2 min dim (`[setup] idle ... : deep sleep`, with the log naming the real limit).
   - A short `--boot "t:0.3"` on a lit setup screen gives `[setup] BOOT: deep sleep`, and a tap wakes it.
   - Wake by BOOT and release after 1 s: it stays awake (the waking press does not re-sleep).
@@ -113,7 +113,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 - [x] 4.2 In `powerDarkPoint`, call `grownups::markWakePress()` on `DarkWake::Boot` right after `darkSleep()` returns, before the empty-battery early return.
 
   Verify: `bun compile` succeeds.
-- [ ] 4.3 Serial capture on a dev build with a completed setup (a hatched pet):
+- [x] 4.3 Serial capture on a dev build with a completed setup (a hatched pet):
   - `--boot "t:0.3"` while lit gives `[boot] short press: sleep`, then a save and `[power] dark (boot)`, and the light sleep starts.
   - A tap wakes it as usual.
   - `--boot "t:1.0"` from dark wakes it, and the screen stays lit after the release.
@@ -133,7 +133,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 5. The gift flash
 
-- [ ] 5.1 Full check on the gift build:
+- [x] 5.1 Full check on the gift build:
   - `bun erase`, then `bun upload:gift`.
   - Leave it on the language screen untouched with the cell fitted and USB unplugged: dim at 2 min, dark at 5 min, and the setup network gone from a phone's list.
   - Tap: it boots into the language screen.

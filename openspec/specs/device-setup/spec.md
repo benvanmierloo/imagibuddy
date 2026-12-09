@@ -179,11 +179,15 @@ The setup screen SHALL offer a "Later" choice. After a confirm, setup SHALL be m
 - **THEN** the pet starts without a clock, and on the next boot setup mode does not open by itself
 
 ### Requirement: Abandoned setup harms nothing
-Settings SHALL be saved only by a complete Save on the setup page. Leaving the page, losing the phone connection, or a power cut before Save SHALL leave the stored settings as they were. A power cut after Save but before the Wi-Fi check SHALL reopen setup with the saved values pre-filled.
+Settings SHALL be saved only by a complete Save on the setup page. Leaving the page, losing the phone connection, deep sleep or a power cut before Save SHALL leave the stored settings as they were. A power cut after Save but before the Wi-Fi check SHALL reopen setup with the saved values pre-filled.
 
 #### Scenario: Phone walks away
 - **WHEN** the grown-up fills half the page and closes the browser
-- **THEN** nothing is saved, and setup mode keeps waiting
+- **THEN** nothing is saved, and setup mode keeps waiting; once no phone is joined, it sleeps after 5 min idle
+
+#### Scenario: Woken after sleeping
+- **WHEN** first-time setup slept and is woken by a tap
+- **THEN** it starts again from the language screen and nothing was saved
 
 #### Scenario: Power cut during the Wi-Fi check
 - **WHEN** the battery runs flat after Save, during the Wi-Fi check, on a first-time setup
@@ -235,15 +239,15 @@ The species picker SHALL show a small grown-ups button. Only a hold of 3 s on it
 - **THEN** the device restarts into setup mode with the current name, birthdate, network, timezone, language and schedule shown
 
 ### Requirement: BOOT button opens settings
-While the firmware runs, holding the board's BOOT button for 3 s SHALL show a hint. Releasing it before 10 s SHALL open the same settings confirm screen as the picker button. This SHALL work on any screen, including while the egg keeps the picker closed.
+While the firmware runs, holding the board's BOOT button for 3 s SHALL show a hint. Releasing it before 10 s SHALL open the same settings confirm screen as the picker button. This SHALL work on any screen, including while the egg keeps the picker closed. A press released before the hint SHALL NOT open anything; it puts the device to sleep (`power-saving`, "A short BOOT press puts the device to sleep").
 
 #### Scenario: Settings while the egg is shown
 - **WHEN** the egg is shown and a grown-up holds BOOT for 4 s and releases it
 - **THEN** the settings confirm screen appears
 
 #### Scenario: Short press
-- **WHEN** BOOT is pressed for less than 3 s
-- **THEN** nothing happens
+- **WHEN** BOOT is pressed for less than 3 s while the screen is on
+- **THEN** no settings screen opens, and the device goes to sleep
 
 ### Requirement: BOOT button factory reset
 While the firmware runs, holding BOOT for 10 s SHALL open an "Alles wissen?" / "Erase everything?" screen. Erasing SHALL need a second deliberate step, holding a big erase button for 3 s. A Cancel button and 30 s without a touch SHALL cancel. It SHALL NOT need a phone.
