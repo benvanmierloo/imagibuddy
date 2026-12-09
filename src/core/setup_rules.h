@@ -14,8 +14,41 @@ static constexpr uint16_t UNSET_MIN    = 0xFFFF;   // schedule minute: use the c
 static constexpr uint8_t  UNSET_DAYS   = 0xFF;     // school-day mask: use the compiled default
 static constexpr int16_t  BRUSSELS_LAT100 = 5085, BRUSSELS_LON100 = 435;
 
-// Everything a grown-up sets on the page. Mirrors the settings blob (D8) without
+// FROZEN: the settings blob body of settings v1 (one school window for every day), as
+// on-device NVS still holds it. Never edit: it is only read, then converted by upgradeV1()
+// (per-day-school-times D3). The static_asserts below pin the exact byte layout.
+struct SetupValuesV1 {
+  uint8_t  lang;
+  char     childName[25];
+  uint8_t  birthMonth, birthDay;
+  uint16_t birthYear;
+  char     ssid[33];
+  char     pass[65];
+  char     tzIana[41];
+  char     tzPosix[48];
+  int16_t  lat100, lon100;
+  uint8_t  schoolDays;
+  uint8_t  pad;
+  uint16_t schoolStartMin, schoolEndMin, bedMin, wakeMin;
+  care::DateRange breaks[MAX_BREAKS];
+};
+static_assert(sizeof(SetupValuesV1) == 280, "SetupValuesV1 is the frozen v1 blob body");
+static_assert(offsetof(SetupValuesV1, ssid) == 30, "v1 layout");
+static_assert(offsetof(SetupValuesV1, pass) == 63, "v1 layout");
+static_assert(offsetof(SetupValuesV1, tzIana) == 128, "v1 layout");
+static_assert(offsetof(SetupValuesV1, tzPosix) == 169, "v1 layout");
+static_assert(offsetof(SetupValuesV1, lat100) == 218, "v1 layout");   // (one padding byte at 217)
+static_assert(offsetof(SetupValuesV1, lon100) == 220, "v1 layout");
+static_assert(offsetof(SetupValuesV1, schoolDays) == 222, "v1 layout");
+static_assert(offsetof(SetupValuesV1, schoolStartMin) == 224, "v1 layout");
+static_assert(offsetof(SetupValuesV1, schoolEndMin) == 226, "v1 layout");
+static_assert(offsetof(SetupValuesV1, bedMin) == 228, "v1 layout");
+static_assert(offsetof(SetupValuesV1, wakeMin) == 230, "v1 layout");
+static_assert(offsetof(SetupValuesV1, breaks) == 232, "v1 layout");
+
+// Everything a grown-up sets on the page. Mirrors the settings blob (D8, v2) without
 // its header (magic, version, flags), so the blob is { header, SetupValues }.
+// Identical to SetupValuesV1 up to schoolDays/pad; only the school times grew to per-day.
 struct SetupValues {
   uint8_t  lang;                    // 0 = NL, 1 = EN (UI_LANG_*)
   char     childName[25];           // <= 12 code points, UTF-8, NUL-terminated; "" = unset
@@ -28,12 +61,21 @@ struct SetupValues {
   int16_t  lat100, lon100;          // sky city, degrees x100
   uint8_t  schoolDays;              // weekday bitmask, Sun = bit 0; UNSET_DAYS = default
   uint8_t  pad;
-  uint16_t schoolStartMin, schoolEndMin, bedMin, wakeMin;   // UNSET_MIN = default
+  uint16_t schoolStartMin[7];       // per weekday, indexed by wday (Sun = 0); UNSET_MIN = default
+  uint16_t schoolEndMin[7];         // per weekday; a day's pair falls back as a whole (D4)
+  uint16_t bedMin, wakeMin;                                 // UNSET_MIN = default
   care::DateRange breaks[MAX_BREAKS];                       // yyyymmdd inclusive; 0 = unused
 };
+static_assert(sizeof(SetupValues) == 304, "SetupValues is the v2 blob body: a layout change needs a new version + upgrade");
+static_assert(offsetof(SetupValues, schoolStartMin) == 224 && offsetof(SetupValues, schoolEndMin) == 238 &&
+              offsetof(SetupValues, bedMin) == 252 && offsetof(SetupValues, breaks) == 256, "v2 layout");
 
-// All fields unset: empty strings, compiled-default schedule, Brussels sky, NL.
+// All fields unset: empty strings, compiled-default schedule (every day UNSET), Brussels sky, NL.
 SetupValues emptyValues();
+
+// v1 -> v2 (D3), pure: every field copied as is; the single school start/end goes to all
+// seven days (UNSET stays UNSET). Padding is zeroed.
+SetupValues upgradeV1(const SetupValuesV1& o);
 
 // Child's name: UTF-8; A-Z, a-z, U+00C0..U+00FF except x/÷ (U+00D7, U+00F7),
 // space, hyphen, apostrophe (a phone's ’ counts as '); 1..12 code points after
@@ -48,8 +90,10 @@ const char* nameError(const char* utf8);
 bool validDate(int y, int m, int d);         // a real calendar date, years 1900..2100
 bool validYmd(uint32_t ymd);                 // yyyymmdd form of validDate
 
-// care::defaultSchedule() with each stored field that is valid (start < end,
-// bed != wake, a real birthday, ordered real break dates); invalid = default.
+// care::defaultSchedule() with each stored field that is valid (bed != wake, a real
+// birthday, ordered real break dates); invalid = default. School times are taken per
+// weekday (D4): a day's stored pair only when both are set and start < end <= 24:00,
+// else that day keeps both compiled times. One bad day never resets the others.
 care::Schedule schedule(const SetupValues& v);
 
 // The birthday to celebrate: the stored date when it is a real one, else the compiled
@@ -86,8 +130,9 @@ struct FormResult {
 
 // Fields: lang (nl|en), name, birth (YYYY-MM-DD), ssid, pass, tz (POSIX), tzIana,
 // and the optional schedule: days (bitmask 0..127), start, end, bed, wake (HH:MM),
-// b0f/b0t .. b5f/b5t (YYYY-MM-DD). Without `days` the schedule of `current` is
-// kept. An empty pass keeps current's password for the same network; for another
+// b0f/b0t .. b5f/b5t (YYYY-MM-DD). Story-3 bridge: the single start/end is written to
+// all seven days (s0..s6/e0..e6 replace it). Without `days` the schedule of `current`
+// (every day's times included) is kept. An empty pass keeps current's password for the same network; for another
 // network it means an open one, refused when netSecured (the scan says it has a
 // password). Invalid optional values fall back to the defaults (UNSET).
 // holiday=1 sets FormResult::holiday (the caller ignores it outside settings mode).

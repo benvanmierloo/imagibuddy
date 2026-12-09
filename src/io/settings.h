@@ -9,7 +9,7 @@
 // and the dev seed. The pet's save::tick never touches it.
 namespace settings {
 
-void begin();                     // read the blob once (unknown magic/version/size = no settings)
+void begin();                     // read the blob once: v2, or a v1 blob upgraded in RAM (no write); else no settings
 bool present();                   // a valid blob was read or written
 bool complete();                  // setup finished (or postponed with Later)
 bool holidayPending();

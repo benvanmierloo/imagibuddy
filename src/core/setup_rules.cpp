@@ -11,9 +11,39 @@ SetupValues emptyValues() {
   v.lat100 = BRUSSELS_LAT100;
   v.lon100 = BRUSSELS_LON100;
   v.schoolDays = UNSET_DAYS;
-  v.schoolStartMin = v.schoolEndMin = v.bedMin = v.wakeMin = UNSET_MIN;
+  for (int d = 0; d < 7; d++) v.schoolStartMin[d] = v.schoolEndMin[d] = UNSET_MIN;
+  v.bedMin = v.wakeMin = UNSET_MIN;
   return v;
 }
+
+SetupValues upgradeV1(const SetupValuesV1& o) {
+  SetupValues v;
+  memset(&v, 0, sizeof(v));                                // no uninitialised padding in the stored blob
+  v.lang = o.lang;
+  memcpy(v.childName, o.childName, sizeof(v.childName));
+  v.birthMonth = o.birthMonth;
+  v.birthDay = o.birthDay;
+  v.birthYear = o.birthYear;
+  memcpy(v.ssid, o.ssid, sizeof(v.ssid));
+  memcpy(v.pass, o.pass, sizeof(v.pass));
+  memcpy(v.tzIana, o.tzIana, sizeof(v.tzIana));
+  memcpy(v.tzPosix, o.tzPosix, sizeof(v.tzPosix));
+  v.lat100 = o.lat100;
+  v.lon100 = o.lon100;
+  v.schoolDays = o.schoolDays;
+  v.pad = o.pad;
+  for (int d = 0; d < 7; d++) { v.schoolStartMin[d] = o.schoolStartMin; v.schoolEndMin[d] = o.schoolEndMin; }
+  v.bedMin = o.bedMin;
+  v.wakeMin = o.wakeMin;
+  memcpy(v.breaks, o.breaks, sizeof(v.breaks));
+  return v;
+}
+static_assert(sizeof(SetupValues::childName) == sizeof(SetupValuesV1::childName) &&
+              sizeof(SetupValues::ssid) == sizeof(SetupValuesV1::ssid) &&
+              sizeof(SetupValues::pass) == sizeof(SetupValuesV1::pass) &&
+              sizeof(SetupValues::tzIana) == sizeof(SetupValuesV1::tzIana) &&
+              sizeof(SetupValues::tzPosix) == sizeof(SetupValuesV1::tzPosix) &&
+              sizeof(SetupValues::breaks) == sizeof(SetupValuesV1::breaks), "upgradeV1 copies whole arrays");
 
 namespace {
 bool nameAscii(unsigned char c) {
@@ -96,13 +126,13 @@ bool validYmd(uint32_t ymd) { return validDate((int)(ymd / 10000), (int)(ymd / 1
 care::Schedule schedule(const SetupValues& v) {
   care::Schedule s = care::defaultSchedule();
   if (v.schoolDays != UNSET_DAYS) s.schoolDays = v.schoolDays & 0x7F;
-  // Story-1 bridge: SetupValues still holds ONE start/end pair; it applies to all seven days
-  // (replaced by per-day values in the stored-values story). Same rules as before: an unset side
-  // takes the compiled default, and an invalid pair leaves every day at the defaults.
-  const uint16_t start = v.schoolStartMin != UNSET_MIN ? v.schoolStartMin : s.schoolStartMin[1];
-  const uint16_t end   = v.schoolEndMin   != UNSET_MIN ? v.schoolEndMin   : s.schoolEndMin[1];
-  if (start < end && end <= 1440)
-    for (int d = 0; d < 7; d++) { s.schoolStartMin[d] = start; s.schoolEndMin[d] = end; }   // else all default
+  for (int d = 0; d < 7; d++) {                            // per weekday (D4): the pair, or both compiled
+    const uint16_t start = v.schoolStartMin[d], end = v.schoolEndMin[d];
+    if (start != UNSET_MIN && end != UNSET_MIN && start < end && end <= 1440) {
+      s.schoolStartMin[d] = start;
+      s.schoolEndMin[d] = end;
+    }
+  }
   const uint16_t bed  = v.bedMin  != UNSET_MIN ? v.bedMin  : s.bedtimeMin;
   const uint16_t wake = v.wakeMin != UNSET_MIN ? v.wakeMin : s.wakeMin;
   if (bed < 1440 && wake < 1440 && bed != wake) { s.bedtimeMin = bed; s.wakeMin = wake; }
@@ -260,8 +290,10 @@ FormResult parseForm(const Form& f, const SetupValues& cur, bool netSecured) {
   if (days) {                                            // the optional section was sent: take all of it
     const long d = (*days && strspn(days, "0123456789") == strlen(days)) ? atol(days) : -1;
     v.schoolDays = (d >= 0 && d <= 0x7F) ? (uint8_t)d : UNSET_DAYS;
-    v.schoolStartMin = parseHm(get(f, "start"));
-    v.schoolEndMin = parseHm(get(f, "end"));
+    // Story-3 bridge: the page still posts ONE start/end; it goes to all seven days
+    // (per-day s0..s6/e0..e6 replace it in the setup-page story).
+    const uint16_t start = parseHm(get(f, "start")), end = parseHm(get(f, "end"));
+    for (int d = 0; d < 7; d++) { v.schoolStartMin[d] = start; v.schoolEndMin[d] = end; }
     v.bedMin = parseHm(get(f, "bed"));
     v.wakeMin = parseHm(get(f, "wake"));
     for (int i = 0; i < MAX_BREAKS; i++) {

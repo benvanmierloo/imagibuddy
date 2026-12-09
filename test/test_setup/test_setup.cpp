@@ -1,5 +1,7 @@
 #include <unity.h>
+#include <stddef.h>
 #include <string.h>
+#include "care_config.h"
 #include "core/setup_rules.h"
 
 void setUp(void) {}
@@ -22,15 +24,154 @@ void test_impossible_date_refused(void) {
   TEST_ASSERT_TRUE(setup_rules::validDate(2016, 2, 29));
 }
 
-void test_school_end_before_start_uses_defaults(void) {
+// D4: each weekday's pair falls back on its own. Tue 15:00-08:00 is invalid -> compiled times
+// on Tuesday only; Wed 08:30-12:00 is kept; the unset days keep the defaults.
+void test_school_end_before_start_falls_back_per_day(void) {
   setup_rules::SetupValues v = setup_rules::emptyValues();
-  v.schoolStartMin = 15 * 60;
-  v.schoolEndMin = 8 * 60;
+  v.schoolStartMin[2] = 15 * 60; v.schoolEndMin[2] = 8 * 60;          // Tuesday: end before start
+  v.schoolStartMin[3] = 8 * 60 + 30; v.schoolEndMin[3] = 12 * 60;     // Wednesday: half day
+  const care::Schedule s = setup_rules::schedule(v), d = care::defaultSchedule();
+  TEST_ASSERT_EQUAL_UINT16(8 * 60 + 30, s.schoolStartMin[3]);
+  TEST_ASSERT_EQUAL_UINT16(12 * 60, s.schoolEndMin[3]);
+  for (int w = 0; w < 7; w++) {
+    if (w == 3) continue;
+    TEST_ASSERT_EQUAL_UINT16(d.schoolStartMin[w], s.schoolStartMin[w]);
+    TEST_ASSERT_EQUAL_UINT16(d.schoolEndMin[w], s.schoolEndMin[w]);
+  }
+  TEST_ASSERT_EQUAL_UINT16(CARE_SCHOOL_START_MIN, s.schoolStartMin[2]);
+  TEST_ASSERT_EQUAL_UINT16(CARE_SCHOOL_END_MIN, s.schoolEndMin[2]);
+}
+
+void test_all_unset_equals_default_schedule(void) {
+  const care::Schedule s = setup_rules::schedule(setup_rules::emptyValues()), d = care::defaultSchedule();
+  TEST_ASSERT_EQUAL_UINT8(d.schoolDays, s.schoolDays);
+  for (int w = 0; w < 7; w++) {
+    TEST_ASSERT_EQUAL_UINT16(setup_rules::UNSET_MIN, setup_rules::emptyValues().schoolStartMin[w]);
+    TEST_ASSERT_EQUAL_UINT16(setup_rules::UNSET_MIN, setup_rules::emptyValues().schoolEndMin[w]);
+    TEST_ASSERT_EQUAL_UINT16(d.schoolStartMin[w], s.schoolStartMin[w]);
+    TEST_ASSERT_EQUAL_UINT16(d.schoolEndMin[w], s.schoolEndMin[w]);
+  }
+  TEST_ASSERT_EQUAL_UINT16(d.bedtimeMin, s.bedtimeMin);
+  TEST_ASSERT_EQUAL_UINT16(d.wakeMin, s.wakeMin);
+}
+
+// --- D3: the v1 -> v2 settings upgrade (a real child's saved settings) ---
+static setup_rules::SetupValuesV1 filledV1() {
+  setup_rules::SetupValuesV1 o;
+  memset(&o, 0, sizeof(o));
+  o.lang = 1;                                                          // EN
+  strcpy(o.childName, "Chlo\xC3\xAB");
+  o.birthYear = 2015; o.birthMonth = 6; o.birthDay = 21;
+  strcpy(o.ssid, "home-net");
+  strcpy(o.pass, "secret123");
+  strcpy(o.tzIana, "Europe/Amsterdam");
+  strcpy(o.tzPosix, "CET-1CEST,M3.5.0,M10.5.0/3");
+  o.lat100 = 5237; o.lon100 = 490;                                     // not the Brussels default
+  o.schoolDays = 0x3E;                                                 // Mon-Fri
+  o.schoolStartMin = 8 * 60 + 15; o.schoolEndMin = 15 * 60 + 45;
+  o.bedMin = 20 * 60 + 30; o.wakeMin = 6 * 60 + 45;
+  o.breaks[0] = {20261219, 20270103};
+  return o;
+}
+
+void test_upgrade_v1_copies_every_field(void) {
+  const setup_rules::SetupValuesV1 o = filledV1();
+  const setup_rules::SetupValues v = setup_rules::upgradeV1(o);
+  TEST_ASSERT_EQUAL_UINT8(1, v.lang);
+  TEST_ASSERT_EQUAL_STRING("Chlo\xC3\xAB", v.childName);
+  TEST_ASSERT_EQUAL_UINT16(2015, v.birthYear);
+  TEST_ASSERT_EQUAL_UINT8(6, v.birthMonth);
+  TEST_ASSERT_EQUAL_UINT8(21, v.birthDay);
+  TEST_ASSERT_EQUAL_STRING("home-net", v.ssid);
+  TEST_ASSERT_EQUAL_STRING("secret123", v.pass);
+  TEST_ASSERT_EQUAL_STRING("Europe/Amsterdam", v.tzIana);
+  TEST_ASSERT_EQUAL_STRING("CET-1CEST,M3.5.0,M10.5.0/3", v.tzPosix);
+  TEST_ASSERT_EQUAL_INT16(5237, v.lat100);
+  TEST_ASSERT_EQUAL_INT16(490, v.lon100);
+  TEST_ASSERT_EQUAL_HEX8(0x3E, v.schoolDays);
+  TEST_ASSERT_EQUAL_UINT16(20 * 60 + 30, v.bedMin);
+  TEST_ASSERT_EQUAL_UINT16(6 * 60 + 45, v.wakeMin);
+  TEST_ASSERT_EQUAL_UINT32(20261219, v.breaks[0].from);
+  TEST_ASSERT_EQUAL_UINT32(20270103, v.breaks[0].to);
+  for (int i = 1; i < setup_rules::MAX_BREAKS; i++) TEST_ASSERT_EQUAL_UINT32(0, v.breaks[i].from);
+  for (int w = 0; w < 7; w++) {
+    TEST_ASSERT_EQUAL_UINT16(8 * 60 + 15, v.schoolStartMin[w]);
+    TEST_ASSERT_EQUAL_UINT16(15 * 60 + 45, v.schoolEndMin[w]);
+  }
+  // Mechanically: the bytes before the school times and from bedMin on are identical.
+  TEST_ASSERT_EQUAL_MEMORY(&o, &v, offsetof(setup_rules::SetupValuesV1, schoolStartMin));
+  TEST_ASSERT_EQUAL_MEMORY(&o.bedMin, &v.bedMin, sizeof(o) - offsetof(setup_rules::SetupValuesV1, bedMin));
+  // ... and the effective schedule is 08:15-15:45 on every school day.
+  const care::Schedule s = setup_rules::schedule(v);
+  TEST_ASSERT_EQUAL_HEX8(0x3E, s.schoolDays);
+  for (int w = 0; w < 7; w++) {
+    TEST_ASSERT_EQUAL_UINT16(8 * 60 + 15, s.schoolStartMin[w]);
+    TEST_ASSERT_EQUAL_UINT16(15 * 60 + 45, s.schoolEndMin[w]);
+  }
+}
+
+void test_upgrade_v1_unset_stays_unset(void) {
+  setup_rules::SetupValuesV1 o = filledV1();
+  o.schoolStartMin = o.schoolEndMin = setup_rules::UNSET_MIN;
+  const setup_rules::SetupValues v = setup_rules::upgradeV1(o);
+  for (int w = 0; w < 7; w++) {
+    TEST_ASSERT_EQUAL_UINT16(setup_rules::UNSET_MIN, v.schoolStartMin[w]);
+    TEST_ASSERT_EQUAL_UINT16(setup_rules::UNSET_MIN, v.schoolEndMin[w]);
+  }
   const care::Schedule s = setup_rules::schedule(v), d = care::defaultSchedule();
   for (int w = 0; w < 7; w++) {
     TEST_ASSERT_EQUAL_UINT16(d.schoolStartMin[w], s.schoolStartMin[w]);
     TEST_ASSERT_EQUAL_UINT16(d.schoolEndMin[w], s.schoolEndMin[w]);
   }
+}
+
+// A raw 280-byte v1 body built at the literal v1 offsets (not offsetof: that would be circular),
+// as an on-device blob holds it (little-endian, like the ESP32).
+static void put16(uint8_t* b, size_t at, uint16_t x) { b[at] = (uint8_t)x; b[at + 1] = (uint8_t)(x >> 8); }
+static void put32(uint8_t* b, size_t at, uint32_t x) { for (int i = 0; i < 4; i++) b[at + i] = (uint8_t)(x >> (8 * i)); }
+
+void test_upgrade_v1_byte_exact_fixture(void) {
+  uint8_t raw[280];
+  memset(raw, 0, sizeof(raw));
+  raw[0] = 0;                                              // lang NL
+  memcpy(raw + 1, "Mila", 5);                              // childName[25]
+  raw[26] = 3; raw[27] = 14; put16(raw, 28, 2016);         // birthMonth, birthDay, birthYear
+  memcpy(raw + 30, "wifi", 5);                             // ssid[33]
+  memcpy(raw + 63, "password1", 10);                       // pass[65]
+  memcpy(raw + 128, "Europe/Brussels", 16);                // tzIana[41]
+  memcpy(raw + 169, "CET-1CEST,M3.5.0,M10.5.0/3", 27);     // tzPosix[48]
+  put16(raw, 218, (uint16_t)5085); put16(raw, 220, (uint16_t)435);   // lat100, lon100
+  raw[222] = 0x3E;                                         // schoolDays
+  put16(raw, 224, 495); put16(raw, 226, 945);              // school 08:15-15:45
+  put16(raw, 228, 1230); put16(raw, 230, 405);             // bed 20:30, wake 06:45
+  put32(raw, 232, 20261219); put32(raw, 236, 20270103);    // breaks[0]
+  put32(raw, 272, 20270701); put32(raw, 276, 20270831);    // breaks[5] (the last 8 bytes)
+  setup_rules::SetupValuesV1 o;
+  static_assert(sizeof(raw) == sizeof(o), "v1 body is 280 B");
+  memcpy(&o, raw, sizeof(o));
+  const setup_rules::SetupValues v = setup_rules::upgradeV1(o);
+  TEST_ASSERT_EQUAL_UINT8(0, v.lang);
+  TEST_ASSERT_EQUAL_STRING("Mila", v.childName);
+  TEST_ASSERT_EQUAL_UINT8(3, v.birthMonth);
+  TEST_ASSERT_EQUAL_UINT8(14, v.birthDay);
+  TEST_ASSERT_EQUAL_UINT16(2016, v.birthYear);
+  TEST_ASSERT_EQUAL_STRING("wifi", v.ssid);
+  TEST_ASSERT_EQUAL_STRING("password1", v.pass);
+  TEST_ASSERT_EQUAL_STRING("Europe/Brussels", v.tzIana);
+  TEST_ASSERT_EQUAL_STRING("CET-1CEST,M3.5.0,M10.5.0/3", v.tzPosix);
+  TEST_ASSERT_EQUAL_INT16(5085, v.lat100);
+  TEST_ASSERT_EQUAL_INT16(435, v.lon100);
+  TEST_ASSERT_EQUAL_HEX8(0x3E, v.schoolDays);
+  for (int w = 0; w < 7; w++) {
+    TEST_ASSERT_EQUAL_UINT16(495, v.schoolStartMin[w]);
+    TEST_ASSERT_EQUAL_UINT16(945, v.schoolEndMin[w]);
+  }
+  TEST_ASSERT_EQUAL_UINT16(1230, v.bedMin);
+  TEST_ASSERT_EQUAL_UINT16(405, v.wakeMin);
+  TEST_ASSERT_EQUAL_UINT32(20261219, v.breaks[0].from);
+  TEST_ASSERT_EQUAL_UINT32(20270103, v.breaks[0].to);
+  TEST_ASSERT_EQUAL_UINT32(20270701, v.breaks[5].from);
+  TEST_ASSERT_EQUAL_UINT32(20270831, v.breaks[5].to);
 }
 
 void test_no_stored_birthday_means_none(void) {
@@ -98,6 +239,7 @@ void test_save_form_errors_and_unchanged_password(void) {
   TEST_ASSERT_TRUE(r.holiday);
   TEST_ASSERT_EQUAL_UINT8(6, r.v.birthMonth);
   TEST_ASSERT_EQUAL_UINT16(setup_rules::UNSET_MIN, r.v.bedMin);                 // no schedule sent: kept unset
+  for (int w = 0; w < 7; w++) TEST_ASSERT_EQUAL_UINT16(setup_rules::UNSET_MIN, r.v.schoolStartMin[w]);
 }
 
 // D13: a short press does nothing, 4 s opens settings on release, 10 s opens the erase screen at once.
@@ -121,7 +263,11 @@ int main(int, char**) {
   RUN_TEST(test_dutch_name_accepted);
   RUN_TEST(test_emoji_and_long_names_refused);
   RUN_TEST(test_impossible_date_refused);
-  RUN_TEST(test_school_end_before_start_uses_defaults);
+  RUN_TEST(test_school_end_before_start_falls_back_per_day);
+  RUN_TEST(test_all_unset_equals_default_schedule);
+  RUN_TEST(test_upgrade_v1_copies_every_field);
+  RUN_TEST(test_upgrade_v1_unset_stays_unset);
+  RUN_TEST(test_upgrade_v1_byte_exact_fixture);
   RUN_TEST(test_christmas_break_across_new_year);
   RUN_TEST(test_posix_tz_syntax);
   RUN_TEST(test_sky_city_lookup);

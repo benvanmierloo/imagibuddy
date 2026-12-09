@@ -9,16 +9,24 @@
 namespace {
 const char*   NS = "setup";
 const char*   KEY = "cfg";
-const uint8_t MAGIC = 0x53, VERSION = 1;
+const uint8_t MAGIC = 0x53, VERSION = 2, VERSION_V1 = 1;
 enum : uint8_t { F_COMPLETE = 1 << 0, F_HOLIDAY = 1 << 1, F_SEEDED = 1 << 2 };
 
-struct SettingsV1 {
+// The live blob (per-day-school-times D3): per-weekday school times.
+struct SettingsV2 {
   uint8_t magic, version, flags, pad;
   setup_rules::SetupValues v;
 };
-static_assert(sizeof(SettingsV1) == 284, "settings v1 layout is fixed (on-device blobs): bump VERSION to change it");
+static_assert(sizeof(SettingsV2) == 308, "settings v2 layout is fixed (on-device blobs): bump VERSION to change it");
 
-SettingsV1 s_blob;
+// FROZEN: the v1 blob (one school window for all days), only read at boot and upgraded.
+struct SettingsV1 {
+  uint8_t magic, version, flags, pad;
+  setup_rules::SetupValuesV1 v;
+};
+static_assert(sizeof(SettingsV1) == 284, "settings v1 layout is frozen (on-device blobs)");
+
+SettingsV2 s_blob;
 bool s_present = false;
 
 bool write() {
@@ -38,32 +46,56 @@ bool setFlag(uint8_t f, bool on) {
   s_blob.flags = on ? (s_blob.flags | f) : (s_blob.flags & ~f);
   return s_blob.flags == was ? true : write();
 }
+
+void reset() {
+  s_blob = {};
+  s_blob.v = setup_rules::emptyValues();
+  s_present = false;
+}
 }  // namespace
 
 namespace settings {
 
+// Reads the blob: a v2 blob as is, or a 284 B v1 blob converted in RAM (D3). Writes nothing:
+// the next save()/flag change stores v2. The v2 blob is read straight into s_blob (no second
+// 308 B copy on the stack); only the v1 path uses a 284 B local.
 void begin() {
-  s_blob = {};
-  s_blob.v = setup_rules::emptyValues();
-  s_present = false;
+  reset();
+  bool upgraded = false;
   Preferences p;
   if (p.begin(NS, true)) {               // read-only open fails cleanly when the namespace is new
-    SettingsV1 b;
     const size_t len = p.getBytesLength(KEY);
-    if (len == sizeof(b) && p.getBytes(KEY, &b, sizeof(b)) == sizeof(b) && b.magic == MAGIC &&
-        b.version == VERSION) {
-      b.v.childName[sizeof(b.v.childName) - 1] = 0;   // never trust a stored string's terminator
-      b.v.ssid[sizeof(b.v.ssid) - 1] = 0;
-      b.v.pass[sizeof(b.v.pass) - 1] = 0;
-      b.v.tzIana[sizeof(b.v.tzIana) - 1] = 0;
-      b.v.tzPosix[sizeof(b.v.tzPosix) - 1] = 0;
-      s_blob = b;
-      s_present = true;
-    } else if (len) {
-      Serial.printf("[setup] settings: unknown blob (%u B) ignored\n", (unsigned)len);
+    if (len == sizeof(SettingsV2)) {
+      s_present = p.getBytes(KEY, &s_blob, sizeof(s_blob)) == sizeof(s_blob) && s_blob.magic == MAGIC &&
+                  s_blob.version == VERSION;
+    } else if (len == sizeof(SettingsV1)) {
+      SettingsV1 b1;
+      if (p.getBytes(KEY, &b1, sizeof(b1)) == sizeof(b1) && b1.magic == MAGIC && b1.version == VERSION_V1) {
+        // The RAM header is v2 at once: setFlag() writes s_blob as it stands, and a v1-stamped
+        // 308 B blob would be ignored next boot (= a wiped device).
+        s_blob.magic = MAGIC;
+        s_blob.version = VERSION;
+        s_blob.flags = b1.flags;           // complete, holiday, seeded
+        s_blob.pad = 0;
+        s_blob.v = setup_rules::upgradeV1(b1.v);
+        s_present = upgraded = true;
+      }
+    }
+    if (!s_present) {
+      reset();                             // a rejected read may have left bytes in s_blob
+      if (len) Serial.printf("[setup] settings: unknown blob (%u B) ignored\n", (unsigned)len);
     }
     p.end();
   }
+  if (s_present) {
+    setup_rules::SetupValues& v = s_blob.v;   // never trust a stored string's terminator
+    v.childName[sizeof(v.childName) - 1] = 0;
+    v.ssid[sizeof(v.ssid) - 1] = 0;
+    v.pass[sizeof(v.pass) - 1] = 0;
+    v.tzIana[sizeof(v.tzIana) - 1] = 0;
+    v.tzPosix[sizeof(v.tzPosix) - 1] = 0;
+  }
+  if (upgraded) Serial.println("[setup] settings: v1 upgraded");
   if (!s_present) Serial.println("[setup] settings: none");
   else
     Serial.printf("[setup] settings: complete=%d seeded=%d lang=%s network=%s\n", complete(), seeded(),

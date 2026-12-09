@@ -29,7 +29,7 @@ This change touches `main.cpp` and `docs/architecture.md`, which `battery-awaren
 
 ## 2. Stored values v2 and the v1 upgrade
 
-- [ ] 2.1 Change `setup_rules` (design D3, D4):
+- [x] 2.1 Change `setup_rules` (design D3, D4):
   - Freeze the current layout as `SetupValuesV1`, with `static_assert(sizeof == 280)`.
   - `SetupValues` gets `schoolStartMin[7]`/`schoolEndMin[7]`.
   - `emptyValues()` sets every day to UNSET.
@@ -37,13 +37,13 @@ This change touches `main.cpp` and `docs/architecture.md`, which `battery-awaren
   - `schedule()` falls back per day.
 
   Verify: it compiles under `env:native`.
-- [ ] 2.2 Change `io/settings.cpp` (design D3):
+- [x] 2.2 Change `io/settings.cpp` (design D3):
   - `VERSION = 2`, with a new static assert on the v2 blob size.
   - `begin()` also accepts a 284 B v1 blob and converts it with `upgradeV1()`, keeping its flags and string-terminator hygiene. It logs `[setup] settings: v1 upgraded`.
   - Nothing is written at boot.
 
   Verify: `bun compile` succeeds.
-- [ ] 2.3 Add to `test/test_setup`:
+- [x] 2.3 Add to `test/test_setup`:
   - **Upgrade.** A filled `SetupValuesV1` (name, Wi-Fi, tz, mask 0x3E, 08:15–15:45, bed/wake, one break) upgrades with every field equal and 08:15–15:45 on all seven days. UNSET start/end stays UNSET on all days.
   - **Per-day fallback.** Update the existing "end before start" test: Tuesday 15:00–08:00 and Wednesday 08:30–12:00 give Tuesday at the compiled times and Wednesday at 08:30–12:00.
   - **All unset.** Unset values equal `defaultSchedule()` on every day.
