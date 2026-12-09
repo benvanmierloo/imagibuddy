@@ -14,12 +14,13 @@ q() { name="$1"; shift; "$S" --scale 2 --frames 40 --name Oreo --needs 90,75,60,
 
 # Home: the Grove after eight good-care days (flowers, pond, swing, treehouse, the ball), six stars today.
 q home            --room 2 --grove-days 8 --ball --stars 6
-q picker          --room 2 --picker-names
+q picker          --picker-badges
 
 # The five rooms (the Grove is home above).
 q room_bedroom    --room 0 --not-now 5
 q room_bathroom   --room 1 --not-now 4
 q room_kitchen    --room 3 --needs 40,30,60,80
+q wish            --room 2 --grove-days 3 --wish drink --needs 90,25,60,80
 q room_games      --room 4
 
 # The grove grows: a new grove, then three good-care days (flowers and a pond), and the night.
@@ -31,19 +32,22 @@ q grove_night     --room 2 --grove-days 8 --ball --stars 6 --night --emotion sle
 q egg             --egg 70
 q namepad         --namepad Oreo
 q gift            --room 2 --grove-days 5 --ball --stage 4 --gift 4 --burst star
+q style           --room 2 --grove-days 5 --ball --stage 4 --gift 32 --banner "Oreo houdt van snoepjes!"
 q bath            --room 1 --emotion dirty --bath 60,170,120 --needs 90,75,60,20
 q bedtime         --room 0 --night --bedtime lay
 q sick            --room 1 --emotion sick --needs 20,40,30,10
+q plug            --room 2 --grove-days 3 --ball --stars 3 --wish plug
 
 # Games.
 q catch           --catch --frames 90
 q memory          --memory 3 --memory-flip 0
+q trick           --room 2 --grove-days 5 --ball --trick flip --trick-t 400
 
 # Special days: the child's birthday (in English).
 q birthday        --room 2 --grove-days 2 --lang en --date 6-12 --birthday 6-12 --child Lotte --banner "Happy birthday, Lotte!"
 
-# Every other animal in its own grove.
-for pair in giraffe:George groundhog:Hank flamingo:Frances cheetah:Spot duck:Waddles dragon:Draco; do
+# Every animal in its own grove.
+for pair in panda:Oreo giraffe:George groundhog:Hank flamingo:Frances cheetah:Spot duck:Waddles dragon:Draco; do
   sp="${pair%%:*}"
   "$S" --scale 2 --frames 40 --species "$sp" --name "${pair#*:}" --needs 90,75,60,80 --room 2 --grove-days 5 --ball --stars 2 \
     --shot "$OUT/sp_$sp.png" > /dev/null
