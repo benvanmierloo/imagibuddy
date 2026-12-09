@@ -1293,12 +1293,15 @@ static void eggTick(uint32_t now) {
     egg::wobble(now);
     Serial.printf("[life] egg cracks %u (warmth %u)\n", crack, r.warmth);
   }
-  // Save progress: on each crack and every ~5 points (the throttled save::tick does the write).
-  if (crack != crackBefore || r.warmth >= s_eggSavedW + 5 || full) {
+  // Save progress: on each crack, every ~5 points, and once on reaching full (the throttled save::tick
+  // does the write; a full egg waiting in the dark must not re-mark it every step).
+  if (crack != crackBefore || r.warmth >= s_eggSavedW + 5 || (full && s_eggSavedW < 100)) {
     s_eggSavedW = r.warmth;
     save::markLifeDirty();
   }
-  if (full) hatchNow(now);
+  // The hatching moment is meant to be seen (banner, sparkle, then naming): a full egg on a dark timer
+  // wake waits, warm, and hatches on the first lit pass (the touch that lights the screen).
+  if (full && !s_dark) hatchNow(now);
 }
 
 static void animalsFace();   // the animals button's face (with the room bars, below)
