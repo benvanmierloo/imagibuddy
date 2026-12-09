@@ -68,11 +68,11 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
   Verify:
   - with `=` at 3900 the picker shows a green battery with 3 steps, and at 3655 a red one with 1 step;
   - a tap on it does nothing;
-  - with `=` off on USB only, no icon shows;
+  - with `=` off on USB only, the icon shows the charger's reading (green), with no warning (accepted, see below);
   - `[heap]` after the picker closes matches before it opened.
 - [x] 4.3 Check the look: a sim shot of the picker with `-DBATTERY_FAKE_MV=3900` and `=3655`, if the sim builds the picker, or a device photo. Verify: the row fits within 320 px, with the icon centred on the buttons' height and clear of the gear.
   - *Note (2026-12-08):* the sim shots (`--picker-battery`) and the device geometry log pass: the row is 200 px, or 290 px with "more", the icon is centred on y 215.5, and it sits 10 px clear of the gear. Still for the maintainer: a finger tap on the icon (the synthetic tap passed) and the colours on the real panel.
-  - *Open decision (2026-12-08):* with no cell fitted, this board reads 4060–4126 mV over USB with a small spread (see 7.2), so the level is Ok and the picker shows a green battery. That breaks the spec scenario "USB only → no icon" and the verify bullet above. Tightening the spread limit won't separate the two cases. The maintainer chooses: accept it and reword the scenario, or detect USB some other way (e.g. the IO35 mod). This blocks the archive, not the device.
+  - *Decided (2026-12-09): accepted, and the spec scenario "USB only" is reworded.* With no cell fitted, this board reads 4060–4126 mV over USB with a small spread (see 7.2), so the level is Ok and the picker shows a green battery. That breaks the spec scenario "USB only → no icon" and the verify bullet above. Tightening the spread limit won't separate the two cases. The maintainer chooses: accept it and reword the scenario, or detect USB some other way (e.g. the IO35 mod). This blocks the archive, not the device.
 - [x] 4.4 Docs: in `docs/architecture.md` §6 invariant 10 (the picker), mention the battery in the bottom row and that it is rebuilt with the picker. Verify: the doc matches `buildPicker()`.
 
 ## 5. The red blink

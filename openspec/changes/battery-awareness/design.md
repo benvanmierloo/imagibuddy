@@ -123,7 +123,7 @@ The `DEBUG_KEYS` key `=` cycles a fake cell voltage (`B` is taken: it closes the
 
 ## Risks / Trade-offs
 
-- **[USB without a cell may read plausibly.]** The TP4054's no-battery output could average to a steady ~4.2 V, so the device would show "Battery 100%" on bench USB. → That is harmless, since it never warns. The device check (tasks) logs USB-only spreads and tightens the spread limit if needed.
+- **[USB without a cell may read plausibly.]** The TP4054's no-battery output could average to a steady ~4.2 V, so the device would show "Battery 100%" on bench USB. → That is harmless, since it never warns. The device check (tasks) logs USB-only spreads and tightens the spread limit if needed. *Checked 2026-12-09:* this board reads 4060–4126 mV with a small spread over USB with no cell, so it reads Ok and the picker shows a green battery. The maintainer accepted that.
 - **[Readings under load read low.]** A lit screen plus a busy CPU sags the cell, maybe 50–100 mV, so a child playing sees the plug a little early. → The 3-in-a-row rule and the +5 point exit stop flapping. Dark-wake readings correct it. The thresholds are tunable constants.
 - **[Charging hides low.]** Plugging in lifts the reading past the exit margins within minutes, so the plug stops while the cell is still low. → That is acceptable and arguably right: the child did what was asked.
 - **[The empty threshold vs the LDO.]** Under about 3.4 V the ME6217 can no longer hold 3.3 V. The ESP32 ADC uses its internal reference, so readings stay valid, but the margin before brown-out is small. → 3450 mV is checked on the device in the drain test. Raise it if a brown-out reset happens first.

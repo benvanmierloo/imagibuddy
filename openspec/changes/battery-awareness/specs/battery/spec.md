@@ -71,7 +71,7 @@ The animal picker SHALL show a small battery icon in its bottom row, next to its
 
 #### Scenario: USB only
 - **WHEN** the device runs from USB with no battery connected and the picker is open
-- **THEN** no battery icon shows
+- **THEN** the icon may show a full green battery, because the charger's output reads like a charged cell, and no warning follows
 
 #### Scenario: While charging
 - **WHEN** the device is plugged in and charging
