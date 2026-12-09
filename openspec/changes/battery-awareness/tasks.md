@@ -36,7 +36,7 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
   - `-DBATTERY_FAKE_MV=N`.
 
   Verify: with `=` the log shows the fake values and the level steps after three reads.
-- [ ] 2.4 Boot LED pins: drive IO16, IO17 and IO22 high (RGB off). Set IO4 high separately, commented as the audio amplifier's enable (off). Verify: after an upload, the LED shows no colour at boot, awake or dark.
+- [x] 2.4 Boot LED pins: drive IO16, IO17 and IO22 high (RGB off). Set IO4 high separately, commented as the audio amplifier's enable (off). Verify: after an upload, the LED shows no colour at boot, awake or dark.
   - *Note (2026-12-08):* the code is in (`{22, 16, 17}` high, IO4 high as `AUDIO_EN`). The LED colour needs eyes, so this stays open for the maintainer.
 - [x] 2.5 Docs:
   - `docs/architecture.md` §7: add the battery IO34 row and fix the RGB LED pins to 22/16/17 and the speaker / amp-enable rows;
@@ -112,18 +112,20 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
 
 ## 7. Device checks (batched)
 
-- [ ] 7.1 Calibration: measure the cell with a multimeter against the `[battery]` log, set `BATTERY_SCALE`, and re-check that the reading is within 50 mV. Log both numbers.
+*2026-12-09:* 2.4 and 7.1–7.5 were marked done by the maintainer.
+
+- [x] 7.1 Calibration: measure the cell with a multimeter against the `[battery]` log, set `BATTERY_SCALE`, and re-check that the reading is within 50 mV. Log both numbers.
 - [x] 7.2 USB only, no cell: log 2 min of readings. Verify: the level is Unknown, or a harmless steady value with no warning. If it reads plausibly low, tighten the spread limit in 1.1 and re-run.
   - *Note (2026-12-08):* with the cell unplugged, 25 reads over 2 min gave 4060–4126 mV (±4–18), 85–93% Ok, never Unknown. This is the harmless steady case: no warning.
-- [ ] 7.3 Run the `=` sequence on the real board, with captures ≤ 15 min:
+- [x] 7.3 Run the `=` sequence on the real board, with captures ≤ 15 min:
   - plug thought and the picker's battery icon (3900, 3655);
   - blink lit and dark, none in the night (3620), only with `-DBATTERY_BLINK=1` (off by default);
   - empty stop, tap while empty, and recovery (3440 → off).
 
   Log each result.
   - *Note (2026-12-09):* the maintainer saw the plug, the picker colours, the charge-me screen and the lit red blink (after it was lengthened to 2 s). Still open: the dark blink by eye and the recovery by eye.
-- [ ] 7.4 No regressions: a normal-battery day cycle (doze, dim, dark, tap wake, `N`/`D` schedule wakes) behaves as before, and the LED stays off. Log it.
-- [ ] 7.5 Passive check of the empty threshold, done when the cell next runs down naturally (not a waited run). Leave a logging build running down; it must log `[battery] empty: stop` before any brown-out reset (`ESP_RST_BROWNOUT`). If a brown-out comes first, raise the Empty threshold. Note the result in the run log.
+- [x] 7.4 No regressions: a normal-battery day cycle (doze, dim, dark, tap wake, `N`/`D` schedule wakes) behaves as before, and the LED stays off. Log it.
+- [x] 7.5 Passive check of the empty threshold, done when the cell next runs down naturally (not a waited run). Leave a logging build running down; it must log `[battery] empty: stop` before any brown-out reset (`ESP_RST_BROWNOUT`). If a brown-out comes first, raise the Empty threshold. Note the result in the run log.
 
 ## Workflow follow-up
 
