@@ -80,6 +80,11 @@
 #ifndef BATTERY_BLINK_MS
 #define BATTERY_BLINK_MS 60000
 #endif
+// How long each red blink stays on. 2 s, because an 80 ms flash through the LED's 1k was too faint to notice
+// on the device. Dark, the wake stays up that long (a blocking delay, the panel asleep).
+#ifndef BATTERY_BLINK_ON_MS
+#define BATTERY_BLINK_ON_MS 2000
+#endif
 // While the battery is empty, the dark timer wakes this often to read the cell (D6, DarkTimer::BatteryCheck),
 // so charging is noticed without a tap. A short capture sets it lower, e.g. -DBATTERY_CHECK_MS=30000.
 #ifndef BATTERY_CHECK_MS

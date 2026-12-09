@@ -77,7 +77,7 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
 
 ## 5. The red blink
 
-- [x] 5.1 Add the awake blink (design D5). While the level is VeryLow or Empty and the blink is allowed (outside the night window; with an unknown clock, not while the pet sleeps for the night), pulse IO22 low for 80 ms every 60 s. The loop must not block. Verify: with `=` at 3620 the LED blinks red about once a minute and the log shows `[battery] blink`. With `N` (force night) it stops.
+- [x] 5.1 Add the awake blink (design D5). While the level is VeryLow or Empty and the blink is allowed (outside the night window; with an unknown clock, not while the pet sleeps for the night), pulse IO22 low for 2 s (`BATTERY_BLINK_ON_MS`; first 80 ms, too faint to notice on the device) every 60 s. The loop must not block. Verify: with `=` at 3620 the LED blinks red about once a minute and the log shows `[battery] blink`. With `N` (force night) it stops.
 - [x] 5.2 Add the dark blink: `DarkTimer::Blink` in `darkTimerUs()` at the next minute when the blink is allowed. Its wake pulses IO22, reads the battery and sleeps again, while the normal pass still charges care. Verify: dark with `=` at 3620, the log shows `[power] timer ... (blink)` and a red blink each minute, the screen stays dark, and nothing changes at 3900.
 - [x] 5.3 Update `docs/architecture.md` §3 Power: the blink wake, the battery read on every dark wake, and that the LED is the only light allowed while dark. Verify: the doc matches the `DarkTimer` names in the code.
   - *Note (2026-12-08):* 5.1 and 5.2 pass in the log, with `BATTERY_BLINK_MS=20000`: `[battery] blink` lit, `[power] timer … (blink)` dark with no backlight, none under `N`, none at 3900. That the LED is red only, brief, and off in between needs eyes, under 7.3. Known side effect: bubble turns advance on silent wake passes (existing behaviour, now once a minute while very low).
@@ -119,6 +119,7 @@ Device checks are short serial captures (≤ 15 min), driven by the new `=` debu
   - empty stop, tap while empty, and recovery (3440 → off).
 
   Log each result.
+  - *Note (2026-12-09):* the maintainer saw the plug, the picker colours, the charge-me screen and the lit red blink (after it was lengthened to 2 s). Still open: the dark blink by eye and the recovery by eye.
 - [ ] 7.4 No regressions: a normal-battery day cycle (doze, dim, dark, tap wake, `N`/`D` schedule wakes) behaves as before, and the LED stays off. Log it.
 - [ ] 7.5 Passive check of the empty threshold, done when the cell next runs down naturally (not a waited run). Leave a logging build running down; it must log `[battery] empty: stop` before any brown-out reset (`ESP_RST_BROWNOUT`). If a brown-out comes first, raise the Empty threshold. Note the result in the run log.
 

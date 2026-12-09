@@ -91,10 +91,10 @@ The one new string is `ChargeMe` ("Laad me op!" / "Charge me!"), within the exis
 
 The blink is allowed when `level ∈ {VeryLow, Empty}`, the time is outside the night window by the kept clock, and, if the clock is unknown, `!pet.nightSleeping()`.
 
-- **Awake.** Every 60 s, IO22 goes low for 80 ms, timed off `millis()` in the loop and not blocking.
-- **Dark.** `darkTimerUs()` offers a new `DarkTimer::Blink` at the next minute when the blink is allowed. The wake pass sees `why == Blink`: it pulses IO22 for 80 ms (a blocking `delay` is fine, the panel is asleep), reads the battery, and sleeps. The normal pass still charges care, as for any timer wake.
+- **Awake.** Every 60 s, IO22 goes low for 2 s (`BATTERY_BLINK_ON_MS`), timed off `millis()` in the loop and not blocking.
+- **Dark.** `darkTimerUs()` offers a new `DarkTimer::Blink` at the next minute when the blink is allowed. The wake pass sees `why == Blink`: it pulses IO22 for 2 s (a blocking `delay` is fine, the panel is asleep), reads the battery, and sleeps. The normal pass still charges care, as for any timer wake.
 
-All four LED pins are driven high at boot, IO22 included. IO4 is set separately, commented as "audio amp off". The pads keep their level through light sleep. The cost is one ~30 ms wake a minute, only while very low and outside the night.
+All four LED pins are driven high at boot, IO22 included. IO4 is set separately, commented as "audio amp off". The pads keep their level through light sleep. The cost is one ~2 s wake a minute (the blink is 2 s: 80 ms was too faint on the device), only while very low and outside the night.
 
 *Alternative.* Leaving the LED lit continuously while dark: at about 1–2 mA it drains a near-empty cell faster, and a steady light at night is worse.
 

@@ -191,7 +191,7 @@ screen
     returns, before anything is lit (a resting finger's unconfirmed laps at most once a second);
   - **the red blink is the only light allowed while dark** (battery-awareness D5): while the level is VeryLow or
     Empty and `battBlinkAllowed()` (outside the night window as fed to the animals, `pet.night()`, so `N`/`D`
-    count; with the clock unknown, not while `pet.nightSleeping()`), IO22 goes low for 80 ms every
+    count; with the clock unknown, not while `pet.nightSleeping()`), IO22 goes low for `BATTERY_BLINK_ON_MS` (2 s) every
     `BATTERY_BLINK_MS` (`[battery] blink`). One tick, `battBlinkTick`, in the loop after the flags refresh: lit it
     starts the pulse and ends it on a later pass; on a silent dark wake pass it pulses with a blocking `delay`
     (the panel sleeps). `darkTimerUs()` offers `DarkTimer::Blink` at the next blink under the same predicate, so

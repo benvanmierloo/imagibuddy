@@ -1826,14 +1826,13 @@ static void battFakeStep() {
 
 // --- the red blink (battery-awareness D5) ---
 // IO22 is the RGB LED's red (common anode: low = lit). While the blink is allowed it goes low for
-// BLINK_PULSE_MS every BATTERY_BLINK_MS: lit, from the loop without blocking (low now, high on a later
+// BATTERY_BLINK_ON_MS every BATTERY_BLINK_MS: lit, from the loop without blocking (low now, high on a later
 // pass); dark, on the silent pass of the wake that DarkTimer::Blink arms, as one blocking pulse (the panel
 // sleeps). ONE tick consumes it (the loop, after the flags refresh, so a bedtime edge wake never blinks
 // into the night) and darkTimerUs offers it under the same battBlinkAllowed(): an overdue offer is always
 // consumed. The pads keep their level through light sleep: the dark point drives the pin high before it
 // sleeps or restarts, a shutdown handler does on every esp_restart(), and a boot does first thing (setup).
 static const uint8_t LED_RED = 22;
-static const uint32_t BLINK_PULSE_MS = 80;
 static uint32_t s_blinkNextAt = 0;   // millis() of the next blink; held at now while not allowed (due at once)
 static uint32_t s_blinkOnAt   = 0;   // millis() the lit pulse began (0 = none)
 // Very low or empty, and not the night: by the kept clock, the night window as fed to the animals
@@ -1851,7 +1850,7 @@ static void battLedOff() {
 static void battLedOffAtRestart() { gpio_set_level((gpio_num_t)LED_RED, 1); }   // esp_register_shutdown_handler
 static void battBlinkTick(uint32_t now, bool blocking) {
   if (s_blinkOnAt) {                                   // a lit pulse: end it on time, or at once when disallowed
-    if (now - s_blinkOnAt >= BLINK_PULSE_MS || !battBlinkAllowed()) battLedOff();
+    if (now - s_blinkOnAt >= BATTERY_BLINK_ON_MS || !battBlinkAllowed()) battLedOff();
     return;
   }
   if (!battBlinkAllowed()) { s_blinkNextAt = now; return; }
@@ -1859,7 +1858,7 @@ static void battBlinkTick(uint32_t now, bool blocking) {
   s_blinkNextAt = now + BATTERY_BLINK_MS;
   Serial.println("[battery] blink");
   digitalWrite(LED_RED, LOW);
-  if (blocking) { delay(BLINK_PULSE_MS); battLedOff(); }
+  if (blocking) { delay(BATTERY_BLINK_ON_MS); battLedOff(); }
   else s_blinkOnAt = now ? now : 1;
 }
 

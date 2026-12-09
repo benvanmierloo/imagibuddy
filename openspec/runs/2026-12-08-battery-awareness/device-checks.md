@@ -503,3 +503,17 @@ This was captured on the final `-DDEBUG_KEYS` build at `0472113`, with the cell 
 ```
 
 There was no `[battery] blink`, no `battery check` timer and no charge-me screen. The LED, and a full day cycle with the `N`/`D` schedule wakes, still need the maintainer (7.4).
+
+## 2026-12-09: the maintainer watching the board (cell fitted, USB in)
+
+**With the cell fitted** the board reads 4131–4138 mV (±6–8), 93–94% Ok. That is the charger's voltage while USB is in.
+
+**The `=` sequence, watched** (test build `-DBATTERY_READ_MS=5000 -DBATTERY_BLINK_MS=15000 -DBATTERY_CHECK_MS=30000`):
+- the picker went 4 steps green → 3 steps green (3900) → 1 step orange → 1 step red (3655, Low on the 3rd read);
+- `[bubble] plug` showed at VeryLow;
+- 3440 gave `[battery] empty: stop` → `charge me: 4002 ms` → backlight 0;
+- each BOOT press while empty read three times (`empty: charge-me screen (asked)`) and showed the charge-me screen for 4.0 s again;
+- the `=` sent while dark and empty was lost: serial doesn't wake light sleep, so recovery wasn't repeated here (it is logged in group 6 (d));
+- no dark blink while empty: this boot had no NTP and the pet was in its offline nap, which holds the blink by design.
+
+**The red LED.** The maintainer saw nothing with the 80 ms pulse, front or back. A pin diagnostic (temporary, not committed) lit each pin in turn and then IO22 alone for 10 s: **IO22 is red**, and IO16 and IO17 give green and blue, as the schematic says. The pulse was too faint, so it is now **2 s** (`BATTERY_BLINK_ON_MS`). The maintainer **saw the 2 s red blink** at 3620 (lit, every 15 s in the test build).
