@@ -25,6 +25,13 @@ void addMinutes(uint32_t minutes);         // the powered-on counter (loop's min
 // minutes after midnight), else the powered-on count from the last known day. Never steps back. The
 // clock's anchor is saved lazily (tick).
 uint16_t today(bool clockKnown, int64_t localMinutes, int dayStartMin);
+// DEBUG_KEYS '&': move the grove day on by one for good, as if a day passed: the clock's last returned day + 1,
+// saved at once. dayNow never returns less than that, whatever the clock says, so it never steps back and
+// survives a restart; the real day only moves on again once the calendar (or the powered-on count) passes it.
+// Call today() first, so the last day is current. Returns the new day.
+#ifdef DEBUG_KEYS
+uint16_t debugNextDay();
+#endif
 void writeNow();                           // persist at once (an event)
 void flushIfDirty();                       // persist now if anything changed (before dark, before a restart)
 void tick(uint32_t now);                   // the counter's throttled write (<= once / 15 min)

@@ -78,6 +78,14 @@ uint16_t grove_save::today(bool clockKnown, int64_t localMinutes, int dayStartMi
   return d;
 }
 
+#ifdef DEBUG_KEYS
+uint16_t grove_save::debugNextDay() {
+  if (s_rec.clock.lastDay < grove::DAY_MAX) s_rec.clock.lastDay++;
+  writeNow();
+  return s_rec.clock.lastDay;
+}
+#endif
+
 void grove_save::writeNow() {
   prefs.putBytes("grove", &s_rec, sizeof(s_rec));
   s_lazy = false;

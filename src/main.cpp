@@ -12,6 +12,8 @@
 #include "io/play_save.h"
 #include "io/grove_save.h"
 #include "io/wardrobe_save.h"
+#include "io/today_save.h"
+#include "core/today.h"
 #include "core/grove.h"
 #include "core/herd.h"
 #include "anim/engine.h"
@@ -2692,6 +2694,76 @@ static void groveScore(const char* why) {
   stars::set(grove::countToday(grove_save::rec(slot), today));
 }
 
+// --- the day's surprise (fresh-days-and-wardrobe D1, D4, D5; daily-surprises) ---
+// The rules are core/today (pure); the record is io/today_save. The day is the grove day (groveToday: 03:00 to
+// 03:00, the powered-on count without a clock, never steps back). The active animal's day is rolled over and
+// its scene and idea fixed the first time that day is seen: lit (a dark timer wake is nobody looking), hatched
+// and named (an egg or an unnamed pet has no surprise). Polled from loop() at most once a second, so boot, a
+// swap, the naming and the day change need no call sites of their own. Nothing shows it yet (stories 6-9).
+//
+// Which surprise pictures exist: a visitor or an idea without one is never picked (design Risks: the code
+// ships before the art). Stories 6 (ideas) and 7 (visitors) fill these in; index = Scene / Idea value - 1.
+static const lv_image_dsc_t* const VISITOR_ICON[today::VISITOR_COUNT] = {
+  nullptr,  // butterfly
+  nullptr,  // ladybug
+  nullptr,  // snail
+  nullptr,  // bird
+  nullptr,  // hedgehog
+  nullptr,  // frog
+};
+static const lv_image_dsc_t* const IDEA_ICON[today::IDEA_MAX] = {
+  nullptr,         // pond
+  nullptr,         // swing
+  nullptr,         // treehouse
+  &icon_book,      // book
+  &icon_catch,     // Catch
+  &icon_memory,    // Memory
+  nullptr,         // bath (a bathtub, never the soap wish)
+  nullptr,         // cuddle (a hug, never a heart)
+};
+
+static uint8_t visitorIconMask() {
+  uint8_t m = 0;
+  for (int i = 0; i < today::VISITOR_COUNT; i++) if (VISITOR_ICON[i]) m |= (uint8_t)(1u << i);
+  return m;
+}
+
+static uint8_t ideaIconMask() {
+  uint8_t m = 0;
+  for (int i = 0; i < today::IDEA_MAX; i++) if (IDEA_ICON[i]) m |= (uint8_t)(1u << i);
+  return m;
+}
+
+static uint32_t s_todayNextAt = 0;
+
+// `force`: now, not at most once a second (the '&' debug key).
+static void todayLook(uint32_t now, bool force) {
+  if (!force && (int32_t)(now - s_todayNextAt) < 0) return;
+  s_todayNextAt = now + 1000;
+  const int slot = activeSpeciesIndex();
+  if (slot < 0 || slot >= CARE_SLOTS) return;
+  const life::LifeRec& lr = activeLife();
+  if (lr.kind != (uint8_t)life::Kind::Hatched || !life::named(lr)) {
+    if (force) Serial.printf("[today] %s: no surprise (not hatched and named)\n", activeSpecies().name);
+    return;
+  }
+  today::TodayRec& r = today_save::rec(slot);
+  const uint16_t day = groveToday();
+  if (r.scene && day <= r.day) return;            // fixed, and the same open day
+  const uint16_t goodDays = grove_save::rec(slot).goodDays;
+  const uint8_t visitors = today::ALL_VISITORS /* the biome's Biome::visitors: story 7 */ & visitorIconMask();
+  const uint8_t ideas = today::ideaMask(grove::shows(grove::UNLOCK_POND, goodDays),
+                                        grove::shows(grove::UNLOCK_SWING, goodDays),
+                                        grove::shows(grove::UNLOCK_TREEHOUSE, goodDays)) & ideaIconMask();
+  const uint16_t before = r.day;
+  if (!today::look(r, day, (uint8_t)slot, today::sceneMask(visitors), ideas)) return;
+  today_save::commit();
+  char why[32];
+  if (before && before != r.day) snprintf(why, sizeof(why), "roll-over from day %u", (unsigned)before);
+  else snprintf(why, sizeof(why), "first look");   // a fresh record, or the open day not fixed yet
+  today_save::log(slot, why);
+}
+
 // The Grove's bar is on screen (page shown, bar visible, scene not covered).
 static bool groveBarShown() { return s_starsObj && !lv_obj_has_flag(s_starsObj, LV_OBJ_FLAG_HIDDEN) && !s_pickerOpen; }
 
@@ -3755,6 +3827,15 @@ void setup() {
     Serial.println("[wardrobe] new lives -> every animal fresh");
   }
   for (int i = 0; i < speciesCount(); i++) wardrobe_save::log(i, save::lifeRec(i).gifts, "boot");
+  // The day's surprise (fresh-days-and-wardrobe D1): own NVS key "today", after the wardrobe. The active
+  // animal's day is looked at from loop() (todayLook), once the grove record (the day) is loaded and lit.
+  today_save::begin();
+  if (save::lifeFresh()) {
+    for (int i = 0; i < speciesCount(); i++) today_save::clear(i);
+    today_save::commit();
+    Serial.println("[today] new lives -> every animal fresh");
+  }
+  for (int i = 0; i < speciesCount(); i++) today_save::log(i, "boot");
   // The herd (every-animal-alive D7): every hatched animal but the active one, from its saved block, and
   // only then attached to the save (a herd never loaded is never written over a block). After
   // restoreLife (a fresh life may switch the active animal to the panda), before lifeRefreshAll (it
@@ -3993,6 +4074,8 @@ void loop() {
         life::clear(save::lifeRec(i), i == findSpecies("panda") ? life::Kind::Egg : life::Kind::Unstarted);
       for (int i = 0; i < speciesCount(); i++) wardrobe_save::clear(i);   // a new life owns no piece yet
       wardrobe_save::commit();
+      for (int i = 0; i < speciesCount(); i++) today_save::clear(i);      // nor a day's surprise
+      today_save::commit();
       save::markLifeDirty();
       save::writeLifeNow();
       Serial.println("[life] DEBUG: reset to fresh (panda=egg); restarting");
@@ -4142,6 +4225,13 @@ void loop() {
         grove_view::setScenery(shownU && s_mode != Mode::Catch);
         Serial.printf("[grove] DEBUG: unlocks %s\n", shownU ? "shown" : "hidden");
       }
+      else if (c == '&') {                    // +1 grove day for good (stars, good-care day and "today" roll over; 'g' is the life day)
+        groveToday();                         // the clock's last day current first
+        const uint16_t d = grove_save::debugNextDay();
+        Serial.printf("[grove] DEBUG: +1 grove day -> day %u\n", (unsigned)d);
+        groveScore("day");
+        todayLook(now, true);
+      }
       else if (c == '+') {                    // +1 good-care day for the active animal, reveal pending (story 7's unlocks)
         grove::GroveState& g = grove_save::rec(activeSpeciesIndex());
         if (g.goodDays < grove::DAY_MAX) g.goodDays++;
@@ -4261,6 +4351,7 @@ void loop() {
     lifeMinuteTick(mins);
   }
   s_wakePass = false;
+  if (!s_dark && s_idle.stage() != power::Stage::Dark) todayLook(now, false);   // the day's surprise: roll over and fix at the first lit look
 
   // The battery while lit (D2); a dark wake already read it at the top of this pass.
   if (!s_dark && (int32_t)(now - s_battNextAt) >= 0) readBattery();
