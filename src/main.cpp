@@ -19,6 +19,7 @@
 #include "render/display.h"
 #include "render/frame_prof.h"
 #include "ui/namepad.h"
+#include "ui/wardrobe.h"   // the wardrobe panel (fresh-days-and-wardrobe D8): built on open, like the keypad
 #include "rig/face_icon.h"   // picker tiles: each species' face from its parts
 #include "core/care.h"
 #include "core/power.h"
@@ -181,8 +182,9 @@ static void clearOldBookStamps(uint32_t now) {
 // the picker opens only in Normal. Catch and Memory are "game modes": the care clock is frozen
 // (D5) by advancing lastTick without feeding pet.update. The per-mode enter/exit hooks (bath
 // sponge, blanket, games) are added by their own groups inside modeExit/modeEnter. (The play menu's
-// panel is gone: the Games corner's buttons start the games, grove-and-rooms D3.)
-enum class Mode : uint8_t { Normal, Bath, Bedtime, Catch, Memory };
+// panel is gone: the Games corner's buttons start the games, grove-and-rooms D3.) Wardrobe (fresh-days-and-wardrobe
+// D8) is the wardrobe panel: the needs keep running, and the party, reveal, bubbles and flourish wait (all need Normal).
+enum class Mode : uint8_t { Normal, Bath, Bedtime, Catch, Memory, Wardrobe };
 static Mode s_mode = Mode::Normal;
 static bool inGameMode() { return s_mode == Mode::Catch || s_mode == Mode::Memory; }
 static Rect petBox() { return Rect{(int16_t)spriteX(), (int16_t)spriteY(), (int16_t)spriteW(), (int16_t)spriteH()}; }
@@ -216,7 +218,10 @@ static bool viewPinned();
 static bool navAllowed();   // the one room-change predicate (D2); the shortcuts gate on it too
 static void autoRoom(int room, const char* why, bool logSame);
 static int s_gameRoom = rooms::GROVE;   // the room a game was started from: it ends there (D8, D4b)
+static void wardrobeOpen();     // the wardrobe panel (fresh-days-and-wardrobe D8): defined with applyStatus
+static void wardrobeClosed();
 static void modeExit(Mode m) {   // hide the mode's objects, restore the scene (filled in by groups 3-7)
+  if (m == Mode::Wardrobe) wardrobeClosed();
   if (m == Mode::Bath) { bath::stop(); actionbar::setLatched(ui::BTN_CLEAN, false); }
   if (m == Mode::Bedtime) { bedtime::close(); actionbar::setLatched(ui::BTN_BEDTIME, false); }
   if (m == Mode::Catch || m == Mode::Memory) {   // the game shell: bring the care controls and the scenery back (D5)
@@ -242,6 +247,7 @@ static void modeEnter(Mode m) {  // show the mode's objects
     bedtime::open(millis(), stagePetBox());
     actionbar::setLatched(ui::BTN_BEDTIME, true);
   }
+  if (m == Mode::Wardrobe) wardrobeOpen();
   if (m == Mode::Catch || m == Mode::Memory) {   // the game shell (D5): the whole screen, the care clock frozen in loop()
     s_gameRoom = rooms::current();               // the room it started from (the Games corner's buttons): it ends there
     Serial.printf("[rooms] game from room %d\n", s_gameRoom);
@@ -1730,6 +1736,50 @@ static void buildPicker() {
   lv_obj_center(s_pkSwapping);
 }
 
+// --- the wardrobe (fresh-days-and-wardrobe D8) ---
+// BTN_WARDROBE opens Mode::Wardrobe: ui/wardrobe builds its panel on lv_layer_top() and deletes it on close,
+// so it costs heap only while open. A tap on a tile wears the piece at once (with its pop) and saves `worn`.
+// It closes on its button, on dark or a swap (both leave every mode), when the pet falls asleep or leaves,
+// and after 60 s without a touch. The free heap is logged before open, at open and after close.
+static const uint32_t WARDROBE_IDLE_MS = 60000;
+static uint8_t s_wrHeapLog = 0;   // lvglPass()es until the closed panel's heap is logged (it is deleted async)
+
+// The button's "now" (spec "The wardrobe button"): a hatched animal that owns a piece, at home (not away or at
+// school) and awake. Not petAsleep(): its doze flag would pale the button on every idle doze.
+static bool wardrobeAllowed() {
+  const life::LifeRec& r = activeLife();
+  return !s_eggOn && r.kind == (uint8_t)life::Kind::Hatched && life::ownedMask(r.gifts, activeWardrobe()) != 0 &&
+         pet.presence() == Presence::Home && !pet.napping() && !pet.nightSleeping() && !pet.stageNapping();
+}
+
+static void onWardrobeChoose(life::Piece p) {
+  life::WardrobeRec& w = activeWardrobe();
+  const uint8_t v = p == life::Piece::None ? life::WORN_NOTHING : (uint8_t)p;
+  if (w.worn != v) { w.worn = v; wardrobe_save::commit(); }   // an explicit choice, even of the auto piece
+  gift::wear(p, millis(), true);
+  Serial.printf("[wardrobe] %s chose %u\n", activeSpecies().name, (unsigned)p);
+  wardrobe_save::log(activeSpeciesIndex(), activeLife().gifts, "chosen");
+}
+
+static void onWardrobeClose() {
+  Serial.println("[wardrobe] close (button)");
+  setMode(Mode::Normal);
+}
+
+static void wardrobeOpen() {
+  Serial.printf("[wardrobe] heap %u before open\n", (unsigned)ESP.getFreeHeap());
+  wardrobe::open(activeLife().gifts, activeWardrobe(), activeWornPiece(), tr(TextId::AgeFmt), onWardrobeChoose,
+                 onWardrobeClose);
+  Serial.printf("[wardrobe] heap %u open: %s, %d tiles on %d page(s), worn %u\n", (unsigned)ESP.getFreeHeap(),
+                activeSpecies().name, wardrobe::tileCount(), wardrobe::pages(), (unsigned)activeWornPiece());
+}
+
+static void wardrobeClosed() {
+  wardrobe::close();
+  s_bookHolding = false;          // the panel covered BOOK: a touch held there is not a picker hold
+  s_wrHeapLog = 2;                // the async delete runs in the next lvglPass(); log after it
+}
+
 // --- the room bars' state (grove-and-rooms D3): the status line, and the "not now" buttons ---
 // The old context button's four actions each have a room now: call-home in the Grove (away page),
 // medicine in the Bathroom, bedtime in the Bedroom, the snack in the Kitchen. Medicine is offered while
@@ -1738,6 +1788,7 @@ static void buildPicker() {
 static void applyStatus() {
   actionbar::setAvailable(ui::BTN_MEDS, pet.sick());
   actionbar::setAvailable(ui::BTN_BEDTIME, pet.night() && !pet.tucked());
+  actionbar::setAvailable(ui::BTN_WARDROBE, wardrobeAllowed());
   actionbar::setMarker(s_herd.othersNeedCare(pet.night()));   // the animals button's dot (every-animal-alive D9): another animal needs care
   static int statusShown = -1;
   const Presence at = pet.presence();
@@ -3306,6 +3357,7 @@ static const ActionDef ACTIONS[] = {
   {ui::BTN_MEDS,    &icon_medicine, theme::PEACH,     false, actionbar::onPage(rooms::BATHROOM)},  // not now while well
   {ui::BTN_BEDTIME, &icon_moon,     theme::PEACH,     false, actionbar::onPage(rooms::BEDROOM)},   // not now outside the night window / tucked in
   {ui::BTN_BOOK,    &icon_book,     theme::SUN,       false, actionbar::onPage(rooms::BEDROOM)},   // tap reads, hold opens the picker
+  {ui::BTN_WARDROBE, &icon_hanger,  theme::LAVENDER,  false, actionbar::onPage(rooms::BEDROOM)},   // opens the wardrobe; not now without a piece / asleep / away
   {ui::BTN_CATCH,   &icon_catch,    theme::MINT,      false, actionbar::onPage(rooms::GAMES)},
   {ui::BTN_MEMORY,  &icon_memory,   theme::SKY_CANDY, false, actionbar::onPage(rooms::GAMES)},
   {ui::BTN_QUICK,   &icon_ball,     theme::PLAY_PINK, false, actionbar::onPage(rooms::GAMES)},     // the short play rotation
@@ -3467,6 +3519,7 @@ static void onButton(lv_event_t* e) {
   // not bedtime yet; a moon: already tucked in; a heart: I feel fine). No bath end, nothing else.
   if (!actionbar::available((uint8_t)b)) {
     actionbar::nudge((uint8_t)b);
+    if (b == ui::BTN_WARDROBE) { Serial.printf("[bar] %d not now (wardrobe)\n", b); return; }   // no picture: a pale wardrobe opens nothing
     const lv_image_dsc_t* why = b == ui::BTN_MEDS ? &icon_p_heart : pet.night() && pet.tucked() ? &icon_moon : &icon_sun;
     if (pet.presence() == Presence::Home && pet_view::visible()) fx::say(why);
     Serial.printf("[bar] %d not now (%s)\n", b, why == &icon_p_heart ? "heart" : why == &icon_moon ? "moon" : "sun");
@@ -3474,6 +3527,10 @@ static void onButton(lv_event_t* e) {
   }
   if (b == ui::BTN_BEDTIME) {                          // opens bedtime (blanket + lamp, D4); pressing it again closes it
     setMode(s_mode == Mode::Bedtime ? Mode::Normal : Mode::Bedtime);
+    return;
+  }
+  if (b == ui::BTN_WARDROBE) {                         // the wardrobe (D8); not over a party (its pop would go on behind the panel)
+    if (!s_party.active && !s_eggOn && !namepad::isOpen()) setMode(Mode::Wardrobe);
     return;
   }
   if (b == ui::BTN_ANIMALS) {                          // one tap opens the picker, also while away (not in a mode / for an egg)
@@ -4446,6 +4503,18 @@ void loop() {
     }
   }
   bedtime::showSleeping(home && pet.tucked() && pet.nightSleeping(), stagePetBox());   // the blanket stays on a tucked-in sleeper
+  // The wardrobe (D8): closes when the pet leaves or falls asleep, on dark, and after 60 s without a touch.
+  if (s_mode == Mode::Wardrobe) {
+    if (s_touchDown) s_modeIdleAt = now;
+    const char* why = !home || s_eggOn ? "left" : !wardrobeAllowed() ? "asleep" : s_dark ? "dark"
+                    : (int32_t)(now - s_modeIdleAt) >= (int32_t)WARDROBE_IDLE_MS ? "idle" : nullptr;   // wrap-safe, as above
+    if (why) {
+      Serial.printf("[wardrobe] close (%s)\n", why);
+      setMode(Mode::Normal);
+    } else {
+      wardrobe::tick(now);         // a locked tile's wiggle
+    }
+  }
 
   // The games run on their own tick (the care clock is frozen): they end on their own when the round is over.
 #ifdef DEBUG_KEYS
@@ -4528,6 +4597,8 @@ void loop() {
   actionbar::tick(now);           // a resting button's wiggle (loop clock; no lv_anim)
   stars::tick(now);               // an earned star's slot twinkle (loop clock)
   lvglPass();                     // input (button events) + render what changed (nothing while dark)
+  if (s_wrHeapLog && --s_wrHeapLog == 0)   // the closed wardrobe's panel is gone by now (deleted async)
+    Serial.printf("[wardrobe] heap %u closed\n", (unsigned)ESP.getFreeHeap());
 
   delay(s_loopDelay);
 }

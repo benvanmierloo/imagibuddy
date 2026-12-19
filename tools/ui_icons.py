@@ -32,6 +32,8 @@ ICONS = [
     ("moon", "moon", 20, 20), ("treat", "treat", 20, 20), ("gear", "gear", 20, 20),
     # grove-and-rooms: the Games corner's catch / memory buttons, and the "not bedtime yet" bubble
     ("catch", "catch", 20, 20), ("memory", "memory", 20, 20), ("sun", "sun", 20, 20),
+    # fresh-days-and-wardrobe D8: the Bedroom's wardrobe button
+    ("hanger", "hanger", 20, 20),
     # need icons: tummy / drink / fun / clean, in the top bar (12) and the bubble (16)
     ("need_hunger_12", "bowl", 12, 12), ("need_thirst_12", "drop", 12, 12),
     ("need_fun_12", "ball", 12, 12), ("need_clean_12", "soap", 12, 12),

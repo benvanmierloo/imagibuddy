@@ -24,6 +24,7 @@
 #include "ui/egg.h"
 #include "ui/namepad.h"
 #include "ui/gift.h"
+#include "ui/wardrobe.h"
 #include "ui/bath.h"
 #include "ui/bedtime.h"
 #include "ui.h"                    // ui::Btn: the action ids
@@ -178,6 +179,7 @@ const ActionDef SIM_ACTIONS[] = {
   {ui::BTN_MEDS,    &icon_medicine, theme::PEACH,     false, actionbar::onPage(rooms::BATHROOM)},
   {ui::BTN_BEDTIME, &icon_moon,     theme::PEACH,     false, actionbar::onPage(rooms::BEDROOM)},
   {ui::BTN_BOOK,    &icon_book,     theme::SUN,       false, actionbar::onPage(rooms::BEDROOM)},
+  {ui::BTN_WARDROBE, &icon_hanger,  theme::LAVENDER,  false, actionbar::onPage(rooms::BEDROOM)},
   {ui::BTN_CATCH,   &icon_catch,    theme::MINT,      false, actionbar::onPage(rooms::GAMES)},
   {ui::BTN_MEMORY,  &icon_memory,   theme::SKY_CANDY, false, actionbar::onPage(rooms::GAMES)},
   {ui::BTN_QUICK,   &icon_ball,     theme::PLAY_PINK, false, actionbar::onPage(rooms::GAMES)},
@@ -400,6 +402,7 @@ void tick(const RigInput& in0) {
     if (s_rig.anchors(a)) fx::burst(fx::Particle::Spark, a.headX, a.headY + 20, 4, 70);
   }
   gift::tick(in.now_ms);
+  wardrobe::tick(in.now_ms);
   if (s_scene) { ui::setPhase(in.now_ms); ui::animateScenery(); grove_view::tick(in.now_ms); }
   decor::tick(in.now_ms, true);
   fx::tick(in.now_ms);
@@ -722,6 +725,23 @@ void showPickerBattery(int mv, bool more) {
   lv_obj_get_coords(row, &a);
   printf("[sim] picker battery: %d mV -> %d%% %s: %d steps %s; row x %d..%d (%d px)%s\n", mv, mon.percent(), battery::levelName(mon.level()), steps,
          battery::toneName(tone), (int)a.x1, (int)a.x2, (int)lv_area_get_width(&a), more ? " (with more)" : "");
+}
+
+void showWardrobe(uint8_t gifts, int milestones, int ideas, int page, int worn) {
+  life::WardrobeRec w = {};
+  w.milestone = (uint8_t)(milestones < 0 ? 0 : milestones > life::MILESTONES ? life::MILESTONES : milestones);
+  w.msPieces = life::milestonePiecesEarned(0, w.milestone);
+  w.ideasDone = (uint16_t)(ideas < 0 ? 0 : ideas);
+  if (worn >= 0) w.worn = worn == 0 ? life::WORN_NOTHING : (uint8_t)worn;
+  const life::Piece on = life::wornPiece(gifts, w);
+  gift::wear(on, 0, false);
+  wardrobe::open(gifts, w, on, tr(TextId::AgeFmt),
+                 [](life::Piece p) { gift::wear(p, lv_tick_get(), true); printf("[sim] wardrobe: wear %u\n", (unsigned)p); },
+                 []() { wardrobe::close(); printf("[sim] wardrobe: closed\n"); });
+  wardrobe::showPage(page);
+  if (s_scene) rooms::setNavVisible(false);   // as main.cpp: Mode::Wardrobe turns the room tabs off (navAllowed)
+  printf("[sim] wardrobe: gifts 0x%02X milestones %u ideas %u: %d tiles, page %d of %d, worn %u\n", gifts, w.milestone,
+         w.ideasDone, wardrobe::tileCount(), page + 1, wardrobe::pages(), (unsigned)on);
 }
 
 void showNamepad(const char* prefill, bool accents) {

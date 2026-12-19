@@ -444,8 +444,27 @@ def pumpkin():
     save(im, "pumpkin")
 
 
+# ----------------------------------------------------------------- fresh-days-and-wardrobe (20 px)
+def hanger():
+    """The wardrobe button: a candy coat hanger (a gold hook over a pink triangle with a round bar)."""
+    im, d = canvas(20, 20)
+    d.arc(box(7.6, 0.9, 12.4, 5.7), 160, 380, fill=SUN_D, width=int(1.9 * K))     # the hook: dark edge ...
+    d.arc(box(7.6, 0.9, 12.4, 5.7), 160, 380, fill=SUN, width=int(0.9 * K))       # ... and its gold core
+    d.line(S((12.3, 4.0), (10, 7.2)), fill=SUN_D, width=int(1.9 * K))
+    d.line(S((12.3, 4.0), (10, 7.2)), fill=SUN, width=int(0.9 * K))
+    body = [(10, 7.0), (1.4, 15.6), (18.6, 15.6)]
+    for w, rr, col in ((2.8, 1.4, PINK_D), (1.6, 0.8, PINK)):                         # dark edge first, then the pink
+        for a, b in ((body[0], body[1]), (body[0], body[2]), (body[1], body[2])):
+            d.line(S(a, b), fill=col, width=int(w * K))
+        for x, y in body:
+            circle(d, x, y, rr, col)
+    circle(d, 10, 7.2, 1.5, PINK, PINK_D, 0.6)                                        # the knot under the hook
+    d.line(S((4.0, 14.6), (8.0, 14.6)), fill=(255, 255, 255, 190), width=int(0.6 * K))   # shine on the bar
+    save(im, "hanger")
+
+
 def main():
-    for f in (bowl, drop, ball, soap, glass, book, house, medicine, moon, gear, treat, catch, memory, sun, particles, cake, pumpkin):
+    for f in (bowl, drop, ball, soap, glass, book, house, medicine, moon, gear, treat, catch, memory, sun, hanger, particles, cake, pumpkin):
         f()
     plug(40, "wish_plug")      # drawn at its own size (wish_* are 40 px; the others are the 20 px sources shown at 40)
     plug(64, "plug_big")

@@ -32,6 +32,8 @@
 //                 [--stage 1..4 [--gift BIT]]   (life stage size: baby kid teen grown; the worn gift: 1 bow 2 star 4 tiara 8 sweatband 16 nightcap 32 chef; default = the stage's own)
 //                 [--piece NAME]   (the worn piece, fresh-days-and-wardrobe D2: none bow star tiara sweatband nightcap chef flowercrown partyhat
 //                                   rainbowband goldcrown sunhat beanie bunnyears headphones feather cherryclip; without --stage: a grown-up)
+//                 [--wardrobe [PAGE]] [--milestones N] [--ideas N]   (the wardrobe panel, fresh-days-and-wardrobe D8: page 1.. (default 1),
+//                                   N milestones (0..4) and N ideas come true; the gifts follow --stage (default 4) / --gift, --piece = the choice)
 //                 [--width F]   (body width from weight, 0.85..1.25, 1.0 = as cut; combines with --baby / --stage)
 //                 [--egg WARMTH]   (the egg screen, hatch-and-grow: cracks at 33 / 66 / 90)
 //                 [--bath PCT[,X,Y]] [--burst-at X,Y]   (the sponge bath bar + sponge + bubbles; --burst-at puts the --burst particles at the finger)
@@ -200,6 +202,7 @@ int main(int argc, char** argv) {
   bool plug = false;                                 // --wish plug: the battery's plug in the same bubble
   const char *hudName = nullptr, *hudAge = nullptr, *hudBadge = nullptr, *sayText = nullptr, *banners[5];
   int eggWarmth = -1, stage = 0, giftBit = -1, piece = -1;
+  int wardrobePage = -1, milestones = 0, ideas = 0;   // --wardrobe [PAGE] (0-based here), --milestones, --ideas
   float bodyWidth = 0.f;
   int bathPct = -1, bathX = 160, bathY = 120, burstAtX = -1, burstAtY = -1;
   int bedtime = 0;                                  // 1 = bedtime open, 2 = the blanket already laid
@@ -271,6 +274,12 @@ int main(int argc, char** argv) {
         return 2;
       }
     }
+    else if (!strcmp(a, "--wardrobe")) {
+      wardrobePage = 0;
+      if (i + 1 < argc && strncmp(argv[i + 1], "--", 2)) { wardrobePage = atoi(argv[++i]) - 1; if (wardrobePage < 0) return usage(a); }
+    }
+    else if (!strcmp(a, "--milestones")) { if (!(v = next()) || (milestones = atoi(v)) < 0 || milestones > 4) return usage(a); }
+    else if (!strcmp(a, "--ideas")) { if (!(v = next()) || (ideas = atoi(v)) < 0) return usage(a); }
     else if (!strcmp(a, "--width")) { if (!(v = next()) || (bodyWidth = (float)atof(v)) <= 0.f) return usage(a); }
     else if (!strcmp(a, "--away")) away = true;
     else if (!strcmp(a, "--night")) night = true;
@@ -382,7 +391,7 @@ int main(int argc, char** argv) {
   if (emotion) app::setEmotion(emotion);
   if (baby) app::setBaby(true, 0, true);
   if (bodyWidth > 0.f) app::setBodyWidth(bodyWidth);
-  if (piece >= 0 && !stage) stage = 4;   // --piece alone: a grown-up wearing it
+  if ((piece >= 0 || wardrobePage >= 0) && !stage) stage = 4;   // --piece / --wardrobe alone: a grown-up
   if (stage)
     app::setStage(stage, piece >= 0     ? (life::Piece)piece
                          : giftBit >= 0 ? life::giftPiece((uint8_t)giftBit)
@@ -429,6 +438,12 @@ int main(int argc, char** argv) {
   if (game) app::showGame(*game ? game : "Catch");
   if (say) app::fxSay(sayText);
   app::setLanguageEn(langEn);
+  if (wardrobePage >= 0) {   // after the stage and the language: the gifts that stage has had, the style gift from --gift (default the tiara)
+    const uint8_t style = giftBit >= life::GIFT_TIARA ? (uint8_t)giftBit : (uint8_t)life::GIFT_TIARA;
+    const uint8_t gifts = stage >= 4 ? (uint8_t)(life::GIFT_BOW | life::GIFT_STAR | style) : stage == 3 ? (uint8_t)(life::GIFT_BOW | life::GIFT_STAR)
+                        : stage == 2 ? (uint8_t)life::GIFT_BOW : (uint8_t)0;
+    app::showWardrobe(gifts, milestones, ideas, wardrobePage, piece);
+  }
   if (bdayM) app::setBirthday(bdayM, bdayD, childName);
   if (dateM) app::setDate(dateM, dateD);   // after the birthday: decorFor reads it
   for (int b = 0; b < nBanners; b++) app::fxBanner(banners[b]);

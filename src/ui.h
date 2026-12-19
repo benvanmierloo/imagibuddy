@@ -74,6 +74,7 @@ enum Btn {
   BTN_BEDTIME, BTN_BOOK,                // Bedroom
   BTN_CATCH, BTN_MEMORY, BTN_QUICK,     // Games corner
   BTN_HOME, BTN_ANIMALS,                // Grove (call-home only while away)
+  BTN_WARDROBE,                         // Bedroom, third (fresh-days-and-wardrobe D8; appended: the ids above keep their numbers)
   BTN_COUNT
 };
 void buildControls(lv_obj_t* screen);   // status line (the action bar is ui/actionbar)

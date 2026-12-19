@@ -43,6 +43,7 @@ medicine when sick). Tapping the bubble or a meter goes to the room that helps.
 | Medicine | Bathroom | cures sickness | not sick (button is pale) |
 | Book | Bedroom | reading; counted books teach tricks | |
 | Bedtime | Bedroom | blanket on, lamp off: asleep, lights out | outside the night window (pale) |
+| Wardrobe | Bedroom | choose what the pet wears (see Wardrobe) | no piece yet, asleep, away or at school (pale) |
 | Play | Games corner, Grove | +25 Fun, −1 weight | |
 | Cuddle | anywhere | rub the pet: +3 Fun per 60 px of rubbing | |
 
@@ -129,6 +130,26 @@ to its **style**:
 Each count is weighted by how often that care normally happens, and the highest wins when the pet grows up.
 Teens show the flourish of the style they're heading for. Spec:
 [life-stages](../openspec/specs/life-stages/spec.md).
+
+## Wardrobe
+
+Each animal keeps every piece it earns, and wears one at a time:
+
+| Pieces | How they are earned |
+|---|---|
+| bow, star clip | the kid and teen parties |
+| tiara, sweatband, nightcap or chef hat | the grown-up party: the style's accessory |
+| flower crown, party hat, rainbow band, golden crown | the milestone parties at days 14, 30, 50 and 100 |
+| sun hat, beanie, bunny ears, headphones, feather, cherry clip | one for every 7 of the day's ideas that come true, in that order |
+
+The wardrobe button in the Bedroom opens a panel under the pet: "nothing", every owned piece, and locked tiles
+for what is still to come (each milestone piece with "?" and its day, the next idea piece with seven dots, filled
+for the ideas done toward it). A tap puts a piece on at once, or "nothing" takes it off; a locked tile only
+wiggles. A new piece from a party or a present goes on at once, over the choice. The choice is saved per animal
+and kept through restarts and swaps; with no choice the pet wears its newest milestone piece, else its newest
+gift. Choosing changes no need, star or point. The wardrobe closes on its button, when the screen goes dark,
+when the pet falls asleep or leaves, and after 60 s without a touch; needs keep running while it is open. Spec:
+[wardrobe](../openspec/specs/wardrobe/spec.md) (synced from the fresh-days-and-wardrobe change when it is archived).
 
 ## Tricks and games
 

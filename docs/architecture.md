@@ -335,7 +335,7 @@ append-only (the blobs index by slot). A factory reset erases the whole NVS.
 1. **core stays hardware-free** — `pet` and `core/*` and `rig/expression` compile under `env:native`; `bun native` is the safety net.
 2. **No species-specific literal outside the descriptor** (paths, geometry, anchors, palette, props).
 3. **Art is compiled in as const LVGL images** (RGB565A8, in flash) by `tools/cut_parts.py`: no filesystem, no PNG decode, no transparency key. Never hand-edit `src/art/*`; fix the cut config or the art and re-cut.
-4. **No direct panel draws** — only the LVGL flush in `render/display.cpp` writes pixels (and only `display::sleep`/`wake`/`on` send panel sleep commands). Objects are created once at boot (the picker, built on open, is the one exception) and only shown/hidden/moved.
+4. **No direct panel draws** — only the LVGL flush in `render/display.cpp` writes pixels (and only `display::sleep`/`wake`/`on` send panel sleep commands). Objects are created once at boot and only shown/hidden/moved; the exceptions are the modal panels built on open and deleted on close (the picker, the naming keypad, the wardrobe).
 5. **One pet writer per frame** by priority `kick > visit > tic > emotion` (AD-5), always through `pet_view` (a grove visit rides the trick overlay: while `pet_view::visiting()` the loop writes no tic or emotion). Every species has a part set (`Species::parts` is non-null); away = `pet_view::setVisible(false)`. The rig's RAM tier lives in the parts arena, which only a species swap rewrites (the picker no longer borrows it). Foreground effects are separate LVGL objects in front of the pet and never touch its parts.
 6. **Custom draw callbacks cull every primitive against the clip area** (`draw::` helpers do); after rewriting a RAM image buffer (the kick ball) `lv_image_cache_drop` + re-set src.
 7. **Heap is tight (no PSRAM)** — no per-frame/per-animation big mallocs; an LVGL assert logs `[lv-assert]` and restarts. The parts arena is allocated first at boot; WiFi/NTP runs before LVGL init (the driver needs ~55 KB; started after LVGL's object tree it failed to init its rx buffers).
@@ -499,7 +499,7 @@ page = `rooms::Room` plus a sixth page for the Grove while the pet is away or at
 
 | Page | Buttons, left to right (`ui::Btn`) | Touch box each |
 |---|---|---|
-| Bedroom (0) | `BTN_BEDTIME` (moon), `BTN_BOOK` (tap reads, hold 0.8 s opens the picker) | 160 x 44 |
+| Bedroom (0) | `BTN_BEDTIME` (moon), `BTN_BOOK` (tap reads, hold 0.8 s opens the picker), `BTN_WARDROBE` (hanger, opens the wardrobe) | 106-107 x 44 |
 | Bathroom (1) | `BTN_CLEAN` (the sponge bath), `BTN_MEDS` | 160 x 44 |
 | Grove (2) | a reserved 224 px strip for the star widget (`reserveLeft`), `BTN_ANIMALS` | 96 x 44 |
 | Kitchen (3) | `BTN_FEED`, `BTN_DRINK` (both rest), `BTN_SNACK` | 106-107 x 44 |
@@ -631,6 +631,23 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   `wornGift` when there are no milestones). A party that gives a piece sets `worn` to it (`life::newestGiven`) and
   commits the `"wardrobe"` blob before the life record. `ui/gift.cpp` draws it procedurally at `petHeadAnchor`
   (`gift::drawPiece`, head units, one culled custom-draw object sized to the piece's `pieceBox`).
+- **The wardrobe** (fresh-days-and-wardrobe D8): `BTN_WARDROBE`, the Bedroom's third button, is not now unless the
+  animal is hatched, owns a piece (`life::ownedMask`), is home and awake (`wardrobeAllowed()`: napping, night sleep
+  and the stage nap count as asleep, the idle doze does not); a pale tap only wiggles it. A tap enters
+  `Mode::Wardrobe`, whose enter/exit build and delete `ui/wardrobe` on `lv_layer_top()`: a full-screen transparent
+  root that absorbs taps and a cream panel over y 136-240, so the pet's head stays in view. `wardrobe::tilesFor`
+  (no LVGL) lists the tiles: "nothing", the owned pieces, the milestone pieces still to come ("?" and `AgeFmt`
+  "dag N"), the next idea piece (seven dots, `ideasDone % 7`, while fewer than six are earned); a new `TileKind`
+  appends there. Eight 60 x 46 tiles a page (each a styled box with one culled custom-draw child calling
+  `gift::drawPiece`, the piece centred by its `pieceBox` and scaled to fit), a close button and a next arrow
+  (drawn, Fredoka has no arrow). A tap on an owned tile calls back into `main.cpp`, which sets `worn`
+  (`WORN_NOTHING` for "nothing"), commits `"wardrobe"` only when it changed and pops the piece on
+  (`gift::wear(p, now, true)`); a locked tile wiggles (whole pixels from `wardrobe::tick`, no `lv_anim`). Every
+  other loop branch that needs Normal (the party, the reveal, bubbles, flourishes, naps, cuddles, room tabs, the
+  picker) waits, and `powerBusy()` holds the idle chain; the needs keep running (only games freeze the clock). It
+  closes on its button, a swap or the dark stop (both leave every mode), when the pet leaves or falls asleep, and
+  after 60 s without a touch (`WARDROBE_IDLE_MS`). Logs: `[wardrobe] heap N before open`, `... open: ...`, and
+  `... closed` one `lvglPass()` after the async delete (the device check: closed within 1 KB of before open).
 - **Egg and hatching (group 2):** `Species::egg` is an `EggLook` (RGB565 base + mark colour + `EggPattern`; the
   six looks live in `src/species/egg_looks.h`). `src/ui/egg.{h,cpp}` is one culled custom-draw object (shell,
   shadow, pattern, shine, cracks) plus the hint label under a full-screen transparent overlay that owns the press;
@@ -904,7 +921,7 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
 - **One pet hit object** (`ui/pethit`) classifies every touch on the pet through `core/play`'s
   `TravelMeter`: a rub is cuddle beats (hearts, +Fun), a short tap is a hop, and in bath mode a rub fills the
   bath bar.
-- **One interaction mode at a time** (`s_mode` in `main.cpp`: Normal, Bath, Bedtime, Catch, Memory; `setMode`
+- **One interaction mode at a time** (`s_mode` in `main.cpp`: Normal, Bath, Bedtime, Catch, Memory, Wardrobe; `setMode`
   exits the old before entering the new). Games freeze the care clock in orchestration (`chargeCare` skips decay
   for `pet` and the herd alike; the tick resets on exit), not in `Pet`.
 - **The Games corner's buttons start the games** (there is no play-menu panel): catch, memory and quick play
