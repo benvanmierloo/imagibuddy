@@ -521,13 +521,13 @@ void setBodyWidth(float w) {
   applyProportions(s_rig.proportionsTarget(), 0, 0);
   printf("[sim] body width %.2f\n", w);
 }
-void setStage(int stage, uint8_t giftBit) {
+void setStage(int stage, life::Piece piece) {
   const life::StageProfile p = life::stageProfile((life::Stage)stage);
   RigProportions rp;
   rp.body = p.body; rp.head = p.head; rp.eye = p.eyeBoost;
   applyProportions(rp, 0, 0);
-  gift::wear(giftBit, 0, false);
-  printf("[sim] stage %d: body %.2f head %.2f gift 0x%02X\n", stage, p.body, p.head, giftBit);
+  gift::wear(piece, 0, false);
+  printf("[sim] stage %d: body %.2f head %.2f piece %u\n", stage, p.body, p.head, (unsigned)piece);
 }
 
 void setAway(bool away) {

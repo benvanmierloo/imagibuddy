@@ -11,6 +11,7 @@
 #include "io/save.h"
 #include "io/play_save.h"
 #include "io/grove_save.h"
+#include "io/wardrobe_save.h"
 #include "core/grove.h"
 #include "core/herd.h"
 #include "anim/engine.h"
@@ -1006,6 +1007,9 @@ static uint8_t  s_eggSavedW = 0;        // warmth at the last "dirty" mark
 static const uint32_t EGG_STEP_MS = 250;   // eggStep cadence; eggStep itself counts at most one tap per EGG_TAP_GAP_MS
 
 static life::LifeRec& activeLife() { return save::lifeRec(activeSpeciesIndex()); }
+static life::WardrobeRec& activeWardrobe() { return wardrobe_save::rec(activeSpeciesIndex()); }
+// The piece the active animal wears (fresh-days-and-wardrobe D2): its choice, else its newest gift.
+static life::Piece activeWornPiece() { return life::wornPiece(activeLife().gifts, activeWardrobe()); }
 
 // Style from care (D10): one counter per care kind, capped per hour (mash-proof). Runtime-only caps,
 // one per species slot. Counts only for a hatched baby/kid/teen (life::noteCare checks).
@@ -1112,7 +1116,7 @@ static void applyStageProfile(uint32_t now) {
   s_bodyScale = p.body;
   pet_view::setBodyWidth(care::bodyWidth(pet.weight()), 0, now);   // this animal's own width, at once
   pet_view::setProportions(p.body, p.head, p.eyeBoost, 0, now);    // (keeps the width just set)
-  gift::wear(r.kind == (uint8_t)life::Kind::Hatched ? life::wornGift(r.gifts) : 0, now, false);
+  gift::wear(r.kind == (uint8_t)life::Kind::Hatched ? activeWornPiece() : life::Piece::None, now, false);
   updateAgeSlot();
 }
 
@@ -1171,10 +1175,20 @@ static void tickParty(uint32_t now) {
   }
   if (s_party.phase == 1 && t >= PARTY_GIFT_AT) {
     const uint8_t earned = life::giftsEarned(r.celebrated, s_party.target, r.style);
+    const uint8_t giftsBefore = r.gifts;
     r.gifts |= earned;
     r.celebrated = s_party.target;
     s_party.active = false;
-    gift::wear(life::wornGift(r.gifts), now, true);
+    // The new gift goes on, whatever was chosen (wardrobe: "a new piece goes on at its party"). The wardrobe
+    // is committed before the life record: a power cut in between leaves an unowned choice (auto) and the
+    // party replays. None = nothing new: the choice stays.
+    life::WardrobeRec& w = activeWardrobe();
+    const life::Piece given = life::newestGiven(giftsBefore, r.gifts, w, w);
+    if (given != life::Piece::None) {
+      w.worn = (uint8_t)given;
+      wardrobe_save::commit();
+    }
+    gift::wear(activeWornPiece(), now, true);
     updateAgeSlot();
     save::markLifeDirty();
     save::writeLifeNow();
@@ -1197,7 +1211,7 @@ static void enterEggScreen(uint32_t now) {
   s_eggSavedW = r.warmth;
   eat.active = play_.active = cln.active = slp.active = s_bubble.active = false;
   fx::clear();
-  gift::wear(0, now, false);
+  gift::wear(life::Piece::None, now, false);
   updateAgeSlot();
   pet_view::setVisible(false);
   actionbar::setVisible(false);
@@ -3616,6 +3630,15 @@ void setup() {
   // BEFORE the catch-up below (which uses the stage's need rate). The catch-up is skipped while
   // the active record is not hatched (task 2.3).
   save::restoreLife(pet);
+  // Wardrobe (fresh-days-and-wardrobe D1): own NVS key "wardrobe", right after the life records. New lives
+  // (no or unknown "life" record) start with a fresh wardrobe too: a new egg owns nothing yet.
+  wardrobe_save::begin();
+  if (save::lifeFresh()) {
+    for (int i = 0; i < speciesCount(); i++) wardrobe_save::clear(i);
+    wardrobe_save::commit();
+    Serial.println("[wardrobe] new lives -> every animal fresh");
+  }
+  for (int i = 0; i < speciesCount(); i++) wardrobe_save::log(i, save::lifeRec(i).gifts, "boot");
   // The herd (every-animal-alive D7): every hatched animal but the active one, from its saved block, and
   // only then attached to the save (a herd never loaded is never written over a block). After
   // restoreLife (a fresh life may switch the active animal to the panda), before lifeRefreshAll (it
@@ -3851,6 +3874,8 @@ void loop() {
     else if (c == 'E') {                  // reset life to fresh: panda = egg, the others unstarted
       for (int i = 0; i < speciesCount(); i++)
         life::clear(save::lifeRec(i), i == findSpecies("panda") ? life::Kind::Egg : life::Kind::Unstarted);
+      for (int i = 0; i < speciesCount(); i++) wardrobe_save::clear(i);   // a new life owns no piece yet
+      wardrobe_save::commit();
       save::markLifeDirty();
       save::writeLifeNow();
       Serial.println("[life] DEBUG: reset to fresh (panda=egg); restarting");
@@ -4036,6 +4061,7 @@ void loop() {
                       r.counters[0], r.counters[1], r.counters[2], r.counters[3], r.style,
                       (unsigned)life::flourishStyle(r), r.gifts, r.stage, (unsigned)pet.stageRateQ8(),
                       (int)pet.stageNapping());
+        wardrobe_save::log(activeSpeciesIndex(), r.gifts, "l");
       }
       else if (c == 'r') {                                 // cycle a forced style flourish: off, sparkly, sporty, sleepyhead, foodie
         s_dbgStyle = s_dbgStyle >= 3 ? -1 : s_dbgStyle + 1;

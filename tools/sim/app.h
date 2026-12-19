@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include "rig/pet_rig.h"
 #include "pet.h"   // Wish
+#include "core/life.h"   // Piece
 
 namespace app {
 
@@ -31,7 +32,7 @@ int emotion();
 
 void setBaby(bool baby, uint32_t now_ms, bool instant);
 void setBodyWidth(float w);                  // body width (weight), 1.0 = as cut; kept across setBaby / setStage
-void setStage(int stage, uint8_t giftBit);   // life stage 1..4 (baby kid teen grown) proportions + the worn gift (0 = none)
+void setStage(int stage, life::Piece piece); // life stage 1..4 (baby kid teen grown) proportions + the worn piece (None = none)
 bool baby();
 void setAway(bool away);               // away = the pet is not drawn
 bool away();

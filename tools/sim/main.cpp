@@ -30,6 +30,8 @@
 //                 [--stars COUNT [--star-sparkle]]   (the Grove's six-star bar, grove-steady-care D6: COUNT gold stars from the left, 6 = full; the newest twinkles; use --page 2 or --room 2)
 //                 [--date M-D] [--birthday M-D] [--child NAME] [--lang nl|en]   (seasons / special days / birthday)
 //                 [--stage 1..4 [--gift BIT]]   (life stage size: baby kid teen grown; the worn gift: 1 bow 2 star 4 tiara 8 sweatband 16 nightcap 32 chef; default = the stage's own)
+//                 [--piece NAME]   (the worn piece, fresh-days-and-wardrobe D2: none bow star tiara sweatband nightcap chef flowercrown partyhat
+//                                   rainbowband goldcrown sunhat beanie bunnyears headphones feather cherryclip; without --stage: a grown-up)
 //                 [--width F]   (body width from weight, 0.85..1.25, 1.0 = as cut; combines with --baby / --stage)
 //                 [--egg WARMTH]   (the egg screen, hatch-and-grow: cracks at 33 / 66 / 90)
 //                 [--bath PCT[,X,Y]] [--burst-at X,Y]   (the sponge bath bar + sponge + bubbles; --burst-at puts the --burst particles at the finger)
@@ -58,6 +60,10 @@ extern "C" void lvAssertHook(void) {
 }
 
 static const int W = 320, H = 240;
+// --piece names, indexed by life::Piece value (append-only, as the enum).
+static const char* const PIECE_NAMES[life::PIECE_COUNT + 1] = {
+  "none", "bow", "star", "tiara", "sweatband", "nightcap", "chef", "flowercrown", "partyhat", "rainbowband",
+  "goldcrown", "sunhat", "beanie", "bunnyears", "headphones", "feather", "cherryclip"};
 
 // ---- headless display ------------------------------------------------------------
 static uint32_t s_fakeMs = 0;
@@ -193,7 +199,7 @@ int main(int argc, char** argv) {
   int dreamIdx = 0, wish = -1;                       // --dream N (Species::dreams index), --wish (a Wish)
   bool plug = false;                                 // --wish plug: the battery's plug in the same bubble
   const char *hudName = nullptr, *hudAge = nullptr, *hudBadge = nullptr, *sayText = nullptr, *banners[5];
-  int eggWarmth = -1, stage = 0, giftBit = -1;
+  int eggWarmth = -1, stage = 0, giftBit = -1, piece = -1;
   float bodyWidth = 0.f;
   int bathPct = -1, bathX = 160, bathY = 120, burstAtX = -1, burstAtY = -1;
   int bedtime = 0;                                  // 1 = bedtime open, 2 = the blanket already laid
@@ -253,6 +259,18 @@ int main(int argc, char** argv) {
     else if (!strcmp(a, "--baby")) baby = true;
     else if (!strcmp(a, "--stage")) { if (!(v = next()) || (stage = atoi(v)) < 1 || stage > 4) return usage(a); }
     else if (!strcmp(a, "--gift")) { if (!(v = next()) || (giftBit = atoi(v)) < 0) return usage(a); }
+    else if (!strcmp(a, "--piece")) {
+      if (!(v = next())) return usage(a);
+      piece = -1;
+      for (int i = 0; i <= life::PIECE_COUNT; i++)
+        if (!strcmp(v, PIECE_NAMES[i])) piece = i;
+      if (piece < 0) {
+        fprintf(stderr, "unknown piece '%s'; one of:", v);
+        for (int i = 0; i <= life::PIECE_COUNT; i++) fprintf(stderr, " %s", PIECE_NAMES[i]);
+        fprintf(stderr, "\n");
+        return 2;
+      }
+    }
     else if (!strcmp(a, "--width")) { if (!(v = next()) || (bodyWidth = (float)atof(v)) <= 0.f) return usage(a); }
     else if (!strcmp(a, "--away")) away = true;
     else if (!strcmp(a, "--night")) night = true;
@@ -364,7 +382,14 @@ int main(int argc, char** argv) {
   if (emotion) app::setEmotion(emotion);
   if (baby) app::setBaby(true, 0, true);
   if (bodyWidth > 0.f) app::setBodyWidth(bodyWidth);
-  if (stage) app::setStage(stage, giftBit >= 0 ? (uint8_t)giftBit : stage == 2 ? 1 : stage == 3 ? 2 : stage == 4 ? 4 : 0);
+  if (piece >= 0 && !stage) stage = 4;   // --piece alone: a grown-up wearing it
+  if (stage)
+    app::setStage(stage, piece >= 0     ? (life::Piece)piece
+                         : giftBit >= 0 ? life::giftPiece((uint8_t)giftBit)
+                         : stage == 2   ? life::Piece::Bow
+                         : stage == 3   ? life::Piece::Star
+                         : stage == 4   ? life::Piece::Tiara
+                                        : life::Piece::None);
   if (away) app::setAway(true);
   if (night) app::setNight(true);
   if (latch >= 0) app::setLatched(latch, true);

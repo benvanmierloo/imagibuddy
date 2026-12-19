@@ -311,8 +311,8 @@ behind `-DDEBUG_KEYS` only.
 
 ## 5. Persistence (AD-8)
 
-NVS namespace `"giraffe"` holds four independently versioned blobs, one feature each (they never
-read or write each other); grown-up settings live in a fifth place:
+NVS namespace `"giraffe"` holds five independently versioned blobs, one feature each (they never
+read or write each other); grown-up settings live in a sixth place:
 
 | Key | Module | Content |
 |---|---|---|
@@ -320,6 +320,7 @@ read or write each other); grown-up settings live in a fifth place:
 | `"life"` | `io/save` | `LIFE_MAGIC = 0x4C`, v1: one record per slot (kind Unstarted/Egg/Hatched, stage, celebrated, egg warmth, name, style counters, gifts; 40 B each). |
 | `"play"` | `io/play_save` | `PLAY_MAGIC = 0x50`, v2 (36 B): per slot play points, learned-trick bitmask (seven bits), best catch count, counted books. A v1 record (28 B, no books) migrates once on load (`[play] v1 -> v2`, books 0); anything else starts fresh. |
 | `"grove"` | `io/grove_save` | `0x47` (`'G'`), v1 (84 B): the global powered-on minute counter, the day clock (`grove::DayClock`: anchor day, the counter and minutes into that grove day when the clock was last known, the last day fed), and one `grove::GroveState` per slot (good-care days, the star count in the upper nibble of `stars` and its day, last credited day, pending reveal; 8 B each). The layout stays v1: the four-star firmware's star bits (low nibble) are converted to a count at load (`grove::upgradeLegacy`, saved at the next write), and older firmware, which masks the upper nibble, just sees no stars that day. Written at once on a star, a credit, the `+` debug key (story 7: a played reveal); the counter and day clock alone at most every 15 min and before dark / a restart. Absent or unknown → fresh. |
+| `"wardrobe"` | `io/wardrobe_save` | `0x57` (`'W'`), v1 (84 B: 4 B header + one 10 B `life::WardrobeRec` per slot, the record's layout is the format, `static_assert`ed): the highest milestone celebrated (0 none, 1..4 = day 14/30/50/100), the milestone pieces (4 bits), the ideas come true (uint16, saturating), the other styles' accessories earned (4 bits) and their grown-up care counts, and the worn choice (`WORN_AUTO` 0 = the newest gift, 1..16 a `life::Piece`, `WORN_NOTHING` 0xFF). Loaded right after `save::restoreLife` and sanitized (`life::sanitize`); absent or unknown → fresh (all zero = as before the wardrobe), written at once so the next boot loads it (`[wardrobe] fresh ...`, then `[wardrobe] load v1`). A fresh `"life"` record (new lives) and the `E` debug reset clear every slot. Otherwise written only by `wardrobe_save::commit()` on rare events (a party that gives a piece, a wardrobe choice, a present); never throttled, never per frame. `[wardrobe] <species> ... (boot)` per animal at boot, the active one on the `l` debug key. |
 | namespace `"setup"`, key `"cfg"` | `io/settings` | `MAGIC = 0x53`, v2, 308 B (4 B header + the 304 B `setup_rules::SetupValues`): Wi-Fi, child name, birthday, language, sky city, time zone, school days, each weekday's own school start and end (two arrays of seven minutes, Sun = 0, `UNSET_MIN` = compiled default), bedtime, wake time and breaks. A v1 blob (284 B, one school window for every day) is still read: `settings::begin()` converts it in RAM (`setup_rules::upgradeV1`: the single start/end goes to all seven days, every other field and the complete / holiday / seeded flags are kept; log `[setup] settings: v1 upgraded`). Nothing is written at boot: the blob is written as v2 at the next save or flag change. **Downgrade caveat:** firmware from before v2 ignores a v2 blob (its length and version differ) and opens first-time setup, so reflash forward only. Read once at boot; written only by setup mode and the dev seed. |
 
 On boot the active id is validated against the registry (unknown → default species, no boot-loop);
@@ -625,7 +626,11 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   home screen (`s_mode == Normal`; the naming keypad likewise waits for Normal and no party). Until it plays the rig
   stays at the `celebrated` stage's size and the gift is not worn; needs already follow the real `stage`. The commit
   (`celebrated`, gift bits for every skipped stage, save) happens at the gift pop, so a power cut mid-party replays it.
-  The worn gift is the highest `gifts` bit (`life::wornGift`), drawn procedurally by `ui/gift.cpp` at `petHeadAnchor`.
+  The worn piece is `life::wornPiece(gifts, wardrobe record)`: the child's choice (`WardrobeRec::worn`, "nothing"
+  included), else the newest milestone piece, else the newest gift (the highest `gifts` bit, exactly the old
+  `wornGift` when there are no milestones). A party that gives a piece sets `worn` to it (`life::newestGiven`) and
+  commits the `"wardrobe"` blob before the life record. `ui/gift.cpp` draws it procedurally at `petHeadAnchor`
+  (`gift::drawPiece`, head units, one culled custom-draw object sized to the piece's `pieceBox`).
 - **Egg and hatching (group 2):** `Species::egg` is an `EggLook` (RGB565 base + mark colour + `EggPattern`; the
   six looks live in `src/species/egg_looks.h`). `src/ui/egg.{h,cpp}` is one culled custom-draw object (shell,
   shadow, pattern, shine, cracks) plus the hint label under a full-screen transparent overlay that owns the press;
