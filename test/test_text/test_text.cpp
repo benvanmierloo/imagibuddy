@@ -149,6 +149,30 @@ void test_style_banners_fit(void) {
   }
 }
 
+// fresh-days-and-wardrobe D9: the milestone party's banner, exact in both languages, and it fits the party's
+// 48-byte buffer (fx::TEXT_MAX) with an 8-letter name that is all accents (16 bytes), as the style banners do.
+void test_milestone_banners_fit(void) {
+  const TextId ids[] = {TextId::Milestone14, TextId::Milestone30, TextId::Milestone50, TextId::Milestone100};
+  const char* nl[] = {"Mochi is 2 weken!", "Mochi is 1 maand!", "Mochi is 50 dagen!", "Mochi is 100 dagen!"};
+  const char* en[] = {"Mochi is 2 weeks old!", "Mochi is 1 month old!", "Mochi is 50 days old!",
+                      "Mochi is 100 days old!"};
+  const char* longName = "\xC3\x89\xC3\xA9\xC3\xA8\xC3\xAA\xC3\xAB\xC3\xA0\xC3\xA7\xC3\xAF";   // "Ééèêëàçï"
+  TEST_ASSERT_EQUAL(16, (int)strlen(longName));
+  char b[64];
+  for (int i = 0; i < 4; i++) {
+    setLanguage(Lang::NL);
+    snprintf(b, sizeof(b), tr(ids[i]), "Mochi");
+    TEST_ASSERT_EQUAL_STRING(nl[i], b);
+    snprintf(b, sizeof(b), tr(ids[i]), longName);
+    TEST_ASSERT_TRUE_MESSAGE(strlen(b) <= 47, b);
+    setLanguage(Lang::EN);
+    snprintf(b, sizeof(b), tr(ids[i]), "Mochi");
+    TEST_ASSERT_EQUAL_STRING(en[i], b);
+    snprintf(b, sizeof(b), tr(ids[i]), longName);
+    TEST_ASSERT_TRUE_MESSAGE(strlen(b) <= 47, b);
+  }
+}
+
 int main(int, char**) {
   s_bootLang = language();
   UNITY_BEGIN();
@@ -161,5 +185,6 @@ int main(int, char**) {
   RUN_TEST(test_charge_me_in_both_languages);
   RUN_TEST(test_refusal_texts_fit_the_speech_bubble);
   RUN_TEST(test_style_banners_fit);
+  RUN_TEST(test_milestone_banners_fit);
   return UNITY_END();
 }

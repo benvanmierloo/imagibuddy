@@ -1136,14 +1136,27 @@ static void updateAgeSlot() {
 // the loop clock: confetti + banner, then the 600 ms size tween, then the gift pops on and the
 // record is committed (celebrated = stage, gift bits for every skipped stage, saved). A power cut
 // before the commit replays the whole party after boot.
-struct Party { bool active = false; uint32_t t0 = 0; uint8_t phase = 0; uint8_t target = 0; };
+// A milestone party (fresh-days-and-wardrobe D3) is the same party for a grown-up's day 14/30/50/100: no
+// size tween, the milestone banner, and at the pop the wardrobe commit (milestone, every skipped piece, worn).
+enum class PartyKind : uint8_t { Stage, Milestone };
+struct Party { bool active = false; uint32_t t0 = 0; uint8_t phase = 0; uint8_t target = 0; PartyKind kind = PartyKind::Stage; };
 static Party s_party;
 static const uint32_t PARTY_TWEEN_AT = 500, PARTY_TWEEN_MS = 600, PARTY_GIFT_AT = 1200;
 static bool headForFx(int& x, int& y, int& halfW);
 
+// The milestone a party is owed (D3), 0 = none: a hatched, named grown-up whose growing-up parties have all
+// played, on a life day past a milestone it has not celebrated. `milestone` only rises, so a clock that steps
+// back owes nothing. Without a clock the day stops at 46: days 50 and 100 wait for the calendar.
+static uint8_t milestoneDue() {
+  const life::LifeRec& r = activeLife();
+  if (r.kind != (uint8_t)life::Kind::Hatched || !life::named(r) || r.celebrated != (uint8_t)life::Stage::Grown) return 0;
+  const uint8_t m = life::milestoneFor(life::currentDay(r, lifeUtc(), lifeTz()));
+  return m > activeWardrobe().milestone ? m : 0;
+}
+
 static void startParty(uint32_t now) {
   life::LifeRec& r = activeLife();
-  s_party = {true, now, 0, r.stage};
+  s_party = {true, now, 0, r.stage, PartyKind::Stage};
   static const TextId GREW[] = {TextId::GrewKid, TextId::GrewKid, TextId::GrewKid, TextId::GrewTeen, TextId::GrewAdult};
   char buf[48];
   snprintf(buf, sizeof(buf), tr(GREW[r.stage > 4 ? 4 : r.stage]), life::named(r) ? r.name : activeSpecies().displayName);
@@ -1164,9 +1177,54 @@ static void startParty(uint32_t now) {
   Serial.printf("[life] party start: %s stage %u -> %u style %u\n", activeSpecies().name, r.celebrated, r.stage, r.style);
 }
 
+// The milestone party (D3): confetti and "%s is 2 weken!" for the highest milestone reached (a skip plays one
+// party), then at the pop every piece in (milestone, target] and the newest of them worn. Phase 1 at once: no tween.
+static void startMilestoneParty(uint32_t now, uint8_t target) {
+  const life::LifeRec& r = activeLife();
+  s_party = {true, now, 1, target, PartyKind::Milestone};
+  static const TextId MS[] = {TextId::Milestone14, TextId::Milestone30, TextId::Milestone50, TextId::Milestone100};
+  static_assert(sizeof(MS) / sizeof(MS[0]) == life::MILESTONES, "one banner per milestone");
+  char buf[48];
+  snprintf(buf, sizeof(buf), tr(MS[target - 1]), life::named(r) ? r.name : activeSpecies().displayName);
+  int hx = 160, hy = 90, hw = 0;
+  headForFx(hx, hy, hw);
+  fx::burst(fx::Particle::Star, hx, hy, 6, 50);
+  fx::burst(fx::Particle::Spark, hx, hy, 6, 60);
+  fx::burst(fx::Particle::Heart, hx, hy + 20, 4, 50);
+  fx::banner(buf, fx::Burst::Stars);
+  Serial.printf("[life] milestone start: %s day %lu milestone %u -> %u\n", activeSpecies().name,
+                (unsigned long)life::currentDay(r, lifeUtc(), lifeTz()), activeWardrobe().milestone, target);
+}
+
+// The milestone party's pop: the wardrobe commit (D3). The life record is not touched. A power cut before it
+// replays the party; the commit is one blob write, so a cut cannot leave the pieces without the milestone.
+static void popMilestone(uint32_t now) {
+  const life::LifeRec& r = activeLife();
+  life::WardrobeRec& w = activeWardrobe();
+  const life::WardrobeRec before = w;
+  if (s_party.target > w.milestone) {
+    w.msPieces |= life::milestonePiecesEarned(w.milestone, s_party.target);
+    w.milestone = s_party.target;
+  }
+  const life::Piece given = life::newestGiven(r.gifts, r.gifts, before, w);
+  if (given != life::Piece::None) w.worn = (uint8_t)given;   // None: nothing new, the choice stays
+  wardrobe_save::commit();
+  gift::wear(activeWornPiece(), now, true);
+  Serial.printf("[life] milestone done: %s milestone %u pieces 0x%X (+0x%X) worn %u\n", activeSpecies().name, w.milestone,
+                w.msPieces, (unsigned)(w.msPieces & ~before.msPieces), w.worn);
+  wardrobe_save::log(activeSpeciesIndex(), r.gifts, "milestone");
+}
+
 static void tickParty(uint32_t now) {
   const uint32_t t = now - s_party.t0;
   life::LifeRec& r = activeLife();
+  if (s_party.kind == PartyKind::Milestone) {
+    if (t >= PARTY_GIFT_AT) {
+      s_party.active = false;
+      popMilestone(now);
+    }
+    return;
+  }
   if (s_party.phase == 0 && t >= PARTY_TWEEN_AT) {
     s_party.phase = 1;
     const life::StageProfile p = life::stageProfile((life::Stage)s_party.target);
@@ -2711,7 +2769,8 @@ static void revealTick(uint32_t now, bool home) {
 #ifdef DEBUG_KEYS
   touch = touch || s_dbgTouchDown;
 #endif
-  if (!touch || s_dark || s_mode != Mode::Normal || !home || s_party.active || s_eggOn || s_pickerOpen ||
+  // D6: a growing-up party and a milestone party play first (the milestone waits a touch for the party's banners)
+  if (!touch || s_dark || s_mode != Mode::Normal || !home || s_party.active || s_eggOn || s_pickerOpen || milestoneDue() ||
       namepad::isOpen() || activeLife().kind != (uint8_t)life::Kind::Hatched || petAsleep() || pet.stageNapping() ||
       eat.active || play_.active || cln.active || slp.active || !pet_view::visible())
     return;
@@ -3864,6 +3923,7 @@ void loop() {
     else if (c == '9') frame_prof::dump();     // the object tree, for mapping the profiler's #indices
     else if (c == '6') frame_prof::probe();    // calibration: extra invalidated areas every loop
     else if (c == '7' && life::partyPending(activeLife()) && !s_party.active) startParty(now);   // the growing-up party without a touch
+    else if (c == '7' && milestoneDue() && !s_party.active && !fx::bannerBusy()) startMilestoneParty(now, milestoneDue());   // ... else a milestone party
     else if (c == '8' && namepad::isOpen()) onNamed(activeSpecies().displayName);   // accept the keypad's default name
     else if (c == 'v' && homeNow && !s_eggOn && !pet.nightSleeping() && s_mode == Mode::Normal && !s_pickerOpen && !namepad::isOpen()) setMode(Mode::Catch);   // catch round; a synthetic finger sweeps it
     else if (c == 'j' && homeNow && !s_eggOn && !pet.nightSleeping() && s_mode == Mode::Normal && !s_pickerOpen && !namepad::isOpen()) { setMode(Mode::Memory); s_dbgMemSolve = true; }   // memory game, auto-solved
@@ -4405,9 +4465,11 @@ void loop() {
   // + home + awake + nothing playing + a touch (D7).
   if (s_party.active) {
     tickParty(now);
-  } else if (s_mode == Mode::Normal && home && s_touchDown && life::named(activeLife()) && life::partyPending(activeLife()) && !slp.active && !pet.napping() &&
+  } else if (s_mode == Mode::Normal && home && s_touchDown && life::named(activeLife()) && !slp.active && !pet.napping() &&
              !pet.nightSleeping() && !eat.active && !play_.active && !cln.active && pet_view::visible()) {
-    startParty(now);
+    // A growing-up party first; a milestone (D3) only after it, once its banners have gone (a touch later).
+    if (life::partyPending(activeLife())) startParty(now);
+    else if (const uint8_t m = milestoneDue()) { if (!fx::bannerBusy()) startMilestoneParty(now, m); }
   }
   revealTick(now, home);   // the morning reveal: at a touch, after a party (grove-and-rooms D13)
   revealBurstTick(now);    // ... and its sparkle, once the Grove is shown when it played elsewhere

@@ -110,6 +110,11 @@ There is no school on the hatch day, on school holidays, or without a network cl
 | 50 taps on the egg (at most 2 counted per second) | it hatches and the name keyboard opens |
 | Day 3 / 5 / 7 since hatching | kid / teen / grown-up |
 | A new stage | a party at the next touch, with a gift: a bow (kid), a star clip (teen), the style's accessory (grown-up) |
+| Day 14 / 30 / 50 / 100, once grown up | a milestone party at the next touch (after any growing-up party, once no banner shows): confetti, "… is 2 weken!" / "… is 1 maand!" / "… is 50 dagen!" / "… is 100 dagen!", and a flower crown / party hat / rainbow band / golden crown |
+
+A new piece goes on at its party. Missed milestones give every skipped piece in one party, for the highest
+day reached. Each milestone is celebrated once and never taken back. Without network time the day count stops
+at 46: days 14 and 30 still come, days 50 and 100 wait for network time.
 
 A baby naps about 20 minutes after 90 minutes awake, and a kid after 3 hours. Until it is grown up, care adds
 to its **style**:

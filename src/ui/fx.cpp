@@ -448,6 +448,8 @@ void say(const lv_image_dsc_t* icon, const char* text) {
 
 bool speaking() { return s_say; }
 
+bool bannerBusy() { return s_bs != B_IDLE || s_qCount > 0; }
+
 void banner(const char* text, Burst b, uint16_t holdMs) {
   if (!s_pill || !text) return;
   if (s_qCount >= Q_N) { printf("[fx] banner queue full: \"%s\"\n", text); return; }

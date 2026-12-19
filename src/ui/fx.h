@@ -59,6 +59,9 @@ bool speaking();
 // Requests queue (current + 2 waiting, texts up to 48 bytes); a fourth is logged
 // ("[fx] banner queue full") and dropped. Long text wraps to two lines.
 void banner(const char* text, Burst burst = Burst::None, uint16_t holdMs = 1700);
+// A banner is showing or waiting in the queue (fresh-days-and-wardrobe D3: the milestone party waits for it,
+// so the party, the milestone and the reveal never overflow the queue of 3).
+bool bannerBusy();
 
 // Once per loop(), before lv_timer_handler(). `now` is millis().
 void tick(uint32_t now);

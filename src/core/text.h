@@ -50,6 +50,8 @@ enum class TextId : uint16_t {
   GroveGrew, GroveFlowers, GrovePond, GroveSwing, GroveTreehouse,
   // battery-awareness D6: the empty stop's screen, shown with the big plug
   ChargeMe,
+  // fresh-days-and-wardrobe D9: the milestone party's banner (%s = the pet's name), in milestone order (day 14/30/50/100)
+  Milestone14, Milestone30, Milestone50, Milestone100,
   Count
 };
 

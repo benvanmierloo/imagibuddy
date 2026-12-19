@@ -105,6 +105,10 @@ const Entry kText[] = {
   /* GroveSwing   */ {"A swing!", "Een schommel!"},
   /* GroveTreehouse */ {"A treehouse!", "Een boomhut!"},
   /* ChargeMe     */ {"Charge me!", "Laad me op!"},
+  /* Milestone14  */ {"%s is 2 weeks old!", "%s is 2 weken!"},
+  /* Milestone30  */ {"%s is 1 month old!", "%s is 1 maand!"},
+  /* Milestone50  */ {"%s is 50 days old!", "%s is 50 dagen!"},
+  /* Milestone100 */ {"%s is 100 days old!", "%s is 100 dagen!"},
 };
 static_assert(sizeof(kText) / sizeof(kText[0]) == (unsigned)TextId::Count,
               "kText must have exactly one row per TextId");
