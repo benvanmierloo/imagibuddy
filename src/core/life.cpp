@@ -310,6 +310,80 @@ uint8_t wornGift(uint8_t gifts) {
   return 0;
 }
 
+// ---- the wardrobe (fresh-days-and-wardrobe D1-D3) -------------------------------------------------
+
+static const uint16_t MILESTONE_DAYS[MILESTONES] = {14, 30, 50, 100};
+static constexpr uint8_t GIFT_ALL = 0x3F;                 // the six gift bits
+static constexpr uint8_t MS_ALL   = 0x0F;                 // the four milestone bits
+
+uint32_t milestoneDay(uint8_t m) { return m >= 1 && m <= MILESTONES ? MILESTONE_DAYS[m - 1] : 0; }
+
+uint8_t milestoneFor(uint32_t day) {
+  uint8_t m = 0;
+  while (m < MILESTONES && day >= MILESTONE_DAYS[m]) m++;
+  return m;
+}
+
+Piece milestonePiece(uint8_t m) { return m >= 1 && m <= MILESTONES ? (Piece)((uint8_t)Piece::FlowerCrown + m - 1) : Piece::None; }
+
+uint8_t milestonePiecesEarned(uint8_t from, uint8_t to) {
+  if (to > MILESTONES) to = MILESTONES;
+  uint8_t bits = 0;
+  for (uint8_t m = from; m < to; m++) bits |= (uint8_t)(1u << m);        // milestone m + 1 is bit m
+  return bits;
+}
+
+uint8_t ideaPieces(uint16_t ideasDone) {
+  const uint16_t n = ideasDone / IDEAS_PER_PIECE;
+  return n < IDEA_PIECES_MAX ? (uint8_t)n : IDEA_PIECES_MAX;
+}
+
+Piece giftPiece(uint8_t giftBit) {
+  for (uint8_t i = 0; i < 6; i++)
+    if (giftBit == (1u << i)) return (Piece)(i + 1);
+  return Piece::None;
+}
+
+void sanitize(WardrobeRec& w) {
+  if (w.milestone > MILESTONES) w.milestone = MILESTONES;
+  w.msPieces &= MS_ALL;
+  w.styleGifts &= 0x0F;
+  for (int i = 0; i < 4; i++)
+    if (w.styleCount[i] > REF[i]) w.styleCount[i] = (uint8_t)REF[i];
+  if (w.worn > PIECE_COUNT && w.worn != WORN_NOTHING) w.worn = WORN_AUTO;
+}
+
+uint32_t ownedMask(uint8_t gifts, const WardrobeRec& w) {
+  const uint32_t ideas = ideaPieces(w.ideasDone);
+  return ((uint32_t)(gifts & GIFT_ALL) << 1)                                  // gift bit i -> piece i + 1
+       | ((uint32_t)(w.msPieces & MS_ALL) << ((uint8_t)Piece::FlowerCrown))   // milestone bit m-1 -> piece 6 + m
+       | (((1u << ideas) - 1u) << (uint8_t)Piece::SunHat);                    // the first `ideas` idea pieces
+}
+
+uint8_t piecesOwned(uint8_t gifts, const WardrobeRec& w, Piece out[PIECE_COUNT]) {
+  const uint32_t own = ownedMask(gifts, w);
+  uint8_t n = 0;
+  for (uint8_t p = 1; p <= PIECE_COUNT; p++)
+    if (own >> p & 1u) out[n++] = (Piece)p;
+  return n;
+}
+
+Piece wornPiece(uint8_t gifts, const WardrobeRec& w) {
+  if (w.worn == WORN_NOTHING) return Piece::None;
+  if (w.worn >= 1 && w.worn <= PIECE_COUNT && (ownedMask(gifts, w) >> w.worn & 1u)) return (Piece)w.worn;
+  // Auto reads only the milestone and gift bits: idea pieces never win it.
+  for (uint8_t m = MILESTONES; m >= 1; m--)
+    if (w.msPieces & (1u << (m - 1))) return milestonePiece(m);
+  return giftPiece(wornGift(gifts & GIFT_ALL));
+}
+
+Piece newestGiven(uint8_t giftsBefore, uint8_t giftsAfter, const WardrobeRec& before, const WardrobeRec& after) {
+  const uint32_t added = ownedMask(giftsAfter, after) & ~ownedMask(giftsBefore, before);
+  for (uint8_t p = PIECE_COUNT; p >= 1; p--)
+    if (added >> p & 1u) return (Piece)p;
+  return Piece::None;
+}
+
 StageProfile stageProfile(Stage s) {
   switch (s) {
     case Stage::Baby: return {0.45f, 0.62f, 1.15f};

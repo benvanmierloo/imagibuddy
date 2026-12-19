@@ -227,6 +227,307 @@ void test_name_from_normalises_and_bounds(void) {
   TEST_ASSERT_TRUE(named(r));
 }
 
+// ---- the wardrobe (fresh-days-and-wardrobe D1-D3) -------------------------------------------------
+
+static WardrobeRec fresh() { WardrobeRec w; memset(&w, 0, sizeof(w)); return w; }
+
+void test_piece_values_are_saved_numbers(void) {
+  // WardrobeRec::worn persists these: they must never move.
+  TEST_ASSERT_EQUAL_UINT8(0, (uint8_t)Piece::None);
+  TEST_ASSERT_EQUAL_UINT8(1, (uint8_t)Piece::Bow);
+  TEST_ASSERT_EQUAL_UINT8(2, (uint8_t)Piece::Star);
+  TEST_ASSERT_EQUAL_UINT8(3, (uint8_t)Piece::Tiara);
+  TEST_ASSERT_EQUAL_UINT8(4, (uint8_t)Piece::Sweatband);
+  TEST_ASSERT_EQUAL_UINT8(5, (uint8_t)Piece::Nightcap);
+  TEST_ASSERT_EQUAL_UINT8(6, (uint8_t)Piece::Chef);
+  TEST_ASSERT_EQUAL_UINT8(7, (uint8_t)Piece::FlowerCrown);
+  TEST_ASSERT_EQUAL_UINT8(8, (uint8_t)Piece::PartyHat);
+  TEST_ASSERT_EQUAL_UINT8(9, (uint8_t)Piece::RainbowBand);
+  TEST_ASSERT_EQUAL_UINT8(10, (uint8_t)Piece::GoldCrown);
+  TEST_ASSERT_EQUAL_UINT8(11, (uint8_t)Piece::SunHat);
+  TEST_ASSERT_EQUAL_UINT8(12, (uint8_t)Piece::Beanie);
+  TEST_ASSERT_EQUAL_UINT8(13, (uint8_t)Piece::BunnyEars);
+  TEST_ASSERT_EQUAL_UINT8(14, (uint8_t)Piece::Headphones);
+  TEST_ASSERT_EQUAL_UINT8(15, (uint8_t)Piece::Feather);
+  TEST_ASSERT_EQUAL_UINT8(16, (uint8_t)Piece::CherryClip);
+  TEST_ASSERT_EQUAL_UINT8(0, WORN_AUTO);
+  TEST_ASSERT_EQUAL_UINT8(0xFF, WORN_NOTHING);
+  TEST_ASSERT_EQUAL(10, (int)sizeof(WardrobeRec));
+  const WardrobeRec w = fresh();                                 // all zero = "as before": auto, nothing earned
+  TEST_ASSERT_EQUAL_UINT8(0, w.milestone);
+  TEST_ASSERT_EQUAL_UINT8(WORN_AUTO, w.worn);
+  Piece out[PIECE_COUNT];
+  TEST_ASSERT_EQUAL_UINT8(0, piecesOwned(0, w, out));
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)wornPiece(0, w));
+}
+
+void test_milestone_for_day(void) {
+  TEST_ASSERT_EQUAL_UINT8(0, milestoneFor(0));
+  TEST_ASSERT_EQUAL_UINT8(0, milestoneFor(1));
+  TEST_ASSERT_EQUAL_UINT8(0, milestoneFor(13));
+  TEST_ASSERT_EQUAL_UINT8(1, milestoneFor(14));
+  TEST_ASSERT_EQUAL_UINT8(1, milestoneFor(29));
+  TEST_ASSERT_EQUAL_UINT8(2, milestoneFor(30));
+  TEST_ASSERT_EQUAL_UINT8(2, milestoneFor(49));
+  TEST_ASSERT_EQUAL_UINT8(3, milestoneFor(50));
+  TEST_ASSERT_EQUAL_UINT8(3, milestoneFor(99));
+  TEST_ASSERT_EQUAL_UINT8(4, milestoneFor(100));
+  TEST_ASSERT_EQUAL_UINT8(4, milestoneFor(400));
+  // the day table the wardrobe's "dag N" tiles and the party banners read
+  TEST_ASSERT_EQUAL_UINT32(0, milestoneDay(0));
+  TEST_ASSERT_EQUAL_UINT32(14, milestoneDay(1));
+  TEST_ASSERT_EQUAL_UINT32(30, milestoneDay(2));
+  TEST_ASSERT_EQUAL_UINT32(50, milestoneDay(3));
+  TEST_ASSERT_EQUAL_UINT32(100, milestoneDay(4));
+  TEST_ASSERT_EQUAL_UINT32(0, milestoneDay(5));
+  for (uint8_t m = 1; m <= MILESTONES; m++)                      // each milestone starts on its own day
+    TEST_ASSERT_EQUAL_UINT8(m, milestoneFor(milestoneDay(m)));
+  // its piece, in day order
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)milestonePiece(0));
+  TEST_ASSERT_EQUAL((int)Piece::FlowerCrown, (int)milestonePiece(1));
+  TEST_ASSERT_EQUAL((int)Piece::PartyHat, (int)milestonePiece(2));
+  TEST_ASSERT_EQUAL((int)Piece::RainbowBand, (int)milestonePiece(3));
+  TEST_ASSERT_EQUAL((int)Piece::GoldCrown, (int)milestonePiece(4));
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)milestonePiece(5));
+}
+
+void test_skipped_milestones_give_every_piece(void) {
+  TEST_ASSERT_EQUAL_UINT8(0x01, milestonePiecesEarned(0, 1));    // day 14 on time
+  TEST_ASSERT_EQUAL_UINT8(0x03, milestonePiecesEarned(0, 2));    // jumped from none to day 30: flower crown + party hat
+  TEST_ASSERT_EQUAL_UINT8(0x0F, milestonePiecesEarned(0, 4));    // everything at once
+  TEST_ASSERT_EQUAL_UINT8(0x06, milestonePiecesEarned(1, 3));    // (1, 3] = days 30 and 50 only
+  TEST_ASSERT_EQUAL_UINT8(0x08, milestonePiecesEarned(3, 4));
+  TEST_ASSERT_EQUAL_UINT8(0x00, milestonePiecesEarned(2, 2));    // nothing new
+  TEST_ASSERT_EQUAL_UINT8(0x00, milestonePiecesEarned(3, 1));    // never taken back (clock moved backwards)
+  TEST_ASSERT_EQUAL_UINT8(0x00, milestonePiecesEarned(255, 255));
+  TEST_ASSERT_EQUAL_UINT8(0x0F, milestonePiecesEarned(0, 200));  // clamped to the four milestones
+  // the same skip as the party commit runs it: day-12 pet seen on day 35 -> milestone 2, both pieces owned
+  WardrobeRec w = fresh();
+  const uint8_t target = milestoneFor(35);
+  w.msPieces |= milestonePiecesEarned(w.milestone, target);
+  w.milestone = target;
+  TEST_ASSERT_EQUAL_UINT8(2, w.milestone);
+  Piece out[PIECE_COUNT];
+  TEST_ASSERT_EQUAL_UINT8(2, piecesOwned(0, w, out));
+  TEST_ASSERT_EQUAL((int)Piece::FlowerCrown, (int)out[0]);
+  TEST_ASSERT_EQUAL((int)Piece::PartyHat, (int)out[1]);
+}
+
+void test_idea_pieces_every_seven(void) {
+  TEST_ASSERT_EQUAL_UINT8(0, ideaPieces(0));
+  TEST_ASSERT_EQUAL_UINT8(0, ideaPieces(6));
+  TEST_ASSERT_EQUAL_UINT8(1, ideaPieces(7));
+  TEST_ASSERT_EQUAL_UINT8(1, ideaPieces(13));
+  TEST_ASSERT_EQUAL_UINT8(2, ideaPieces(14));
+  TEST_ASSERT_EQUAL_UINT8(5, ideaPieces(41));
+  TEST_ASSERT_EQUAL_UINT8(6, ideaPieces(42));
+  TEST_ASSERT_EQUAL_UINT8(6, ideaPieces(500));                   // the sixth piece is the last
+  TEST_ASSERT_EQUAL_UINT8(6, ideaPieces(65535));
+}
+
+void test_pieces_owned_in_piece_order(void) {
+  Piece out[PIECE_COUNT];
+  WardrobeRec w = fresh();
+  w.msPieces = 0x05;                                             // flower crown + rainbow band
+  w.ideasDone = 15;                                              // two idea pieces
+  const uint8_t n = piecesOwned(GIFT_BOW | GIFT_STAR | GIFT_CHEF, w, out);
+  TEST_ASSERT_EQUAL_UINT8(7, n);
+  const Piece want[] = {Piece::Bow, Piece::Star, Piece::Chef, Piece::FlowerCrown, Piece::RainbowBand, Piece::SunHat, Piece::Beanie};
+  for (int i = 0; i < 7; i++) TEST_ASSERT_EQUAL((int)want[i], (int)out[i]);
+  // everything: all sixteen, in Piece order (a real pet never owns all six gift bits, the mask doesn't care)
+  WardrobeRec all = fresh();
+  all.msPieces = 0x0F; all.ideasDone = 500;
+  TEST_ASSERT_EQUAL_UINT8(PIECE_COUNT, piecesOwned(0x3F, all, out));
+  for (int i = 0; i < PIECE_COUNT; i++) TEST_ASSERT_EQUAL(i + 1, (int)out[i]);
+  // a style gift is owned once, by the gift bit
+  TEST_ASSERT_EQUAL_UINT8(1, piecesOwned(GIFT_TIARA, fresh(), out));
+  TEST_ASSERT_EQUAL((int)Piece::Tiara, (int)out[0]);
+}
+
+static Piece pieceOfGiftBit(int g) {                             // an independent bit -> piece, for the loop below
+  for (int i = 0; i < 6; i++) if (g == (1 << i)) return (Piece)(i + 1);
+  return Piece::None;
+}
+
+void test_worn_piece_auto_matches_worn_gift(void) {
+  TEST_ASSERT_EQUAL((int)Piece::Bow, (int)giftPiece(GIFT_BOW));
+  TEST_ASSERT_EQUAL((int)Piece::Star, (int)giftPiece(GIFT_STAR));
+  TEST_ASSERT_EQUAL((int)Piece::Tiara, (int)giftPiece(GIFT_TIARA));
+  TEST_ASSERT_EQUAL((int)Piece::Sweatband, (int)giftPiece(GIFT_SWEATBAND));
+  TEST_ASSERT_EQUAL((int)Piece::Nightcap, (int)giftPiece(GIFT_NIGHTCAP));
+  TEST_ASSERT_EQUAL((int)Piece::Chef, (int)giftPiece(GIFT_CHEF));
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)giftPiece(0));
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)giftPiece(GIFT_BOW | GIFT_STAR));   // not a single bit
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)giftPiece(0x40));
+  // every 6-bit gifts value, no milestones: exactly what the pet wears today
+  for (int ideas = 0; ideas <= 500; ideas += 500) {              // and idea pieces never win auto, however many
+    WardrobeRec w = fresh();
+    w.ideasDone = (uint16_t)ideas;
+    for (int g = 0; g < 64; g++) {
+      TEST_ASSERT_EQUAL_MESSAGE((int)pieceOfGiftBit(wornGift((uint8_t)g)), (int)wornPiece((uint8_t)g, w), "auto == wornGift");
+    }
+  }
+  // the gift bits above the six are ignored, as wornGift ignores them
+  const WardrobeRec w = fresh();
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)wornPiece(0xC0, w));
+  TEST_ASSERT_EQUAL((int)Piece::Bow, (int)wornPiece(0xC1, w));
+}
+
+void test_worn_piece_auto_takes_newest_milestone(void) {
+  WardrobeRec w = fresh();
+  w.msPieces = 0x01;                                             // day 14
+  TEST_ASSERT_EQUAL((int)Piece::FlowerCrown, (int)wornPiece(GIFT_BOW | GIFT_STAR | GIFT_TIARA, w));   // over the style gift
+  w.msPieces = 0x03;                                             // day 30 as well
+  TEST_ASSERT_EQUAL((int)Piece::PartyHat, (int)wornPiece(GIFT_BOW | GIFT_STAR | GIFT_TIARA, w));
+  w.msPieces = 0x05;                                             // 14 and 50 (30 skipped by the data, not by the rule): newest wins
+  TEST_ASSERT_EQUAL((int)Piece::RainbowBand, (int)wornPiece(GIFT_CHEF, w));
+  w.msPieces = 0x0F;
+  w.ideasDone = 500;                                             // idea pieces do not beat it
+  TEST_ASSERT_EQUAL((int)Piece::GoldCrown, (int)wornPiece(GIFT_SWEATBAND, w));
+  w.msPieces = 0xF0;                                             // junk above the four bits: ignored
+  TEST_ASSERT_EQUAL((int)Piece::Sweatband, (int)wornPiece(GIFT_SWEATBAND, w));
+}
+
+void test_worn_piece_choice_nothing_and_unowned(void) {
+  WardrobeRec w = fresh();
+  const uint8_t gifts = GIFT_BOW | GIFT_STAR | GIFT_NIGHTCAP;
+  w.msPieces = 0x01;
+  w.ideasDone = 8;                                               // one idea piece: the sun hat
+  w.worn = (uint8_t)Piece::Bow;                                  // an owned gift chosen over the newer pieces
+  TEST_ASSERT_EQUAL((int)Piece::Bow, (int)wornPiece(gifts, w));
+  w.worn = (uint8_t)Piece::SunHat;                               // a chosen idea piece
+  TEST_ASSERT_EQUAL((int)Piece::SunHat, (int)wornPiece(gifts, w));
+  w.worn = (uint8_t)Piece::FlowerCrown;                          // a chosen milestone piece
+  TEST_ASSERT_EQUAL((int)Piece::FlowerCrown, (int)wornPiece(gifts, w));
+  w.worn = WORN_NOTHING;                                         // "nothing"
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)wornPiece(gifts, w));
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)wornPiece(0, w));
+  // an unowned choice falls back to auto (the newest milestone piece here), it never wears what it doesn't own
+  w.worn = (uint8_t)Piece::Tiara;                                // no tiara
+  TEST_ASSERT_EQUAL((int)Piece::FlowerCrown, (int)wornPiece(gifts, w));
+  w.worn = (uint8_t)Piece::PartyHat;                             // day 30 not reached
+  TEST_ASSERT_EQUAL((int)Piece::FlowerCrown, (int)wornPiece(gifts, w));
+  w.worn = (uint8_t)Piece::Beanie;                               // only one idea piece
+  TEST_ASSERT_EQUAL((int)Piece::FlowerCrown, (int)wornPiece(gifts, w));
+  w.msPieces = 0;
+  TEST_ASSERT_EQUAL((int)Piece::Nightcap, (int)wornPiece(gifts, w));    // ... and plain auto is today's wornGift
+  // garbage must not index anything: 17..0xFE, and 0xFF is the only "nothing"
+  const uint8_t junk[] = {17, 18, 100, 0x80, 0xFE};
+  for (unsigned i = 0; i < sizeof(junk); i++) {
+    w.worn = junk[i];
+    TEST_ASSERT_EQUAL((int)Piece::Nightcap, (int)wornPiece(gifts, w));
+  }
+  // the same worn value is a different piece on a pet that owns it
+  w.worn = (uint8_t)Piece::Tiara;
+  TEST_ASSERT_EQUAL((int)Piece::Tiara, (int)wornPiece(gifts | GIFT_TIARA, w));
+}
+
+void test_newest_given_per_party(void) {
+  const WardrobeRec w = fresh();
+  // kid, teen and grown-up commits, as the party gives them
+  TEST_ASSERT_EQUAL((int)Piece::Bow, (int)newestGiven(0, GIFT_BOW, w, w));
+  TEST_ASSERT_EQUAL((int)Piece::Star, (int)newestGiven(GIFT_BOW, GIFT_BOW | GIFT_STAR, w, w));
+  TEST_ASSERT_EQUAL((int)Piece::Tiara, (int)newestGiven(GIFT_BOW | GIFT_STAR, GIFT_BOW | GIFT_STAR | GIFT_TIARA, w, w));
+  TEST_ASSERT_EQUAL((int)Piece::Chef, (int)newestGiven(GIFT_BOW | GIFT_STAR, GIFT_BOW | GIFT_STAR | GIFT_CHEF, w, w));
+  // skipped stages: the newest of the new gifts
+  TEST_ASSERT_EQUAL((int)Piece::Star, (int)newestGiven(0, GIFT_BOW | GIFT_STAR, w, w));                      // baby -> teen
+  TEST_ASSERT_EQUAL((int)Piece::Sweatband, (int)newestGiven(0, GIFT_BOW | GIFT_STAR | GIFT_SWEATBAND, w, w));   // baby -> grown
+  TEST_ASSERT_EQUAL((int)Piece::Nightcap, (int)newestGiven(GIFT_BOW, GIFT_BOW | GIFT_STAR | GIFT_NIGHTCAP, w, w));   // kid -> grown
+  // nothing new: None, and the caller keeps `worn`
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)newestGiven(GIFT_BOW, GIFT_BOW, w, w));
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)newestGiven(0, 0, w, w));
+  // a stage party's commit, using the real earned bits
+  uint8_t gifts = GIFT_BOW;
+  const uint8_t earned = giftsEarned((uint8_t)Stage::Kid, (uint8_t)Stage::Teen, 0);
+  TEST_ASSERT_EQUAL((int)Piece::Star, (int)newestGiven(gifts, gifts | earned, w, w));
+}
+
+void test_newest_given_milestones_and_ideas(void) {
+  const uint8_t gifts = GIFT_BOW | GIFT_STAR | GIFT_TIARA;
+  WardrobeRec before = fresh(), after = fresh();
+  // day 14 on time
+  after.msPieces = milestonePiecesEarned(0, 1); after.milestone = 1;
+  TEST_ASSERT_EQUAL((int)Piece::FlowerCrown, (int)newestGiven(gifts, gifts, before, after));
+  // a skipped milestone (nothing -> day 30): both pieces new, the party hat is the newest
+  after.msPieces = milestonePiecesEarned(0, 2); after.milestone = 2;
+  TEST_ASSERT_EQUAL((int)Piece::PartyHat, (int)newestGiven(gifts, gifts, before, after));
+  // day 12 -> day 120 in one go: the golden crown
+  after.msPieces = milestonePiecesEarned(0, 4); after.milestone = 4;
+  TEST_ASSERT_EQUAL((int)Piece::GoldCrown, (int)newestGiven(gifts, gifts, before, after));
+  // from day 30 to day 50: only the rainbow band is new
+  before.msPieces = 0x03; before.milestone = 2;
+  after.msPieces = 0x07; after.milestone = 3;
+  TEST_ASSERT_EQUAL((int)Piece::RainbowBand, (int)newestGiven(gifts, gifts, before, after));
+  // unchanged record: nothing
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)newestGiven(gifts, gifts, after, after));
+  // idea presents: every 7th idea gives the next piece, in order, the others give none
+  WardrobeRec a = fresh(), b = fresh();
+  a.ideasDone = 6; b.ideasDone = 7;
+  TEST_ASSERT_EQUAL((int)Piece::SunHat, (int)newestGiven(gifts, gifts, a, b));
+  a.ideasDone = 7; b.ideasDone = 8;
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)newestGiven(gifts, gifts, a, b));
+  a.ideasDone = 13; b.ideasDone = 14;
+  TEST_ASSERT_EQUAL((int)Piece::Beanie, (int)newestGiven(gifts, gifts, a, b));
+  a.ideasDone = 41; b.ideasDone = 42;
+  TEST_ASSERT_EQUAL((int)Piece::CherryClip, (int)newestGiven(gifts, gifts, a, b));
+  a.ideasDone = 42; b.ideasDone = 43;                            // after the sixth piece, no more presents
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)newestGiven(gifts, gifts, a, b));
+}
+
+void test_kid_that_chose_nothing_gets_the_star_clip(void) {
+  // the kid chose "nothing" ...
+  uint8_t gifts = GIFT_BOW;
+  WardrobeRec w = fresh();
+  w.worn = WORN_NOTHING;
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)wornPiece(gifts, w));
+  // ... then the teen party commits: gifts rise, and `worn` is set to what it gave
+  const WardrobeRec before = w;
+  const uint8_t giftsBefore = gifts;
+  gifts |= giftsEarned((uint8_t)Stage::Kid, (uint8_t)Stage::Teen, 0);
+  const Piece given = newestGiven(giftsBefore, gifts, before, w);
+  TEST_ASSERT_EQUAL((int)Piece::Star, (int)given);
+  TEST_ASSERT_TRUE(given != Piece::None);
+  w.worn = (uint8_t)given;
+  TEST_ASSERT_EQUAL((int)Piece::Star, (int)wornPiece(gifts, w));
+  // the child may choose the bow after that; the star clip does not creep back
+  w.worn = (uint8_t)Piece::Bow;
+  TEST_ASSERT_EQUAL((int)Piece::Bow, (int)wornPiece(gifts, w));
+  // and "nothing" over a milestone: the party hat pops on at its party all the same
+  gifts = GIFT_BOW | GIFT_STAR | GIFT_CHEF;
+  w = fresh();
+  w.worn = WORN_NOTHING; w.msPieces = 0x01; w.milestone = 1;
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)wornPiece(gifts, w));
+  const WardrobeRec ms1 = w;
+  w.msPieces |= milestonePiecesEarned(w.milestone, 2); w.milestone = 2;
+  w.worn = (uint8_t)newestGiven(gifts, gifts, ms1, w);
+  TEST_ASSERT_EQUAL((int)Piece::PartyHat, (int)wornPiece(gifts, w));
+}
+
+void test_sanitize_wardrobe_record(void) {
+  WardrobeRec w;
+  memset(&w, 0xFF, sizeof(w));                                   // erased flash
+  sanitize(w);
+  TEST_ASSERT_EQUAL_UINT8(MILESTONES, w.milestone);
+  TEST_ASSERT_EQUAL_UINT8(0x0F, w.msPieces);
+  TEST_ASSERT_EQUAL_UINT8(0x0F, w.styleGifts);
+  TEST_ASSERT_EQUAL_UINT8(30, w.styleCount[0]);                  // counts saturate at the style's need
+  TEST_ASSERT_EQUAL_UINT8(40, w.styleCount[1]);
+  TEST_ASSERT_EQUAL_UINT8(18, w.styleCount[2]);
+  TEST_ASSERT_EQUAL_UINT8(18, w.styleCount[3]);
+  TEST_ASSERT_EQUAL_UINT8(WORN_NOTHING, w.worn);                 // 0xFF is a valid choice
+  w.worn = 17;
+  sanitize(w);
+  TEST_ASSERT_EQUAL_UINT8(WORN_AUTO, w.worn);                    // an unknown piece goes back to auto
+  w.worn = 16;
+  sanitize(w);
+  TEST_ASSERT_EQUAL_UINT8(16, w.worn);
+  WardrobeRec z = fresh();
+  sanitize(z);                                                   // fresh stays fresh
+  TEST_ASSERT_EQUAL_UINT8(0, z.milestone);
+  TEST_ASSERT_EQUAL_UINT8(0, z.msPieces);
+  TEST_ASSERT_EQUAL_UINT8(WORN_AUTO, z.worn);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_stage_from_day);
@@ -240,5 +541,17 @@ int main(int, char**) {
   RUN_TEST(test_name_letters_utf8);
   RUN_TEST(test_name_from_normalises_and_bounds);
   RUN_TEST(test_flourish_style_by_stage);
+  RUN_TEST(test_piece_values_are_saved_numbers);
+  RUN_TEST(test_milestone_for_day);
+  RUN_TEST(test_skipped_milestones_give_every_piece);
+  RUN_TEST(test_idea_pieces_every_seven);
+  RUN_TEST(test_pieces_owned_in_piece_order);
+  RUN_TEST(test_worn_piece_auto_matches_worn_gift);
+  RUN_TEST(test_worn_piece_auto_takes_newest_milestone);
+  RUN_TEST(test_worn_piece_choice_nothing_and_unowned);
+  RUN_TEST(test_newest_given_per_party);
+  RUN_TEST(test_newest_given_milestones_and_ideas);
+  RUN_TEST(test_kid_that_chose_nothing_gets_the_star_clip);
+  RUN_TEST(test_sanitize_wardrobe_record);
   return UNITY_END();
 }

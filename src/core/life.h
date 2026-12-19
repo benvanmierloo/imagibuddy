@@ -110,6 +110,72 @@ uint8_t giftsEarned(uint8_t celebrated, uint8_t stage, uint8_t style);
 // The accessory worn: the newest gift (highest bit), 0 = none.
 uint8_t wornGift(uint8_t gifts);                           // tiara / sweatband / nightcap / chef hat bit
 
+// ---- the wardrobe (fresh-days-and-wardrobe D1-D3) -------------------------------------------------
+// One wearable per value. `WardrobeRec::worn` persists these numbers, so never renumber or insert:
+// only append. Gift bit i (GIFT_BOW = bit 0 ...) is piece i + 1; milestone m (1..4) is piece 6 + m;
+// idea piece k (1..6) is piece 10 + k.
+enum class Piece : uint8_t {
+  None = 0,
+  Bow = 1, Star = 2, Tiara = 3, Sweatband = 4, Nightcap = 5, Chef = 6,            // party gifts (GIFT_*)
+  FlowerCrown = 7, PartyHat = 8, RainbowBand = 9, GoldCrown = 10,                 // milestone days 14 / 30 / 50 / 100
+  SunHat = 11, Beanie = 12, BunnyEars = 13, Headphones = 14, Feather = 15, CherryClip = 16   // one per 7 ideas
+};
+static constexpr uint8_t PIECE_COUNT = 16;            // pieces other than None
+static_assert((uint8_t)Piece::CherryClip == PIECE_COUNT, "Piece values are saved (WardrobeRec::worn): append only");
+static_assert(GIFT_BOW == 1 << ((uint8_t)Piece::Bow - 1) && GIFT_STAR == 1 << ((uint8_t)Piece::Star - 1) &&
+              GIFT_TIARA == 1 << ((uint8_t)Piece::Tiara - 1) && GIFT_SWEATBAND == 1 << ((uint8_t)Piece::Sweatband - 1) &&
+              GIFT_NIGHTCAP == 1 << ((uint8_t)Piece::Nightcap - 1) && GIFT_CHEF == 1 << ((uint8_t)Piece::Chef - 1),
+              "gift bit i <-> piece i + 1");
+
+static constexpr uint8_t WORN_AUTO    = 0;            // WardrobeRec::worn: the newest gift, as before the wardrobe
+static constexpr uint8_t WORN_NOTHING = 0xFF;         // WardrobeRec::worn: the child chose "nothing"
+
+static constexpr uint8_t MILESTONES      = 4;         // days 14 / 30 / 50 / 100
+static constexpr uint8_t IDEAS_PER_PIECE = 7;
+static constexpr uint8_t IDEA_PIECES_MAX = 6;         // ideas keep their happy reaction after the sixth piece
+
+// One animal's wardrobe, saved under the NVS key "wardrobe" (io/wardrobe_save wraps an array of these;
+// the record is saved verbatim, so its layout is the format). All zero = fresh = "as before the wardrobe":
+// no milestone, nothing earned, newest gift worn. Field order leaves no padding.
+struct WardrobeRec {
+  uint8_t  milestone;           // highest milestone celebrated: 0 = none, 1..4 = day 14/30/50/100; only ever rises
+  uint8_t  msPieces;            // milestone pieces owned: bit (m - 1) = milestone m's piece (low 4 bits)
+  uint16_t ideasDone;           // ideas that came true (saturating)
+  uint8_t  styleGifts;          // the other styles' accessories earned: GIFT_TIARA..GIFT_CHEF shifted down by 2 (low 4 bits)
+  uint8_t  styleCount[4];       // grown-up care toward each style (sparkly, sporty, sleepyhead, foodie), saturating at its need
+  uint8_t  worn;                // WORN_AUTO, a Piece (1..16) or WORN_NOTHING
+};
+static_assert(sizeof(WardrobeRec) == 10, "WardrobeRec is a saved layout (WardrobeSaveV1)");
+
+// Milestone m (1..4) falls on this life day (14/30/50/100); 0 for m == 0 or out of range.
+uint32_t milestoneDay(uint8_t m);
+// The highest milestone reached on this life day: 0 for days < 14, then 1..4 at days 14, 30, 50, 100.
+uint8_t  milestoneFor(uint32_t day);
+Piece    milestonePiece(uint8_t m);                    // milestone m (1..4) -> FlowerCrown..GoldCrown, else None
+// The msPieces bits earned by the milestones in (from, to] (a skip gives every skipped piece, as giftsEarned does).
+uint8_t  milestonePiecesEarned(uint8_t from, uint8_t to);
+// Idea pieces earned by `ideasDone` ideas: min(n / 7, 6); the k-th (1-based) is Piece::SunHat + k - 1, in that order.
+uint8_t  ideaPieces(uint16_t ideasDone);
+// A single gift bit (GIFT_*) as its Piece; None for 0 or anything that is not exactly one of the six bits.
+Piece    giftPiece(uint8_t giftBit);
+
+// Clamp every field of a loaded record (milestone <= 4, low 4 bits only, counts <= their need, worn valid or auto).
+void sanitize(WardrobeRec& w);
+// The pieces an animal owns, as a bitmask (bit p = Piece p; bit 0 unused): the gift bits, the milestone pieces and
+// the idea pieces. (Task 10.1 adds `styleGifts`.)
+uint32_t ownedMask(uint8_t gifts, const WardrobeRec& w);
+// The owned pieces in Piece order, written to `out`; returns how many (at most PIECE_COUNT).
+uint8_t  piecesOwned(uint8_t gifts, const WardrobeRec& w, Piece out[PIECE_COUNT]);
+// The piece worn: WORN_NOTHING -> None; an owned choice -> that piece; WORN_AUTO, an unowned choice or an
+// unknown value -> auto = the newest milestone piece, else the newest gift (exactly `wornGift` when there are
+// no milestones). Idea pieces never win auto: a present puts them on through `worn` (newestGiven).
+Piece    wornPiece(uint8_t gifts, const WardrobeRec& w);
+// The piece a commit puts on: the newest of the pieces owned after but not before (the highest Piece value:
+// milestone over gift, a later gift over an earlier one). None = the commit gave nothing new, and the caller
+// MUST leave `worn` alone (writing 0 would turn a child's choice back into auto). Every party and present
+// that gives a piece sets `worn` to this, so a child that chose "nothing" still sees the new piece.
+Piece    newestGiven(uint8_t giftsBefore, uint8_t giftsAfter, const WardrobeRec& before, const WardrobeRec& after);
+
 // ---- stage-based care (D13) -----------------------------------------------------
 // Rate on the decay and poop intervals: 256 = x1. Baby 384 (x1.5), kid 320 (x1.25), else 256.
 uint16_t needRateQ8(Stage s);
