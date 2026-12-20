@@ -43,6 +43,14 @@ q catch           --catch --frames 90
 q memory          --memory 3 --memory-flip 0
 q trick           --room 2 --grove-days 5 --ball --trick flip --trick-t 400
 
+# Something new every day: a visitor, the weather, today's idea, the morning dream, a milestone party, the wardrobe.
+q visitor         --room 2 --grove-days 5 --ball --stars 3 --visitor hedgehog --frames 80
+q rain            --room 2 --grove-days 5 --ball --stars 2 --weather rain --frames 120
+q idea            --room 2 --grove-days 5 --ball --stars 4 --wish idea:swing
+q dream           --room 2 --grove-days 5 --ball --stars 1 --dream visitor:hedgehog
+q milestone       --room 2 --grove-days 8 --ball --stage 4 --piece goldcrown --burst star --banner "Oreo is 100 dagen!"
+q wardrobe        --room 0 --wardrobe --milestones 2 --ideas 9 --piece partyhat
+
 # Special days: the child's birthday (in English).
 q birthday        --room 2 --grove-days 2 --lang en --date 6-12 --birthday 6-12 --child Lotte --banner "Happy birthday, Lotte!"
 

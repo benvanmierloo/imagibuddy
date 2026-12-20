@@ -47,7 +47,7 @@ Care that meets a real need earns a star. Six stars make a good day, and good da
 
 ### Growing up
 
-Tap the egg to hatch it, then name the baby. Over a week it grows up, with a party and a gift at each step. How it was cared for decides its grown-up style.
+Tap the egg to hatch it, then name the baby. Over a week it grows up, with a party and a gift at each step. How it was cared for decides its grown-up style. After that the parties keep coming, at 2 weeks, 1 month, 50 days and 100 days.
 
 <table>
 <tr>
@@ -78,6 +78,25 @@ Cuddle it, play Catch or Memory, and read books together to teach it tricks. Its
 <td align="center"><img src="docs/screens/memory.png" width="240"><br>Memory</td>
 <td align="center"><img src="docs/screens/trick.png" width="240"><br>A trick it learned</td>
 <td align="center"><img src="docs/screens/birthday.png" width="240"><br>The child's birthday</td>
+</tr>
+</table>
+
+### Something new every day
+
+Each day brings a surprise in the grove: a visitor to tap (a butterfly, ladybug, snail, bird, hedgehog or frog), or the weather: rain with a puddle to jump in, wind, or snow with a snow pile. In the morning the pet shows what it dreamed. It also has one idea a day, such as a swing or a book, and dances when it comes true.
+
+Everything it earns goes in the wardrobe in the bedroom: party gifts, a new piece for every seventh idea that comes true, and the other styles' hats, earned through care. The child picks what it wears.
+
+<table>
+<tr>
+<td align="center"><img src="docs/screens/visitor.png" width="240"><br>A hedgehog visits</td>
+<td align="center"><img src="docs/screens/rain.png" width="240"><br>A rainy day, with a puddle</td>
+<td align="center"><img src="docs/screens/idea.png" width="240"><br>Today's idea: the swing</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screens/dream.png" width="240"><br>It dreamed of the hedgehog</td>
+<td align="center"><img src="docs/screens/milestone.png" width="240"><br>100 days: a golden crown</td>
+<td align="center"><img src="docs/screens/wardrobe.png" width="240"><br>The wardrobe</td>
 </tr>
 </table>
 
@@ -122,7 +141,9 @@ Never hold BOOT while switching the board on: that starts download mode.
 
 **Battery (optional):** a 3.7 V single-cell LiPo with built-in protection in the board's `BAT` socket. Tested with a PKCELL 1200 mAh (LP503562). Check the plug's polarity first, because it varies between sellers. The board charges the cell over USB. Without a battery it runs from USB and shows no battery warnings.
 
-**Software:** [PlatformIO](https://platformio.org/) and [bun](https://bun.sh); the art pipeline also needs Python 3.12 (`bun setup` once).
+**Ready-made firmware:** the [latest release](https://github.com/benvanmierloo/imagibuddy/releases/latest) has two files for the ESP32-32E: a full image for a new board, and an update that keeps the pets. Its notes show how to flash them from the command line or a browser, with no build tools.
+
+**To build it yourself:** [PlatformIO](https://platformio.org/) and [bun](https://bun.sh); the art pipeline also needs Python 3.12 (`bun setup` once).
 
 | Command | What |
 |---|---|
@@ -219,6 +240,6 @@ PlatformIO, Arduino and LVGL 9.6 on an ESP32 with no PSRAM. Everything is compil
 
 ImagiBuddy is by [Ben Van Mierloo](https://github.com/benvanmierloo). It started as a fork of Elliot Boney's [Giraffegotchi](https://github.com/elliotboney/giraffegotchi) at commit `440a954`. Elliot made the original game, the first swappable-animal design, the giraffe, groundhog, flamingo, cheetah and duck with their worlds, and the day/night sky. Thank you, Elliot!
 
-New since the fork: the panda and the dragon, pets drawn from parts, the LVGL renderer, the kind rules and the world clock (the original pets could die), phone setup, the rooms and the growing grove, hatching and growing up, games and tricks, Dutch, sleep and battery, and the simulator. See `LICENSE`.
+New since the fork: the panda and the dragon, pets drawn from parts, the LVGL renderer, the kind rules and the world clock (the original pets could die), phone setup, the rooms and the growing grove, hatching and growing up, daily surprises, milestone parties and the wardrobe, games and tricks, Dutch, sleep and battery, and the simulator. See `LICENSE`.
 
 If you enjoy it, you can [buy me a coffee](https://www.buymeacoffee.com/benvanmierloo).
