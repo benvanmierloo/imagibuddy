@@ -83,7 +83,7 @@ Cuddle it, play Catch or Memory, and read books together to teach it tricks. Its
 
 ### Something new every day
 
-Each day brings a surprise in the grove: a visitor to tap (a butterfly, ladybug, snail, bird, hedgehog or frog), or the weather: rain with a puddle to jump in, wind, or snow with a snow pile. In the morning the pet shows what it dreamed. It also has one idea a day, such as a swing or a book, and dances when it comes true.
+Each day brings a surprise in the grove: a visitor (a butterfly, ladybug, snail, bird, hedgehog or frog) that stays all day, plays with the pet and says goodbye at bedtime, or the weather: rain with a puddle to jump in, wind, or snow with a snow pile. In the morning the pet shows what it dreamed. It also has one idea a day, such as a swing or a book, and dances when it comes true.
 
 Everything it earns goes in the wardrobe in the bedroom: party gifts, a new piece for every seventh idea that comes true, and the other styles' hats, earned through care. The child picks what it wears.
 
