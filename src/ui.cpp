@@ -4,6 +4,7 @@
 #include "ui/fx.h"
 #include "ui/rooms.h"
 #include "ui/grove.h"
+#include "ui/visitor.h"
 #include <math.h>
 #include <stdio.h>
 #if __has_include("src/core/lv_obj_event_private.h")
@@ -286,6 +287,7 @@ void buildScene(lv_obj_t* screen) {
   }
   for (int i = 0; i < MAX_FF; i++) { s_ff[i] = draw::obj(s_grove, 0, 0, FF_W, FF_W, ffDraw); draw::show(s_ff[i], false); }
   s_flutter = draw::obj(s_grove, -100, 0, FLUT_W, FLUT_H, flutterDraw); draw::show(s_flutter, false);
+  visitor_view::build(s_grove);     // the day's visitor (fresh-days-and-wardrobe D7): a critter, behind the poop and grass
   for (int i = 0; i < Pet::MAX_POOP; i++) {
     s_poop[i] = draw::obj(s_grove, POOP_X[i] - 13, POOP_Y[i] - 15, POOP_W, POOP_H, poopDraw);
     draw::show(s_poop[i], false);
@@ -377,6 +379,7 @@ void setScenery(bool on) {
   if (s_trees) draw::show(s_trees, on);
   if (s_grass) draw::show(s_grass, on);
   grove_view::setScenery(on);   // the unlocks go with the trees and grass
+  visitor_view::setScenery(on); // and the day's visitor with the critters
   if (!on) {
     for (int i = 0; i < 2; i++) draw::show(s_cloud[i], false);
     for (int i = 0; i < 3; i++) draw::show(s_bird[i], false);
@@ -467,6 +470,8 @@ void animateScenery() {
     if (flap != s_flutterFlap) { s_flutterFlap = flap; lv_obj_invalidate(s_flutter); }
   }
   draw::show(s_flutter, day);
+
+  visitor_view::tick(s_phase);   // the day's visitor (D7): main's gate keeps it away at night
 }
 
 void setPoops(uint8_t count) {

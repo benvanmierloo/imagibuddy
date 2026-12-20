@@ -38,7 +38,9 @@ render/anim/main:
 - `anchors` — mouth / food-drop / sleep-Z / thought-bubble (`dreamCx/Cy`: wishes and daydreams) positions.
 - `caps` — `Capability` flags (CAP_KITE/CAP_KICK): opt-in signature moves.
 - `anims` — `AnimSet` (idle rotation + variable-length tics).
-- `biome` — `Biome` (8-phase palette table + grass/stars/trees/fireflies + a tree draw-hook).
+- `biome` — `Biome` (8-phase palette table + grass/stars/trees/fireflies + a tree draw-hook; trailing, so a biome
+  may leave them out: `grove`, its own grove layout (null = the default), and `visitors`, the day's visitors this world
+  gets (a `today::Scene` bitmask, 0 = all six, at least four; fresh-days-and-wardrobe D4)).
 - `food` — its own `FoodItem` (a const image compiled in by the cut tool + size); `img == nullptr` draws nothing.
 - `snack` — its own treat (`FoodItem`, 32 px), never the meal: SNACK drops it, FEED drops `food`.
 - `ball`, `dreams`/`dreamN` — the kick ball and daydream pictures (64×64; never a wish look-alike: no food, drink, ball, soap or medicine), const images from `src/art/<species>_props.h`.
@@ -77,7 +79,7 @@ screen
 │   │   │   ├─ celestial      sun/moon (moved along the arc)
 │   │   │   ├─ trees layer    custom draw: biome tree hook per TreePos
 │   │   │   ├─ decor layer + props (seasons, birthday)
-│   │   │   ├─ clouds ×2, birds ×3, fireflies ×12, wandering butterfly, poops ×4   (pooled movers; every indoor tile has its own 4 poops)
+│   │   │   ├─ clouds ×2, birds ×3, fireflies ×12, wandering butterfly, the day's visitor, poops ×4   (pooled movers; every indoor tile has its own 4 poops)
 │   │   │   └─ grass layer    custom draw: swaying blades (behind the pet, so they show around its legs)
 │   │   └─ Kitchen, Games corner tiles   backdrop + 4 poop objects, as above
 │   └─ overlay (ui::overlay — plain, not clickable: presses fall through to the tile; nothing on it slides)
@@ -915,6 +917,20 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   (`[grove] ball shown | none for this animal`), and `showBall(want)` shows it when it has one, the scenery is on
   and main wants it (home, no egg, no kick running). `tapPoint(what)` is the unlock's middle (the eyes and the
   pond splash aim there).
+- **The day's visitor** (`ui/visitor`, namespace `visitor_view`; fresh-days-and-wardrobe D7): one `lv_image` in the
+  critter layer (after the wandering butterfly, before the poop and grass), built once by `ui::buildScene`, hidden by
+  default. Its picture is the kind's icon (`img/ui/visitor_*.png`, about 32 px; the side-view critters' second frame
+  is their mirror, the butterfly's its wings up), its path `core/critter` (pure, `test_critter`: whole pixels on
+  100 ms steps from the loop clock; the ground lane x 2-62 with its feet at hz + 16 for the crawlers and hoppers,
+  the air x 236-318, y 40-85 for the butterfly; clear of the pet's box, the tabs, the bars, the hut, the trunk, the
+  swing, the pond, the flowers and the resting ball; a poop may sit in front of it). `ui::animateScenery` ticks it
+  (so it moves only with the Grove shown) with the scenery on. main's `visitorTick` is the gate (`visitorDue`: a
+  visitor day, not met; home, awake, outside the night window `pet.night()`, visible, no egg or picker) and the
+  meeting: a press is `grove_view::TAP_VISITOR` (its own object, and `onPress`
+  gives the visitor a press in its box that the flowers or the ball in front of it took), `onVisitorTap` plays its
+  move with a heart burst and the pet's eyes on it (`pet_view::lookAt`, 2.5 s), and 3 s later `FLAG_MET` is saved and
+  it leaves by the nearest edge. Logged `[grove] press visitor`, `[today] <sp> meets the <kind> at X,Y ...`,
+  `[today] visitor <kind> leaves`, `... gone`.
 
 ## 13. Play (play-and-games)
 

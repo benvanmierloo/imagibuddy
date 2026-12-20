@@ -43,6 +43,17 @@ extern const lv_image_dsc_t icon_idea_memory;   /* 40x40 */
 extern const lv_image_dsc_t icon_idea_bathtub;   /* 40x40 */
 extern const lv_image_dsc_t icon_idea_hug;   /* 40x40 */
 extern const lv_image_dsc_t icon_idea_mark;   /* 16x16 */
+extern const lv_image_dsc_t icon_visitor_butterfly;   /* 32x26 */
+extern const lv_image_dsc_t icon_visitor_butterfly_up;   /* 32x26 */
+extern const lv_image_dsc_t icon_visitor_ladybug;   /* 28x20 */
+extern const lv_image_dsc_t icon_visitor_ladybug_r;   /* 28x20 */
+extern const lv_image_dsc_t icon_visitor_snail;   /* 32x24 */
+extern const lv_image_dsc_t icon_visitor_snail_r;   /* 32x24 */
+extern const lv_image_dsc_t icon_visitor_bird;   /* 26x26 */
+extern const lv_image_dsc_t icon_visitor_bird_r;   /* 26x26 */
+extern const lv_image_dsc_t icon_visitor_hedgehog;   /* 32x24 */
+extern const lv_image_dsc_t icon_visitor_hedgehog_r;   /* 32x24 */
+extern const lv_image_dsc_t icon_visitor_frog;   /* 30x26 */
 extern const lv_image_dsc_t icon_p_heart;   /* 12x12 */
 extern const lv_image_dsc_t icon_p_star;   /* 12x12 */
 extern const lv_image_dsc_t icon_p_spark;   /* 12x12 */

@@ -30,6 +30,7 @@
 #include "ui.h"                    // ui::Btn: the action ids
 #include "ui/rooms.h"              // rooms::Room: the bar's pages
 #include "ui/grove.h"              // grove_view: the unlocks (--scene)
+#include "ui/visitor.h"            // the day's visitor (--visitor)
 #include "ui/gameshell.h"
 #include "ui/catchgame.h"
 #include "ui/memorygame.h"
@@ -308,8 +309,11 @@ void catchFeet(bool on, int x, int y) { if (on) s_rig.setFeet(x, y); else s_rig.
 bool catchMouth(int& mx, int& my, int& hw) { RigAnchors a; if (!s_rig.anchors(a)) return false; mx = a.mouthX; my = a.mouthY; hw = a.headHalfW; return true; }
 void catchMouthOpen() { s_mouthOpenCue = true; }
 
+static uint32_t s_simNow = 0;   // the last tick's clock (a tap's time)
+
 void tick(const RigInput& in0) {
   RigInput in = in0;
+  s_simNow = in.now_ms;
   if (s_catchOn) {
     if (catch_game::tick(in.now_ms, in.pointer, in.px, in.py)) { s_catchOn = false; printf("[sim] catch over: %d\n", catch_game::count()); catch_game::stop(); }
     if (s_mouthOpenCue) { in.force_mouth = 1; s_mouthOpenCue = false; }
@@ -431,6 +435,19 @@ void setRoom(int room) {
   printf("[sim] room %d\n", rooms::current());
 }
 void showGroveBall(bool on) { if (s_scene) grove_view::showBall(on); }
+// A press on the Grove (main.cpp onGroveTap's visitor part): the visitor's move and the pet's hearts.
+static void simGroveTap(int what, int flower) {
+  printf("[sim] grove tap %d (flower %d)\n", what, flower);
+  if (what != grove_view::TAP_VISITOR || !visitor_view::tap(s_simNow)) return;
+  RigAnchors a;
+  if (s_rig.anchors(a)) fx::burst(fx::Particle::Heart, a.headX, a.headY, 4, 36);
+}
+void showVisitor(today::Scene kind) {
+  if (!s_scene) return;
+  grove_view::onTap(simGroveTap);
+  visitor_view::want(kind);
+  printf("[sim] visitor %s%s\n", today::sceneName((uint8_t)kind), visitor_view::hasIcon(kind) ? "" : " (no picture: none)");
+}
 void setStars(int count, bool sparkle, uint32_t now_ms) { stars::set((uint8_t)count); if (sparkle) stars::sparkle(now_ms); }
 void setNotNow(int id) { actionbar::setAvailable((uint8_t)id, false); }
 void setMarker(bool on) { actionbar::setMarker(on); }

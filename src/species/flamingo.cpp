@@ -63,6 +63,8 @@ static const Biome LAGOON = {
   LAG_STARS, 5,
   nullptr,   0, nullptr,   // no trees in the lagoon (opt out of the tree hook)
   LAG_FF,    8,
+  nullptr,
+  0x2D,      // the lagoon: butterfly, snail, bird, frog (no hedgehog or ladybug by the salt water)
 };
 
 extern const Species FLAMINGO = {   // `extern` for external linkage (const is internal by default)

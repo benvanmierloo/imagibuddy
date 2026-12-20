@@ -64,6 +64,8 @@ static const Biome PLAINS = {
   PLN_STARS, 5,
   nullptr,   0, nullptr,   // no trees on the open plains (opt out of the tree hook)
   PLN_FF,    8,
+  nullptr,
+  0x1B,      // the open plains: butterfly, ladybug, bird, hedgehog (too dry for a snail or a frog)
 };
 
 extern const Species CHEETAH = {   // `extern` for external linkage (const is internal by default)

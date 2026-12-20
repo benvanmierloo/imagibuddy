@@ -151,6 +151,32 @@ gift. Choosing changes no need, star or point. The wardrobe closes on its button
 when the pet falls asleep or leaves, and after 60 s without a touch; needs keep running while it is open. Spec:
 [wardrobe](../openspec/specs/wardrobe/spec.md) (synced from the fresh-days-and-wardrobe change when it is archived).
 
+## Every day
+
+Each hatched, named animal has its own surprise each day (a grove day, 03:00 to 03:00), picked when the day is first
+seen and kept through restarts: one scene, a visitor or weather, and one idea (see Today's idea). The scene is never
+the one of the last day the animal was seen, and the same visitor doesn't come back within its last three seen days.
+An egg or an unnamed pet has no surprise.
+
+**The visitor.** On a visitor day a small critter comes to the Grove, one that lives in the animal's world:
+
+| World | Its visitors |
+|---|---|
+| bamboo grove (panda), meadow (groundhog) | butterfly, ladybug, snail, bird, hedgehog, frog |
+| marsh (duck) | butterfly, ladybug, snail, bird, frog |
+| lagoon (flamingo) | butterfly, snail, bird, frog |
+| savanna (giraffe), plains (cheetah) | butterfly, ladybug, bird, hedgehog |
+| peaks (dragon) | butterfly, ladybug, snail, bird |
+
+It is there in the Grove whenever the pet is home and awake, outside the night window (bedtime to wake time), until
+it is met or the day ends; not while the pet is away or at school. The butterfly flutters in the air to the right
+of the pet; the others crawl, hop, trot or leap in the grass to its left, between the screen edge and the
+treehouse's trunk. A tap
+on it: it does its move (a loop, a hop, a peek, a leap), the pet looks at it with a few hearts, and about 3 s later
+it leaves by the edge and counts as met. It doesn't come back that day, also after a restart. Meeting it changes no
+need, star or level. Spec: [daily-surprises](../openspec/specs/daily-surprises/spec.md) (synced from the
+fresh-days-and-wardrobe change when it is archived).
+
 ## Today's idea
 
 Each hatched, named animal has one idea a day (a grove day, 03:00 to 03:00), picked when the day is first

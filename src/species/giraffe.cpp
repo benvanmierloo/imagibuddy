@@ -73,6 +73,7 @@ static const Biome SAVANNA = {
   SAV_TREES, 2, drawAcaciaTree,
   SAV_FF,    6,
   &SAV_GROVE,
+  0x1B,      // the savanna: butterfly, ladybug, bird, hedgehog (too dry for a snail or a frog)
 };
 
 // The giraffe's own food (FR11): a leafy acacia twig, img/giraffe/objects/food.png

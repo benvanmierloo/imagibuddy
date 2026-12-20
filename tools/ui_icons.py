@@ -23,7 +23,7 @@ SRC = os.path.join(ROOT, "img", "ui")
 OUT_C = os.path.join(ROOT, "src", "ui", "icons.c")
 OUT_H = os.path.join(ROOT, "src", "ui", "icons.h")
 
-# (C symbol, source png, width, height).  Symbol = icon_<symbol>.
+# (C symbol, source png, width, height[, "flip"]).  Symbol = icon_<symbol>. "flip" = mirrored left-right.
 ICONS = [
     # actions + context actions, 20 px
     ("bowl", "bowl", 20, 20), ("drop", "drop", 20, 20), ("ball", "ball", 20, 20),
@@ -53,6 +53,15 @@ ICONS = [
     ("idea_catch", "catch", 40, 40), ("idea_memory", "memory", 40, 40),
     ("idea_bathtub", "idea_bathtub", 40, 40), ("idea_hug", "idea_hug", 40, 40),
     ("idea_mark", "idea_mark", 16, 16),
+    # fresh-days-and-wardrobe D7: the day's visitor in the Grove, about 32 px, drawn at its own size. The side-view
+    # critters face left; a fifth field "flip" mirrors the source, their facing-right frame (no transform at run
+    # time). The butterfly's second frame is its wings up.
+    ("visitor_butterfly", "visitor_butterfly", 32, 26), ("visitor_butterfly_up", "visitor_butterfly_up", 32, 26),
+    ("visitor_ladybug", "visitor_ladybug", 28, 20), ("visitor_ladybug_r", "visitor_ladybug", 28, 20, "flip"),
+    ("visitor_snail", "visitor_snail", 32, 24), ("visitor_snail_r", "visitor_snail", 32, 24, "flip"),
+    ("visitor_bird", "visitor_bird", 26, 26), ("visitor_bird_r", "visitor_bird", 26, 26, "flip"),
+    ("visitor_hedgehog", "visitor_hedgehog", 32, 24), ("visitor_hedgehog_r", "visitor_hedgehog", 32, 24, "flip"),
+    ("visitor_frog", "visitor_frog", 30, 26),
     # particles, 12 px
     ("p_heart", "p_heart", 12, 12), ("p_star", "p_star", 12, 12), ("p_spark", "p_spark", 12, 12),
     ("p_flake", "p_flake", 12, 12), ("p_petal", "p_petal", 12, 12), ("p_leaf", "p_leaf", 12, 12),
@@ -61,10 +70,12 @@ ICONS = [
 ]
 
 
-def load(name, w, h):
+def load(name, w, h, flip=False):
     """Source PNG -> straight-alpha RGBA at w x h (LANCZOS; premultiplied while
-    resampling so transparent edges do not bleed their colour)."""
+    resampling so transparent edges do not bleed their colour); flip = mirrored left-right."""
     im = Image.open(os.path.join(SRC, name + ".png")).convert("RGBA")
+    if flip:
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
     a = np.asarray(im).astype(np.float64)
     a[..., :3] *= a[..., 3:4] / 255.0
     chans = [Image.fromarray(a[..., i].astype(np.float32), "F").resize((w, h), Image.LANCZOS) for i in range(4)]
@@ -129,7 +140,7 @@ def sheet(rows, path):
 
 
 def main():
-    rows = [(sym, load(src, w, h)) for sym, src, w, h in ICONS]
+    rows = [(r[0], load(r[1], r[2], r[3], len(r) > 4 and r[4] == "flip")) for r in ICONS]
     c, h, total = emit(rows)
     os.makedirs(os.path.dirname(OUT_C), exist_ok=True)
     with open(OUT_C, "w", newline="\n") as f:

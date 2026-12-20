@@ -14,6 +14,7 @@
 #include "io/wardrobe_save.h"
 #include "io/today_save.h"
 #include "core/today.h"
+#include "core/critter.h"   // the visitor's timing (fresh-days-and-wardrobe D7)
 #include "core/grove.h"
 #include "core/herd.h"
 #include "anim/engine.h"
@@ -22,6 +23,7 @@
 #include "render/frame_prof.h"
 #include "ui/namepad.h"
 #include "ui/wardrobe.h"   // the wardrobe panel (fresh-days-and-wardrobe D8): built on open, like the keypad
+#include "ui/visitor.h"    // the day's visitor in the Grove (fresh-days-and-wardrobe D7)
 #include "rig/face_icon.h"   // picker tiles: each species' face from its parts
 #include "core/care.h"
 #include "core/power.h"
@@ -2700,24 +2702,22 @@ static void groveScore(const char* why) {
 // its scene and idea fixed the first time that day is seen: lit (a dark timer wake is nobody looking), hatched
 // and named (an egg or an unnamed pet has no surprise). Polled from loop() at most once a second, so boot, a
 // swap, the naming and the day change need no call sites of their own. Today's idea shows in the thought
-// bubble (bubbleTick) and comes true at the care sites (todayNote); the visitor and the weather: stories 7-8.
+// bubble (bubbleTick) and comes true at the care sites (todayNote); the visitor comes to the Grove (visitorTick);
+// the weather: story 8.
 //
 // Which surprise pictures exist: a visitor or an idea without one is never picked (design Risks: the code
-// ships before the art). The idea pictures are anim::ideaPicture (one table with the simulator); story 7
-// fills in the visitors; index = Scene value - 1.
-static const lv_image_dsc_t* const VISITOR_ICON[today::VISITOR_COUNT] = {
-  nullptr,  // butterfly
-  nullptr,  // ladybug
-  nullptr,  // snail
-  nullptr,  // bird
-  nullptr,  // hedgehog
-  nullptr,  // frog
-};
-
+// ships before the art). The idea pictures are anim::ideaPicture, the visitors' visitor_view::icon (each one
+// table with the simulator).
 static uint8_t visitorIconMask() {
   uint8_t m = 0;
-  for (int i = 0; i < today::VISITOR_COUNT; i++) if (VISITOR_ICON[i]) m |= (uint8_t)(1u << i);
+  for (int v = 1; v <= today::VISITOR_COUNT; v++) if (visitor_view::hasIcon((today::Scene)v)) m |= today::visitorBit((today::Scene)v);
   return m;
+}
+
+// The active animal's world's visitors (D4, Biome::visitors; 0 = all six).
+static uint8_t biomeVisitors() {
+  const Biome* b = activeSpecies().biome;
+  return b && b->visitors ? (uint8_t)(b->visitors & today::ALL_VISITORS) : today::ALL_VISITORS;
 }
 
 static uint8_t ideaIconMask() {
@@ -2750,7 +2750,7 @@ static void todayLook(uint32_t now, bool force) {
   today::TodayRec& r = today_save::rec(slot);
   const uint16_t day = groveToday();
   if (r.scene && day <= r.day) return;            // fixed, and the same open day
-  const uint8_t visitors = today::ALL_VISITORS /* the biome's Biome::visitors: story 7 */ & visitorIconMask();
+  const uint8_t visitors = biomeVisitors() & visitorIconMask();
   const uint8_t ideas = ideasAllowed(slot);
   const uint16_t before = r.day;
   if (!today::look(r, day, (uint8_t)slot, today::sceneMask(visitors), ideas)) return;
@@ -3325,8 +3325,91 @@ static void visitEnded(uint32_t now, const char* why) {
   visitLog(why);
 }
 
+// --- the day's visitor (fresh-days-and-wardrobe D7; daily-surprises "The visitor") ---
+// main owns the gate and the meeting; ui/visitor the image and its paths (core/critter). On a visitor day the critter
+// is in the Grove whenever the pet is home and awake outside the night window (pet.night(): bedtime to wake time,
+// as the care rules; so a snail day still has its snail at 17:00 in December, after sunset), until it is met
+// (FLAG_MET) or the day ends; ui/visitor moves it only with the Grove shown. A tap (grove_view's TAP_VISITOR, hit-tested before the unlocks) plays its
+// move, the pet looks at it with a few hearts (the eyes through pet_view, the one pet writer), and ~3 s later
+// FLAG_MET is saved and it leaves by the nearest edge. Meeting it changes no need, star or level.
+struct Meeting {
+  bool pending = false;
+  int8_t slot = -1;          // the animal it belongs to (a swap drops it, unmet)
+  uint8_t kind = 0;          // today::Scene
+  uint16_t day = 0;          // the grove day it came on
+  uint32_t at = 0;           // the tap
+};
+static Meeting s_meet;
+static const uint32_t VISITOR_GAZE_MS = 2500;   // the pet keeps its eyes on it through the move and a little after
+
+// Today's visitor while it may still come (as ideaDue): the active hatched, named animal's fixed, open day is a
+// visitor day, not met yet, and the visitor has a picture. None otherwise.
+static today::Scene visitorDue() {
+  const int slot = activeSpeciesIndex();
+  if (slot < 0 || slot >= CARE_SLOTS) return today::Scene::None;
+  const life::LifeRec& lr = activeLife();
+  if (lr.kind != (uint8_t)life::Kind::Hatched || !life::named(lr)) return today::Scene::None;
+  const today::TodayRec& r = today_save::rec(slot);
+  if (!r.scene || (r.flags & today::FLAG_MET) || groveToday() > r.day) return today::Scene::None;
+  const today::Scene k = (today::Scene)r.scene;
+  return today::isVisitor(k) && visitor_view::hasIcon(k) ? k : today::Scene::None;
+}
+
+static void onVisitorTap(uint32_t now) {
+  const int slot = activeSpeciesIndex();
+  const today::Scene k = visitorDue();
+  if (s_meet.pending || k == today::Scene::None || !visitor_view::tap(now)) {
+    Serial.printf("[today] visitor tap: %s\n", s_meet.pending ? "already met, it is leaving" : "no visitor to meet now");
+    return;
+  }
+  s_meet = Meeting();
+  s_meet.pending = true;
+  s_meet.slot = (int8_t)slot;
+  s_meet.kind = (uint8_t)k;
+  s_meet.day = today_save::rec(slot).day;
+  s_meet.at = now ? now : 1;
+  int hx = 160, hy = 90, hw = 0;
+  headForFx(hx, hy, hw);
+  fx::burst(fx::Particle::Heart, hx, hy, 4, 36);
+  int vx = 0, vy = 0;
+  if (visitor_view::centre(vx, vy)) pet_view::lookAt(vx, vy, pet_view::LOOK_PROP);
+  Serial.printf("[today] %s meets the %s at %d,%d: its move, hearts, it leaves in %u s\n", activeSpecies().name,
+                today::sceneName((uint8_t)k), vx, vy, (unsigned)(critter::LEAVE_AFTER_MS / 1000));
+}
+
+// Once a pass: the gate (home, awake, not the night window, visible, no egg or picker; ui/visitor adds the Grove
+// shown and the scenery on), the pet's eyes on the visitor while its move plays, and ~3 s after the tap the save
+// and the leave.
+static void visitorTick(uint32_t now, bool home) {
+  if (s_meet.pending && s_meet.slot != activeSpeciesIndex()) {   // swapped away before it left: not met (it comes back)
+    Serial.println("[today] visitor meeting dropped (another animal)");
+    s_meet = Meeting();
+    visitor_view::want(today::Scene::None);       // reset: the new animal's visitor (maybe the same kind) starts afresh
+  }
+  const today::Scene due = visitorDue();
+  const bool show = due != today::Scene::None && home && !s_eggOn && !s_pickerOpen && pet_view::visible() &&
+                    !pet.night() && !petAsleep() && !pet.stageNapping();
+  visitor_view::want(show ? due : today::Scene::None);
+  if (!s_meet.pending) return;
+  const uint32_t t = now - s_meet.at;
+  int vx, vy;
+  if ((int32_t)t < (int32_t)VISITOR_GAZE_MS && visitor_view::centre(vx, vy)) pet_view::lookAt(vx, vy, pet_view::LOOK_PROP);
+  if ((int32_t)t < (int32_t)critter::LEAVE_AFTER_MS) return;
+  const int slot = s_meet.slot;
+  today::TodayRec& r = today_save::rec(slot);
+  if (r.day == s_meet.day && r.scene == s_meet.kind && !(r.flags & today::FLAG_MET)) {   // (not a new day or a debug scene)
+    r.flags |= today::FLAG_MET;
+    today_save::commit();
+    today_save::log(slot, "visitor met");
+  }
+  visitor_view::leave(now);
+  Serial.printf("[today] visitor %s leaves\n", today::sceneName(s_meet.kind));
+  s_meet = Meeting();
+}
+
 static void onGroveTap(int what, int flower) {
   const uint32_t now = millis();
+  if (what == grove_view::TAP_VISITOR) { onVisitorTap(now); return; }   // the visitor first (D7)
   if (what == grove_view::TAP_BALL) { onBallTap(now); return; }
   if (what < 0 || what >= grove::UNLOCK_COUNT) return;
   const grove::Unlock u = (grove::Unlock)what;
@@ -3527,10 +3610,17 @@ static void dbgShortcutTap(int k) {
 }
 // DEBUG_KEYS '~' then '0'..'4': a synthetic tap on the grove's ball (0), the first flower (1), the pond (2), the
 // swing (3) or the treehouse's hut (4), through LVGL's real pointer path; '5' taps the pet's middle (a trick or a
-// hop); '8' clears the active animal's star pacing (grove-steady-care D7); '9' toggles the no-star mode (careStar
-// earns nothing, RAM only).
+// hop); '6' taps the day's visitor (fresh-days-and-wardrobe D7); '8' clears the active animal's star pacing
+// (grove-steady-care D7); '9' toggles the no-star mode (careStar earns nothing, RAM only).
 static bool s_dbgGroveKey = false;
 static void dbgGroveTap(int k) {
+  if (k == 6) {
+    int x, y;
+    if (!grove_view::tapPoint(grove_view::TAP_VISITOR, 0, x, y)) { Serial.println("[grove] debug tap visitor: not shown"); return; }
+    Serial.printf("[grove] debug tap visitor at %d,%d\n", x, y);
+    dbgTap(x, y);
+    return;
+  }
   if (k == 5) {
     const Rect pb = stagePetBox();
     Serial.printf("[grove] debug tap the pet at %d,%d (room %d)\n", pb.x + pb.w / 2, pb.y + pb.h / 2, rooms::current());
@@ -4196,7 +4286,7 @@ void loop() {
     if (c == '@') { dbgStarTap(); continue; }   // tap the Grove's star bar (one target)
     if (s_dbgGroveKey) {                  // '~' + a digit: tap the grove's ball / flower / pond / swing / treehouse; 8 / 9 star debug
       s_dbgGroveKey = false;
-      if ((c >= '0' && c <= '5') || c == '8' || c == '9') { dbgGroveTap(c - '0'); continue; }
+      if ((c >= '0' && c <= '6') || c == '8' || c == '9') { dbgGroveTap(c - '0'); continue; }
     }
     if (c == '~') { s_dbgGroveKey = true; continue; }
     if (c == 'Z') powerApply(s_idle.skip(millis()));          // next idle stage now (Awake > Dozing > Dimmed; Dark in group 4)
@@ -4392,6 +4482,23 @@ void loop() {
           today_save::commit();
           Serial.printf("[today] DEBUG: idea -> %s (not done)\n", today::ideaName(i));
           today_save::log(slot, "debug idea");
+        }
+      }
+      else if (c == '{') {                    // today's scene: the next kind (six visitors, wet, wind), the visitor not met (7.2)
+        const int slot = activeSpeciesIndex();
+        todayLook(now, true);                 // the open day fixed first (an egg or unnamed pet: no surprise)
+        if (slot < 0 || slot >= CARE_SLOTS || !today_save::rec(slot).scene) { Serial.println("[today] DEBUG: no scene to set (no open day)"); }
+        else {
+          today::TodayRec& r = today_save::rec(slot);
+          r.scene = (uint8_t)(r.scene % today::SCENE_MAX + 1);
+          r.flags &= (uint8_t)~today::FLAG_MET;
+          today_save::commit();
+          s_meet = Meeting();
+          visitor_view::want(today::Scene::None);   // a fresh start, even for the kind it had
+          const today::Scene k = (today::Scene)r.scene;
+          Serial.printf("[today] DEBUG: scene -> %s (not met)%s\n", today::sceneName(r.scene),
+                        today::isVisitor(k) && !(biomeVisitors() & today::visitorBit(k)) ? " (not one of this world's visitors)" : "");
+          today_save::log(slot, "debug scene");
         }
       }
       else if (c == ')') {                    // the active animal's ideas come true -> 6 (the next one brings the sun hat)
@@ -4613,6 +4720,7 @@ void loop() {
     }
 #endif
     eggTick(now);
+    visitor_view::want(today::Scene::None);   // an egg has no surprise (a swap from a visitor day to an egg)
     if (s_eggOn) {                      // (hatching leaves the egg screen this frame; the rest of loop runs next time)
       save::tick(now, pet);
       grove_save::tick(now);
@@ -4846,6 +4954,7 @@ void loop() {
   grove_view::tick(now);  // an unlock's reaction (sway, ripple, lit window, wiggle)
   grove_view::showBall(home && !s_eggOn && !(play_.active && play_.kind == PLAY_KICK));   // the resting ball hides while the kick runs
   showOffTick(now, home); // a show-off trick in the Grove now and then (D11)
+  visitorTick(now, home); // the day's visitor: shown or not, the pet's eyes on it, met and leaving (fresh-days-and-wardrobe D7)
   save::tick(now, pet);   // persist on change, throttled (≤ once / 5 s)
 
   pet_view::tick(now, s_touchDown, s_tx, s_ty);   // rig: breathe, blink, eyes follow the finger

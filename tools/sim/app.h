@@ -93,6 +93,10 @@ void useScene(int groveDays);
 bool scene();
 void setRoom(int room);                  // --scene: show room (rooms::Room) and its bar page
 void showGroveBall(bool on);             // --scene: the kick ball resting in the grass
+// --scene: today's visitor in the Grove (fresh-days-and-wardrobe D7), the firmware's ui/visitor on its core/critter
+// path; a press on it (--pointer X,Y --press) goes through LVGL and grove_view's press handler to its move and the
+// pet's hearts, as main.cpp's onVisitorTap (no save, no leave: those are main's).
+void showVisitor(today::Scene kind);
 void setBarPage(int page);               // the action bar's page (grove-and-rooms D3): rooms::Room, 5 = the Grove while away
 void setStars(int count, bool sparkle, uint32_t now_ms);   // the Grove's six-star bar (grove-steady-care D6): today's count, the newest gold star twinkling
 void setNotNow(int id);                  // a "not now" (pale) button, by ui::Btn id

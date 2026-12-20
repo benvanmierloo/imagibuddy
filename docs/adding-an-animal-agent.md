@@ -202,6 +202,11 @@ static const Biome <X>_BIOME = {
   Prefer `nullptr` (no trees) unless a tree is core to the animal's world; if you add a hook,
   that's a flagged render-layer change, not a silent one.
 - Keep every prop out of the pet box (x `85..235`) so it never fights the pet.
+- Two trailing fields may follow the fireflies (left out = the defaults): `grove`, the world's own grove layout
+  (`const GroveLayout*`, null = the shared one), then `visitors`, the day's visitors this world gets
+  (fresh-days-and-wardrobe D4): bit 0x01 butterfly, 0x02 ladybug, 0x04 snail, 0x08 bird, 0x10 hedgehog, 0x20 frog;
+  0 = all six. Allow **at least four**, the ones that live there (a lagoon has no hedgehog), e.g.
+  `<X>_FF, N, nullptr, 0x2D,` for butterfly, snail, bird and frog.
 
 
 ## 5. Register — `src/species/registry.cpp`

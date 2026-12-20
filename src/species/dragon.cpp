@@ -64,6 +64,8 @@ static const Biome PEAKS = {
   PKS_STARS,     7,
   nullptr,       0, nullptr,   // no trees — the crystal spires are the peaks
   PKS_FF,        6,
+  nullptr,
+  0x0F,          // the peaks: butterfly, ladybug, snail, bird (no pond for a frog, too high for a hedgehog)
 };
 
 extern const Species DRAGON = {   // `extern` for external linkage (const is internal by default)

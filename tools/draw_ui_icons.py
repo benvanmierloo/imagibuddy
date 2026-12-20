@@ -589,9 +589,183 @@ def idea_mark():
     save(im, "idea_mark")
 
 
+# ----------------------------------------------------------------- the visitors (fresh-days-and-wardrobe D7)
+# The day's critter in the Grove, about 32 px on screen, drawn at its own size (4x here). A dark ink edge so it
+# reads on grass and sky alike. The side-view ones face left; ui_icons.py adds their mirror (facing right) as a
+# second frame, so a crawler turns round without a transform. The butterfly's second frame is its wings up.
+INK_E = 0.9            # the visitors' edge width (px at the target size)
+
+
+def ell_pts(cx, cy, rx, ry, ang=0.0, n=36):
+    """An ellipse as a polygon, rotated by ang degrees (for tilted wings)."""
+    a = math.radians(ang)
+    ca, sa = math.cos(a), math.sin(a)
+    pts = []
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        x, y = rx * math.cos(t), ry * math.sin(t)
+        pts.append((cx + x * ca - y * sa, cy + x * sa + y * ca))
+    return pts
+
+
+def ell(d, cx, cy, rx, ry, fill, outline=INK, w=INK_E, ang=0.0):
+    poly(d, ell_pts(cx, cy, rx, ry, ang), fill, outline, w)
+
+
+def eye(d, cx, cy, r=1.3):
+    """A shiny black eye with a white glint."""
+    circle(d, cx, cy, r, INK)
+    circle(d, cx - r * 0.35, cy - r * 0.35, r * 0.4, WHITE)
+
+
+def visitor_butterfly():
+    """A butterfly seen from the front: pink upper wings with white dots, gold lower wings, a dark body with
+    curly antennae. Frame 2 (visitor_butterfly_up): the wings raised and narrow, mid-flap."""
+    for name, sx in (("visitor_butterfly", 1.0), ("visitor_butterfly_up", 0.5)):
+        im, d = canvas(32, 26)
+        cx = 16
+        for side in (-1, 1):
+            ell(d, cx + side * 7.4 * sx, 18.0, 5.4 * sx + 0.6, 4.6, SUN, INK, INK_E, ang=side * -25)      # lower wings
+            ell(d, cx + side * 8.2 * sx, 9.6, 7.6 * sx + 0.6, 6.6, PINK, INK, INK_E, ang=side * 20)       # upper wings
+            ell(d, cx + side * 8.2 * sx, 9.6, 4.4 * sx + 0.4, 3.6, PINK_L, None, 0, ang=side * 20)        # their light middle
+            circle(d, cx + side * 10.0 * sx, 7.8, 1.2 if sx > 0.7 else 0.8, WHITE)                          # dots
+            circle(d, cx + side * 6.6 * sx, 18.6, 0.9 if sx > 0.7 else 0.6, WHITE)
+        d.rounded_rectangle(box(cx - 1.5, 6.6, cx + 1.5, 23.4), radius=1.5 * K, fill=(0x5A, 0x3A, 0x58, 255),
+                            outline=INK, width=int(0.6 * K))                                             # body
+        circle(d, cx, 5.4, 2.4, (0x5A, 0x3A, 0x58, 255), INK, 0.6)                                         # head
+        for side in (-1, 1):                                                                             # antennae
+            d.line(S((cx + side * 0.8, 3.6), (cx + side * 3.4, 0.9)), fill=INK, width=int(0.6 * K))
+            circle(d, cx + side * 3.6, 1.0, 0.9, INK)
+        circle(d, cx - 0.9, 5.0, 0.45, WHITE)
+        circle(d, cx + 0.9, 5.0, 0.45, WHITE)
+        save(im, name)
+
+
+def visitor_ladybug():
+    """A ladybug from the side, facing left: a round red shell with black dots and a shine, a black head
+    with white eyes and two antennae, six little legs."""
+    im, d = canvas(28, 20)
+    for x in (10.5, 15.5, 20.5):                                                   # legs, from the rim to the ground
+        d.line(S((x, 13.0), (x - 1.8, 18.8)), fill=INK, width=int(0.9 * K))
+    d.line(S((4.2, 10.4), (1.4, 5.6)), fill=INK, width=int(0.6 * K))               # antennae
+    d.line(S((6.0, 9.8), (5.0, 4.6)), fill=INK, width=int(0.6 * K))
+    circle(d, 1.4, 5.6, 0.9, INK)
+    circle(d, 5.0, 4.6, 0.9, INK)
+    circle(d, 5.8, 13.4, 4.4, INK)                                                 # head, out in front of the shell
+    circle(d, 3.6, 12.6, 1.2, WHITE)                                               # eye
+    circle(d, 3.3, 12.7, 0.55, INK)
+    d.chord(box(7.4, 2.0, 27.4, 24.6), 180, 360, fill=RED, outline=INK, width=int(INK_E * K))   # the shell dome
+    d.line(S((8.0, 13.3), (26.8, 13.3)), fill=INK, width=int(INK_E * K))          # its rim
+    for cx, cy, r in ((12.0, 8.0, 1.7), (18.0, 5.6, 1.9), (23.4, 9.4, 1.6), (16.8, 10.8, 1.3)):   # dots
+        circle(d, cx, cy, r, INK)
+    d.arc(box(9.8, 4.6, 17.0, 11.2), 200, 260, fill=(255, 255, 255, 200), width=int(1.0 * K))   # shine
+    save(im, "visitor_ladybug")
+
+
+def visitor_snail():
+    """A snail facing left: a soft cream body with eye stalks and a smile, a gold shell with an orange
+    spiral on its back."""
+    im, d = canvas(32, 24)
+    BODY = (0xFF, 0xE2, 0xB8, 255)
+    BODY_D = (0xC8, 0x8A, 0x5A, 255)
+    d.rounded_rectangle(box(1.2, 16.6, 29.0, 22.6), radius=3.0 * K, fill=BODY, outline=INK, width=int(INK_E * K))   # foot
+    d.rounded_rectangle(box(2.0, 9.0, 9.6, 21.0), radius=3.6 * K, fill=BODY, outline=INK, width=int(INK_E * K))     # neck + head
+    d.rectangle(box(2.9, 16.8, 9.0, 21.6), fill=BODY)                              # (the seam between head and foot)
+    for x0, x1 in ((4.2, 2.4), (7.2, 7.6)):                                       # eye stalks
+        d.line(S((x0, 10.4), (x1, 3.4)), fill=INK, width=int(1.5 * K))
+        d.line(S((x0, 10.4), (x1, 3.4)), fill=BODY, width=int(0.7 * K))
+        eye(d, x1, 3.2, 1.3)
+    d.arc(box(2.6, 12.6, 6.6, 15.6), 20, 150, fill=INK, width=int(0.6 * K))     # smile
+    d.ellipse(box(6.6, 13.4, 8.6, 14.6), fill=(0xFF, 0x7A, 0xAE, 200))            # blush
+    circle(d, 19.6, 11.6, 8.8, SUN, INK, INK_E)                                    # shell
+    pts = []                                                                     # the spiral, out to in
+    for i in range(60):
+        t = i / 59.0
+        a = math.radians(-90 + t * 600)
+        r = 6.6 * (1 - t) + 0.8
+        pts.append((19.6 + r * math.cos(a), 11.8 + r * math.sin(a)))
+    d.line(S(*pts), fill=ORANGE_D, width=int(1.1 * K), joint="curve")
+    d.arc(box(12.6, 4.4, 20.0, 11.0), 190, 250, fill=(255, 255, 255, 210), width=int(0.9 * K))   # shine
+    save(im, "visitor_snail")
+
+
+def visitor_bird():
+    """A round little bird facing left: blue with a pale belly, an orange beak and legs, a wing and a
+    tail flick."""
+    im, d = canvas(26, 26)
+    BELLY = (0xE4, 0xF4, 0xFF, 255)
+    for x in (10.6, 14.4):                                                         # legs
+        d.line(S((x, 19.6), (x - 0.6, 24.2)), fill=ORANGE_D, width=int(0.9 * K))
+        d.line(S((x - 2.2, 24.4), (x + 1.0, 24.4)), fill=ORANGE_D, width=int(0.8 * K))
+    poly(d, [(19.6, 13.0), (25.4, 7.4), (24.8, 12.0), (25.6, 15.2)], BLUE_D, INK, 0.7)   # tail
+    ell(d, 12.6, 13.4, 8.6, 7.6, BLUE)                                             # body
+    ell(d, 11.0, 15.8, 5.6, 4.2, BELLY, None, 0)                                   # belly
+    circle(d, 8.4, 8.6, 5.4, BLUE, INK, INK_E)                                     # head
+    d.chord(box(3.0, 8.6, 13.8, 14.6), 0, 180, fill=BLUE)                          # (head into body)
+    poly(d, [(3.4, 8.0), (0.4, 9.6), (3.6, 10.8)], SUN, ORANGE_D, 0.6)             # beak
+    eye(d, 6.4, 7.6, 1.3)
+    d.ellipse(box(7.6, 10.0, 9.8, 11.2), fill=(0xFF, 0x7A, 0xAE, 200))             # blush
+    ell(d, 15.0, 12.6, 4.8, 3.2, BLUE_D, INK, 0.7, ang=-18)                         # wing
+    d.arc(box(8.4, 4.0, 12.4, 7.6), 200, 270, fill=(255, 255, 255, 200), width=int(0.8 * K))   # shine
+    save(im, "visitor_bird")
+
+
+def visitor_hedgehog():
+    """A hedgehog facing left: a brown spiky back, a cream pointed face with a black nose, little feet."""
+    im, d = canvas(32, 24)
+    FACE = (0xFF, 0xE6, 0xC4, 255)
+    SPIKE = (0x8A, 0x5A, 0x3A, 255)
+    for x in (9.6, 22.4):                                                          # feet
+        d.ellipse(box(x - 2.0, 19.6, x + 2.0, 22.8), fill=BROWN_D, outline=INK, width=int(0.6 * K))
+    pts = []                                                                       # the spiky back: a zigzag dome
+    n = 15
+    for i in range(n + 1):
+        t = i / n
+        a = math.radians(180 + 180 * t)
+        r = 12.8 if i % 2 == 0 else 10.2
+        pts.append((18.2 + r * 1.06 * math.cos(a), 19.4 + r * 0.98 * math.sin(a)))
+    pts = [(6.4, 20.4)] + pts + [(31.4, 20.4)]
+    poly(d, pts, SPIKE, INK, INK_E)
+    ell(d, 18.6, 15.2, 9.0, 4.4, (0xB0, 0x7A, 0x52, 255), None, 0)                 # lighter middle of the back
+    face = ell_pts(10.2, 15.6, 6.6, 5.4)                                           # round face with a snout
+    snout = [(4.2, 12.6), (1.2, 16.0), (4.6, 19.4)]
+    poly(d, snout, FACE, INK, INK_E)
+    poly(d, face, FACE, INK, INK_E)
+    poly(d, [(5.2, 13.0), (2.2, 16.0), (5.6, 19.0)], FACE)                         # (snout into the face)
+    circle(d, 1.8, 16.0, 1.5, INK)                                                 # nose
+    eye(d, 7.6, 14.0, 1.5)
+    d.ellipse(box(9.2, 16.4, 12.0, 18.0), fill=(0xFF, 0x7A, 0xAE, 200))            # blush
+    d.arc(box(3.4, 16.2, 7.6, 19.6), 30, 140, fill=INK, width=int(0.6 * K))      # smile
+    save(im, "visitor_hedgehog")
+
+
+def visitor_frog():
+    """A frog sitting, seen from the front: green with a pale tummy, big round eyes on top, a wide smile and
+    pink cheeks, its feet tucked in front."""
+    im, d = canvas(30, 26)
+    FROG = (0x6C, 0xD0, 0x5C, 255)
+    FROG_L = (0xD6, 0xF5, 0xB8, 255)
+    for x in (6.0, 24.0):                                                          # back legs
+        ell(d, x, 20.8, 5.0, 3.6, FROG)
+    ell(d, 15.0, 16.6, 11.0, 8.4, FROG)                                            # body
+    ell(d, 15.0, 19.6, 6.4, 4.6, FROG_L, None, 0)                                  # tummy
+    for x in (8.6, 21.4):                                                          # eyes
+        circle(d, x, 6.8, 4.6, FROG, INK, INK_E)
+        circle(d, x, 6.6, 3.0, WHITE)
+        eye(d, x + (0.6 if x < 15 else -0.6), 7.0, 1.6)
+    d.chord(box(5.0, 7.4, 25.0, 14.0), 0, 180, fill=FROG)                          # (eyes into the head)
+    d.arc(box(9.4, 8.4, 20.6, 14.4), 20, 160, fill=INK, width=int(0.8 * K))       # smile
+    for x in (6.4, 23.6):                                                          # cheeks
+        d.ellipse(box(x - 1.8, 11.6, x + 1.8, 13.4), fill=(0xFF, 0x7A, 0xAE, 210))
+    for x in (11.0, 19.0):                                                         # front feet
+        ell(d, x, 23.8, 2.6, 1.6, FROG)
+    save(im, "visitor_frog")
+
+
 def main():
     for f in (bowl, drop, ball, soap, glass, book, house, medicine, moon, gear, treat, catch, memory, sun, hanger, particles, cake, pumpkin,
-              idea_pond, idea_swing, idea_treehouse, idea_bathtub, idea_hug, idea_mark):
+              idea_pond, idea_swing, idea_treehouse, idea_bathtub, idea_hug, idea_mark,
+              visitor_butterfly, visitor_ladybug, visitor_snail, visitor_bird, visitor_hedgehog, visitor_frog):
         f()
     plug(40, "wish_plug")      # drawn at its own size (wish_* are 40 px; the others are the 20 px sources shown at 40)
     plug(64, "plug_big")

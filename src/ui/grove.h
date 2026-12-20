@@ -43,8 +43,13 @@ void tick(uint32_t now);           // advance a reaction: invalidates only when 
 // (LV_EVENT_PRESSED); everywhere else on the tile a press falls through as before. Each object hit-tests its
 // drawn shape (LV_OBJ_FLAG_ADV_HITTEST) rather than its box: the flowers' object spans the front strip.
 constexpr int TAP_BALL = grove::UNLOCK_COUNT;
-typedef void (*TapFn)(int what, int flower);   // what: a grove::Unlock or TAP_BALL; flower: its index (flowers only)
+// The day's visitor (fresh-days-and-wardrobe D7, ui/visitor): hit-tested before the unlocks. Its image lies in
+// front of the treehouse, pond and swing; a press that the flowers or the ball (in front of it) would take is
+// given to the visitor when it lands in the visitor's box (visitor_view::hits).
+constexpr int TAP_VISITOR = grove::UNLOCK_COUNT + 1;
+typedef void (*TapFn)(int what, int flower);   // what: a grove::Unlock, TAP_BALL or TAP_VISITOR; flower: its index (flowers only)
 void onTap(TapFn fn);
+void tapTarget(lv_obj_t* o, int what, int pad);   // another Grove object reports its presses as `what` (the visitor)
 
 // The kick ball resting in the grass (D11): the active animal's own kick-ball prop (CAP_KICK with a ball;
 // null for the others = no ball), straight from flash, scaled down to ~20 px (LV_IMAGE_ALIGN_CONTAIN on a
@@ -54,7 +59,8 @@ void buildBall(lv_obj_t* tile);    // ui::buildScene, after buildFront
 void showBall(bool want);          // every loop pass; touches LVGL only on a change
 bool ballShown();
 
-// A point a finger would press on `what` (the n-th flower for flowers): the debug taps. False when not shown.
+// A point a finger would press on `what` (the n-th flower for flowers; the visitor's middle): the debug taps.
+// False when not shown.
 bool tapPoint(int what, int flower, int& x, int& y);
 
 }  // namespace grove_view

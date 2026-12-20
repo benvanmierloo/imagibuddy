@@ -112,6 +112,10 @@ struct Biome {
   const Firefly* fireflies; uint8_t ffN;
   // Trailing, so the biome initializers that leave it out zero-initialize it: null = the default grove.
   const GroveLayout* grove;
+  // The day's visitors this world gets (fresh-days-and-wardrobe D4): bit (v - 1) for today::Scene v (butterfly 0x01,
+  // ladybug 0x02, snail 0x04, bird 0x08, hedgehog 0x10, frog 0x20); 0 = all six. At least four (the candidate
+  // set stays six or more with wet and wind). Trailing, like grove: left out = all six.
+  uint8_t visitors;
 };
 
 // The animal's egg (hatch-and-grow D16): pure data, drawn by one function in

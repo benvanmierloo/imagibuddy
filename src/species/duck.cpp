@@ -65,6 +65,8 @@ static const Biome MARSH = {
   MRS_STARS, 5,
   nullptr,   0, nullptr,   // no trees in the marsh (opt out of the tree hook)
   MRS_FF,    8,
+  nullptr,
+  0x2F,      // the marsh: butterfly, ladybug, snail, bird, frog (too wet for a hedgehog)
 };
 
 extern const Species DUCK = {   // `extern` for external linkage (const is internal by default)

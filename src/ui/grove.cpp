@@ -1,4 +1,5 @@
 #include "grove.h"
+#include "visitor.h"
 #include "../ui.h"
 #include <math.h>
 #include <stdio.h>
@@ -265,11 +266,12 @@ void hitTest(lv_event_t* e) {
 #endif
 
 void onPress(lv_event_t* e) {
-  const int what = (int)(intptr_t)lv_event_get_user_data(e);
+  int what = (int)(intptr_t)lv_event_get_user_data(e);
   const lv_point_t p = pressPoint();
+  if (what != TAP_VISITOR && visitor_view::hits(p.x, p.y)) what = TAP_VISITOR;   // the visitor first (D7)
   const int flower = what == UNLOCK_FLOWERS ? flowerAt(p.x, p.y) : -1;
-  printf("[grove] press %s %d at %d,%d\n", what == TAP_BALL ? "ball" : what == UNLOCK_POND ? "pond" : what == UNLOCK_SWING ? "swing"
-         : what == UNLOCK_TREEHOUSE ? "treehouse" : "flower", flower, (int)p.x, (int)p.y);
+  printf("[grove] press %s %d at %d,%d\n", what == TAP_VISITOR ? "visitor" : what == TAP_BALL ? "ball" : what == UNLOCK_POND ? "pond"
+         : what == UNLOCK_SWING ? "swing" : what == UNLOCK_TREEHOUSE ? "treehouse" : "flower", flower, (int)p.x, (int)p.y);
   if (s_tapFn) s_tapFn(what, flower);
 }
 
@@ -367,6 +369,8 @@ void buildBall(lv_obj_t* tile) {
 
 void onTap(TapFn fn) { s_tapFn = fn; }
 
+void tapTarget(lv_obj_t* o, int what, int pad) { makeTappable(o, what, false, pad); }
+
 void showBall(bool want) {
   if (want == s_ballWant) return;
   s_ballWant = want;
@@ -377,6 +381,7 @@ bool ballShown() { return s_ball && !lv_obj_is_hidden(s_ball); }
 
 bool tapPoint(int what, int flower, int& x, int& y) {
   if (what == TAP_BALL) { if (!ballShown()) return false; ballSpot(x, y); return true; }
+  if (what == TAP_VISITOR) return visitor_view::centre(x, y);
   if (what < 0 || what >= UNLOCK_COUNT || !shown((Unlock)what)) return false;
   Rect r;
   switch (what) {
