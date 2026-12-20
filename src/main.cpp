@@ -14,7 +14,6 @@
 #include "io/wardrobe_save.h"
 #include "io/today_save.h"
 #include "core/today.h"
-#include "core/critter.h"   // the visitor's timing (fresh-days-and-wardrobe D7)
 #include "core/grove.h"
 #include "core/herd.h"
 #include "anim/engine.h"
@@ -3519,86 +3518,133 @@ static void visitEnded(uint32_t now, const char* why) {
   visitLog(why);
 }
 
-// --- the day's visitor (fresh-days-and-wardrobe D7; daily-surprises "The visitor") ---
+// --- the day's visitor (fresh-days-and-wardrobe D7, visitors-stay-and-play D1, D5; daily-surprises "The visitor") ---
 // main owns the gate and the meeting; ui/visitor the image and its paths (core/critter). On a visitor day the critter
 // is in the Grove whenever the pet is home and awake outside the night window (pet.night(): bedtime to wake time,
-// as the care rules; so a snail day still has its snail at 17:00 in December, after sunset), until it is met
-// (FLAG_MET) or the day ends; ui/visitor moves it only with the Grove shown. A tap (grove_view's TAP_VISITOR, hit-tested before the unlocks) plays its
-// move, the pet looks at it with a few hearts (the eyes through pet_view, the one pet writer), and ~3 s later
-// FLAG_MET is saved and it leaves by the nearest edge. Meeting it changes no need, star or level.
-struct Meeting {
+// as the care rules; so a snail day still has its snail at 17:00 in December, after sunset), for the whole day,
+// however often it is tapped; ui/visitor moves it only with the Grove shown. A tap (grove_view's TAP_VISITOR,
+// hit-tested before the unlocks) plays its move, the pet looks at it with a few hearts (the eyes through pet_view, the
+// one pet writer), and the first tap of the day saves FLAG_MET (D1: "met" = tapped once today, whatever the pet is
+// doing). When the night window starts, or the day ends, while it is shown in the Grove, it does its move as a
+// goodbye and leaves by the nearest edge (D5), and does not come back that day. Meeting it changes no need, star
+// or level.
+struct Meeting {              // the pet's eyes on the visitor after a tap
   bool pending = false;
-  int8_t slot = -1;          // the animal it belongs to (a swap drops it, unmet)
-  uint8_t kind = 0;          // today::Scene
-  uint16_t day = 0;          // the grove day it came on
-  uint32_t at = 0;           // the tap
+  int8_t slot = -1;           // the animal it belongs to (a swap drops it)
+  uint32_t at = 0;            // the last tap
 };
 static Meeting s_meet;
 static const uint32_t VISITOR_GAZE_MS = 2500;   // the pet keeps its eyes on it through the move and a little after
 
+// RAM only (no save data): the visitor the last pass showed (for the goodbye: it tells the night, or a day that
+// ended, from any other reason it stops being due), and the goodbye said today, keyed by the animal, the day's scene
+// and the day, so it clears itself when any of them changes (a swap, a new day, the '{' debug key).
+struct VisitorSeen {
+  today::Scene kind = today::Scene::None;
+  int8_t slot = -1;
+  uint16_t day = 0;           // the animal's day record it was shown on
+  uint32_t at = 0;
+};
+static VisitorSeen s_visSeen;
+static const uint32_t VISITOR_SEEN_MS = 1000;   // a pass that came later (a picker, the keypad or an egg in between) saw nothing shown
+struct VisitorBye {
+  int8_t slot = -1;
+  uint8_t kind = 0;           // today::Scene
+  uint16_t day = 0;
+};
+static VisitorBye s_visBye;
+
 // Today's visitor while it may still come (as ideaDue): the active hatched, named animal's fixed, open day is a
-// visitor day, not met yet, and the visitor has a picture. None otherwise.
+// visitor day, it has not said goodbye today, and the visitor has a picture. None otherwise.
 static today::Scene visitorDue() {
   const int slot = activeSpeciesIndex();
   if (slot < 0 || slot >= CARE_SLOTS) return today::Scene::None;
   const life::LifeRec& lr = activeLife();
   if (lr.kind != (uint8_t)life::Kind::Hatched || !life::named(lr)) return today::Scene::None;
   const today::TodayRec& r = today_save::rec(slot);
-  if (!r.scene || (r.flags & today::FLAG_MET) || groveToday() > r.day) return today::Scene::None;
+  if (!r.scene || groveToday() > r.day) return today::Scene::None;
+  if (s_visBye.slot == slot && s_visBye.kind == r.scene && s_visBye.day == r.day) return today::Scene::None;   // said goodbye
   const today::Scene k = (today::Scene)r.scene;
   return today::isVisitor(k) && visitor_view::hasIcon(k) ? k : today::Scene::None;
+}
+
+// The visitor is on the screen now: shown in the Grove, which is the room in view, with the scenery on.
+static bool visitorOnScreen() {
+  int x, y;
+  return rooms::current() == rooms::GROVE && visitor_view::centre(x, y);
 }
 
 static void onVisitorTap(uint32_t now) {
   const int slot = activeSpeciesIndex();
   const today::Scene k = visitorDue();
-  if (s_meet.pending || k == today::Scene::None || !visitor_view::tap(now)) {
-    Serial.printf("[today] visitor tap: %s\n", s_meet.pending ? "already met, it is leaving" : "no visitor to meet now");
+  if (k == today::Scene::None || !visitor_view::tap(now)) {
+    Serial.printf("[today] visitor tap: %s\n", visitor_view::leaving() ? "it is saying goodbye" : "no visitor to meet now");
     return;
+  }
+  today::TodayRec& r = today_save::rec(slot);
+  if (!(r.flags & today::FLAG_MET)) {          // the first tap of the day: met (D1); later taps write nothing
+    r.flags |= today::FLAG_MET;
+    today_save::commit();
+    Serial.printf("[today] visitor %s met (first today)\n", today::sceneName((uint8_t)k));
+    today_save::log(slot, "visitor met");
   }
   s_meet = Meeting();
   s_meet.pending = true;
   s_meet.slot = (int8_t)slot;
-  s_meet.kind = (uint8_t)k;
-  s_meet.day = today_save::rec(slot).day;
   s_meet.at = now ? now : 1;
   int hx = 160, hy = 90, hw = 0;
   headForFx(hx, hy, hw);
   fx::burst(fx::Particle::Heart, hx, hy, 4, 36);
   int vx = 0, vy = 0;
   if (visitor_view::centre(vx, vy)) pet_view::lookAt(vx, vy, pet_view::LOOK_PROP);
-  Serial.printf("[today] %s meets the %s at %d,%d: its move, hearts, it leaves in %u s\n", activeSpecies().name,
-                today::sceneName((uint8_t)k), vx, vy, (unsigned)(critter::LEAVE_AFTER_MS / 1000));
+  Serial.printf("[today] %s meets the %s at %d,%d: its move, hearts\n", activeSpecies().name, today::sceneName((uint8_t)k), vx, vy);
+}
+
+// The goodbye (D5): the visitor on screen does its move and leaves by the nearest edge, and is not shown again
+// that day. False (nothing happens, nothing latched) when it is not on screen now.
+static bool visitorBye(uint32_t now, int slot, today::Scene k, uint16_t day, const char* why) {
+  if (!visitorOnScreen() || !visitor_view::bye(now)) return false;
+  s_visBye.slot = (int8_t)slot;
+  s_visBye.kind = (uint8_t)k;
+  s_visBye.day = day;
+  Serial.printf("[today] visitor %s says goodbye (%s)\n", today::sceneName((uint8_t)k), why);
+  return true;
 }
 
 // Once a pass: the gate (home, awake, not the night window, visible, no egg or picker; ui/visitor adds the Grove
-// shown and the scenery on), the pet's eyes on the visitor while its move plays, and ~3 s after the tap the save
-// and the leave.
+// shown and the scenery on), the goodbye when the night window starts or the day ends while the visitor was shown
+// (every other reason it stops being due just hides it, as ever), and the pet's eyes on the visitor after a tap.
 static void visitorTick(uint32_t now, bool home) {
-  if (s_meet.pending && s_meet.slot != activeSpeciesIndex()) {   // swapped away before it left: not met (it comes back)
-    Serial.println("[today] visitor meeting dropped (another animal)");
+  const int slot = activeSpeciesIndex();
+  if (s_meet.pending && s_meet.slot != slot) {   // swapped away: its gaze is dropped
+    Serial.println("[today] visitor gaze dropped (another animal)");
     s_meet = Meeting();
     visitor_view::want(today::Scene::None);       // reset: the new animal's visitor (maybe the same kind) starts afresh
   }
   const today::Scene due = visitorDue();
-  const bool show = due != today::Scene::None && home && !s_eggOn && !s_pickerOpen && pet_view::visible() &&
-                    !pet.night() && !petAsleep() && !pet.stageNapping();
-  visitor_view::want(show ? due : today::Scene::None);
-  if (!s_meet.pending) return;
-  const uint32_t t = now - s_meet.at;
-  int vx, vy;
-  if ((int32_t)t < (int32_t)VISITOR_GAZE_MS && visitor_view::centre(vx, vy)) pet_view::lookAt(vx, vy, pet_view::LOOK_PROP);
-  if ((int32_t)t < (int32_t)critter::LEAVE_AFTER_MS) return;
-  const int slot = s_meet.slot;
-  today::TodayRec& r = today_save::rec(slot);
-  if (r.day == s_meet.day && r.scene == s_meet.kind && !(r.flags & today::FLAG_MET)) {   // (not a new day or a debug scene)
-    r.flags |= today::FLAG_MET;
-    today_save::commit();
-    today_save::log(slot, "visitor met");
+  const bool onShow = home && !s_eggOn && !s_pickerOpen && pet_view::visible();   // the pet is at home in the scene
+  const bool show = due != today::Scene::None && onShow && !pet.night() && !petAsleep() && !pet.stageNapping();
+  // The goodbye: shown on the last pass, and now the night window has started (pet.night(), though the pet may
+  // sleep already: only a nap or a dozing screen is "something else") or the animal's day has rolled over. It only
+  // plays if it is on screen in the Grove right now, else it just hides below.
+  const bool seen = s_visSeen.kind != today::Scene::None && s_visSeen.slot == slot && (int32_t)(now - s_visSeen.at) < (int32_t)VISITOR_SEEN_MS;
+  if (seen && onShow && !pet.napping() && !pet.stageNapping() && !s_dozing) {
+    const bool newDay = today_save::rec(slot).day != s_visSeen.day || groveToday() > s_visSeen.day;
+    if (pet.night() || newDay) visitorBye(now, slot, s_visSeen.kind, s_visSeen.day, pet.night() ? "night" : "new day");
   }
-  visitor_view::leave(now);
-  Serial.printf("[today] visitor %s leaves\n", today::sceneName(s_meet.kind));
-  s_meet = Meeting();
+  visitor_view::want(show ? due : today::Scene::None);   // (not while it says goodbye: ui/visitor lets it finish)
+  if (show) {
+    s_visSeen.kind = due;
+    s_visSeen.slot = (int8_t)slot;
+    s_visSeen.day = today_save::rec(slot).day;
+    s_visSeen.at = now;
+  } else {
+    s_visSeen.kind = today::Scene::None;
+  }
+  if (!s_meet.pending) return;
+  int vx, vy;
+  if ((int32_t)(now - s_meet.at) >= (int32_t)VISITOR_GAZE_MS) { s_meet = Meeting(); return; }
+  if (visitor_view::centre(vx, vy)) pet_view::lookAt(vx, vy, pet_view::LOOK_PROP);
 }
 
 // --- the day's weather (fresh-days-and-wardrobe D7; daily-surprises "Weather") ---
@@ -4767,12 +4813,19 @@ void loop() {
           r.flags &= (uint8_t)~today::FLAG_MET;
           today_save::commit();
           s_meet = Meeting();
+          s_visBye = VisitorBye();                  // it has not said goodbye today (the new kind's day)
           visitor_view::want(today::Scene::None);   // a fresh start, even for the kind it had
           const today::Scene k = (today::Scene)r.scene;
           Serial.printf("[today] DEBUG: scene -> %s (not met)%s\n", today::sceneName(r.scene),
                         today::isVisitor(k) && !(biomeVisitors() & today::visitorBit(k)) ? " (not one of this world's visitors)" : "");
           today_save::log(slot, "debug scene");
         }
+      }
+      else if (c == '/') {                    // the visitor's goodbye now, as at the night window (visitors-stay-and-play D5)
+        const int slot = activeSpeciesIndex();
+        const today::Scene k = visitorDue();
+        if (k == today::Scene::None || !visitorBye(now, slot, k, today_save::rec(slot).day, "debug"))
+          Serial.printf("[today] DEBUG: no visitor to say goodbye (%s)\n", k == today::Scene::None ? "none due today (or it already said goodbye)" : "it is not on screen in the Grove, or already leaving");
       }
       else if (c == ')') {                    // the active animal's ideas come true -> 6 (the next one brings the sun hat)
         life::WardrobeRec& w = activeWardrobe();

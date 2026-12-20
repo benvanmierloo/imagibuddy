@@ -6,9 +6,9 @@ NVS first (115200 baud), and each capture stays under ~15 min.
 
 ## 1. The visitor stays all day
 
-- [ ] 1.1 In `src/main.cpp` (design D1), make `visitorDue()` stop checking `FLAG_MET`. `onVisitorTap` sets and commits `FLAG_MET` on the first tap of the day (`[today] visitor <kind> met (first today)`), and later taps don't write. Remove the 3 s leave from `visitorTick` and `critter::LEAVE_AFTER_MS`. The tap still plays the move with hearts. Verify with `bun compile` and `bun native`, all green (update `test_critter` if it used `LEAVE_AFTER_MS`).
-- [ ] 1.2 Add the night goodbye (design D5): `visitor_view::bye(now)` plays the move, then `leave`. `visitorTick` calls it when the visitor is shown in the Grove and night begins or the day rolls over, and hides it for every other reason, as today (`[today] visitor <kind> says goodbye (night)`). Add the debug key that starts the goodbye. Verify with `bun compile`.
-- [ ] 1.3 Update the `'6'` key's log lines in `docs/development-guide.md` (no more "it leaves in 3 s"), add the new key, and rewrite the visitor paragraph in `docs/game-logic.md` (stays all day, goodbye at bedtime). Verify by reading both.
+- [x] 1.1 In `src/main.cpp` (design D1), make `visitorDue()` stop checking `FLAG_MET`. `onVisitorTap` sets and commits `FLAG_MET` on the first tap of the day (`[today] visitor <kind> met (first today)`), and later taps don't write. Remove the 3 s leave from `visitorTick` and `critter::LEAVE_AFTER_MS`. The tap still plays the move with hearts. Verify with `bun compile` and `bun native`, all green (update `test_critter` if it used `LEAVE_AFTER_MS`).
+- [x] 1.2 Add the night goodbye (design D5): `visitor_view::bye(now)` plays the move, then `leave`. `visitorTick` calls it when the visitor is shown in the Grove and night begins or the day rolls over, and hides it for every other reason, as today (`[today] visitor <kind> says goodbye (night)`). Add the debug key that starts the goodbye. Verify with `bun compile`.
+- [x] 1.3 Update the `'6'` key's log lines in `docs/development-guide.md` (no more "it leaves in 3 s"), add the new key, and rewrite the visitor paragraph in `docs/game-logic.md` (stays all day, goodbye at bedtime). Verify by reading both.
 - [ ] 1.4 On the device (`-DDEBUG_KEYS`, a visitor day forced with `{`): `~6` three times, and the visitor stays with one `met (first today)` line. Restart, and it is still there. The goodbye key makes it wave and leave. Log it in `openspec/runs/<date>-visitors-stay-and-play/`.
 
 ## 2. The pet's half: six visit tables

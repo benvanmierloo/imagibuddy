@@ -185,14 +185,15 @@ An egg or an unnamed pet has no surprise.
 | savanna (giraffe), plains (cheetah) | butterfly, ladybug, bird, hedgehog |
 | peaks (dragon) | butterfly, ladybug, snail, bird |
 
-It is there in the Grove whenever the pet is home and awake, outside the night window (bedtime to wake time), until
-it is met or the day ends; not while the pet is away or at school. The butterfly flutters in the air to the right
-of the pet; the others crawl, hop, trot or leap in the grass to its left, between the screen edge and the
-treehouse's trunk. A tap
-on it: it does its move (a loop, a hop, a peek, a leap), the pet looks at it with a few hearts, and about 3 s later
-it leaves by the edge and counts as met. It doesn't come back that day, also after a restart. Meeting it changes no
-need, star or level. Spec: [daily-surprises](../openspec/specs/daily-surprises/spec.md) (synced from the
-fresh-days-and-wardrobe change when it is archived).
+It is there in the Grove all day, whenever the pet is home and awake, outside the night window (bedtime to wake time);
+not while the pet is away or at school, and a restart doesn't send it away. The butterfly flutters in the air to the
+right of the pet; the others crawl, hop, trot or leap in the grass to its left, between the screen edge and the
+treehouse's trunk. A tap on it, as often as you like: it does its move (a loop, a hop, a peek, a leap) and the pet
+looks at it with a few hearts. The first tap of the day counts as meeting it (for tomorrow's dream), and it stays.
+When bedtime comes while it is in the Grove, it does its move once more as a goodbye and leaves by the nearest edge,
+and it doesn't come back that day. Meeting it changes no need, star or level. Spec:
+[daily-surprises](../openspec/specs/daily-surprises/spec.md) (synced from the fresh-days-and-wardrobe change when it is
+archived).
 
 **The weather.** On a weather day the Grove shows it all day, outside the night window (bedtime to wake time), and
 only in the Grove (no rain in the Kitchen):

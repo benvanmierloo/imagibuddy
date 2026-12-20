@@ -15,12 +15,12 @@
 //     press in its box that a flower or the ball took.
 //   the air (butterfly): x 236..318 right of the pet's box, y 40..85, below the meters' touch strip (y < 34),
 //     above the swing's beam (y 96) and the right arrow tab (y 86).
-// It leaves by the nearest edge: the ground critters to the left, the butterfly to the right.
+// It stays all day; at the night window it does its move as a goodbye and leaves by the nearest edge: the ground
+// critters to the left, the butterfly to the right.
 namespace critter {
 
 static constexpr uint32_t STEP_MS  = 100;    // one whole-pixel step per 100 ms (~10 fps)
-static constexpr uint32_t MOVE_MS  = 1200;   // the tap's move
-static constexpr uint32_t LEAVE_AFTER_MS = 3000;   // the tap to the leave (D7: "after about 3 s")
+static constexpr uint32_t MOVE_MS  = 1200;   // the tap's move, and the goodbye's
 
 // The keep-outs the paths stay clear of (inclusive boxes), for the test and the comments above.
 static constexpr int PET_X0 = 85, PET_X1 = 234;
@@ -54,7 +54,8 @@ Pose wander(today::Scene kind, uint32_t t, int horizonY);
 // The tap's move, `dt` ms after the tap (0..MOVE_MS; then it sits at `from`): the butterfly loops, the
 // ladybug, bird and hedgehog hop, the snail peeks up, the frog leaps straight up. Stays inside bounds().
 Pose move(today::Scene kind, uint32_t dt, Pose from, int horizonY);
-// Leaving, `dt` ms after it set off from `from`: off the nearest edge. `gone` once the box is off screen.
+// Leaving (after the goodbye's move), `dt` ms after it set off from `from`: off the nearest edge. `gone` once the box
+// is off screen.
 Pose leave(today::Scene kind, uint32_t dt, Pose from, bool& gone);
 
 }  // namespace critter

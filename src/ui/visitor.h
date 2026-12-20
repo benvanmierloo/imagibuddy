@@ -10,9 +10,9 @@
 // core/critter (whole pixels, 100 ms steps). It moves only while ui::animateScenery runs (the Grove shown), with
 // the scenery on (a game hides it).
 //
-// main owns the gate (a visitor day, not met, home, awake, not the night window) and the meeting: want() every
-// pass, a tap through grove_view's tap handler (TAP_VISITOR, hit-tested before the unlocks), tap() for the move,
-// leave() after ~3 s.
+// main owns the gate (a visitor day, home, awake, not the night window) and the meeting: want() every pass, a tap
+// through grove_view's tap handler (TAP_VISITOR, hit-tested before the unlocks), tap() for the move (at every tap:
+// it stays all day), bye() at the night window (its move as a goodbye, then it leaves by the nearest edge).
 namespace visitor_view {
 
 void build(lv_obj_t* tile);                      // ui::buildScene, right after the wandering butterfly
@@ -22,13 +22,15 @@ const lv_image_dsc_t* icon(today::Scene kind, int frame);
 bool hasIcon(today::Scene kind);
 
 // main's gate, every pass: the visitor to show now (None = none). A different kind starts it wandering; None
-// hides it, except while it is leaving (it finishes leaving first).
+// hides it, except while it says goodbye or leaves (it finishes first, and whatever is wanted next waits).
 void want(today::Scene kind);
-// The tap: its move starts (false when it is not shown, or already met or leaving).
+// The tap: its move starts, or starts again from where the last one began; when the move ends it wanders on from
+// where it stood (false when it is not shown, or saying goodbye or leaving).
 bool tap(uint32_t now);
-// It leaves by the nearest edge (main, ~3 s after the tap); hidden once off screen.
-void leave(uint32_t now);
-bool leaving();
+// The goodbye (main, when the night window starts or the day ends while it is shown): its move, then it leaves by
+// the nearest edge, hidden once off screen. False when it is not shown (nothing to say goodbye to).
+bool bye(uint32_t now);
+bool leaving();                                  // saying goodbye or leaving
 
 void tick(uint32_t now);                         // ui::animateScenery: place it on its 100 ms step, show / hide
 void setScenery(bool on);                        // ui::setScenery: a game hides it
