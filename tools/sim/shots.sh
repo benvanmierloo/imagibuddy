@@ -5,7 +5,7 @@
 #   bun run sim:shots all             every cut species (panda in shots/, others in shots/<sp>/)
 # Builds the simulator if needed. One PNG per emotion (emotion_<name>.png) plus
 # the rig checks (gaze, blink, mouth, baby, body width, tween, away, picker
-# round-trip, animations, idle tics).
+# round-trip, animations, idle tics) and the visitor's moments (meet_<kind>.png).
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 S="$ROOT/tools/sim/build/pet_sim"
@@ -98,4 +98,27 @@ q --shot "$OUT/trick_bow_excited.png" --emotion excited --trick bow --trick-t 50
 # The Grove's star bar (grove-steady-care D6): six plain stars in the bar strip, gold from the left,
 # cream with a grey rim after, the flower mark on the sixth. 8 stars keep it full (all six gold).
 for n in 0 4 8; do q --shot "$OUT/grove_stars_$n.png" --frames 40 --room 2 --stars "$n"; done
+# The day's visitor and the pet's moment together (visitors-stay-and-play D3, D4, D6): the pet's grove visit and the
+# visitor's meet on the front twin, shot --meet-t ms after the tap (the visit's play window is 750..2250 ms). 1500 is the
+# middle: the butterfly has flown its arc to the far ear, the ladybug is climbing the body's near side, the bird is at the
+# top of a hop, the hedgehog has just popped out, the frog is on the far side (meet_frog_leap: 1100, over the head, under
+# the meters' strip). 2200 is the end of the visitor's part, held until the back hops: the ladybug on the body's near side
+# (on a big head, its near cheek), the butterfly on the far ear (beside a small head's top corner). Look for: the visitor
+# in front of the pet (never hidden behind a part), on or against the pet once off the grass and never over its face, the
+# ground critters on the grass by the pet's feet, the pet's eyes on it, and nothing under the meters' strip, the arrow
+# tabs or the action bar (y >= 196).
+for k in butterfly ladybug snail bird hedgehog frog; do q --shot "$OUT/meet_$k.png" --meet "$k" --meet-t 1500; done
+q --shot "$OUT/meet_ladybug_arrive.png"    --meet ladybug   --meet-t 750    # at its spot on the grass, the pet has just arrived
+q --shot "$OUT/meet_ladybug_perch.png"     --meet ladybug   --meet-t 2200
+q --shot "$OUT/meet_butterfly_perch.png"   --meet butterfly --meet-t 2200
+q --shot "$OUT/meet_frog_leap.png"         --meet frog      --meet-t 1100
+q --shot "$OUT/meet_ladybug_rejoin.png"    --meet ladybug   --meet-t 2500   # the pet hops home, the visitor still on the twin on its way back
+if [ "$SP" = "panda" ]; then
+  # The anchors on the narrowest pet (a baby flamingo at the lightest weight: a 24 px head, a 57 px box) and the widest (a
+  # grown panda at the heaviest: a 187 px box, the tiara on), the ladybug and the butterfly at 1500 and at their perch.
+  for k in ladybug butterfly; do for t in 1500 2200; do
+    "$S" --species flamingo --stage 1 --width 0.85 --meet "$k" --meet-t "$t" --shot "$OUT/meet_${k}_narrow_$t.png" > /dev/null
+    "$S" --species panda    --stage 4 --width 1.25 --meet "$k" --meet-t "$t" --shot "$OUT/meet_${k}_wide_$t.png" > /dev/null
+  done; done
+fi
 echo "wrote $(ls "$OUT"/*.png | wc -l | tr -d ' ') $SP shots to ${OUT#$ROOT/}/"

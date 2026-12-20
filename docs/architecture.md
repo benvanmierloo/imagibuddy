@@ -85,7 +85,7 @@ screen
 │   └─ overlay (ui::overlay — plain, not clickable: presses fall through to the tile; nothing on it slides)
 │       ├─ pet rig        container + slot lv_images (the active species' parts)
 │       ├─ worn gift, foreground pool  food / snack image, glass (ui/drink), sleep Z's, thought cloud+image (wish or daydream), play butterfly, bubbles
-│       ├─ ball (rotating lv_image), kite, fx particles + speech bubble
+│       ├─ ball (rotating lv_image), kite, the visitor's front twin (§12b), fx particles + speech bubble
 │       ├─ pet hit object, wish touch target (above it), bath sponge + bar + bubbles, bedtime blanket + lamp
 │       └─ room tabs ×2 (32×56 px, y 86-142) and dots ×5 (y 30)   (ui/rooms)
 ├─ controls: top bar (`hud`: 4 meters, each a 12 px icon + a track and a fill `lv_obj`; four transparent touch areas above it), action bar (six hit containers, each a 36 px circle; FEED and DRINK also hold a hidden rest `lv_arc`), the Grove page's star widget (`ui/stars`, one custom-draw object, §12b)
@@ -583,7 +583,7 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   its bar 1 px about every 13 min); 0 hides the fill, leaving only the track. The red is a meter colour in
   `theme.h`, so nothing else hard-codes a colour; it replaces the old "never turns red" rule on purpose.
 - **`src/ui/fx.{h,cpp}`** - `fx::build(sceneRoot)` (8 particle images + the bubble, after the
-  kite) and `fx::buildBanner(screen)` (after the action bar). Then:
+  kite and the visitor's front twin) and `fx::buildBanner(screen)` (after the action bar). Then:
   `fx::burst(Particle, x, y, n, spread = 30, Motion = Auto)` (Heart/Star rise, Spark twinkles,
   Flake/Petal/Leaf/Drop fall, `Motion::Blow` crosses the scene from the left; a burst takes free slots, then evicts ambient ones),
   `fx::setWeather(on, kind, motion)` (the day's weather, fresh-days-and-wardrobe D7: while on it replaces the
@@ -938,20 +938,50 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   (`[grove] ball shown | none for this animal`), and `showBall(want)` shows it when it has one, the scenery is on
   and main wants it (home, no egg, no kick running). `tapPoint(what)` is the unlock's middle (the eyes and the
   pond splash aim there).
-- **The day's visitor** (`ui/visitor`, namespace `visitor_view`; fresh-days-and-wardrobe D7): one `lv_image` in the
-  critter layer (after the wandering butterfly, before the poop and grass), built once by `ui::buildScene`, hidden by
-  default. Its picture is the kind's icon (`img/ui/visitor_*.png`, about 32 px; the side-view critters' second frame
-  is their mirror, the butterfly's its wings up), its path `core/critter` (pure, `test_critter`: whole pixels on
-  100 ms steps from the loop clock; the ground lane x 2-62 with its feet at hz + 16 for the crawlers and hoppers,
-  the air x 236-318, y 40-85 for the butterfly; clear of the pet's box, the tabs, the bars, the hut, the trunk, the
-  swing, the pond, the flowers and the resting ball; a poop may sit in front of it). `ui::animateScenery` ticks it
-  (so it moves only with the Grove shown) with the scenery on. main's `visitorTick` is the gate (`visitorDue`: a
-  visitor day, not met; home, awake, outside the night window `pet.night()`, visible, no egg or picker) and the
-  meeting: a press is `grove_view::TAP_VISITOR` (its own object, and `onPress`
-  gives the visitor a press in its box that the flowers or the ball in front of it took), `onVisitorTap` plays its
-  move with a heart burst and the pet's eyes on it (`pet_view::lookAt`, 2.5 s), and 3 s later `FLAG_MET` is saved and
-  it leaves by the nearest edge. Logged `[grove] press visitor`, `[today] <sp> meets the <kind> at X,Y ...`,
-  `[today] visitor <kind> leaves`, `... gone`.
+- **The day's visitor** (`ui/visitor`, namespace `visitor_view`; fresh-days-and-wardrobe D7, visitors-stay-and-play
+  D1-D5): one `lv_image` in the critter layer (after the wandering butterfly, before the poop and grass), built once by
+  `ui::buildScene`, hidden by default. Its picture is the kind's icon (`img/ui/visitor_*.png`, about 32 px; the
+  side-view critters' second frame is their mirror, the butterfly's its wings up), its path `core/critter` (pure,
+  `test_critter`: whole pixels on 100 ms steps from the loop clock; the ground lane x 2-62 with its feet at hz + 16
+  for the crawlers and hoppers, the air x 236-318, y 40-85 for the butterfly; clear of the pet's box, the tabs, the
+  bars, the hut, the trunk, the swing, the pond, the flowers and the resting ball; a poop may sit in front of it).
+  `ui::animateScenery` ticks it (so it moves only with the Grove shown) with the scenery on.
+  **It stays all day:** main's `visitorTick` is the gate (`visitorDue`: a visitor day that has not said goodbye; home,
+  awake, outside the night window `pet.night()`, visible, no egg or picker). A press is `grove_view::TAP_VISITOR` (its
+  own object, and `onPress` gives the visitor a press in its box that the flowers or the ball in front of it took).
+  "Met" is only the first tap of the day: `onVisitorTap` sets `FLAG_MET` and commits at once, later taps write nothing
+  (the morning dream and the `"today"` record are as before, and a restart keeps the visitor).
+  **The moment** rides the grove visit machinery (§13 Visits), as `onPuddleTap` does: with `grovePlayRefusal(true)`
+  clear and no visit on, the tap is a quick play (`careStar`, `pet.play()`, `careNote`; no `todayNote`) and
+  `pet_view::visit(visitorVisit(kind), reach)` with `play::Visit::Butterfly..Frog` (one `VKey` table per kind on the
+  shared hops; its 750-2250 ms play window is that kind's moment) and `GroveVisit::visitor` set. So the one pet writer,
+  `visitTick`'s cut-short rules (plus the night window and "the visitor left") and `visitEnded` are the visits' own;
+  `visitArrived` bursts hearts at the head and `visitTick` keeps the eyes on `visitor_view::centre`. When the pet can't
+  come (a refusal, or a visit already on) the tap is only the visitor's `move` with hearts and the pet's eyes on it.
+  **Its half** is pure: `critter::meet` (to its spot by 750 ms, its part until 2250, then a hold) and `critter::rejoin`
+  (~600 ms back onto its wander path on the live clock), whole pixels on 100 ms steps. main fills a `critter::Anchor`
+  at the tap from the live pet box (`stagePetBox`), `petHeadAnchor` and `petBodyBox` (the rig's body part as drawn:
+  on a thin animal much narrower than the box), all plus the visit's reach: no species numbers (invariant 2). The ground
+  spots, the ladybug's climb (along the grass, up the body's near side) and its perch (the body's side, or the cheek of
+  a head at least 2.5 of its widths wide, never over the face) come from the body and head; every pose stays on screen,
+  below the meters' strip (the frog's leap too), above the action bar and clear of the arrow tabs, which are built
+  after the twin and draw over it (`test_critter`, every species from the narrowest to the widest look).
+  `visitor_view::startMoment` runs on the visit's clock; the visitor rejoins by itself when the pet's back hops start
+  (2250 ms), and `endMoment()`, the first thing in `visitEnded`, is the cut-short.
+  **The front twin** (`visitor_view::buildFront(overlay)`, built once in main's setup after the kite, before
+  `fx::build`): the pet is not in the Grove tile, so the critter-layer image can't draw in front of it, and
+  re-parenting at runtime is the tree change invariant 4 rules out. A second `lv_image` (hidden, not clickable, 100 B
+  of heap) is the one shown for the moment and its rejoin while the critter-layer image hides; only one of the two is
+  ever shown, so the invalidated area stays one small box. `ui::roomChanged` calls `groveShown(false)`, which hides the
+  twin at once (the overlay shows in every room) and drops the visitor back to its wander.
+  **The goodbye** (D5): `visitorTick` remembers the visitor it showed last pass (`s_visSeen`). When the night window
+  starts or the animal's day rolls over while it is on screen in the Grove, `visitorBye` plays `visitor_view::bye` (its
+  `move`, then `leave` by the nearest edge) and sets a RAM-only latch (`s_visBye`: animal, scene, day; no save change)
+  that keeps it gone that day. `visitTick` runs first and cuts a moment short at night, so the goodbye finds it free;
+  for any other reason it stops (away, asleep or dozing, another room in view, a picker) it only hides. `/` is the
+  debug goodbye.
+  Logged `[grove] press visitor`, `[today] visitor <kind> met (first today)`, `... moment ...`, `... says goodbye
+  (night|new day|debug)`, `... gone`.
 - **The day's weather** (fresh-days-and-wardrobe D7): `ui::setWeather(today::Weather)` (change-only, `[today] weather
   W`) is the one entry point: `fx::setWeather` (drops, flakes, or leaves with `Motion::Blow`, in place of the season's
   drift; the decor's horizon drifts stay), `ui::setWind` (the grass blades sway at twice their amplitude; their cull

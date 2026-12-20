@@ -305,6 +305,20 @@ bool PetRig::contains(int32_t x, int32_t y) const {
   return false;
 }
 
+bool PetRig::bodyBox(int32_t& x0, int32_t& y0, int32_t& x1, int32_t& y1) const {
+  if (!set_ || !visible_ || (motion_on_ && motion_.upsideDown)) return false;
+  const Placed& l = last_[S_BODY];
+  if (!l.vis || slot_role_[S_BODY] < 0 || l.sx == INT32_MIN) return false;
+  const PartDef& d = set_->parts[slot_role_[S_BODY]];
+  const int32_t w = d.w * l.sx / 256, h = d.h * l.sy / 256;
+  if (w <= 0 || h <= 0) return false;
+  x0 = l.centre ? l.x + (d.w - w) / 2 : l.x;
+  y0 = l.centre ? l.y + (d.h - h) / 2 : l.y;
+  x1 = x0 + w - 1;
+  y1 = y0 + h - 1;
+  return true;
+}
+
 // ---- per-frame update ------------------------------------------------------------------
 void PetRig::update(const RigInput& in) {
   if (!set_ || !visible_ || !root_) return;

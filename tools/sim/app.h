@@ -103,6 +103,11 @@ void showGroveBall(bool on);             // --scene: the kick ball resting in th
 // path; a press on it (--pointer X,Y --press) goes through LVGL and grove_view's press handler to its move and the
 // pet's hearts, as main.cpp's onVisitorTap (no save, no leave: those are main's).
 void showVisitor(today::Scene kind);
+// --scene, the visitor shown and placed: main.cpp's onVisitorTap for a free pet, at `now` (the pet's visit start on the
+// fake clock): the pet's grove visit (play::visitPose, with play::visitReach) and the visitor's moment on the front twin
+// (visitor_view::startMoment with the pet's box and head), both from the same clock. False when it can't start.
+bool startMeet(today::Scene kind, uint32_t now);
+void meetReport(const char* name, int meetT);   // after the last frame: prints the visitor's middle and the pet's head (the numbers behind the PNG)
 // --scene: the day's weather (fresh-days-and-wardrobe D7), main.cpp's ui::setWeather: rain (drops, the puddle), wind
 // (blown leaves, the grass x2) or a snow day (flakes, the snow pile); a press on the puddle or pile ripples / puffs it.
 void showWeather(today::Weather w);

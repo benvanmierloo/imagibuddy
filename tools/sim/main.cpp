@@ -31,6 +31,10 @@
 //                                                  tabs, the grove's unlocks for N good-care days, the kick ball; --room/--grove-days imply --scene)
 //                 [--visitor butterfly|ladybug|snail|bird|hedgehog|frog]   (today's visitor in the Grove, fresh-days-and-wardrobe D7;
 //                                                  implies --scene; --pointer X,Y --press on it plays its move)
+//                 [--meet KIND --meet-t MS]   (the moment with the day's visitor, visitors-stay-and-play D3 D4: KIND as --visitor, which it
+//                                                  implies (and --scene). The visitor wanders for 1 s, then the pet's grove visit and the
+//                                                  visitor's moment on the front twin start together, as a tap on a free pet; the shot is MS
+//                                                  after that tap (default 1500, the middle of the play window 750..2250; --frames is ignored))
 //                 [--weather rain|wind|snow]   (the day's weather in the Grove, fresh-days-and-wardrobe D7: drops and the
 //                                                  puddle, blown leaves and the grass x2, flakes and the snow pile; implies
 //                                                  --scene; --pointer X,Y --press on the puddle / pile ripples / puffs it)
@@ -212,6 +216,7 @@ int main(int argc, char** argv) {
   int idea = -1;                                     // --wish idea:NAME: today's idea (a today::Idea) with its mark
   int morning = -1, morningWhat = 0;                 // --dream daydream|idea:NAME|visitor:NAME: the morning dream (1 + DreamKind - 1)
   int visitor = -1;                                  // --visitor NAME: today's visitor (a today::Scene) in the Grove
+  int meet = -1, meetT = -1;                         // --meet NAME [--meet-t MS]: the moment with it, MS after the tap (default 1500)
   int weather = -1;                                  // --weather rain|wind|snow: the day's weather (a today::Weather)
   const char *hudName = nullptr, *hudAge = nullptr, *hudBadge = nullptr, *sayText = nullptr, *banners[5];
   int eggWarmth = -1, stage = 0, giftBit = -1, piece = -1;
@@ -371,6 +376,14 @@ int main(int argc, char** argv) {
       if (visitor < 0) return usage(a);
       scene = true;
     }
+    else if (!strcmp(a, "--meet")) {   // the moment with the day's visitor (visitors-stay-and-play D6): implies --visitor and --scene
+      if (!(v = next())) return usage(a);
+      for (int k = 1; k <= today::VISITOR_COUNT; k++) if (!strcmp(v, today::sceneName((uint8_t)k))) meet = k;
+      if (meet < 0) return usage(a);
+      visitor = meet;
+      scene = true;
+    }
+    else if (!strcmp(a, "--meet-t")) { if (!(v = next()) || (meetT = atoi(v)) < 0) return usage(a); }
     else if (!strcmp(a, "--weather")) {   // the day's weather in the Grove (fresh-days-and-wardrobe D7)
       if (!(v = next())) return usage(a);
       for (int k = 1; k <= (int)today::Weather::Wind; k++) if (!strcmp(v, today::weatherName((today::Weather)k))) weather = k;
@@ -411,6 +424,10 @@ int main(int argc, char** argv) {
     else if (!strcmp(a, "--accents")) accents = true;   // the picker's tile grid over the scene
     else return usage(a);
   }
+
+  if (meetT >= 0 && meet < 0) return usage("--meet-t (needs --meet KIND)");
+  if (meet > 0 && !shot) return usage("--meet (headless only: needs --shot)");
+  if (meetT < 0) meetT = 1500;                         // the middle of the play window (750..2250 ms)
 
   lv_init();
   lv_display_t* disp;
@@ -500,8 +517,17 @@ int main(int argc, char** argv) {
 
   if (shot) {
     double renderNs = 0;
+    // --meet: the visitor wanders for WARM frames (it is placed, and the pet's rig has settled), then the tap lands on a
+    // frame boundary and the shot is its last frame, exactly meetT ms after it (the fake clock steps 33 ms a frame).
+    const int WARM = 30;
+    uint32_t meetAt = 0;
+    if (meet > 0) {
+      frames = WARM + (meetT > 0 ? (meetT + 32) / 33 : 1);
+      meetAt = (uint32_t)frames * 33 - (uint32_t)meetT;
+    }
     for (int f = 0; f < frames; f++) {
       s_fakeMs += 33;
+      if (meet > 0 && f == WARM && !app::startMeet((today::Scene)meet, meetAt)) return 1;
       if (f == 5 && press && ptrX >= 0) s_fakeDown = true;   // after the first layout pass, or the press misses
       if (f == toggleAt) app::setBaby(!app::baby(), s_fakeMs, false);
       if (f == pickerAt) app::pickerRoundTrip();
@@ -522,6 +548,7 @@ int main(int argc, char** argv) {
     if (bench) printf("bench: %.3f ms/frame (Mac; only ratios mean anything for the ESP32)\n",
                       renderNs / 1e6 / frames);
     lv_refr_now(nullptr);
+    if (meet > 0) app::meetReport(today::sceneName((uint8_t)meet), meetT);
     if (!writePng(shot, s_fb, scale)) {
       fprintf(stderr, "pet_sim: could not write %s: %s\n", shot, strerror(errno));
       return 1;

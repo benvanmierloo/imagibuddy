@@ -139,6 +139,9 @@ class PetRig {
 
   // Is screen point (x, y) on the pet (head or body rectangle, as last placed)?
   bool contains(int32_t x, int32_t y) const;
+  // The body slot's drawn rectangle as last placed (inclusive screen px; the body part's box, legs and neck
+  // included, as contains() tests it). False when detached, hidden, not placed yet or upside down.
+  bool bodyBox(int32_t& x0, int32_t& y0, int32_t& x1, int32_t& y1) const;
 
   // Live anchors (design D9). False when detached, hidden, not placed yet or upside down.
   bool anchors(RigAnchors& a) const;

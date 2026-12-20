@@ -96,3 +96,71 @@ No crash and no unexpected reboot in any capture (the only `rst:` is each `--res
 
 - That the goodbye reads as a wave and a walk off the screen (the logs only show its start and the `gone`).
 - That the staying visitor wanders on without crowding the pet or the flower and ball (the log shows only the taps).
+
+## 3.2 The front twin: heap at boot, and the moment on the board
+
+Build: the working tree after task 3.2 (Stories 1 and 2 committed, 3.1 and 3.2 not yet), `PLATFORMIO_BUILD_FLAGS="-DDEBUG_KEYS
+-DPOWER_NO_SLEEP"`, flashed over USB. Run at about 22:00 local, at night (so `D` before the taps). No erase, no
+restore; the debug build is left on the board.
+
+Heap at boot (`[heap]` lines; the task says `[mem]`, the firmware logs `[heap]`). To isolate the twin, the same tree
+was flashed twice: once with `visitor_view::buildFront` returning at once (a temporary `#ifdef`, removed again), once
+as it is.
+
+| `[heap]` free | `02` (af4b0ec) | `05-heap-boot-no-twin.log` | `06-heap-boot-twin.log` |
+|---|---|---|---|
+| boot | 265764 | 265732 | 265732 |
+| rig attached | 111104 | 111072 | 111072 |
+| foreground objects | 98080 | 98052 | 97952 |
+| objects built | 75780 | 75760 | 75660 |
+| first frame | 74604 | 74584 | 74484 |
+
+The twin (one `lv_image`) costs exactly 100 B (`rig attached` → `foreground objects`: 13020 B without it, 13120 B
+with it). Against Story 1's build the whole change is 120 B less at the first frame (32 B less static RAM at boot
+from Stories 2 and 3.1's code, the 100 B twin): within the 200 B budget.
+
+`07-moments.log` (`--reset`, 105 s, keys only): `D`, `f`, `d`, then on the snail day `~6` → `[today] visitor snail
+moment: from 21,158 to its spot 22,158 (twin on; pet x 48-175, head 114,40 half 37)`, `visit snail start: reach -48`,
+`arrived`, `[rig] visit snail: 48 frames, avg 65.0 ms/frame`, `moment over (done): rejoins its wander`, `done`, then
+`[today] visitor snail: back on its wander at 23,158 (twin off)`. `{` → bird; `~6` → the same lines for the bird
+(`from 5,152 to its spot 28,156`, `avg 82.5 ms/frame`, `back on its wander at 2,156 (twin off)`).
+
+- Room change mid-moment: `~6`, then `]` 1.3 s later → `[rooms] 2 -> 3` and at once (inside the room change)
+  `[today] visitor bird: left the Grove mid-moment, twin off`; the next pass `moment over (cut short (room changed)):
+  it had left its moment already`, `visit bird cut short (room changed)`. `[` back: the next `~6` starts a moment again
+  from its wander (`from 24,156`).
+- Night mid-moment: `~6`, then `N` 1.4 s later → `moment over (cut short (night)): rejoins its wander`, `visit bird
+  cut short (night)`, `[today] visitor bird says goodbye (night)` on the same pass (the goodbye waits for the rejoin),
+  then `back on its wander at 16,156 (twin off), now its goodbye` and `[today] visitor bird: gone`.
+- `D`, `{` five times to the butterfly: `moment: from 259,49 to its spot 229,50 (... pet x 144-271, head 208,40 ...)`,
+  `reach +48`, `avg 75.9 ms/frame`, `back on its wander at 254,45 (twin off)`. `{` → the ladybug: `from 8,162 to its
+  spot 26,162`, `avg 73.2 ms/frame`, `back on its wander at 5,162 (twin off)`.
+
+No crash, no `rst:` but the capture's own reset; the `minute` heap line after the moments reads free=72736.
+The log shows the swaps and the poses at the start and the end; that the twin draws in front of the pet, that only
+one image is ever seen and how the hedgehog and the frog look (not this world's visitors) are left for the sim (3.3)
+and 4.1.
+
+`08-taps-mid-moment.log` (same build plus a one-line fix: another kind mid-moment hides the visitor until its first tick;
+`--reset`, 62 s; the ladybug day, met). Three earlier tries are not kept: the network time failed at boot
+(`time sync failed`), and the dev build's clock-unknown nap (20 s untouched; synthetic taps don't count as a touch)
+put the pet to sleep at the first tap, so the visitor hid (`debug tap visitor: not shown`).
+
+- A tap on the visitor in the play window (`~6` 1.5 s into the moment, the ladybug at 57,130, on the pet's side):
+  `[grove] debug tap visitor at 57,130`, then nothing: no `press visitor`, no trick, no cut; the moment ran on to
+  `done`. The twin is not a press target (the press lands on whatever is under it), which is harmless here since a
+  tap during its own moment does nothing anyway; `[grove] tap <kind>: playing with it already` only shows when the
+  press finds a Grove tap target under the visitor.
+- A tap in the rejoin (`~6` 3.3 s after the start): `press visitor -1 at 75,80` (a Grove target under it) and
+  `moment: from 56,85 to its spot 29,162` with no `back on its wander` before it: a new moment straight from the
+  rejoin, from where it was.
+- `/` during a moment (1.2 s in): `[today] visitor ladybug says goodbye (debug)`, the next pass `moment over (cut short
+  (the visitor left)): it had left its moment already`, then `back on its wander at 31,162 (twin off), now its
+  goodbye` and `gone`.
+- Frame times: full ladybug moments 75.8, 86.4 and 78.4 ms a frame; the cut one 95.3 ms.
+
+Runtime heap: `[heap] minute` (a minute after boot, so it depends on what the run did): `04` (af4b0ec) 73256, `07`
+72736, `08` 72996 (minfree 69824 / 69448 / 69588). No like-for-like baseline: the 100 B twin and the 32 B of static
+RAM explain about half of `08`'s 260 B; the rest is what each run had going at that minute.
+
+Not seen on the board: the hedgehog and the frog (not in the dragon's world).

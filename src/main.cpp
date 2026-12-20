@@ -3523,7 +3523,11 @@ static void visitLog(const char* what) {
 // Every end goes through here (done, visitTick's cut-short, and the kick / play cancels, a pass later).
 // (s_gv.puddle / s_gv.visitor stay set: the "back on its spot" line still names the visit.)
 static void visitEnded(uint32_t now, const char* why) {
-  // 3.2 hook: if (s_gv.visitor) visitor_view::endMoment();   // the twin hides first, the visitor rejoins its wander
+  if (s_gv.visitor) {                              // the visitor's half ends first (D4): it rejoins its wander, then the twin hides
+    const bool was = visitor_view::endMoment();    // (false: it is on its way back already, from 2250, or the Grove was left)
+    Serial.printf("[today] visitor %s moment over (%s): %s\n", today::sceneName((uint8_t)s_gv.kind), why,
+                  was ? "rejoins its wander" : "already on its way back");
+  }
   s_gv.on = false;
   updateGiraffe(shownEmotion());
   engine.enterIdle(now);
@@ -3625,9 +3629,23 @@ static void onVisitorTap(uint32_t now) {
       int hw = 0;
       if (!petHeadAnchor(s_gv.homeX, s_gv.homeY, hw)) s_gv.homeX = s_gv.homeY = 0;
       s_meet = Meeting();                       // visitTick owns the eyes now
-      // 3.2 hook: visitor_view::startMoment(k, anchor, s_gv.start) here, with the anchor from stagePetBox() + reach
-      // (ground critters), or petHeadAnchor() + reach (the ladybug: the head's near edge; the butterfly: above its
-      // far side); critter::Anchor (core/critter.h).
+      // The visitor's half (D3, D4): where the pet will be once it has reached (its box, head and body, still at home
+      // now, plus the reach); critter::meet works out each kind's spot from these (no species numbers).
+      critter::Anchor a{};
+      a.petX0 = (int16_t)(pb.x + reach);
+      a.petX1 = (int16_t)(pb.x + pb.w - 1 + reach);
+      a.petY0 = pb.y;
+      int hx = 0, hy = 0;
+      if (petHeadAnchor(hx, hy, hw)) {
+        a.headX = (int16_t)(hx + reach); a.headY = (int16_t)hy; a.headHalfW = (int16_t)hw; a.head = true;
+      }
+      int bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;
+      if (petBodyBox(bx0, by0, bx1, by1)) {
+        a.bodyX0 = (int16_t)(bx0 + reach); a.bodyY0 = (int16_t)by0; a.bodyX1 = (int16_t)(bx1 + reach); a.bodyY1 = (int16_t)by1;
+        a.body = true;
+      }
+      if (!visitor_view::startMoment(k, a, s_gv.start))   // the same clock as the pet's visit
+        Serial.printf("[today] visitor %s: no moment for it (the pet plays alone)\n", name);
       Serial.printf("[grove] visit %s start: reach %+d (pet box x %d-%d), Fun %u -> %u\n", name, reach, pb.x, pb.x + pb.w - 1, fun0,
                     (unsigned)pet.fun());
       return;
@@ -4503,7 +4521,7 @@ void setup() {
   ui::buildScene(scr);
   logHeap("scene objects");
   // Everything that must not slide with the rooms lives on the overlay (grove-and-rooms D1), in
-  // this order: pet, gift, foreground pool, ball, kite, effects, pet hit object, sponge + bath bar,
+  // this order: pet, gift, foreground pool, ball, kite, the visitor's twin, effects, pet hit object, sponge + bath bar,
   // blanket + lamp, then the room tabs and dots on top.
   lv_obj_t* ov = ui::overlay();
   pet_view::begin(ov, s_arena, s_arena ? ARENA_BYTES : 0);   // rig objects after the scene
@@ -4517,6 +4535,7 @@ void setup() {
   draw::show(s_ballImg, false);
   s_kite = draw::obj(ov, 0, 0, 14, 17, kiteDraw);
   draw::show(s_kite, false);
+  visitor_view::buildFront(ov);        // the day's visitor's front twin (visitors-stay-and-play D4): in front of the pet, behind the hearts
   fx::seed(esp_random());
   fx::setHeadAnchor(headForFx);
   fx::build(ov);                       // particle pool + speech bubble, in front of the pet

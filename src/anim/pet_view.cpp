@@ -438,3 +438,10 @@ bool petHeadAnchor(int& x, int& y, int& halfW) {
   halfW = r.headHalfW;
   return true;
 }
+
+bool petBodyBox(int& x0, int& y0, int& x1, int& y1) {
+  int32_t a, b, c, d;
+  if (!s_rigOn || !s_visible || !s_rig.bodyBox(a, b, c, d)) return false;
+  x0 = a; y0 = b; x1 = c; y1 = d;
+  return true;
+}

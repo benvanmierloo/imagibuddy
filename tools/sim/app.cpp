@@ -46,6 +46,8 @@
 #include "species/egg_looks.h"
 #include "species/registry.h"      // the firmware's descriptors (activeSpecies: dreams, food)
 #include "anim/engine.h"           // the real thought bubble (anim::showThought)
+#include "anim/pet_view.h"         // LOOK_PROP (the pet's eyes on the visitor in a moment)
+#include "play/tuning.h"           // play_tune::VISIT_REACH_MAX
 namespace pet_view { bool simTakeLook(int& x, int& y); }   // pet_view_shim.cpp
 // CMakeLists.txt defines SIM_HAVE_<SPECIES> for every src/art/<species>_parts.c
 // it found, so a species shows up here as soon as it has been cut.
@@ -126,6 +128,11 @@ play::Trick s_trick = play::Trick::Flip;
 uint32_t s_trickT0 = 0;
 uint8_t s_trickKey = 0xFF;
 bool s_trickSpark = false;
+// --meet: the trick overlay running a grove visit (pet_view's s_isVisit): the pet's half of the moment with the day's visitor.
+bool s_isVisit = false;
+play::Visit s_visit = play::Visit::Butterfly;
+int s_visitReach = 0;
+today::Scene s_visitKind = today::Scene::None;
 lv_obj_t* s_prop = nullptr;   // stand-in for the kick ball
 lv_obj_t* s_eatImg = nullptr;   // the meal / snack image (anim::showEat)
 lv_obj_t* s_glass = nullptr;    // the drink glass
@@ -268,6 +275,7 @@ bool begin(bool parts_in_ram) {
   gift::setHeadAnchor(rigHead);
   gift::build(ov);                         // the worn accessory: in front of the pet, behind the particles
   anim::buildForeground(ov);               // the firmware's foreground pool (thought bubble): in front of the gift
+  if (s_scene) visitor_view::buildFront(ov);   // the day's visitor's front twin, as main's setup: after the foreground, before the effects
   fx::build(ov);                           // particles + bubble: in front of the pet, behind the chrome
   if (s_scene) {
     bath::build(ov);                       // as main.cpp: on the overlay, under the room tabs
@@ -372,6 +380,11 @@ void tick(const RigInput& in0) {
     else if (activeSpecies().dreamN > 0) thought = activeSpecies().dreams[s_dreamIdx % activeSpecies().dreamN];
   }
   anim::showThought(thought != nullptr, thought, false, mark);
+  if (s_trickOn && s_isVisit) {   // main's visitTick: the pet's eyes on the visitor's middle while the moment plays (750..2250 ms)
+    const uint32_t vt = in.now_ms - s_trickT0;
+    int vx, vy;
+    if (vt >= 750 && vt < 2250 && visitor_view::centre(vx, vy)) pet_view::lookAt(vx, vy, pet_view::LOOK_PROP);
+  }
   int lx, ly;
   if (pet_view::simTakeLook(lx, ly) && !eating && !prop) { in.has_target = in.watch = true; in.tx = lx; in.ty = ly; }
   if (prop) {
@@ -397,7 +410,8 @@ void tick(const RigInput& in0) {
   draw::show(s_glass, eating && s_eatKind == 2);
   if (s_trickOn) {
     play::TrickPose tp;
-    if (play::trickPose(s_trick, in.now_ms - s_trickT0, tp)) {
+    if (s_isVisit ? play::visitPose(s_visit, s_visitReach, in.now_ms - s_trickT0, tp)
+                  : play::trickPose(s_trick, in.now_ms - s_trickT0, tp)) {
       PetRig::Motion m;   // as pet_view::tick does it
       m.dx = tp.dx; m.dy = tp.dy; m.headDx = tp.headDx; m.headDy = tp.headDy; m.look = tp.look;
       m.ears = tp.flags & play::POSE_EARS; m.tail = tp.flags & play::POSE_TAIL;
@@ -406,8 +420,24 @@ void tick(const RigInput& in0) {
       m.mouthO = tp.flags & play::POSE_O; m.tongue = tp.flags & play::POSE_TONGUE;
       m.upsideDown = tp.flags & play::POSE_UPSIDE;
       s_rig.setMotion(m);
-      if (tp.key != s_trickKey) { s_trickKey = tp.key; s_trickSpark = (tp.flags & play::POSE_SPARK) != 0; }
-    } else { s_trickOn = false; s_rig.clearMotion(); }
+      if (tp.key != s_trickKey) {
+        s_trickKey = tp.key;
+        s_trickSpark = (tp.flags & play::POSE_SPARK) != 0;
+        if (s_isVisit && (tp.flags & play::POSE_ARRIVE)) {   // main's visitArrived for the visitor: the pet's hearts at its head
+          RigAnchors ha;
+          if (s_rig.anchors(ha)) fx::burst(fx::Particle::Heart, ha.headX, ha.headY, 5, 40);
+        }
+      }
+    } else {
+      s_trickOn = false;
+      s_rig.clearMotion();
+      if (s_isVisit) {   // main's visitEnded: the visitor's half ends with the visit (by then it is on its way back already)
+        s_isVisit = false;
+        const bool was = visitor_view::endMoment();
+        printf("[today] visitor %s moment over (done): %s\n", today::sceneName((uint8_t)s_visitKind),
+               was ? "rejoins its wander" : "already on its way back");
+      }
+    }
   }
   s_rig.update(in);
   if (s_trickSpark) {   // main.cpp fires it from pet_view::takeTrickSpark
@@ -463,6 +493,15 @@ void showVisitor(today::Scene kind) {
   visitor_view::want(kind);
   printf("[sim] visitor %s%s\n", today::sceneName((uint8_t)kind), visitor_view::hasIcon(kind) ? "" : " (no picture: none)");
 }
+// --meet, after the last frame: where the visitor's middle and the pet's head are (look-check numbers for the PNG).
+void meetReport(const char* name, int meetT) {
+  int vx = 0, vy = 0;
+  const bool shown = visitor_view::centre(vx, vy);
+  RigAnchors ha;
+  const bool head = s_rig.anchors(ha);
+  printf("[sim] meet %s at t=%d ms: visitor %s at %d,%d (middle); pet head %d,%d half %d\n", name, meetT, shown ? "shown" : "hidden", vx, vy,
+         head ? ha.headX : 0, head ? ha.headY : 0, head ? ha.headHalfW : 0);
+}
 void showWeather(today::Weather w) {
   if (!s_scene) return;
   grove_view::onTap(simGroveTap);
@@ -505,6 +544,46 @@ static Rect stagePetBox() {
 }
 void showBedtime(bool lay) { sceneBusy(false, false); bedtime::debugShow(stagePetBox(), lay); }
 void showSleepBlanket() { bedtime::showSleeping(true, stagePetBox()); }
+// --meet: main.cpp's onVisitorTap for a free pet at home in the Grove, at `now` (the same clock for both halves, as the
+// firmware): the pet's visit (pet_view::visit: here the trick overlay running play::visitPose) with the reach
+// play::visitReach works out toward the visitor's middle, the anchor from the pet's box and head, and the visitor's
+// own half (visitor_view::startMoment: the front twin, critter::meet, then critter::rejoin) on the front twin.
+static_assert((int)play::Visit::Frog - (int)play::Visit::Butterfly == (int)today::Scene::Frog - (int)today::Scene::Butterfly,
+              "play::Visit's visitors follow today::Scene's (main.cpp has the same check)");
+static play::Visit visitorVisit(today::Scene k) {
+  return (play::Visit)((int)play::Visit::Butterfly + (int)k - (int)today::Scene::Butterfly);
+}
+bool startMeet(today::Scene kind, uint32_t now) {
+  int vx = 0, vy = 0;
+  if (!s_scene || s_trickOn || !visitor_view::centre(vx, vy)) {
+    fprintf(stderr, "pet_sim: --meet %s: the visitor is not on screen (no picture, or the pet is busy)\n", today::sceneName((uint8_t)kind));
+    return false;
+  }
+  const Rect pb = stagePetBox();
+  const int reach = play::visitReach(pb.x, pb.w, vx, SCR_W, play_tune::VISIT_REACH_MAX);
+  s_trickOn = true; s_isVisit = true;
+  s_visit = visitorVisit(kind); s_visitKind = kind; s_visitReach = reach;
+  s_trickT0 = now ? now : 1;
+  s_trickKey = 0xFF; s_trickSpark = false;
+  critter::Anchor a{};   // as main: the box, the head and the body after the reach (the pet is still at home now)
+  a.petX0 = (int16_t)(pb.x + reach);
+  a.petX1 = (int16_t)(pb.x + pb.w - 1 + reach);
+  a.petY0 = pb.y;
+  RigAnchors ha;
+  if (s_rig.anchors(ha)) {
+    a.headX = (int16_t)(ha.headX + reach); a.headY = (int16_t)ha.headY; a.headHalfW = (int16_t)ha.headHalfW; a.head = true;
+  }
+  int32_t bx0, by0, bx1, by1;   // (petBodyBox)
+  if (s_rig.bodyBox(bx0, by0, bx1, by1)) {
+    a.bodyX0 = (int16_t)(bx0 + reach); a.bodyY0 = (int16_t)by0; a.bodyX1 = (int16_t)(bx1 + reach); a.bodyY1 = (int16_t)by1;
+    a.body = true;
+  }
+  if (!visitor_view::startMoment(kind, a, s_trickT0))
+    printf("[today] visitor %s: no moment for it (the pet plays alone)\n", today::sceneName((uint8_t)kind));
+  printf("[sim] meet %s at %u ms: reach %+d (pet box x %d-%d)\n", today::sceneName((uint8_t)kind), (unsigned)now, reach, pb.x,
+         pb.x + pb.w - 1);
+  return true;
+}
 void startCatch(uint32_t now_ms) {
   sceneBusy(true, true);
   actionbar::setVisible(false); hud::setVisible(false); gameshell::show(true);

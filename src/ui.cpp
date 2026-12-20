@@ -520,6 +520,7 @@ void roomChanged(int from, int to) {
   if (grove == s_groveShown) return;
   s_groveShown = grove;
   fx::pauseAmbient(!grove);          // the drift lives on the overlay: it would fall through every room
+  visitor_view::groveShown(grove);   // so does the visitor's front twin (a moment cut short by the room change)
   if (grove) {
     // Back home: the grass stood still and the movers sat where they were left. Re-latch the sway and
     // place everything for now, before the switch frame draws (this runs inside go()).

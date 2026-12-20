@@ -105,3 +105,7 @@ void debugStats(uint32_t now);
 // width; they track breathing, lean and proportions. False when the active
 // animal is not on the rig or the pet is hidden: callers use their own placement.
 bool petHeadAnchor(int& x, int& y, int& halfW);
+// The live body part's drawn box (inclusive screen px: its legs, and a long neck, are in it), tracking breathing,
+// weight and proportions like the head anchor. The day's visitor works out its meeting spots from it
+// (visitors-stay-and-play D3). False as petHeadAnchor, and while the pet is upside down.
+bool petBodyBox(int& x0, int& y0, int& x1, int& y1);

@@ -89,9 +89,14 @@ own cut-short rules to keep in step.
 
 `main` hands `ui/visitor` the anchor when the moment starts:
 
-- ground critters: the pet box's near edge after the reach, on the grass;
-- the ladybug: the near edge of the head (`petHeadAnchor`), a little below its middle;
-- the butterfly: just above the far side of the head.
+- ground critters: the body's near edge after the reach (`petBodyBox`, the rig's body slot; the pet box when the
+  rig has none), on the grass;
+- the ladybug: up the body's near side to a perch on its side, or on the near cheek of a head wide enough for it
+  (`petHeadAnchor`), never over the face;
+- the butterfly: over the head to its far side, settling on the outer part of the head's top.
+
+(Changed during apply: the first cut used the pet box and the head only, and the sim shots showed the critters far
+from thin animals and the ladybug floating or covering a baby's face, so the body box was added to the anchor.)
 
 These come from the live pet box and the head anchor, not from per-species numbers (invariant 2). Every pose
 stays inside the screen and above the action bar (`BAR_Y0`). `test_critter` checks that for every kind, for the
