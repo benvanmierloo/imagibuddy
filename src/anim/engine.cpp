@@ -363,6 +363,7 @@ const void* ideaPicture(today::Idea i) {
 }
 
 const void* ideaMark() { return &icon_idea_mark; }
+const void* dreamMark() { return &icon_dream_mark; }
 
 const void* wishPicture(Wish w) {
   switch (w) {

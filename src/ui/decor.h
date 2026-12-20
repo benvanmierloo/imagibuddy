@@ -32,6 +32,9 @@ bool snowSeason();
 // Once per loop(), before lv_timer_handler(). `canGreet`: the screen is bright and
 // the picker is closed; the pending greeting fires on the first such call.
 void tick(uint32_t now, bool canGreet);
+// The day's greeting is armed and has not fired yet (the morning dream waits for it, fresh-days-and-wardrobe D6;
+// once it fires, fx::bannerBusy() covers it).
+bool greetingPending();
 
 // Birthday and child's name. On the board they come from settings:: (the grown-ups'
 // setup, falling back to CARE_BIRTHDAY_*); setBirthday() overrides them (simulator,

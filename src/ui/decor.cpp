@@ -200,6 +200,8 @@ void setDate(int month, int day) {
 
 void rearm() { s_greetedKey = 0; }
 
+bool greetingPending() { return s_layer && s_pending; }
+
 void tick(uint32_t now, bool canGreet) {
   if (!s_layer) return;
   if (s_pending && canGreet) fireGreeting();

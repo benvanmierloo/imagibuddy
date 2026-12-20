@@ -23,10 +23,12 @@ struct EatAnim      { bool active = false; uint32_t start = 0; int kind = (int)C
 struct SleepAnim    { bool active = false; uint32_t start = 0; };
 // The thought bubble (books-tricks-wishes D8): `what` is the wish it shows (None = daydream `dream`, or the
 // battery's plug when `plug`, battery-awareness D3, or today's idea when `idea` != 0, fresh-days-and-wardrobe
-// D5). `next` is when the next wish may show; a daydream, an idea or a plug waits a little longer. `wishRun`
-// counts the wishes shown since the last plug (main.cpp).
+// D5). `morning` != 0 is the morning dream (D6: 1 + today::DreamKind, `morningWhat` its Idea / Scene; a daydream
+// uses `dream`). `next` is when the next wish may show; a daydream, an idea or a plug waits a little longer.
+// `wishRun` counts the wishes shown since the last plug (main.cpp).
 struct BubbleAnim   { bool active = false; uint32_t start = 0; uint32_t next = 8000; Wish what = Wish::None; int dream = 0;
-                      bool plug = false; uint8_t wishRun = 0; uint8_t idea = 0; };
+                      bool plug = false; uint8_t wishRun = 0; uint8_t idea = 0; uint8_t morning = 0;
+                      uint8_t morningWhat = 0; };
 
 namespace anim {
 // Create the foreground object pool (once, at boot) under `parent`, after the pet.
@@ -41,7 +43,7 @@ void showSleepZ(bool active, uint32_t sinceStart);        // rising Z's beside t
 // when the right side would reach the right tab. `tappable` (a wish, never a daydream) also shows the
 // bubble's touch target (buildThoughtTap); a hidden bubble hides it too. `mark` (a const image, nullptr =
 // none) is a small picture in the cloud's top-right corner beside the main one: today's idea carries the
-// idea mark (ideaMark()).
+// idea mark (ideaMark()), the morning dream the dream mark (dreamMark()).
 bool showThought(bool show, const void* img, bool tappable = false, const void* mark = nullptr);
 // The wish bubble's touch target (D7): one transparent clickable object over the cloud's body, built once
 // AFTER the pet hit object (same parent) so it sits above it and a wish tap never reaches the pet. A press
@@ -59,6 +61,7 @@ const void* wishPicture(Wish w);
 // idea without a picture). One table for the firmware and the simulator.
 const void* ideaPicture(today::Idea i);
 const void* ideaMark();                                   // the idea mark (a gold sparkle, 16 px)
+const void* dreamMark();                                  // the morning dream's mark (a lavender "z", 16 px; D6)
 void showButterfly(bool active, uint32_t t, uint32_t period);
 void showBubbles(bool active, uint32_t t);
 void onSpeciesChanged();                                  // hide everything

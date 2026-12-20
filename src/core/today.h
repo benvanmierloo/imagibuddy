@@ -131,6 +131,11 @@ struct Dream {
   uint8_t   what;
 };
 Dream dreamFor(uint8_t prevHighlight, uint16_t prevDay, uint16_t today);
+// The open day still owes its dream (D6): the day is fixed (seen, so the roll-over moved yesterday's highlight in)
+// and `day` (the grove day now) is still that day, and FLAG_TOLD is clear. Once a day: the flag is saved, so a
+// restart tells nothing new; the next roll-over clears it. main adds the rest of the gate (the touch, the hatch
+// day, the party, milestone, reveal and greeting ahead of it, a free bubble).
+bool dreamOwed(const TodayRec& r, uint16_t day);
 
 // Log names (ASCII, not UI text).
 const char* sceneName(uint8_t scene);

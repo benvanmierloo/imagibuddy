@@ -213,6 +213,22 @@ void test_the_dream_is_the_idea_then_the_visitor_then_a_daydream(void) {
   TEST_ASSERT_EQUAL_HEX8(0x22, highlightOf(r));
 }
 
+void test_the_dream_is_owed_once_a_day(void) {
+  TodayRec r = fresh();
+  TEST_ASSERT_FALSE(dreamOwed(r, 60));                 // a day not seen yet: nothing owed
+  look(r, 60, 0, sceneMask(ALL_VISITORS), 0xFF);
+  TEST_ASSERT_TRUE(dreamOwed(r, 60));                  // the fixed, open day
+  TEST_ASSERT_FALSE(dreamOwed(r, 61));                 // the next day before its look: not yet
+  r.flags |= FLAG_DONE;
+  TEST_ASSERT_TRUE(dreamOwed(r, 60));                  // the day's own flags don't tell it
+  r.flags |= FLAG_TOLD;
+  const TodayRec told = r;                             // (a restart reads this back)
+  TEST_ASSERT_FALSE(dreamOwed(told, 60));              // told: only once that day
+  look(r, 61, 0, sceneMask(ALL_VISITORS), 0xFF);
+  TEST_ASSERT_TRUE(dreamOwed(r, 61));                  // the next day owes its own
+  TEST_ASSERT_EQUAL(DreamKind::Idea, dreamFor(r.prevHighlight, r.prevDay, 61).kind);
+}
+
 void test_roll_over_clears_the_day_and_never_steps_back(void) {
   TodayRec r = fresh();
   TEST_ASSERT_TRUE(look(r, 40, 0, sceneMask(ALL_VISITORS), 0xFF));
@@ -270,6 +286,7 @@ int main(int, char**) {
   RUN_TEST(test_no_pond_idea_without_a_pond_and_never_the_previous_idea);
   RUN_TEST(test_idea_matches_only_its_own_care);
   RUN_TEST(test_the_dream_is_the_idea_then_the_visitor_then_a_daydream);
+  RUN_TEST(test_the_dream_is_owed_once_a_day);
   RUN_TEST(test_roll_over_clears_the_day_and_never_steps_back);
   RUN_TEST(test_sanitize_clears_damaged_values);
   return UNITY_END();

@@ -192,6 +192,18 @@ puddle or the snow pile while the pet is awake, well, home and idle: it goes ove
 snow and comes back, a quick play (Fun, and a play star when Fun was low), like visiting the pond. Otherwise the
 puddle only ripples, the pile only puffs. Weather changes no need on its own.
 
+**The morning dream.** At the first touch of a day with the pet awake and home, it tells its dream: for about 5 s
+its thought bubble shows yesterday's highlight with a small purple "z" in the corner. That is the idea it got to
+do yesterday, else the visitor it met, else one of its own daydreams (also after a day it wasn't seen). It shows
+in any mood (a grumpy or hungry morning still tells its dream), ahead of a need wish, which follows as usual; not
+while the pet is asleep or busy (then it waits and comes back). Once a day, also after a restart, and none on the
+hatch day.
+
+The morning's order: a growing-up party (at a touch), then a milestone party (at the next touch, once no banner
+shows), then the grove's "Je tuin groeit!" (at a touch), and the birthday or New Year greeting (it comes as soon as
+the screen is first bright that day). The dream comes last: it waits until all of these have played and their
+banners are gone, and then follows without another touch.
+
 ## Today's idea
 
 Each hatched, named animal has one idea a day (a grove day, 03:00 to 03:00), picked when the day is first
@@ -207,7 +219,7 @@ seen and kept through restarts. It is never the same as the previous idea:
 
 The idea shows in the thought bubble, with a small gold sparkle (the idea mark), in place of a daydream: when no
 need is below 40, the pet is happy, awake, home and not busy. A need wish and the low-battery plug always come
-first. Its pictures never look like a wish (a tub with a duck, not soap; a hug, not a heart). A tap on it only
+first (and once a day, before all of them, the morning dream). Its pictures never look like a wish (a tub with a duck, not soap; a hug, not a heart). A tap on it only
 moves to the room; nothing starts there.
 
 When the idea comes true, the care works as usual, then the pet dances with hearts and the banner says

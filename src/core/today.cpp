@@ -177,6 +177,10 @@ Dream dreamFor(uint8_t prevHighlight, uint16_t prevDay, uint16_t today) {
   return daydream;
 }
 
+bool dreamOwed(const TodayRec& r, uint16_t day) {
+  return r.scene && day <= r.day && !(r.flags & FLAG_TOLD);
+}
+
 const char* sceneName(uint8_t scene) {
   static const char* const N[SCENE_MAX + 1] = {"none", "butterfly", "ladybug", "snail", "bird",
                                                "hedgehog", "frog", "wet", "wind"};

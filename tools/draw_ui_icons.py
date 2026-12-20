@@ -13,7 +13,7 @@ cake 40x42, pumpkin 26x22, plug 40 and 64. The four need icons (12 / 16 px) are 
 bowl / drop / ball / soap sources by ui_icons.py, and so are the four 40 px wish
 icons (books-tricks-wishes D9) from glass / ball / soap / medicine. The idea pictures
 (fresh-days-and-wardrobe D5) are 20 px sources shown at 40 (idea_*, plus book / catch / memory),
-and the idea mark is 16 px.
+and the idea mark and the dream mark (D6) are 16 px.
 """
 import math
 import os
@@ -599,6 +599,22 @@ def idea_mark():
     save(im, "idea_mark")
 
 
+def dream_mark():
+    """The dream mark (16 px, fresh-days-and-wardrobe D6): a lavender "z" with a small one, in the thought cloud's
+    corner where the idea mark sits, so the morning dream reads as a dream. Dark lavender edge so it reads on the
+    white cloud."""
+    im, d = canvas(16, 16)
+    lav_d = (0x6E, 0x4A, 0xB8, 255)
+
+    def zed(x0, y0, x1, y1, t):
+        return [(x0, y0), (x1, y0), (x1, y0 + t), (x0 + t * 1.5, y1 - t), (x1, y1 - t), (x1, y1),
+                (x0, y1), (x0, y1 - t), (x1 - t * 1.5, y0 + t), (x0, y0 + t)]
+
+    poly(d, zed(5.6, 5.4, 14.6, 14.4, 2.5), LAV, lav_d, 0.9)
+    poly(d, zed(1.0, 1.0, 5.6, 5.4, 1.5), LAV, lav_d, 0.6)
+    save(im, "dream_mark")
+
+
 # ----------------------------------------------------------------- the visitors (fresh-days-and-wardrobe D7)
 # The day's critter in the Grove, about 32 px on screen, drawn at its own size (4x here). A dark ink edge so it
 # reads on grass and sky alike. The side-view ones face left; ui_icons.py adds their mirror (facing right) as a
@@ -774,7 +790,7 @@ def visitor_frog():
 
 def main():
     for f in (bowl, drop, ball, soap, glass, book, house, medicine, moon, gear, treat, catch, memory, sun, hanger, particles, cake, pumpkin,
-              idea_pond, idea_swing, idea_treehouse, idea_bathtub, idea_hug, idea_mark,
+              idea_pond, idea_swing, idea_treehouse, idea_bathtub, idea_hug, idea_mark, dream_mark,
               visitor_butterfly, visitor_ladybug, visitor_snail, visitor_bird, visitor_hedgehog, visitor_frog):
         f()
     plug(40, "wish_plug")      # drawn at its own size (wish_* are 40 px; the others are the 20 px sources shown at 40)

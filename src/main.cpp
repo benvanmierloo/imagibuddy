@@ -3188,9 +3188,103 @@ static void lifeBehaviourTick(uint32_t now, bool home) {
   Serial.printf("[life] flourish style %u (stage %u)\n", (unsigned)style, (unsigned)r.stage);
 }
 
+// --- the morning dream (fresh-days-and-wardrobe D6; daily-surprises "The morning dream") ---
+// Once a day, after the day's first touch with the pet awake and home, the thought bubble tells yesterday's highlight
+// (today::dreamFor: the idea done, else the visitor met, else a daydream) for 5 s with the dream mark, ahead of a
+// wish, the idea, a daydream and the plug, in any mood. The morning order is the touch chain (D6): a growing-up
+// party, a milestone party (a touch later), the grove reveal and the birthday greeting play first; the dream
+// waits while any of them is pending or its banners show, so it follows them without another touch (the latch).
+// FLAG_TOLD is saved when the 5 s end (a pause first, e.g. a meal right away: it comes back at the next turn).
+static const uint32_t MORNING_DREAM_MS    = 5000;   // the dream shows this long
+static const uint32_t MORNING_DREAM_AFTER = 1000;   // ... and starts this long after the bubble before it hid
+static int8_t   s_dreamTouchSlot = -1;              // the latch: the animal and grove day of the last touch with the
+static uint16_t s_dreamTouchDay  = 0;               // pet awake and home (RAM: after a restart, a touch again)
+static uint16_t s_dreamDay       = 0;               // the day the showing dream belongs to (FLAG_TOLD goes there)
+
+// Every pass, from bubbleTick: a touch (as the reveal's: the waking tap too) with the pet awake and home arms the day's dream.
+// A day change the 1 s look has not seen yet is looked at now (as todayNote), so the tap's own pass sees the dream owed.
+static void dreamTouchTick(uint32_t now) {
+  bool touch = s_touchDown || s_swallowTouch;
+#ifdef DEBUG_KEYS
+  touch = touch || s_dbgTouchDown;
+#endif
+  if (!touch || pet.presence() != Presence::Home || s_eggOn || petAsleep() || pet.stageNapping()) return;
+  const int slot = activeSpeciesIndex();
+  const uint16_t day = groveToday();   // (the waking tap can come before todayLook's roll-over: the day, not r.day)
+  if (slot == s_dreamTouchSlot && day == s_dreamTouchDay) return;
+  s_dreamTouchSlot = (int8_t)slot;
+  s_dreamTouchDay = day;
+  if (slot < 0 || slot >= CARE_SLOTS) return;
+  const today::TodayRec& r = today_save::rec(slot);
+  if (!r.scene || day > r.day) todayLook(now, true);
+  if (!(r.flags & today::FLAG_TOLD) || r.day != day) Serial.printf("[today] first touch of day %u: the dream may come\n", (unsigned)day);
+}
+
+// The dream is armed (D6): the active hatched, named animal, not on its hatch day (life day 1), the open day owes its
+// dream (today::dreamOwed) and the day's touch came. From then on it is the next bubble: no other bubble takes a
+// turn until it has been told (a wish waits behind it, also while a party or the reveal plays first).
+static bool morningDreamArmed() {
+  const int slot = activeSpeciesIndex();
+  if (slot < 0 || slot >= CARE_SLOTS || slot != s_dreamTouchSlot) return false;
+  const uint16_t day = groveToday();
+  if (day != s_dreamTouchDay || !today::dreamOwed(today_save::rec(slot), day)) return false;
+  const life::LifeRec& lr = activeLife();
+  if (lr.kind != (uint8_t)life::Kind::Hatched || !life::named(lr)) return false;
+  return life::currentDay(lr, lifeUtc(), lifeTz()) > 1;   // the hatch day: no dream
+}
+
+// ... and nothing ahead of it in the morning order is pending or playing (D6).
+static bool morningDreamClear() {
+  const life::LifeRec& lr = activeLife();
+  return !life::partyPending(lr) && !s_party.active && !milestoneDue() && !grove_save::rec(activeSpeciesIndex()).pendingReveal &&
+         !decor::greetingPending() && !fx::bannerBusy() && !ideaJoyBusy();
+}
+
+// The dream's picture: an idea's picture, a visitor's icon (26-32 px, centred like any picture), else (also a
+// missing picture) the species' next daydream (advances b.dream). False: nothing to show.
+static bool morningDreamPick(BubbleAnim& b, const today::Dream& d) {
+  b.morningWhat = d.what;
+  if (d.kind == today::DreamKind::Idea && anim::ideaPicture((today::Idea)d.what)) { b.morning = 1 + (uint8_t)d.kind; return true; }
+  if (d.kind == today::DreamKind::Visitor && visitor_view::icon((today::Scene)d.what, 0)) { b.morning = 1 + (uint8_t)d.kind; return true; }
+  const Species& sp = activeSpecies();
+  if (sp.dreamN <= 0) return false;
+  b.dream = (b.dream + 1) % sp.dreamN;
+  b.morning = 1 + (uint8_t)today::DreamKind::Daydream;
+  b.morningWhat = 0;
+  return true;
+}
+
+static const void* morningDreamPicture(const BubbleAnim& b) {
+  switch ((today::DreamKind)(b.morning - 1)) {
+    case today::DreamKind::Idea:    return anim::ideaPicture((today::Idea)b.morningWhat);
+    case today::DreamKind::Visitor: return visitor_view::icon((today::Scene)b.morningWhat, 0);
+    default: { const Species& sp = activeSpecies(); return b.dream < sp.dreamN ? sp.dreams[b.dream] : nullptr; }
+  }
+}
+
+static const char* morningDreamName(const BubbleAnim& b) {
+  switch ((today::DreamKind)(b.morning - 1)) {
+    case today::DreamKind::Idea:    return today::ideaName(b.morningWhat);
+    case today::DreamKind::Visitor: return today::sceneName(b.morningWhat);
+    default:                        return "daydream";
+  }
+}
+
+// The day's dream was told (its 5 s ran out), or there is nothing to tell: FLAG_TOLD saved, once a day.
+static void morningDreamTold(uint16_t day, const char* why) {
+  const int slot = activeSpeciesIndex();
+  if (slot < 0 || slot >= CARE_SLOTS) return;
+  today::TodayRec& r = today_save::rec(slot);
+  if (r.day != day || (r.flags & today::FLAG_TOLD)) return;   // a new day meanwhile: that one owes its own
+  r.flags |= today::FLAG_TOLD;
+  today_save::commit();
+  today_save::log(slot, why);
+}
+
 static const char* const WISH_NAME[] = {"none", "food", "drink", "play", "clean", "medicine"};   // indexed by Wish
 
-// Once per frame (D8): a wish first (3.8 s on, the next wish 12 s after it hides), else while Happy today's
+// Once per frame (D8): once a day the morning dream before all else (fresh-days-and-wardrobe D6, above: 5 s, any
+// mood, only a pause hides it), then a wish (3.8 s on, the next wish 12 s after it hides), else while Happy today's
 // idea until it is done (fresh-days-and-wardrobe D5: it takes the daydream's turn, with the idea mark), else
 // the next daydream (the next one 20 s after). Only on the plain home screen with a hatched, awake pet and
 // nothing else going on; a pause, a changed or granted wish, or a mood change hides it at once.
@@ -3210,42 +3304,71 @@ static const void* bubbleTick(uint32_t now) {
                        !eat.active && !play_.active && !cln.active && s_mode == Mode::Normal && !s_party.active &&
                        !s_pickerOpen && !namepad::isOpen() && !pet_view::tricking() && e != Emotion::Reading;
   const Wish w = pet.wish();
+  dreamTouchTick(now);
   if (b.active) {
     const char* why = !allowed ? "paused"
+                    : b.morning ? nullptr                        // the morning dream: any mood, beside a wish, its full 5 s
                     : b.plug ? (lowBatt ? nullptr : "battery")   // no wish / mood rule: it shows in any mood, beside a wish
                     : w != b.what ? "wish changed"
                     : (b.what == Wish::None && e != Emotion::Happy) ? "mood"
                     : (b.idea && ideaDue() != (today::Idea)b.idea) ? "idea done" : nullptr;
-    if (why || now - b.start >= BUBBLE_ON_MS) {
+    if (why || now - b.start >= (b.morning ? MORNING_DREAM_MS : BUBBLE_ON_MS)) {
       if (why) Serial.printf("[bubble] hide (%s)\n", why);
+      else if (b.morning) {
+        Serial.printf("[bubble] morning dream %s told\n", morningDreamName(b));
+        morningDreamTold(s_dreamDay, "dream told");
+      }
       b.active = false;
+      b.morning = 0;
       b.next = now + WISH_GAP_MS;
     }
   }
   const Species& sp = activeSpecies();
-  if (!b.active && allowed && (int32_t)(now - b.next) >= 0) {
+  // The morning dream (D6) takes the next turn ahead of everything else, a moment after the bubble before it hid
+  // (not the wish gap: it answers the morning's touch), in any mood, once nothing ahead of it is left; not on a dark
+  // screen or over a speech bubble (it would run unseen). While it is armed no other bubble starts.
+  const bool dreamArmed = !b.active && allowed && morningDreamArmed();
+  if (dreamArmed && !s_dark && !fx::speaking() && (int32_t)(now - b.next) >= -(int32_t)(WISH_GAP_MS - MORNING_DREAM_AFTER) &&
+      morningDreamClear()) {
+    const today::TodayRec& r = today_save::rec(activeSpeciesIndex());
+    const today::Dream d = today::dreamFor(r.prevHighlight, r.prevDay, r.day);
+    s_dreamDay = r.day;
+    if (morningDreamPick(b, d)) {
+      b.active = true; b.start = now; b.what = Wish::None; b.plug = false; b.idea = 0;
+      b.next = now + MORNING_DREAM_MS + WISH_GAP_MS;
+      Serial.printf("[bubble] morning dream %s (%s; prev 0x%02X@%u, day %u)\n", morningDreamName(b),
+                    d.kind == today::DreamKind::Idea ? "the idea done" : d.kind == today::DreamKind::Visitor ? "the visitor met" : "a daydream",
+                    (unsigned)r.prevHighlight, (unsigned)r.prevDay, (unsigned)r.day);
+    } else {
+      b.morning = 0;
+      Serial.println("[bubble] morning dream: no picture, none told");
+      morningDreamTold(s_dreamDay, "dream (no picture)");
+    }
+  }
+  if (!b.active && allowed && !dreamArmed && (int32_t)(now - b.next) >= 0) {
     const bool dreamTurn = (int32_t)(now - b.next) >= (int32_t)(DREAM_GAP_MS - WISH_GAP_MS);
     if (lowBatt && (w != Wish::None ? b.wishRun >= 2 : dreamTurn)) {
-      b.active = true; b.start = now; b.what = Wish::None; b.plug = true; b.wishRun = 0; b.idea = 0;
+      b.active = true; b.start = now; b.what = Wish::None; b.plug = true; b.wishRun = 0; b.idea = 0; b.morning = 0;
       b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
       Serial.println("[bubble] plug");
     } else if (w != Wish::None) {
       if (anim::wishPicture(w)) {
-        b.active = true; b.start = now; b.what = w; b.plug = false; b.idea = 0; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;   // (a hide moves it)
+        b.active = true; b.start = now; b.what = w; b.plug = false; b.idea = 0; b.morning = 0; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;   // (a hide moves it)
         if (lowBatt) b.wishRun++;
         Serial.printf("[bubble] wish %s\n", WISH_NAME[(int)w]);
       }
     } else if (e == Emotion::Happy && dreamTurn && ideaDue() != today::Idea::None) {   // today's idea first (D5)
       b.idea = (uint8_t)ideaDue();
-      b.active = true; b.start = now; b.what = Wish::None; b.plug = false; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
+      b.active = true; b.start = now; b.what = Wish::None; b.plug = false; b.morning = 0; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
       Serial.printf("[bubble] idea %s\n", today::ideaName(b.idea));
     } else if (e == Emotion::Happy && sp.dreamN > 0 && dreamTurn) {
       b.dream = (b.dream + 1) % sp.dreamN;
-      b.active = true; b.start = now; b.what = Wish::None; b.plug = false; b.idea = 0; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
+      b.active = true; b.start = now; b.what = Wish::None; b.plug = false; b.idea = 0; b.morning = 0; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
       Serial.printf("[bubble] dream %d\n", b.dream);
     }
   }
   if (!b.active) return nullptr;
+  if (b.morning) return morningDreamPicture(b);
   if (b.plug) return &icon_wish_plug;
   if (b.what != Wish::None) return anim::wishPicture(b.what);
   if (b.idea) return anim::ideaPicture((today::Idea)b.idea);
@@ -3666,8 +3789,9 @@ static void dbgShortcutTap(int k) {
   int x = 30, y = hud::TAP_H / 2;   // 5: the name, at the top left
   if (k == 0) {
     if (!anim::thoughtCentre(x, y)) { Serial.println("[rooms] debug tap: no thought bubble shown"); return; }
-    Serial.printf("[rooms] debug tap on the thought bubble (%s%s)\n", s_bubble.plug ? "plug" : s_bubble.what != Wish::None ? WISH_NAME[(int)s_bubble.what]
-                  : s_bubble.idea ? "idea " : "daydream", s_bubble.idea && !s_bubble.plug ? today::ideaName(s_bubble.idea) : "");
+    Serial.printf("[rooms] debug tap on the thought bubble (%s%s)\n", s_bubble.morning ? "morning dream " : s_bubble.plug ? "plug"
+                  : s_bubble.what != Wish::None ? WISH_NAME[(int)s_bubble.what] : s_bubble.idea ? "idea " : "daydream",
+                  s_bubble.morning ? morningDreamName(s_bubble) : s_bubble.idea && !s_bubble.plug ? today::ideaName(s_bubble.idea) : "");
   } else if (k <= 4) {
     hud::debugMeterCentre(k - 1, x, y);
   }
@@ -4860,7 +4984,8 @@ void loop() {
   // A wish and today's idea are tappable (D7, fresh-days-and-wardrobe D5), but not the cuddle idea (it has no room: a
   // press reaches the pet); the plug and a daydream have what == None and no idea, so a press falls through to the pet.
   const bool thoughtTap = s_bubble.what != Wish::None || (s_bubble.idea && s_bubble.idea != (uint8_t)today::Idea::Cuddle);
-  anim::showThought(s_bubble.active && !fx::speaking(), thought, thoughtTap, s_bubble.idea ? anim::ideaMark() : nullptr);
+  anim::showThought(s_bubble.active && !fx::speaking(), thought, thoughtTap,
+                    s_bubble.morning ? anim::dreamMark() : s_bubble.idea ? anim::ideaMark() : nullptr);
   anim::showButterfly(playing && play_.kind == PLAY_BUTTERFLY, now - play_.start, PLAY_MS[PLAY_BUTTERFLY]);
   anim::showBubbles(playing && play_.kind == PLAY_BUBBLES, now - play_.start);
   showKite(playing && play_.kind == PLAY_KITE, now - play_.start);

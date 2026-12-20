@@ -130,10 +130,11 @@ lv_obj_t* s_prop = nullptr;   // stand-in for the kick ball
 lv_obj_t* s_eatImg = nullptr;   // the meal / snack image (anim::showEat)
 lv_obj_t* s_glass = nullptr;    // the drink glass
 int s_eatKind = 0, s_glassFill = 100;   // 0 meal, 1 snack, 2 drink
-enum Anim { A_NONE, A_EAT, A_KICK, A_DREAM, A_WISH, A_PLUG, A_IDEA };
+enum Anim { A_NONE, A_EAT, A_KICK, A_DREAM, A_WISH, A_PLUG, A_IDEA, A_MORNING };
 int s_dreamIdx = 0;               // the daydream picture (Species::dreams index)
 Wish s_wish = Wish::None;         // the wish picture (A_WISH)
 today::Idea s_idea = today::Idea::None;   // today's idea (A_IDEA): its picture with the idea mark
+today::DreamKind s_mKind = today::DreamKind::Daydream; uint8_t s_mWhat = 0;   // the morning dream (A_MORNING)
 Anim s_anim = A_NONE;
 uint32_t s_animT0 = 0;
 lv_obj_t* s_sky = nullptr;
@@ -301,7 +302,7 @@ bool begin(bool parts_in_ram) {
 // Mirrors anim::showEat / tickKick (timings from engine.h, main.cpp); the thought bubble is the real
 // anim::showThought with the firmware's pictures (anim::wishPicture / Species::dreams).
 const uint32_t EAT_DROP_MS = 450, EAT_BITE_MS = 200, EAT_TOTAL_MS = EAT_DROP_MS + 3 * EAT_BITE_MS;
-const uint32_t KICK_MS = 2400, KICK_ROLL_END = 600, KICK_LAUNCH = 1150, DREAM_MS = 3800;
+const uint32_t KICK_MS = 2400, KICK_ROLL_END = 600, KICK_LAUNCH = 1150, DREAM_MS = 3800, MORNING_MS = 5000;
 const int32_t KICK_CONTACT_X = 195, KICK_REST_Y = 150;
 
 bool s_catchOn = false, s_mouthOpenCue = false;
@@ -357,8 +358,14 @@ void tick(const RigInput& in0) {
   }
   const void* thought = nullptr;
   const void* mark = nullptr;
-  if ((s_anim == A_DREAM || s_anim == A_WISH || s_anim == A_PLUG || s_anim == A_IDEA) && live) {
-    if (t >= DREAM_MS) s_anim = A_NONE;
+  if ((s_anim == A_DREAM || s_anim == A_WISH || s_anim == A_PLUG || s_anim == A_IDEA || s_anim == A_MORNING) && live) {
+    if (t >= (s_anim == A_MORNING ? MORNING_MS : DREAM_MS)) s_anim = A_NONE;
+    else if (s_anim == A_MORNING) {   // as bubbleTick's morning dream (main.cpp morningDreamPicture)
+      mark = anim::dreamMark();
+      if (s_mKind == today::DreamKind::Idea) thought = anim::ideaPicture((today::Idea)s_mWhat);
+      else if (s_mKind == today::DreamKind::Visitor) thought = visitor_view::icon((today::Scene)s_mWhat, 0);
+      else if (activeSpecies().dreamN > 0) thought = activeSpecies().dreams[s_dreamIdx % activeSpecies().dreamN];
+    }
     else if (s_anim == A_PLUG) thought = &icon_wish_plug;   // as bubbleTick's plug (main.cpp)
     else if (s_anim == A_IDEA) { thought = anim::ideaPicture(s_idea); mark = anim::ideaMark(); }   // as bubbleTick's idea
     else if (s_anim == A_WISH) thought = anim::wishPicture(s_wish);
@@ -831,6 +838,12 @@ void playWish(uint32_t now_ms, Wish w) {
 void playIdea(uint32_t now_ms, today::Idea i) {
   s_anim = A_IDEA; s_animT0 = now_ms; s_idea = i;
   printf("[sim] idea %s%s\n", today::ideaName((uint8_t)i), anim::ideaPicture(i) ? "" : " (no picture: no bubble)");
+}
+void playMorningDream(uint32_t now_ms, today::DreamKind kind, uint8_t what, int index) {
+  s_anim = A_MORNING; s_animT0 = now_ms; s_mKind = kind; s_mWhat = what; s_dreamIdx = index;
+  const char* name = kind == today::DreamKind::Idea ? today::ideaName(what)
+                   : kind == today::DreamKind::Visitor ? today::sceneName(what) : "daydream";
+  printf("[sim] morning dream %s\n", name);
 }
 void playPlug(uint32_t now_ms) {
   s_anim = A_PLUG; s_animT0 = now_ms;

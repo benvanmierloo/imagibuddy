@@ -16,7 +16,9 @@
 //                 [--baby] [--away] [--night] [--blink 0|1|2] [--mouth 0|1]
 //                 [--frames N] [--toggle-at F] [--scale S] [--aa 0|1]
 //                 [--in-ram 0|1] [--picker-at F] [--swap-at F] [--bench]
-//                 [--play eat|snack|drink|kick|dream [--dream N]] [--wish food|drink|play|clean|meds|plug|idea:NAME] [--idle POSE] [--trick flip|dance|wink|bow|peekaboo|wiggle|jump --trick-t MS] [--faces] [--picker-names]
+//                 [--play eat|snack|drink|kick|dream [--dream N]] [--wish food|drink|play|clean|meds|plug|idea:NAME]
+//                 [--dream daydream|idea:NAME|visitor:NAME]   (the morning dream, fresh-days-and-wardrobe D6: the thought
+//                                                  bubble with that picture and the "z" dream mark, 5 s; daydream = --dream N's picture) [--idle POSE] [--trick flip|dance|wink|bow|peekaboo|wiggle|jump --trick-t MS] [--faces] [--picker-names]
 //                 [--namepad [PREFILL] [--accents]]   (the naming keypad: empty, typed, or the accent pad)
 //                 [--needs H,T,F,C] [--name N] [--age A] [--badge B]      (top bar, candy-redesign)
 //                 [--rest feed|drink,STEP ...]   (a resting care button: greyed out, ring at STEP x 15 degrees; 24 = normal)
@@ -206,6 +208,7 @@ int main(int argc, char** argv) {
   int dreamIdx = 0, wish = -1;                       // --dream N (Species::dreams index), --wish (a Wish)
   bool plug = false;                                 // --wish plug: the battery's plug in the same bubble
   int idea = -1;                                     // --wish idea:NAME: today's idea (a today::Idea) with its mark
+  int morning = -1, morningWhat = 0;                 // --dream daydream|idea:NAME|visitor:NAME: the morning dream (1 + DreamKind - 1)
   int visitor = -1;                                  // --visitor NAME: today's visitor (a today::Scene) in the Grove
   int weather = -1;                                  // --weather rain|wind|snow: the day's weather (a today::Weather)
   const char *hudName = nullptr, *hudAge = nullptr, *hudBadge = nullptr, *sayText = nullptr, *banners[5];
@@ -306,7 +309,20 @@ int main(int argc, char** argv) {
                                strcmp(play, "kick") && strcmp(play, "dream")))
         return usage(play ? play : a);
     }
-    else if (!strcmp(a, "--dream")) { if (!(v = next()) || (dreamIdx = atoi(v)) < 0) return usage(a); }
+    else if (!strcmp(a, "--dream")) {   // N: the daydream index for --play dream; else the morning dream (fresh-days-and-wardrobe D6)
+      if (!(v = next())) return usage(a);
+      if (v[0] >= '0' && v[0] <= '9') { if ((dreamIdx = atoi(v)) < 0) return usage(a); }
+      else if (!strcmp(v, "daydream")) morning = 0;
+      else if (!strncmp(v, "idea:", 5)) {
+        for (int i = 1; i <= today::IDEA_MAX; i++) if (!strcmp(v + 5, today::ideaName((uint8_t)i))) { morning = 1; morningWhat = i; }
+        if (morning != 1) return usage(a);
+      }
+      else if (!strncmp(v, "visitor:", 8)) {
+        for (int k = 1; k <= today::VISITOR_COUNT; k++) if (!strcmp(v + 8, today::sceneName((uint8_t)k))) { morning = 2; morningWhat = k; }
+        if (morning != 2) return usage(a);
+      }
+      else return usage(a);
+    }
     else if (!strcmp(a, "--wish")) {   // the thought bubble's wish picture (books-tricks-wishes 4.4), starting at frame 0
       if (!(v = next())) return usage(a);
       static const char* const WISHES[] = {"food", "drink", "play", "clean", "meds"};   // Wish::Food..Medicine
@@ -437,6 +453,7 @@ int main(int argc, char** argv) {
   if (wish > 0) app::playWish(0, (Wish)wish);
   if (plug) app::playPlug(0);
   if (idea > 0) app::playIdea(0, (today::Idea)idea);
+  if (morning >= 0) app::playMorningDream(0, (today::DreamKind)morning, (uint8_t)morningWhat, dreamIdx);
   if (idle) app::playIdle(idle);
   if (trick >= 0) app::playTrick(trick, s_fakeMs);
   if (faces) app::showFaces();

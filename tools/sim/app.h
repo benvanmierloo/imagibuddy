@@ -49,6 +49,9 @@ void playKick(uint32_t now_ms);
 void playDaydream(uint32_t now_ms, int index = 0);   // the real thought bubble with the species' daydream `index`
 void playWish(uint32_t now_ms, Wish w);             // the real thought bubble with the wish picture (main.cpp's)
 void playIdea(uint32_t now_ms, today::Idea i);     // the same bubble with today's idea and its idea mark (fresh-days-and-wardrobe D5)
+// The morning dream (fresh-days-and-wardrobe D6, main.cpp's bubbleTick): the idea's picture, the visitor's icon or the
+// daydream `index`, with the dream mark, for 5 s.
+void playMorningDream(uint32_t now_ms, today::DreamKind kind, uint8_t what, int index);
 void playPlug(uint32_t now_ms);                     // the same bubble with the battery's plug (battery-awareness D3)
 // An idle look / tic by pose name (happy, happy2, happy3, blink, ears_up,
 // ears_down, tail_left); unknown names are ignored, like on the board.

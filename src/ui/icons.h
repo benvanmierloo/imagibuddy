@@ -43,6 +43,7 @@ extern const lv_image_dsc_t icon_idea_memory;   /* 40x40 */
 extern const lv_image_dsc_t icon_idea_bathtub;   /* 40x40 */
 extern const lv_image_dsc_t icon_idea_hug;   /* 40x40 */
 extern const lv_image_dsc_t icon_idea_mark;   /* 16x16 */
+extern const lv_image_dsc_t icon_dream_mark;   /* 16x16 */
 extern const lv_image_dsc_t icon_visitor_butterfly;   /* 32x26 */
 extern const lv_image_dsc_t icon_visitor_butterfly_up;   /* 32x26 */
 extern const lv_image_dsc_t icon_visitor_ladybug;   /* 28x20 */
