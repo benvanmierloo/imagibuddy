@@ -1,6 +1,15 @@
-# Spec Delta
+# daily-surprises Specification
 
-## ADDED Requirements
+## Purpose
+
+Defines the small surprise each animal has every day. Covers:
+- choosing the day's scene (a visitor or weather) and idea, kept through restarts;
+- meeting a visitor in the Grove, and rain, wind or a snow day with its puddle or snow pile;
+- today's idea in the thought bubble, what makes it come true, and a present every 7 ideas;
+- the morning dream of yesterday's highlight;
+- how all of this works without a clock and after power loss.
+
+## Requirements
 
 ### Requirement: A surprise day
 Each hatched, named animal SHALL have its own surprise for each day. Its day SHALL be the grove day (03:00 to 03:00, as `grove-progression` defines it), including the grove's day count when there is no clock. The surprise SHALL be chosen the first time the day is seen, and SHALL then stay the same through restarts and power loss on that day. The surprise SHALL be one scene surprise, either a visitor or weather, together with that day's idea. A scene surprise SHALL never be the same as the one the animal had on the last day it was seen, and the same visitor SHALL NOT come back within the animal's last three seen days. An egg, or a pet that has not been named yet, SHALL have no surprise.
@@ -18,11 +27,11 @@ Each hatched, named animal SHALL have its own surprise for each day. Its day SHA
 - **THEN** each has its own surprise and idea that day, and they may differ
 
 #### Scenario: Late evening counts as the same day
-- **WHEN** the visitor was met at 21:00 and the device is used again at 01:30
-- **THEN** it is still the same grove day, with no new surprise
+- **WHEN** today's idea was done at 21:00 and the device is used again at 01:30
+- **THEN** it is still the same grove day: the idea stays done and no new surprise is chosen
 
 ### Requirement: The visitor
-On a visitor day, a small critter SHALL be in the Grove whenever the pet is home and awake, until it has been met or the day ends. It SHALL be one of that animal's world's visitors (for example a butterfly, ladybug, snail, bird, hedgehog or frog), and it SHALL move about slowly near the ground or in the air, staying on screen and clear of the action bar. A tap on it SHALL make it do its own move (a flutter, a hop, a peek), and the pet SHALL turn toward it with a few hearts. A few seconds later the visitor SHALL leave and count as met. Meeting a visitor SHALL change no need, star or level. At night, and while the pet is away or at school, no visitor SHALL be shown.
+On a visitor day, a small critter SHALL be in the Grove whenever the pet is home and awake, until it has been met or the day ends. It SHALL be one of that animal's world's visitors (for example a butterfly, ladybug, snail, bird, hedgehog or frog), and it SHALL move about slowly near the ground or in the air, staying on screen and clear of the action bar. A tap on it SHALL make it do its own move (a flutter, a hop, a peek), and the pet SHALL turn toward it with a few hearts. A few seconds later the visitor SHALL leave and count as met. Meeting a visitor SHALL change no need, star or level. At night (the care night window, from bedtime to wake time), and while the pet is away or at school, no visitor SHALL be shown.
 
 #### Scenario: Meeting the ladybug
 - **WHEN** it is a ladybug day, the panda is home and awake in the Grove, and the child taps the ladybug
@@ -37,7 +46,7 @@ On a visitor day, a small critter SHALL be in the Grove whenever the pet is home
 - **THEN** the visitor does not come back that day
 
 ### Requirement: Weather
-On a weather day, the Grove SHALL show one kind of weather for the whole day, while it is daytime and the Grove is shown:
+On a weather day, the Grove SHALL show one kind of weather for the whole day, outside the care night window, while the Grove is shown:
 - rain: drops fall, and a puddle lies on the grass;
 - wind: leaves blow sideways across the scene, and the grass bends further than usual;
 - a snow day instead of rain, when the date is in the snow season (`visual-feedback`): snow falls, and a snow pile lies on the grass.

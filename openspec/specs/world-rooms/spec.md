@@ -111,7 +111,7 @@ The bottom bar SHALL show only the current room's actions:
 |---|---|
 | Kitchen | meal, drink, snack |
 | Bathroom | bath, medicine |
-| Bedroom | bedtime, BOOK |
+| Bedroom | bedtime, BOOK, wardrobe |
 | Games corner | catch, memory, quick play |
 | Grove | today's star bar (six stars), animals |
 | Grove, pet away or at school | call-home, animals |
@@ -125,6 +125,10 @@ Each button's touch area SHALL be at least 56 × 44 px.
 #### Scenario: Grove bar
 - **WHEN** the Grove is shown and the pet is home
 - **THEN** no care button is shown; the bar shows the six-star bar and the animals button
+
+#### Scenario: Bedroom bar
+- **WHEN** the Bedroom is shown
+- **THEN** the bar shows the bedtime, BOOK and wardrobe buttons, with bedtime leftmost
 
 ### Requirement: Not-now buttons look different from resting ones
 A room button whose action does not apply in the current state SHALL be shown pale, without the rest ring, and SHALL do nothing when pressed except a small wiggle, while the pet shows in a speech bubble why. This applies to bedtime outside the night window and to medicine while the pet is well. The grey look with a filling ring SHALL stay reserved for a button resting after use.
