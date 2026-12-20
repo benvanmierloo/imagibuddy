@@ -162,19 +162,31 @@ Piece    giftPiece(uint8_t giftBit);
 // Clamp every field of a loaded record (milestone <= 4, low 4 bits only, counts <= their need, worn valid or auto).
 void sanitize(WardrobeRec& w);
 // The pieces an animal owns, as a bitmask (bit p = Piece p; bit 0 unused): the gift bits, the milestone pieces and
-// the idea pieces. (Task 10.1 adds `styleGifts`.)
+// the idea pieces and the other styles' accessories (`styleGifts`).
 uint32_t ownedMask(uint8_t gifts, const WardrobeRec& w);
 // The owned pieces in Piece order, written to `out`; returns how many (at most PIECE_COUNT).
 uint8_t  piecesOwned(uint8_t gifts, const WardrobeRec& w, Piece out[PIECE_COUNT]);
 // The piece worn: WORN_NOTHING -> None; an owned choice -> that piece; WORN_AUTO, an unowned choice or an
 // unknown value -> auto = the newest milestone piece, else the newest gift (exactly `wornGift` when there are
-// no milestones). Idea pieces never win auto: a present puts them on through `worn` (newestGiven).
+// no milestones). Idea pieces and `styleGifts` never win auto: a present puts them on through `worn` (newestGiven).
 Piece    wornPiece(uint8_t gifts, const WardrobeRec& w);
 // The piece a commit puts on: the newest of the pieces owned after but not before (the highest Piece value:
 // milestone over gift, a later gift over an earlier one). None = the commit gave nothing new, and the caller
 // MUST leave `worn` alone (writing 0 would turn a child's choice back into auto). Every party and present
 // that gives a piece sets `worn` to this, so a child that chose "nothing" still sees the new piece.
 Piece    newestGiven(uint8_t giftsBefore, uint8_t giftsAfter, const WardrobeRec& before, const WardrobeRec& after);
+
+// ---- the other styles' accessories (fresh-days-and-wardrobe D10) ----------------------------------------
+// The care a style's accessory needs from a grown-up: its style weighting reference (30 baths, 40 plays,
+// 18 books or tuck-ins, 18 snacks); 0 for Style::None.
+uint8_t practiceNeed(Style s);
+// Count one care action toward another style's accessory, from the same care sites as noteCare. Only for a
+// hatched grown-up with a settled style, never toward its own style, through the same CareCap (4 an hour per
+// kind; noteCare refuses a grown-up before it touches the cap, so they never share a point). The count
+// saturates at practiceNeed. Returns the accessory (Tiara / Sweatband / Nightcap / Chef) when this care brings
+// its count to the need and its styleGifts bit is not set yet (the bit is then set), else None. `r` (its
+// style and counters) is never changed. The caller saves `w` when a count moved.
+Piece notePractice(WardrobeRec& w, CareCap& cap, const LifeRec& r, CareKind k, uint32_t nowMs);
 
 // ---- stage-based care (D13) -----------------------------------------------------
 // Rate on the decay and poop intervals: 256 = x1. Baby 384 (x1.5), kid 320 (x1.25), else 256.

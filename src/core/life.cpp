@@ -252,24 +252,55 @@ uint16_t flourishEveryMin(Stage s) {
   }
 }
 
-bool noteCare(LifeRec& r, CareCap& cap, CareKind k, uint32_t nowMs) {
-  if (r.kind != (uint8_t)Kind::Hatched) return false;
-  if (r.stage < (uint8_t)Stage::Baby || r.stage > (uint8_t)Stage::Teen) return false;
-  int i = 0;
+// The style counter a care kind feeds: 0 sparkly (a bath), 1 sporty (play), 2 sleepyhead (a book or a
+// tuck-in), 3 foodie (a snack). Shared by the style (noteCare) and the grown-up practice (notePractice).
+static int careIndex(CareKind k) {
   switch (k) {
-    case CareKind::Clean:  i = 0; break;
-    case CareKind::Play:   i = 1; break;
+    case CareKind::Clean:  return 0;
+    case CareKind::Play:   return 1;
     case CareKind::Read:
-    case CareKind::TuckIn: i = 2; break;
-    case CareKind::Snack:  i = 3; break;
+    case CareKind::TuckIn: return 2;
+    case CareKind::Snack:  return 3;
   }
+  return 0;
+}
+
+// Take one point from counter i's hour window (a new window after an hour); false when it is used up.
+static bool capTake(CareCap& cap, int i, uint32_t nowMs) {
   if (!cap.started[i] || nowMs - cap.winStartMs[i] >= 3600000u) {
     cap.started[i] = true; cap.winStartMs[i] = nowMs; cap.pts[i] = 0;
   }
   if (cap.pts[i] >= CARE_CAP_PER_HOUR) return false;
   cap.pts[i]++;
+  return true;
+}
+
+bool noteCare(LifeRec& r, CareCap& cap, CareKind k, uint32_t nowMs) {
+  if (r.kind != (uint8_t)Kind::Hatched) return false;
+  if (r.stage < (uint8_t)Stage::Baby || r.stage > (uint8_t)Stage::Teen) return false;
+  const int i = careIndex(k);
+  if (!capTake(cap, i, nowMs)) return false;
   if (r.counters[i] < 0xFFFF) r.counters[i]++;
   return true;
+}
+
+uint8_t practiceNeed(Style s) {
+  return s >= Style::Sparkly && s <= Style::Foodie ? (uint8_t)REF[(uint8_t)s - 1] : 0;
+}
+
+Piece notePractice(WardrobeRec& w, CareCap& cap, const LifeRec& r, CareKind k, uint32_t nowMs) {
+  // Only a hatched grown-up with its style settled. noteCare refuses a grown-up before it touches the cap,
+  // and this refuses everything younger before it does, so sharing one CareCap never counts a care twice.
+  if (r.kind != (uint8_t)Kind::Hatched || r.stage != (uint8_t)Stage::Grown) return Piece::None;
+  if (r.style < (uint8_t)Style::Sparkly || r.style > (uint8_t)Style::Foodie) return Piece::None;
+  const int i = careIndex(k);
+  if (i == r.style - 1) return Piece::None;               // its own style's accessory comes from the party only
+  if (!capTake(cap, i, nowMs)) return Piece::None;
+  if (w.styleCount[i] < REF[i]) w.styleCount[i]++;       // saturates at the need
+  const uint8_t bit = (uint8_t)(1u << i);
+  if (w.styleCount[i] < REF[i] || (w.styleGifts & bit)) return Piece::None;
+  w.styleGifts |= bit;                                     // reached (or already at) the need, not owned yet
+  return (Piece)((uint8_t)Piece::Tiara + i);
 }
 
 uint16_t needRateQ8(Stage s) {
@@ -357,7 +388,8 @@ uint32_t ownedMask(uint8_t gifts, const WardrobeRec& w) {
   const uint32_t ideas = ideaPieces(w.ideasDone);
   return ((uint32_t)(gifts & GIFT_ALL) << 1)                                  // gift bit i -> piece i + 1
        | ((uint32_t)(w.msPieces & MS_ALL) << ((uint8_t)Piece::FlowerCrown))   // milestone bit m-1 -> piece 6 + m
-       | (((1u << ideas) - 1u) << (uint8_t)Piece::SunHat);                    // the first `ideas` idea pieces
+       | (((1u << ideas) - 1u) << (uint8_t)Piece::SunHat)                     // the first `ideas` idea pieces
+       | ((uint32_t)(w.styleGifts & 0x0F) << (uint8_t)Piece::Tiara);          // style bit i -> Tiara + i (D10)
 }
 
 uint8_t piecesOwned(uint8_t gifts, const WardrobeRec& w, Piece out[PIECE_COUNT]) {
@@ -371,7 +403,7 @@ uint8_t piecesOwned(uint8_t gifts, const WardrobeRec& w, Piece out[PIECE_COUNT])
 Piece wornPiece(uint8_t gifts, const WardrobeRec& w) {
   if (w.worn == WORN_NOTHING) return Piece::None;
   if (w.worn >= 1 && w.worn <= PIECE_COUNT && (ownedMask(gifts, w) >> w.worn & 1u)) return (Piece)w.worn;
-  // Auto reads only the milestone and gift bits: idea pieces never win it.
+  // Auto reads only the milestone and gift bits: idea pieces and the other styles' accessories never win it.
   for (uint8_t m = MILESTONES; m >= 1; m--)
     if (w.msPieces & (1u << (m - 1))) return milestonePiece(m);
   return giftPiece(wornGift(gifts & GIFT_ALL));

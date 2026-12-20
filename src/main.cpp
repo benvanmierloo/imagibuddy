@@ -1037,6 +1037,25 @@ static grove::Pacing s_pacing[CARE_SLOTS];
 // One pair per species slot like s_pacing (every-animal-alive D8): a rest belongs to the animal that was fed
 // and keeps running on the millis() clock while that animal is off screen. restFor() picks the shown one's.
 static Rest s_feedRest[CARE_SLOTS], s_drinkRest[CARE_SLOTS];
+static void carePresent(int slot, life::Piece p);   // the present's show, with today's idea reaction (below)
+// The same care, once grown up, counts toward the other styles' accessories (fresh-days-and-wardrobe D10):
+// life::notePractice on the same CareCap (noteCare refuses a grown-up before it takes a point). Each counted
+// one is saved; an accessory earned goes on (`worn` = it) and its present shows once the pet is free.
+static void carePractice(int i, life::CareKind k) {
+  life::WardrobeRec& w = wardrobe_save::rec(i);
+  const life::WardrobeRec before = w;
+  const life::LifeRec& lr = save::lifeRec(i);
+  life::notePractice(w, s_careCap[i], lr, k, millis());
+  if (memcmp(&before, &w, sizeof(w)) == 0) return;              // not grown up, its own style, capped or full
+  const life::Piece given = life::newestGiven(lr.gifts, lr.gifts, before, w);
+  if (given != life::Piece::None) w.worn = (uint8_t)given;
+  wardrobe_save::commit();
+  Serial.printf("[wardrobe] practice %u -> tiara %u sweatband %u nightcap %u chef %u%s\n", (unsigned)k, w.styleCount[0],
+                w.styleCount[1], w.styleCount[2], w.styleCount[3], given != life::Piece::None ? ", a present" : "");
+  if (given == life::Piece::None) return;
+  wardrobe_save::log(i, lr.gifts, "care present");
+  carePresent(i, given);
+}
 static void careNote(life::CareKind k) {
   const int i = activeSpeciesIndex();
   if (i < 0 || i >= CARE_SLOTS || s_eggOn) return;
@@ -1046,6 +1065,7 @@ static void careNote(life::CareKind k) {
     Serial.printf("[life] care %u -> sparkly %u sporty %u sleepy %u foodie %u\n", (unsigned)k, r.counters[0], r.counters[1],
                   r.counters[2], r.counters[3]);
   }
+  carePractice(i, k);
 }
 
 // Babies nap (D13): awake time counts only while the pet is up at home in the daytime; any touch or care
@@ -2791,12 +2811,15 @@ static int ideaRoom(today::Idea i) {
 // the care site, the reaction plays later from ideaJoyTick, once the care's own animation, trick and banners
 // are over (a visit owns the trick overlay, a game or a book ends in its banner and a trick, the bath in its
 // clean-up), so the dance never fights them and the banner queue (3) is empty when the two banners go in.
+// A care present (D10, carePresent) shares it: alone, it is only the present's banner and pop; with an idea
+// that came true at the same care, the one present banner follows the happy one and the newest piece pops on.
 struct IdeaJoy {
   bool pending = false;
-  uint8_t phase = 0;                       // 0 = waiting for the pet; 1 = the happy banner shows, the present waits
+  bool happy = false;                      // today's idea came true (hearts, dance, happy banner); false = a care present only
+  uint8_t phase = 0;                       // 0 = waiting for the pet; 1 = the present's banner is next or shows, the pop waits
   int8_t slot = -1;                        // the animal it belongs to (a swap drops the show, not the saves)
   uint32_t since = 0;
-  life::Piece piece = life::Piece::None;   // the idea piece this one brought (None = no present)
+  life::Piece piece = life::Piece::None;   // the newest piece this one brought (None = no present)
 };
 static IdeaJoy s_ideaJoy;
 static const uint32_t IDEA_JOY_WAIT_MS = 60000;   // a pet that stays busy or asleep this long: no show (the saves stand)
@@ -2826,11 +2849,27 @@ static void todayNote(today::CareEvent e) {
                 (unsigned)w.ideasDone, given != life::Piece::None ? ", a present" : "");
   today_save::log(slot, "idea done");
   wardrobe_save::log(slot, lr.gifts, "idea");
+  // A care present from this same care (careNote runs first) or one still waiting: one present banner for both.
+  const life::Piece carried = s_ideaJoy.pending && s_ideaJoy.slot == slot ? s_ideaJoy.piece : life::Piece::None;
   s_ideaJoy = IdeaJoy();
   s_ideaJoy.pending = true;
+  s_ideaJoy.happy = true;
   s_ideaJoy.slot = (int8_t)slot;
   s_ideaJoy.since = now;
-  s_ideaJoy.piece = given;
+  s_ideaJoy.piece = given != life::Piece::None ? given : carried;
+}
+
+// An accessory earned by grown-up care (D10): saved and worn already (carePractice). Its banner and pop wait,
+// like the idea's, until the care's own animation is over and the pet is free. One already waiting for this
+// animal (an idea reaction or another present) takes it: its single present banner pops on the newest piece.
+static void carePresent(int slot, life::Piece p) {
+  IdeaJoy& j = s_ideaJoy;
+  if (j.pending && j.slot == slot) { j.piece = p; return; }
+  j = IdeaJoy();
+  j.pending = true;
+  j.slot = (int8_t)slot;
+  j.since = millis();
+  j.piece = p;
 }
 
 static bool ideaJoyBusy() { return s_ideaJoy.pending; }
@@ -3708,8 +3747,13 @@ static void ideaJoyTick(uint32_t now, bool home) {
     const bool ready = home && s_mode == Mode::Normal && pet.presence() == Presence::Home && pet_view::visible() &&
                        !s_eggOn && !s_pickerOpen && !namepad::isOpen() && !petAsleep() && !pet.stageNapping() &&
                        !s_gv.on && !pet_view::tricking() && !eat.active && !play_.active && !cln.active &&
-                       !s_party.active && !fx::bannerBusy();
+                       !s_party.active && !fx::bannerBusy() &&
+                       (j.happy || (!s_dark && !s_dimmed));   // a care present waits for a lit screen (it may wait hours)
     if (!ready) {
+      // A care present waits as long as it takes (a tuck-in earns the nightcap, so its present shows in the
+      // morning): it has no dance that would look odd later. Every wait above ends by itself, and nothing in it
+      // waits for ideaJoyBusy(). A swap or a restart drops the show, never the piece.
+      if (!j.happy) return;
       if (now - j.since >= IDEA_JOY_WAIT_MS) {
         Serial.println("[today] idea reaction dropped (the pet stayed busy)");
         if (j.piece != life::Piece::None) gift::wear(activeWornPiece(), now, false);   // the saved piece is on, without its show
@@ -3719,11 +3763,18 @@ static void ideaJoyTick(uint32_t now, bool home) {
     }
     const life::LifeRec& lr = activeLife();
     const char* name = life::named(lr) ? lr.name : activeSpecies().displayName;
+    char b[48];
+    if (!j.happy) {                              // a care present only: its banner now, the pop as it shows
+      snprintf(b, sizeof(b), tr(TextId::IdeaPresent), name);
+      fx::banner(b, fx::Burst::Stars);
+      Serial.printf("[wardrobe] care present: banner, piece %u\n", (unsigned)j.piece);
+      j.phase = 1;
+      return;
+    }
     int hx = 160, hy = 90, hw = 0;
     headForFx(hx, hy, hw);
     fx::burst(fx::Particle::Heart, hx, hy, 5, 44);
     const bool danced = pet_view::trick(play::Trick::Dance, now);
-    char b[48];
     snprintf(b, sizeof(b), tr(TextId::IdeaHappy), name);
     fx::banner(b);
     if (j.piece != life::Piece::None) {
@@ -3736,9 +3787,9 @@ static void ideaJoyTick(uint32_t now, bool home) {
     j.phase = 1;
     return;
   }
-  if (fx::bannerCount() <= 1) {                  // the happy banner has left: the present's shows now
+  if (fx::bannerCount() <= 1) {                  // the happy banner has left (or there was none): the present's shows now
     gift::wear(activeWornPiece(), now, true);
-    Serial.printf("[today] idea present: piece %u on\n", (unsigned)j.piece);
+    Serial.printf("[today] %s present: piece %u on\n", j.happy ? "idea" : "care", (unsigned)j.piece);
     j = IdeaJoy();
   }
 }
@@ -4698,6 +4749,34 @@ void loop() {
         wardrobe_save::commit();
         Serial.println("[today] DEBUG: ideasDone -> 6");
         wardrobe_save::log(activeSpeciesIndex(), activeLife().gifts, "debug ideas");
+      }
+      else if (c == '}') {                    // the next other style's count -> one short of its need (D10)
+        static uint8_t s_dbgPracticeStyle = 3;  // the last style set, 0..3 (sparkly, sporty, sleepyhead, foodie): the first press tries sparkly
+        const int slot = activeSpeciesIndex();
+        const life::LifeRec& lr = activeLife();
+        if (slot < 0 || slot >= CARE_SLOTS || lr.kind != (uint8_t)life::Kind::Hatched || lr.stage != (uint8_t)life::Stage::Grown ||
+            lr.style < (uint8_t)life::Style::Sparkly || lr.style > (uint8_t)life::Style::Foodie) {
+          Serial.println("[wardrobe] DEBUG: practice needs a grown-up");
+        } else {
+          life::WardrobeRec& w = activeWardrobe();
+          int pick = -1;
+          for (int n = 1; n <= 4 && pick < 0; n++) {   // the next style after the last one: not its own, not earned
+            const int i = (s_dbgPracticeStyle + n) % 4;
+            if (i != lr.style - 1 && !(w.styleGifts & (1u << i))) pick = i;
+          }
+          if (pick < 0) {
+            Serial.println("[wardrobe] DEBUG: every other style's accessory is earned");
+          } else {
+            s_dbgPracticeStyle = (uint8_t)pick;
+            w.styleCount[pick] = (uint8_t)(life::practiceNeed((life::Style)(pick + 1)) - 1);
+            s_careCap[slot].started[pick] = false;   // a fresh hour for that kind, so the next care counts
+            wardrobe_save::commit();
+            static const char* const KIND[4] = {"a bath (dirty)", "play", "a book or a tuck-in", "a snack"};
+            Serial.printf("[wardrobe] DEBUG: practice %u -> %u, one short: %s brings the present\n", (unsigned)pick,
+                          (unsigned)w.styleCount[pick], KIND[pick]);
+            wardrobe_save::log(slot, lr.gifts, "debug practice");
+          }
+        }
       }
       else if (c == '+') {                    // +1 good-care day for the active animal, reveal pending (story 7's unlocks)
         grove::GroveState& g = grove_save::rec(activeSpeciesIndex());

@@ -528,6 +528,131 @@ void test_sanitize_wardrobe_record(void) {
   TEST_ASSERT_EQUAL_UINT8(WORN_AUTO, z.worn);
 }
 
+// A hatched grown-up with a settled style (the counters gave that style), and its party celebrated.
+static LifeRec grownUp(Style st) {
+  LifeRec r; hatch(r, DEC30_NOON);
+  strcpy(r.name, "Mochi");
+  r.stage = r.celebrated = (uint8_t)Stage::Grown;
+  r.style = (uint8_t)st;
+  r.counters[(uint8_t)st - 1] = 40;
+  r.gifts = GIFT_BOW | GIFT_STAR | styleGift(st);
+  return r;
+}
+
+// One counted care each: 4 an hour, so step an hour after every 4th.
+static uint32_t practiceAt(int n) { return 1000u + (uint32_t)(n / CARE_CAP_PER_HOUR) * 3600000u + (uint32_t)(n % CARE_CAP_PER_HOUR) * 1000u; }
+
+void test_practice_foodie_earns_the_tiara_on_the_30th_bath(void) {
+  const LifeRec r = grownUp(Style::Foodie);
+  LifeRec copy; memcpy(&copy, &r, sizeof(r));
+  WardrobeRec w = fresh();
+  CareCap cap; memset(&cap, 0, sizeof(cap));
+  TEST_ASSERT_EQUAL_UINT8(30, practiceNeed(Style::Sparkly));
+  TEST_ASSERT_EQUAL_UINT8(40, practiceNeed(Style::Sporty));
+  TEST_ASSERT_EQUAL_UINT8(18, practiceNeed(Style::Sleepyhead));
+  TEST_ASSERT_EQUAL_UINT8(18, practiceNeed(Style::Foodie));
+  TEST_ASSERT_EQUAL_UINT8(0, practiceNeed(Style::None));
+  for (int n = 0; n < 29; n++)
+    TEST_ASSERT_EQUAL((int)Piece::None, (int)notePractice(w, cap, r, CareKind::Clean, practiceAt(n)));
+  TEST_ASSERT_EQUAL_UINT8(29, w.styleCount[0]);
+  TEST_ASSERT_EQUAL_UINT8(0, w.styleGifts);
+  const WardrobeRec before = w;
+  TEST_ASSERT_EQUAL((int)Piece::Tiara, (int)notePractice(w, cap, r, CareKind::Clean, practiceAt(29)));   // the 30th
+  TEST_ASSERT_EQUAL_UINT8(30, w.styleCount[0]);
+  TEST_ASSERT_EQUAL_UINT8(GIFT_TIARA >> 2, w.styleGifts);
+  // the present path: the tiara is new and goes on, the pet is still a foodie, the life record untouched
+  TEST_ASSERT_EQUAL((int)Piece::Tiara, (int)newestGiven(r.gifts, r.gifts, before, w));
+  w.worn = (uint8_t)newestGiven(r.gifts, r.gifts, before, w);
+  TEST_ASSERT_EQUAL((int)Piece::Tiara, (int)wornPiece(r.gifts, w));
+  TEST_ASSERT_EQUAL_MEMORY(&copy, &r, sizeof(r));
+  TEST_ASSERT_EQUAL((int)Style::Foodie, (int)flourishStyle(r));
+  // saturation: more baths stay at the need and give nothing new
+  for (int n = 30; n < 40; n++)
+    TEST_ASSERT_EQUAL((int)Piece::None, (int)notePractice(w, cap, r, CareKind::Clean, practiceAt(n)));
+  TEST_ASSERT_EQUAL_UINT8(30, w.styleCount[0]);
+  TEST_ASSERT_EQUAL_UINT8(GIFT_TIARA >> 2, w.styleGifts);
+}
+
+void test_practice_cap_and_mapping(void) {
+  const LifeRec r = grownUp(Style::Sparkly);
+  WardrobeRec w = fresh();
+  CareCap cap; memset(&cap, 0, sizeof(cap));
+  for (int i = 0; i < 10; i++) notePractice(w, cap, r, CareKind::Snack, 1000u + i * 1000u);   // mashing
+  TEST_ASSERT_EQUAL_UINT8(4, w.styleCount[3]);                                             // only 4 an hour
+  notePractice(w, cap, r, CareKind::Snack, 1000u + 3600000u);                              // a new hour
+  TEST_ASSERT_EQUAL_UINT8(5, w.styleCount[3]);
+  // a book and a tuck-in both feed the nightcap, and share its 4 an hour
+  for (int i = 0; i < 3; i++) notePractice(w, cap, r, CareKind::Read, 5000u + i);
+  for (int i = 0; i < 3; i++) notePractice(w, cap, r, CareKind::TuckIn, 6000u + i);
+  TEST_ASSERT_EQUAL_UINT8(4, w.styleCount[2]);
+  notePractice(w, cap, r, CareKind::Play, 7000u);
+  TEST_ASSERT_EQUAL_UINT8(1, w.styleCount[1]);
+  TEST_ASSERT_EQUAL_UINT8(0, w.styleCount[0]);                                             // its own style: nothing
+  // sharing the cap with noteCare: a grown-up's noteCare refuses without taking a point
+  LifeRec g = grownUp(Style::Sparkly);
+  CareCap c2; memset(&c2, 0, sizeof(c2));
+  WardrobeRec w2 = fresh();
+  for (int i = 0; i < 4; i++) {
+    TEST_ASSERT_FALSE(noteCare(g, c2, CareKind::Play, 100u + i));
+    notePractice(w2, c2, g, CareKind::Play, 100u + i);
+  }
+  TEST_ASSERT_EQUAL_UINT8(4, w2.styleCount[1]);
+  TEST_ASSERT_EQUAL_UINT16(0, g.counters[1]);
+}
+
+void test_practice_not_for_a_teen_or_its_own_style(void) {
+  LifeRec teen = grownUp(Style::Sporty);
+  teen.stage = teen.celebrated = (uint8_t)Stage::Teen;
+  teen.style = (uint8_t)Style::None;
+  WardrobeRec w = fresh();
+  CareCap cap; memset(&cap, 0, sizeof(cap));
+  for (int n = 0; n < 40; n++) notePractice(w, cap, teen, CareKind::Clean, practiceAt(n));
+  TEST_ASSERT_EQUAL_UINT8(0, w.styleCount[0]);                 // teen baths don't count toward the tiara
+  TEST_ASSERT_EQUAL_UINT8(0, w.styleGifts);
+  // and they never took a point from the cap: the teen's own style counting still gets 4 this hour
+  int counted = 0;
+  for (int i = 0; i < 4; i++) counted += noteCare(teen, cap, CareKind::Clean, practiceAt(39) + 1 + i);
+  TEST_ASSERT_EQUAL(4, counted);
+  // its own style: a sporty grown-up's play never counts, the sweatband comes from its party only
+  const LifeRec sporty = grownUp(Style::Sporty);
+  WardrobeRec ws = fresh();
+  CareCap cs; memset(&cs, 0, sizeof(cs));
+  for (int n = 0; n < 60; n++)
+    TEST_ASSERT_EQUAL((int)Piece::None, (int)notePractice(ws, cs, sporty, CareKind::Play, practiceAt(n)));
+  TEST_ASSERT_EQUAL_UINT8(0, ws.styleCount[1]);
+  TEST_ASSERT_EQUAL_UINT8(0, ws.styleGifts);
+  // an egg or a grown-up without a style counts nothing
+  LifeRec egg; clear(egg, Kind::Egg);
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)notePractice(ws, cs, egg, CareKind::Snack, 1u));
+  LifeRec nostyle = grownUp(Style::Sparkly); nostyle.style = (uint8_t)Style::None;
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)notePractice(ws, cs, nostyle, CareKind::Snack, 2u));
+  TEST_ASSERT_EQUAL_UINT8(0, ws.styleCount[3]);
+}
+
+void test_style_gifts_owned_never_auto(void) {
+  const uint8_t gifts = GIFT_BOW | GIFT_STAR | GIFT_NIGHTCAP;   // a grown-up sleepyhead
+  WardrobeRec w = fresh();
+  w.styleGifts = (GIFT_TIARA | GIFT_CHEF) >> 2;                 // earned the tiara and the chef hat
+  const uint32_t own = ownedMask(gifts, w);
+  TEST_ASSERT_TRUE(own >> (uint8_t)Piece::Tiara & 1u);
+  TEST_ASSERT_TRUE(own >> (uint8_t)Piece::Chef & 1u);
+  TEST_ASSERT_TRUE(own >> (uint8_t)Piece::Nightcap & 1u);
+  TEST_ASSERT_FALSE(own >> (uint8_t)Piece::Sweatband & 1u);
+  Piece out[PIECE_COUNT];
+  TEST_ASSERT_EQUAL_UINT8(5, piecesOwned(gifts, w, out));       // bow, star, tiara, nightcap, chef
+  TEST_ASSERT_EQUAL((int)Piece::Tiara, (int)out[2]);
+  TEST_ASSERT_EQUAL((int)Piece::Chef, (int)out[4]);
+  // auto still wears the party's nightcap: the earned accessories only go on through `worn`
+  TEST_ASSERT_EQUAL((int)Piece::Nightcap, (int)wornPiece(gifts, w));
+  w.worn = (uint8_t)Piece::Tiara;
+  TEST_ASSERT_EQUAL((int)Piece::Tiara, (int)wornPiece(gifts, w));
+  // newestGiven: the tiara earned by care
+  WardrobeRec a = fresh(), b = fresh();
+  b.styleGifts = GIFT_TIARA >> 2;
+  TEST_ASSERT_EQUAL((int)Piece::Tiara, (int)newestGiven(gifts, gifts, a, b));
+  TEST_ASSERT_EQUAL((int)Piece::None, (int)newestGiven(gifts, gifts, b, b));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_stage_from_day);
@@ -553,5 +678,9 @@ int main(int, char**) {
   RUN_TEST(test_newest_given_milestones_and_ideas);
   RUN_TEST(test_kid_that_chose_nothing_gets_the_star_clip);
   RUN_TEST(test_sanitize_wardrobe_record);
+  RUN_TEST(test_practice_foodie_earns_the_tiara_on_the_30th_bath);
+  RUN_TEST(test_practice_cap_and_mapping);
+  RUN_TEST(test_practice_not_for_a_teen_or_its_own_style);
+  RUN_TEST(test_style_gifts_owned_never_auto);
   return UNITY_END();
 }

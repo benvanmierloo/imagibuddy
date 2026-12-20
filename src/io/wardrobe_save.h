@@ -10,7 +10,8 @@
 //
 // Read once at boot, right after save::restoreLife: absent or unknown data starts fresh (no boot loop) and
 // is written at once, so the next boot loads it. Afterwards written only by commit(), on rare events (a
-// party, a wardrobe choice, a present). Factory reset erases all NVS, so this key goes with it.
+// party, a wardrobe choice, a present, a grown-up's counted care toward another style: at most 4 an hour per
+// kind). Factory reset erases all NVS, so this key goes with it.
 namespace wardrobe_save {
 
 void begin();                              // load (sanitized) or fresh; logs "[wardrobe] load v1" / "[wardrobe] fresh ..." and one line per animal
