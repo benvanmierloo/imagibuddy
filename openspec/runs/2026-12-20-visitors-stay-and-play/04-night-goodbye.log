@@ -1,0 +1,98 @@
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 57 frames, 38.7 ms avg, 79.7 ms max (pet parts 6.8 avg, 19.3 max), free=73256 largest8bit=22516
+[today] DEBUG: scene -> snail (not met)
+[today] dragon day=20807 scene=snail idea=memory flags=0x6 (met 0 done 1 told 1) recent=none/none/none prev=0x00@0 (debug scene)
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[heap] minute: free=73256 largest8bit=22516 minfree=69824
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 61 frames, 34.6 ms avg, 99.2 ms max (pet parts 5.0 avg, 24.9 max), free=73320 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[battery] 4160 mV (±12) 96% Ok
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 60 frames, 35.8 ms avg, 68.1 ms max (pet parts 7.0 avg, 20.5 max), free=73320 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[bubble] wish food
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 54 frames, 41.1 ms avg, 79.8 ms max (pet parts 7.2 avg, 22.0 max), free=73320 largest8bit=22516
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[grove] debug tap visitor at 46,170
+[rooms] synthetic tap at 46,170
+[grove] press visitor -1 at 46,170
+[today] visitor snail: its move at 30,158
+[today] visitor snail met (first today)
+[today] dragon day=20807 scene=snail idea=memory flags=0x7 (met 1 done 1 told 1) recent=none/none/none prev=0x00@0 (visitor met)
+[today] dragon meets the snail at 46,170: its move, hearts
+[rig] head anchor: 1 x=158 y=42 halfW=37
+[rig] dragon rig: 53 frames, 41.8 ms avg, 78.2 ms max (pet parts 8.3 avg, 22.6 max), free=73320 largest8bit=22516
+[rig] head anchor: 1 x=158 y=42 halfW=37
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 58 frames, 36.6 ms avg, 90.7 ms max (pet parts 6.4 avg, 22.4 max), free=73320 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[care] forced night H25 T30 F99 C100 poop0 weight10 w0.85 sick0 away0 cares0 zero0m sick0m night1 tucked0 missed0 at=home emo=sleepy
+[herd] forced night 4 duck H25 T16 F61 C70 poop2 sick0 away0 tucked0 missed0 grumpy0s at=home badge=moon
+[herd] forced night 5 panda H25 T30 F100 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=moon
+[herd] forced night 6 dragon (active) H25 T30 F99 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=moon
+[sleep] start
+[actionbar] id 5 look normal
+[actionbar] id 12 look not-now
+[today] visitor snail says goodbye (night)
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 52 frames, 42.4 ms avg, 95.8 ms max (pet parts 10.0 avg, 28.1 max), free=73320 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[today] visitor snail: gone
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 60 frames, 36.8 ms avg, 77.1 ms max (pet parts 7.1 avg, 18.2 max), free=73320 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 52 frames, 44.4 ms avg, 81.0 ms max (pet parts 9.1 avg, 26.9 max), free=73320 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 47 frames, 51.5 ms avg, 87.2 ms max (pet parts 10.5 avg, 21.7 max), free=73320 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[care] forced day H25 T30 F99 C100 poop0 weight10 w0.85 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=hungry
+[herd] forced day 4 duck H25 T16 F61 C70 poop2 sick0 away0 tucked0 missed0 grumpy0s at=home badge=drink
+[herd] forced day 5 panda H25 T30 F100 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=food
+[herd] forced day 6 dragon (active) H25 T30 F99 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=food
+[care] morning appetite H25 T30 F99 C100 poop0 weight10 w0.85 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=hungry
+[grove] dragon day=20807 stars=9 good=9 lvl=4 reveal=0 (starsDay 20807, credited 20806) (wake)
+[sleep] stop
+[bubble] wish food
+[bubble] cloud centre 218,63, right of the head
+[actionbar] id 5 look not-now
+[actionbar] id 12 look normal
+[save] write dragon last-seen 1797799206
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 45 frames, 51.4 ms avg, 100.1 ms max (pet parts 10.9 avg, 26.6 max), free=73320 largest8bit=22516
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 57 frames, 38.1 ms avg, 78.6 ms max (pet parts 7.4 avg, 20.8 max), free=73320 largest8bit=22516
+[battery] 4157 mV (±8) 96% Ok
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 58 frames, 37.6 ms avg, 65.5 ms max (pet parts 7.4 avg, 19.6 max), free=73320 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[grove] debug tap visitor: not shown
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 58 frames, 38.0 ms avg, 76.2 ms max (pet parts 8.9 avg, 23.8 max), free=73320 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 66 frames, 31.9 ms avg, 71.6 ms max (pet parts 5.1 avg, 17.5 max), free=73320 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[bubble] wish food
+[bubble] cloud centre 218,63, right of the head

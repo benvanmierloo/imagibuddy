@@ -1,0 +1,80 @@
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[care] forced day H98 T98 F99 C100 poop0 weight10 w0.85 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=happy
+[herd] forced day 4 duck H25 T16 F61 C70 poop2 sick0 away0 tucked0 missed0 grumpy0s at=home badge=drink
+[herd] forced day 5 panda H25 T30 F100 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=food
+[herd] forced day 6 dragon (active) H98 T98 F99 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=none
+[herd] change 4 duck H25 T16 F61 C70 poop2 sick0 away0 tucked0 missed0 grumpy0s at=home badge=drink
+[herd] change 5 panda H25 T30 F100 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=food
+[herd] change 6 dragon (active) H98 T98 F99 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=none
+[care] morning appetite H25 T30 F99 C100 poop0 weight10 w0.85 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=hungry
+[grove] dragon day=20807 stars=7 good=9 lvl=4 reveal=0 (starsDay 20807, credited 20806) (wake)
+[sleep] stop
+[bubble] wish food
+[bubble] cloud centre 218,63, right of the head
+[actionbar] id 12 look normal
+[care] change H25 T30 F99 C100 poop0 weight10 w0.85 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=hungry
+[save] write dragon last-seen 1797798941
+[rig] dragon rig: 50 frames, 44.9 ms avg, 136.7 ms max (pet parts 9.2 avg, 37.4 max), free=73456 largest8bit=22516
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 53 frames, 43.6 ms avg, 87.0 ms max (pet parts 7.6 avg, 18.0 max), free=73456 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[care] meal (f) H100 T30 F99 C100 poop0 weight10 w0.85 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[grove] star meal: earned, pop + slot sparkle
+[grove] dragon day=20807 stars=8 good=9 lvl=4 reveal=0 (starsDay 20807, credited 20806) (star)
+[save] write dragon last-seen 1797798947
+[rig] head anchor: 1 x=160 y=38 halfW=37
+[rig] dragon rig: 44 frames, 53.1 ms avg, 94.3 ms max (pet parts 11.1 avg, 21.3 max), free=73204 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 63 frames, 31.8 ms avg, 71.2 ms max (pet parts 6.0 avg, 18.5 max), free=73204 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] idle ears_up
+[rig] dragon rig: 51 frames, 43.6 ms avg, 82.3 ms max (pet parts 7.7 avg, 23.3 max), free=73204 largest8bit=22516
+[rig] idle ears_down
+[rig] idle happy2
+[grove] star drink: earned, pop + slot sparkle
+[grove] dragon day=20807 stars=9 good=9 lvl=4 reveal=0 (starsDay 20807, credited 20806) (star)
+[save] write dragon last-seen 1797798954
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 52 frames, 43.2 ms avg, 98.3 ms max (pet parts 10.4 avg, 26.0 max), free=73204 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 60 frames, 35.4 ms avg, 73.5 ms max (pet parts 7.9 avg, 19.6 max), free=73204 largest8bit=22516
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] idle tail_left
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 51 frames, 43.2 ms avg, 102.6 ms max (pet parts 10.5 avg, 28.7 max), free=73204 largest8bit=22516
+[today] DEBUG: scene -> hedgehog (not met) (not one of this world's visitors)
+[today] dragon day=20807 scene=hedgehog idea=memory flags=0x6 (met 0 done 1 told 1) recent=none/none/none prev=0x00@0 (debug scene)
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[bubble] dream 1
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] dragon rig: 48 frames, 47.5 ms avg, 107.1 ms max (pet parts 8.6 avg, 21.2 max), free=73204 largest8bit=22516
+[rig] idle blink
+[battery] 4139 mV (±10) 94% Ok
+[rig] idle happy3
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] idle happy
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=161 y=40 halfW=37
+[rig] dragon rig: 47 frames, 49.5 ms avg, 94.7 ms max (pet parts 7.8 avg, 20.5 max), free=73204 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=41 halfW=37

@@ -1,0 +1,126 @@
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle happy
+[rig] dragon rig: 54 frames, 41.1 ms avg, 67.8 ms max (pet parts 8.2 avg, 17.8 max), free=73268 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[today] DEBUG: scene -> frog (not met) (not one of this world's visitors)
+[today] dragon day=20807 scene=frog idea=memory flags=0x6 (met 0 done 1 told 1) recent=none/none/none prev=0x00@0 (debug scene)
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle tail_left
+[rig] dragon rig: 57 frames, 37.4 ms avg, 93.4 ms max (pet parts 8.0 avg, 25.0 max), free=73268 largest8bit=22516
+[rig] idle happy
+[today] DEBUG: scene -> wet (not met)
+[today] dragon day=20807 scene=wet idea=memory flags=0x6 (met 0 done 1 told 1) recent=none/none/none prev=0x00@0 (debug scene)
+[grove] puddle a snow pile at 240,171 39x10
+[today] weather snow
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[today] DEBUG: scene -> wind (not met)
+[today] dragon day=20807 scene=wind idea=memory flags=0x6 (met 0 done 1 told 1) recent=none/none/none prev=0x00@0 (debug scene)
+[grove] grass sway x2 (wind)
+[grove] puddle none at 240,171 39x10
+[today] weather wind
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[rig] dragon rig: 55 frames, 38.6 ms avg, 93.2 ms max (pet parts 8.4 avg, 25.7 max), free=73268 largest8bit=22516
+[rig] idle happy3
+[rig] head anchor: 1 x=161 y=41 halfW=37
+[today] DEBUG: scene -> butterfly (not met)
+[today] dragon day=20807 scene=butterfly idea=memory flags=0x6 (met 0 done 1 told 1) recent=none/none/none prev=0x00@0 (debug scene)
+[grove] grass sway normal
+[today] weather none
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 65 frames, 31.4 ms avg, 79.4 ms max (pet parts 5.0 avg, 20.6 max), free=73268 largest8bit=22516
+[today] DEBUG: scene -> ladybug (not met)
+[today] dragon day=20807 scene=ladybug idea=memory flags=0x6 (met 0 done 1 told 1) recent=none/none/none prev=0x00@0 (debug scene)
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle blink
+[rig] idle happy3
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 61 frames, 34.2 ms avg, 74.1 ms max (pet parts 5.7 avg, 19.4 max), free=73268 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[bubble] dream 0
+[bubble] cloud centre 218,63, right of the head
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] dragon rig: 56 frames, 38.0 ms avg, 102.7 ms max (pet parts 7.1 avg, 21.9 max), free=73268 largest8bit=22516
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 51 frames, 44.8 ms avg, 100.5 ms max (pet parts 8.4 avg, 24.7 max), free=73268 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[grove] debug tap visitor at 30,172
+[rooms] synthetic tap at 30,172
+[grove] press visitor -1 at 30,172
+[today] visitor ladybug: its move at 16,162
+[today] visitor ladybug met (first today)
+[today] dragon day=20807 scene=ladybug idea=memory flags=0x7 (met 1 done 1 told 1) recent=none/none/none prev=0x00@0 (visitor met)
+[today] dragon meets the ladybug at 30,172: its move, hearts
+[rig] head anchor: 1 x=158 y=42 halfW=37
+[rig] idle happy
+[rig] head anchor: 1 x=158 y=41 halfW=37
+[rig] dragon rig: 56 frames, 38.8 ms avg, 84.7 ms max (pet parts 5.8 avg, 19.9 max), free=73120 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle tail_left
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 60 frames, 35.3 ms avg, 65.2 ms max (pet parts 7.8 avg, 18.9 max), free=73120 largest8bit=22516
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[grove] debug tap visitor at 40,172
+[rooms] synthetic tap at 40,172
+[grove] press visitor -1 at 40,172
+[today] visitor ladybug: its move at 26,162
+[today] dragon meets the ladybug at 40,172: its move, hearts
+[rig] head anchor: 1 x=158 y=42 halfW=37
+[rig] dragon rig: 48 frames, 48.2 ms avg, 85.7 ms max (pet parts 10.5 avg, 22.6 max), free=73120 largest8bit=22516
+[battery] 4147 mV (±8) 95% Ok
+[rig] idle happy3
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] head anchor: 1 x=158 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 56 frames, 38.6 ms avg, 76.4 ms max (pet parts 6.5 avg, 19.0 max), free=73120 largest8bit=22516
+[rig] idle blink
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 57 frames, 38.3 ms avg, 86.6 ms max (pet parts 6.9 avg, 21.5 max), free=73120 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle ears_up
+[grove] debug tap visitor at 16,172
+[rooms] synthetic tap at 16,172
+[grove] press visitor -1 at 16,172
+[today] visitor ladybug: its move at 3,162
+[today] dragon meets the ladybug at 17,172: its move, hearts
+[rig] idle ears_down
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] idle happy
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=41 halfW=37
+[rig] dragon rig: 52 frames, 42.8 ms avg, 79.1 ms max (pet parts 9.1 avg, 21.0 max), free=73120 largest8bit=22516
+[rig] head anchor: 1 x=158 y=42 halfW=37
+[bubble] dream 1
+[bubble] cloud centre 216,63, right of the head
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] idle happy3
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 55 frames, 39.4 ms avg, 108.9 ms max (pet parts 9.3 avg, 28.6 max), free=73120 largest8bit=22516
+[rig] idle tail_left
+[rig] idle happy3
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 52 frames, 43.5 ms avg, 81.9 ms max (pet parts 10.3 avg, 21.1 max), free=73120 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle happy

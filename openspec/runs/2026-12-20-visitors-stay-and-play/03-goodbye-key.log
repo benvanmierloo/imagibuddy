@@ -1,0 +1,53 @@
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 56 frames, 40.2 ms avg, 77.1 ms max (pet parts 9.4 avg, 24.3 max), free=73256 largest8bit=22516
+[today] visitor ladybug says goodbye (debug)
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[today] visitor ladybug: gone
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 52 frames, 43.7 ms avg, 73.5 ms max (pet parts 8.5 avg, 19.5 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 55 frames, 40.7 ms avg, 77.8 ms max (pet parts 8.7 avg, 20.3 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[bubble] wish food
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] dragon rig: 46 frames, 50.7 ms avg, 91.8 ms max (pet parts 13.4 avg, 26.3 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 58 frames, 38.2 ms avg, 86.7 ms max (pet parts 8.1 avg, 22.0 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 63 frames, 34.4 ms avg, 72.2 ms max (pet parts 7.9 avg, 22.3 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 65 frames, 31.7 ms avg, 78.7 ms max (pet parts 6.0 avg, 26.0 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[grove] debug tap visitor: not shown
+[rig] dragon rig: 59 frames, 38.0 ms avg, 76.9 ms max (pet parts 7.0 avg, 19.5 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[battery] 4155 mV (±4) 96% Ok
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[bubble] wish food
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 52 frames, 43.3 ms avg, 101.0 ms max (pet parts 8.3 avg, 24.3 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[today] DEBUG: no visitor to say goodbye (none due today (or it already said goodbye))
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 52 frames, 43.6 ms avg, 70.3 ms max (pet parts 8.1 avg, 20.3 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 55 frames, 40.6 ms avg, 99.5 ms max (pet parts 7.4 avg, 23.4 max), free=73256 largest8bit=22516
