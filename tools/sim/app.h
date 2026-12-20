@@ -77,11 +77,14 @@ void showPickerBadges(bool all);
 void showPickerBattery(int mv, bool more);
 // The naming keypad (hatch-and-grow 3.2), pre-filled; accents = the accent pad open.
 void showNamepad(const char* prefill, bool accents);
-// The wardrobe (fresh-days-and-wardrobe D8), built by ui/wardrobe (the firmware's own panel) for an animal with
-// these gift bits, `milestones` milestones (0..4, every piece up to it owned) and `ideas` ideas come true, on
-// `page` (0-based). `worn` = a life::Piece value to choose (0 = "nothing"), -1 = auto. The pet wears the worn
-// piece; a tap (--pointer X,Y --press) on a tile wears it with its pop, as on the board.
-void showWardrobe(uint8_t gifts, int milestones, int ideas, int page, int worn);
+// The wardrobe (fresh-days-and-wardrobe D8), built by ui/wardrobe (the firmware's own panel) for an animal at
+// life::Stage `stage` with these gift bits (a grown-up's style is the style gift's), `milestones` milestones
+// (0..4, every piece up to it owned) and `ideas` ideas come true, on `page` (0-based). `practice` = the grown-up
+// care counts toward the tiara, sweatband, nightcap and chef hat (baths, plays, books, snacks; a count at its
+// need earns the accessory, as life::notePractice does; the own style's is ignored), nullptr = all 0. `worn` = a
+// life::Piece value to choose (0 = "nothing"), -1 = auto. The pet wears the worn piece; a tap (--pointer X,Y
+// --press) on a tile wears it with its pop, as on the board.
+void showWardrobe(uint8_t gifts, int stage, const int practice[4], int milestones, int ideas, int page, int worn);
 // A species swap away and back: detach (a sprite species takes over and
 // scribbles the pose buffer), then attach the part set again.
 void swapRoundTrip();

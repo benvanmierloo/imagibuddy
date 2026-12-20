@@ -1790,10 +1790,19 @@ static void onWardrobeClose() {
   setMode(Mode::Normal);
 }
 
+// The settled style of a hatched grown-up, else None: the gate life::notePractice counts under, so the wardrobe's
+// style tiles (a bar each, or the single "dag 7") agree with what the care counts toward.
+static life::Style wardrobeStyle() {
+  const life::LifeRec& r = activeLife();
+  const bool grown = r.kind == (uint8_t)life::Kind::Hatched && r.stage == (uint8_t)life::Stage::Grown;
+  return grown && r.style >= (uint8_t)life::Style::Sparkly && r.style <= (uint8_t)life::Style::Foodie ? (life::Style)r.style
+                                                                                                    : life::Style::None;
+}
+
 static void wardrobeOpen() {
   Serial.printf("[wardrobe] heap %u before open\n", (unsigned)ESP.getFreeHeap());
-  wardrobe::open(activeLife().gifts, activeWardrobe(), activeWornPiece(), tr(TextId::AgeFmt), onWardrobeChoose,
-                 onWardrobeClose);
+  wardrobe::open(activeLife().gifts, wardrobeStyle(), activeWardrobe(), activeWornPiece(), tr(TextId::AgeFmt),
+                 onWardrobeChoose, onWardrobeClose);
   Serial.printf("[wardrobe] heap %u open: %s, %d tiles on %d page(s), worn %u\n", (unsigned)ESP.getFreeHeap(),
                 activeSpecies().name, wardrobe::tileCount(), wardrobe::pages(), (unsigned)activeWornPiece());
 }

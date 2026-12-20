@@ -138,14 +138,31 @@ Each animal keeps every piece it earns, and wears one at a time:
 | Pieces | How they are earned |
 |---|---|
 | bow, star clip | the kid and teen parties |
-| tiara, sweatband, nightcap or chef hat | the grown-up party: the style's accessory |
+| tiara, sweatband, nightcap or chef hat | the grown-up party gives the style's accessory; a grown-up earns the other three through care (below) |
 | flower crown, party hat, rainbow band, golden crown | the milestone parties at days 14, 30, 50 and 100 |
 | sun hat, beanie, bunny ears, headphones, feather, cherry clip | one for every 7 of the day's ideas that come true, in that order |
 
+A grown-up also earns the accessories of the three styles it did not settle on, by giving that care after it
+has grown up:
+
+| Accessory | Care that counts | Needed |
+|---|---|---|
+| tiara | a bath | 30 |
+| sweatband | play | 40 |
+| nightcap | a book, or a tuck-in within the bedtime hour | 18 |
+| chef hat | a snack | 18 |
+
+The care counts as it does for the style, at most 4 of each kind an hour, and only from the day the pet is
+grown up (care before then does not count, nor before this existed for a pet that was already grown up). The
+numbers are about six days of that care in a balanced day. When a count is reached, a banner says "Een cadeautje
+voor Mochi!" and the accessory goes on. Its own style's accessory comes only from the grown-up party, and earning
+another never changes the style.
+
 The wardrobe button in the Bedroom opens a panel under the pet: "nothing", every owned piece, and locked tiles
 for what is still to come (each milestone piece with "?" and its day, the next idea piece with seven dots, filled
-for the ideas done toward it). A tap puts a piece on at once, or "nothing" takes it off; a locked tile only
-wiggles. A new piece from a party or a present goes on at once, over the choice. The choice is saved per animal
+for the ideas done toward it, and for a grown-up each other style's accessory not earned yet, with the picture of
+its care and a bar of how far the count has come; before grown-up one "?" tile with "dag 7"). A tap puts a piece
+on at once, or "nothing" takes it off; a locked tile only wiggles. A new piece from a party or a present goes on at once, over the choice. The choice is saved per animal
 and kept through restarts and swaps; with no choice the pet wears its newest milestone piece, else its newest
 gift. Choosing changes no need, star or point. The wardrobe closes on its button, when the screen goes dark,
 when the pet falls asleep or leaves, and after 60 s without a touch; needs keep running while it is open. Spec:

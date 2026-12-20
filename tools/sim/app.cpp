@@ -767,21 +767,32 @@ void showPickerBattery(int mv, bool more) {
          battery::toneName(tone), (int)a.x1, (int)a.x2, (int)lv_area_get_width(&a), more ? " (with more)" : "");
 }
 
-void showWardrobe(uint8_t gifts, int milestones, int ideas, int page, int worn) {
+void showWardrobe(uint8_t gifts, int stage, const int practice[4], int milestones, int ideas, int page, int worn) {
   life::WardrobeRec w = {};
+  life::Style own = life::Style::None;   // a grown-up's settled style, from its style gift; None before grown-up
+  if (stage >= (int)life::Stage::Grown)
+    for (uint8_t s = (uint8_t)life::Style::Sparkly; s <= (uint8_t)life::Style::Foodie; s++)
+      if (gifts & life::styleGift((life::Style)s)) own = (life::Style)s;
+  for (int i = 0; practice && i < 4; i++) {   // as life::notePractice: counts saturate at the need, which earns the accessory
+    const int need = life::practiceNeed((life::Style)(i + 1));
+    if ((life::Style)(i + 1) == own || practice[i] <= 0) continue;
+    w.styleCount[i] = (uint8_t)(practice[i] < need ? practice[i] : need);
+    if (practice[i] >= need) w.styleGifts |= (uint8_t)(1u << i);
+  }
   w.milestone = (uint8_t)(milestones < 0 ? 0 : milestones > life::MILESTONES ? life::MILESTONES : milestones);
   w.msPieces = life::milestonePiecesEarned(0, w.milestone);
   w.ideasDone = (uint16_t)(ideas < 0 ? 0 : ideas);
   if (worn >= 0) w.worn = worn == 0 ? life::WORN_NOTHING : (uint8_t)worn;
   const life::Piece on = life::wornPiece(gifts, w);
   gift::wear(on, 0, false);
-  wardrobe::open(gifts, w, on, tr(TextId::AgeFmt),
+  wardrobe::open(gifts, own, w, on, tr(TextId::AgeFmt),
                  [](life::Piece p) { gift::wear(p, lv_tick_get(), true); printf("[sim] wardrobe: wear %u\n", (unsigned)p); },
                  []() { wardrobe::close(); printf("[sim] wardrobe: closed\n"); });
   wardrobe::showPage(page);
   if (s_scene) rooms::setNavVisible(false);   // as main.cpp: Mode::Wardrobe turns the room tabs off (navAllowed)
-  printf("[sim] wardrobe: gifts 0x%02X milestones %u ideas %u: %d tiles, page %d of %d, worn %u\n", gifts, w.milestone,
-         w.ideasDone, wardrobe::tileCount(), page + 1, wardrobe::pages(), (unsigned)on);
+  printf("[sim] wardrobe: gifts 0x%02X style %u counts %u/%u/%u/%u owned 0x%X milestones %u ideas %u: %d tiles, page %d of %d, worn %u\n",
+         gifts, (unsigned)own, w.styleCount[0], w.styleCount[1], w.styleCount[2], w.styleCount[3],
+         (unsigned)life::ownedMask(gifts, w), w.milestone, w.ideasDone, wardrobe::tileCount(), page + 1, wardrobe::pages(), (unsigned)on);
 }
 
 void showNamepad(const char* prefill, bool accents) {

@@ -656,7 +656,11 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   `Mode::Wardrobe`, whose enter/exit build and delete `ui/wardrobe` on `lv_layer_top()`: a full-screen transparent
   root that absorbs taps and a cream panel over y 136-240, so the pet's head stays in view. `wardrobe::tilesFor`
   (no LVGL) lists the tiles: "nothing", the owned pieces, the milestone pieces still to come ("?" and `AgeFmt`
-  "dag N"), the next idea piece (seven dots, `ideasDone % 7`, while fewer than six are earned); a new `TileKind`
+  "dag N"), the next idea piece (seven dots, `ideasDone % 7`, while fewer than six are earned), then the other
+  styles' accessories (D10): for a hatched grown-up with a settled style (`wardrobeStyle()` in `main.cpp`, the gate
+  `life::notePractice` counts under) one locked `Practice` tile per other style not earned yet, the care button's
+  picture (an `lv_image` child, made when a page first needs one) over a progress bar drawn in the tile's custom
+  draw (`styleCount / practiceNeed`), else before grown-up one `Grown` tile ("?" and "dag 7"); a new `TileKind`
   appends there. Eight 60 x 46 tiles a page (each a styled box with one culled custom-draw child calling
   `gift::drawPiece`, the piece centred by its `pieceBox` and scaled to fit), a close button and a next arrow
   (drawn, Fredoka has no arrow). A tap on an owned tile calls back into `main.cpp`, which sets `worn`

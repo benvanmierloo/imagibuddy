@@ -4,11 +4,19 @@
 
 #include "render/draw.h"
 #include "ui/gift.h"
+#include "ui/icons.h"
 #include "ui/theme.h"
 
 namespace wardrobe {
 
-int tilesFor(uint8_t gifts, const life::WardrobeRec& w, Tile out[MAX_TILES]) {
+namespace {
+// The life day a pet turns grown-up (baby 1-2, kid 3-4, teen 5-6, grown 7+): the "dag 7" tile.
+constexpr uint32_t GROWN_DAY = life::DAYS_PER_STAGE * ((uint32_t)life::Stage::Grown - 1) + 1;
+// The style an other-style accessory (Tiara..Chef) belongs to: the piece's offset from the tiara, from sparkly.
+life::Style styleOf(life::Piece p) { return (life::Style)((uint8_t)p - (uint8_t)life::Piece::Tiara + (uint8_t)life::Style::Sparkly); }
+}  // namespace
+
+int tilesFor(uint8_t gifts, life::Style own, const life::WardrobeRec& w, Tile out[MAX_TILES]) {
   int n = 0;
   out[n++] = Tile{TileKind::Nothing, life::Piece::None, 0};
   life::Piece owned[life::PIECE_COUNT];
@@ -20,7 +28,14 @@ int tilesFor(uint8_t gifts, const life::WardrobeRec& w, Tile out[MAX_TILES]) {
   if (ideas < life::IDEA_PIECES_MAX && n < MAX_TILES)                // the next idea piece, while there is one
     out[n++] = Tile{TileKind::Idea, (life::Piece)((uint8_t)life::Piece::SunHat + ideas),
                     (uint8_t)(w.ideasDone % life::IDEAS_PER_PIECE)};
-  // (task 10.3 appends the other styles' accessories / the "dag 7" tile here)
+  if (own >= life::Style::Sparkly && own <= life::Style::Foodie) {     // a grown-up: the other styles' accessories to earn
+    for (uint8_t i = 0; i < 4 && n < MAX_TILES; i++) {
+      if (i == (uint8_t)own - 1 || (w.styleGifts & (1u << i))) continue;   // its own comes from the party; earned = an owned piece
+      out[n++] = Tile{TileKind::Practice, (life::Piece)((uint8_t)life::Piece::Tiara + i), w.styleCount[i]};
+    }
+  } else if (n < MAX_TILES) {
+    out[n++] = Tile{TileKind::Grown, life::Piece::None, (uint8_t)GROWN_DAY};   // all three, until it is grown up
+  }
   return n;
 }
 
@@ -36,12 +51,14 @@ constexpr int COL_X0 = PAD;
 constexpr int SIDE_X = COL_X0 + 4 * (TILE_W + GAP) + 2, SIDE_W = SCR_W - PAD - SIDE_X;
 constexpr int PIECE_FIT_W = TILE_W - 8, PIECE_FIT_H = TILE_H - 8, PIECE_HW_MAX = 48;
 constexpr uint32_t LOCKED_BG = 0xe6e1ee, LOCKED_INK = 0x948ca4, DOT_EMPTY = 0xffffff;
+constexpr int ICON_Y = 6, BAR_W = 40, BAR_H = 6;        // a care tile: its 20 px picture near the top, the bar on the idea dots' row
 constexpr uint32_t WIGGLE_MS = 300;
 
 lv_obj_t* s_root = nullptr;             // full screen, transparent, absorbs taps
 lv_obj_t* s_tile[PER_PAGE];
 lv_obj_t* s_mark[PER_PAGE];             // the big "?" of a locked tile
 lv_obj_t* s_day[PER_PAGE];              // "dag 30"
+lv_obj_t* s_icon[PER_PAGE];             // a care tile's picture, made the first time a page needs it
 lv_obj_t* s_next = nullptr;
 Tile s_tiles[MAX_TILES];
 int s_n = 0, s_page = 0;
@@ -56,7 +73,19 @@ uint32_t s_wigAt = 0;
 int s_wigDx = 0;
 
 uint16_t c565(uint32_t hex) { return lv_color_to_u16(theme::col(hex)); }
-bool locked(const Tile& t) { return t.kind == TileKind::Milestone || t.kind == TileKind::Idea; }
+bool locked(const Tile& t) {
+  return t.kind == TileKind::Milestone || t.kind == TileKind::Idea || t.kind == TileKind::Practice || t.kind == TileKind::Grown;
+}
+// The care that earns an accessory, as its button draws it: a bath, play, a book, a snack.
+const lv_image_dsc_t* careIcon(life::Piece p) {
+  switch (p) {
+    case life::Piece::Tiara:     return &icon_soap;
+    case life::Piece::Sweatband: return &icon_ball;
+    case life::Piece::Nightcap:  return &icon_book;
+    case life::Piece::Chef:      return &icon_treat;
+    default:                     return nullptr;
+  }
+}
 bool isWorn(const Tile& t) {
   return (t.kind == TileKind::Nothing && s_worn == life::Piece::None) || (t.kind == TileKind::Piece && t.piece == s_worn);
 }
@@ -66,7 +95,8 @@ const Tile* tileAt(int slot) {
 }
 
 // The tile's picture: the piece centred in the tile and scaled to fit (its own head half-width), "nothing"
-// as a struck-through ring, the idea tile's seven dots. Every primitive is culled (draw:: helpers).
+// as a struck-through ring, the idea tile's seven dots, a care tile's progress bar (its picture is an image
+// child). Every primitive is culled (draw:: helpers).
 void artDraw(lv_event_t* e) {
   const Tile* t = tileAt((int)(intptr_t)lv_event_get_user_data(e));
   if (!t) return;
@@ -100,7 +130,21 @@ void artDraw(lv_event_t* e) {
       }
       break;
     }
-    case TileKind::Milestone: break;   // "?" and the day are labels
+    case TileKind::Practice: {          // white track in a grey rim with rounded ends, filled in pink as far as the count has come
+      const int need = life::practiceNeed(styleOf(t->piece));
+      const int count = t->value < need ? t->value : need;
+      const int x0 = cx - BAR_W / 2, y0 = a.y2 - 11, inner = BAR_W - 2;
+      const uint16_t rim = c565(LOCKED_INK);
+      draw::fillRect(dc, x0 + 1, y0, inner, BAR_H, rim);
+      draw::fillRect(dc, x0, y0 + 1, BAR_W, BAR_H - 2, rim);
+      draw::fillRect(dc, x0 + 1, y0 + 1, inner, BAR_H - 2, c565(DOT_EMPTY));
+      int fill = need > 0 ? inner * count / need : 0;
+      if (count > 0 && fill < 1) fill = 1;                          // a first bath shows
+      if (fill > 0) draw::fillRect(dc, x0 + 1, y0 + 1, fill, BAR_H - 2, c565(theme::PINK_DEEP));
+      break;
+    }
+    case TileKind::Milestone:
+    case TileKind::Grown: break;       // "?" and the day are labels
   }
 }
 
@@ -120,12 +164,23 @@ void fillPage(int page) {
     if (!t) continue;
     lv_obj_set_x(s_tile[slot], s_tileX[slot]);
     lv_obj_set_style_bg_color(s_tile[slot], theme::col(locked(*t) ? LOCKED_BG : theme::PINK), 0);
-    draw::show(s_mark[slot], locked(*t));
+    const bool care = t->kind == TileKind::Practice, dayTile = t->kind == TileKind::Milestone || t->kind == TileKind::Grown;
+    draw::show(s_mark[slot], locked(*t) && !care);
     lv_obj_align(s_mark[slot], LV_ALIGN_CENTER, 0, t->kind == TileKind::Idea ? -6 : -7);
-    draw::show(s_day[slot], t->kind == TileKind::Milestone);
-    if (t->kind == TileKind::Milestone) {
-      snprintf(buf, sizeof(buf), s_dayFmt, (unsigned long)life::milestoneDay(t->value));
+    draw::show(s_day[slot], dayTile);
+    if (dayTile) {
+      snprintf(buf, sizeof(buf), s_dayFmt, (unsigned long)(t->kind == TileKind::Grown ? t->value : life::milestoneDay(t->value)));
       lv_label_set_text(s_day[slot], buf);
+    }
+    const lv_image_dsc_t* icon = care ? careIcon(t->piece) : nullptr;
+    if (icon && !s_icon[slot]) {        // made when a page first needs one: a kid or a grown-up with everything earned has none
+      s_icon[slot] = lv_image_create(s_tile[slot]);
+      lv_obj_set_clickable(s_icon[slot], false);   // a tap on the picture is a tap on the tile
+      lv_obj_align(s_icon[slot], LV_ALIGN_TOP_MID, 0, ICON_Y);
+    }
+    if (s_icon[slot]) {
+      draw::show(s_icon[slot], icon != nullptr);
+      if (icon) lv_image_set_src(s_icon[slot], icon);
     }
     lv_obj_invalidate(s_tile[slot]);
   }
@@ -187,9 +242,9 @@ lv_obj_t* sideButton(int y, lv_event_cb_t onPress, lv_event_cb_t drawCb) {
 
 }  // namespace
 
-void open(uint8_t gifts, const life::WardrobeRec& w, life::Piece worn, const char* dayFmt, ChooseCb choose, CloseCb close) {
+void open(uint8_t gifts, life::Style own, const life::WardrobeRec& w, life::Piece worn, const char* dayFmt, ChooseCb choose, CloseCb close) {
   if (s_root) return;
-  s_n = tilesFor(gifts, w, s_tiles);
+  s_n = tilesFor(gifts, own, w, s_tiles);
   s_worn = worn;
   s_dayFmt = dayFmt ? dayFmt : "%lu";
   s_choose = choose;
@@ -211,6 +266,7 @@ void open(uint8_t gifts, const life::WardrobeRec& w, life::Piece worn, const cha
     lv_obj_add_event_cb(t, onTile, LV_EVENT_PRESSED, (void*)(intptr_t)slot);
     lv_obj_t* art = draw::obj(t, 0, 0, TILE_W, TILE_H);
     lv_obj_add_event_cb(art, artDraw, LV_EVENT_DRAW_MAIN, (void*)(intptr_t)slot);
+    s_icon[slot] = nullptr;
     s_mark[slot] = lv_label_create(t);
     lv_obj_set_style_text_font(s_mark[slot], theme::font20(), 0);
     lv_obj_set_style_text_color(s_mark[slot], theme::col(LOCKED_INK), 0);
@@ -229,7 +285,7 @@ void open(uint8_t gifts, const life::WardrobeRec& w, life::Piece worn, const cha
 void close() {
   if (s_root) lv_obj_delete_async(s_root);
   s_root = s_next = nullptr;
-  for (int i = 0; i < PER_PAGE; i++) s_tile[i] = s_mark[i] = s_day[i] = nullptr;
+  for (int i = 0; i < PER_PAGE; i++) s_tile[i] = s_mark[i] = s_day[i] = s_icon[i] = nullptr;
   s_choose = nullptr;
   s_close = nullptr;
   s_wigSlot = -1;
