@@ -1,0 +1,504 @@
+[rig] head anchor: 1 x=160 y=42 halfW=37
+[power] awake
+[power] backlight 255
+[grove] panda day=20809 stars=0 good=11 lvl=4 reveal=0 (starsDay 20807, credited 20805) (swap)
+[rig] panda attached: 62220 B of parts in the 72000 B arena (8962 us)
+[grove] ball shown for this animal at 73,183
+[save] write panda last-seen 1797779278
+[swap] now panda
+[heap] swap: free=73776 largest8bit=22516 minfree=71424
+[care] change H0 T0 F0 C10 poop4 weight14 w0.93 sick0 away0 cares0 zero82m sick0m night0 tucked0 missed0 at=home emo=sad
+[save] write panda last-seen 1797779278
+[today] panda day=20809 scene=frog idea=memory flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (first look)
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 41 frames, 39.3 ms avg, 184.0 ms max (pet parts 5.4 avg, 26.0 max), free=73816 largest8bit=22516
+[battery] DEBUG fake 3900
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 62 frames, 34.6 ms avg, 75.3 ms max (pet parts 7.0 avg, 16.5 max), free=73816 largest8bit=22516
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 56 frames, 40.3 ms avg, 76.9 ms max (pet parts 8.3 avg, 19.3 max), free=73816 largest8bit=22516
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[bubble] wish food
+[bubble] cloud centre 230,63, right of the head
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] panda rig: 57 frames, 39.6 ms avg, 81.1 ms max (pet parts 5.2 avg, 16.4 max), free=73816 largest8bit=22516
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[today] first touch of day 20809: the dream may come
+[life] milestone start: panda day 18 milestone 0 -> 1
+[play] trick bow
+[bubble] hide (paused)
+[rig] head anchor: 1 x=156 y=49 halfW=53
+[life] milestone done: panda milestone 1 pieces 0x1 (+0x1) worn 7
+[wardrobe] panda ms=1 pieces=0x1 ideas=0 style=0x0 counts=0/0/0/0 worn=7 owned=0x00096 (milestone)
+[rig] trick bow: 19 frames, avg 74.5 ms/frame; 20 renders, render avg 56.0 ms, max 117.8 ms
+[rig]   renders (key:ms): 255:107 0:117 1:89 1:67 1:49 1:43 1:38 1:46 1:41 1:46 1:32 2:56 2:40 2:35 3:63 3:41 3:31 3:41 4:69 4:58
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 50 frames, 45.0 ms avg, 117.8 ms max (pet parts 4.5 avg, 16.5 max), free=73608 largest8bit=22516
+[bubble] morning dream daydream (a daydream; prev 0x00@0, day 20809)
+[bubble] cloud centre 230,63, right of the head
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rig] panda rig: 52 frames, 43.5 ms avg, 89.1 ms max (pet parts 5.8 avg, 13.7 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[bubble] morning dream daydream told
+[today] panda day=20809 scene=frog idea=memory flags=0x4 (met 0 done 0 told 1) recent=none/none/none prev=0x00@0 (dream told)
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 53 frames, 43.2 ms avg, 81.0 ms max (pet parts 6.0 avg, 16.7 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 60 frames, 36.4 ms avg, 65.5 ms max (pet parts 7.6 avg, 16.7 max), free=73528 largest8bit=22516
+[battery] 3900 mV (±0) 64% Ok
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 60 frames, 36.1 ms avg, 65.2 ms max (pet parts 6.9 avg, 15.5 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 61 frames, 35.0 ms avg, 65.1 ms max (pet parts 5.7 avg, 14.8 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[bubble] wish food
+[bubble] cloud centre 230,63, right of the head
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] panda rig: 58 frames, 39.2 ms avg, 104.8 ms max (pet parts 4.9 avg, 15.3 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] panda rig: 55 frames, 40.9 ms avg, 91.0 ms max (pet parts 5.0 avg, 16.0 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 57 frames, 39.3 ms avg, 79.6 ms max (pet parts 8.8 avg, 21.7 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 58 frames, 38.1 ms avg, 70.4 ms max (pet parts 6.0 avg, 18.1 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[heap] minute: free=73528 largest8bit=22516 minfree=70176
+[rig] panda rig: 55 frames, 39.1 ms avg, 77.2 ms max (pet parts 6.9 avg, 17.3 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[save] write panda last-seen 1797779324
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 59 frames, 37.1 ms avg, 79.0 ms max (pet parts 5.4 avg, 15.7 max), free=73528 largest8bit=22516
+[bubble] wish food
+[bubble] cloud centre 230,63, right of the head
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] panda rig: 50 frames, 45.0 ms avg, 90.0 ms max (pet parts 5.6 avg, 16.5 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 51 frames, 45.4 ms avg, 93.7 ms max (pet parts 9.8 avg, 24.1 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[battery] 3900 mV (±0) 64% Ok
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 58 frames, 38.3 ms avg, 66.0 ms max (pet parts 8.9 avg, 18.4 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 65 frames, 33.0 ms avg, 63.7 ms max (pet parts 5.4 avg, 14.4 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 58 frames, 37.8 ms avg, 64.9 ms max (pet parts 4.7 avg, 14.8 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[bubble] wish food
+[bubble] cloud centre 230,63, right of the head
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] panda rig: 53 frames, 43.0 ms avg, 98.8 ms max (pet parts 5.0 avg, 17.1 max), free=73528 largest8bit=22516
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rooms] 2 -> 1
+[rooms] scenery paused (room 1, particles 0)
+[actionbar] page 1
+[rooms] tab -> 1, badge "Badkamer"
+[rooms] frame 1 142.6 ms
+[rooms] switch total 151 ms (scroll end at 2 ms), 1 frames, max 142.6 ms, mean 142.6 ms
+[rooms] 1 -> 0
+[actionbar] page 0
+[rooms] tab -> 0, badge "Slaapkamer"
+[rooms] frame 1 136.3 ms
+[rooms] switch total 142 ms (scroll end at 1 ms), 1 frames, max 136.3 ms, mean 136.3 ms
+[rig] head anchor: 1 x=154 y=42 halfW=53
+[rig] panda rig: 55 frames, 28.8 ms avg, 143.6 ms max (pet parts 4.2 avg, 25.6 max), free=73480 largest8bit=22516
+[rig] head anchor: 1 x=154 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 25 frames, 11.8 ms avg, 24.4 ms max (pet parts 2.3 avg, 11.0 max), free=73496 largest8bit=22516
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 26 frames, 9.7 ms avg, 29.4 ms max (pet parts 1.4 avg, 11.0 max), free=73496 largest8bit=22516
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[bar] press 12 (page 0)
+[wardrobe] heap 73496 before open
+[wardrobe] heap 60872 open: panda, 12 tiles on 2 page(s), worn 7
+[play] mode 5
+[rooms] nav off (mode 5, egg 0, presence 0)
+[rig] panda rig: 35 frames, 14.9 ms avg, 199.3 ms max (pet parts 2.1 avg, 25.6 max), free=61384 largest8bit=10228
+[rig] head anchor: 1 x=158 y=43 halfW=53
+[rig] head anchor: 1 x=157 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 42 frames, 12.4 ms avg, 71.0 ms max (pet parts 2.4 avg, 20.5 max), free=61384 largest8bit=10228
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[wardrobe] panda chose 1
+[wardrobe] panda ms=1 pieces=0x1 ideas=0 style=0x0 counts=0/0/0/0 worn=1 owned=0x00096 (chosen)
+[wardrobe] panda chose 2
+[wardrobe] panda ms=1 pieces=0x1 ideas=0 style=0x0 counts=0/0/0/0 worn=2 owned=0x00096 (chosen)
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[wardrobe] panda chose 4
+[wardrobe] panda ms=1 pieces=0x1 ideas=0 style=0x0 counts=0/0/0/0 worn=4 owned=0x00096 (chosen)
+[rig] head anchor: 1 x=158 y=43 halfW=53
+[rig] panda rig: 44 frames, 18.3 ms avg, 91.7 ms max (pet parts 3.7 avg, 12.5 max), free=61384 largest8bit=10228
+[wardrobe] panda chose 0
+[wardrobe] panda ms=1 pieces=0x1 ideas=0 style=0x0 counts=0/0/0/0 worn=255 owned=0x00096 (chosen)
+[battery] 3900 mV (±0) 64% Ok
+[rig] head anchor: 1 x=154 y=44 halfW=53
+[wardrobe] panda chose 7
+[wardrobe] panda ms=1 pieces=0x1 ideas=0 style=0x0 counts=0/0/0/0 worn=7 owned=0x00096 (chosen)
+[rig] head anchor: 1 x=154 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 35 frames, 18.1 ms avg, 97.4 ms max (pet parts 4.1 avg, 14.0 max), free=61384 largest8bit=10228
+[wardrobe] panda chose 4
+[wardrobe] panda ms=1 pieces=0x1 ideas=0 style=0x0 counts=0/0/0/0 worn=4 owned=0x00096 (chosen)
+[wardrobe] close (button)
+[play] mode 0
+[rooms] nav on (mode 0, egg 0, presence 0)
+[bubble] wish food
+[bubble] cloud centre 232,63, right of the head
+[rig] head anchor: 1 x=158 y=44 halfW=53
+[wardrobe] heap 73496 closed
+[rig] head anchor: 1 x=158 y=44 halfW=53
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] panda rig: 38 frames, 18.9 ms avg, 134.6 ms max (pet parts 4.8 avg, 25.7 max), free=73496 largest8bit=13812
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 41 frames, 10.9 ms avg, 31.1 ms max (pet parts 1.9 avg, 11.8 max), free=73496 largest8bit=13812
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 34 frames, 9.4 ms avg, 28.5 ms max (pet parts 1.1 avg, 11.0 max), free=73496 largest8bit=13812
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 22 frames, 11.3 ms avg, 23.4 ms max (pet parts 2.1 avg, 10.9 max), free=73496 largest8bit=13812
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[bar] press 12 (page 0)
+[wardrobe] heap 73496 before open
+[wardrobe] heap 60876 open: panda, 12 tiles on 2 page(s), worn 4
+[play] mode 5
+[rooms] nav off (mode 5, egg 0, presence 0)
+[rig] head anchor: 1 x=158 y=43 halfW=53
+[rig] head anchor: 1 x=158 y=44 halfW=53
+[rig] panda rig: 29 frames, 19.4 ms avg, 198.8 ms max (pet parts 3.6 avg, 25.7 max), free=61388 largest8bit=10228
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[heap] minute: free=61388 largest8bit=10228 minfree=58040
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 37 frames, 10.0 ms avg, 28.3 ms max (pet parts 1.6 avg, 10.9 max), free=61388 largest8bit=10228
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[save] write panda last-seen 1797779384
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 39 frames, 9.6 ms avg, 23.3 ms max (pet parts 1.2 avg, 10.9 max), free=61240 largest8bit=10228
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 22 frames, 10.7 ms avg, 23.3 ms max (pet parts 1.6 avg, 10.9 max), free=61240 largest8bit=10228
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 26 frames, 9.7 ms avg, 23.4 ms max (pet parts 1.4 avg, 10.9 max), free=61240 largest8bit=10228
+[battery] 3900 mV (±0) 64% Ok
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 33 frames, 9.4 ms avg, 23.3 ms max (pet parts 1.4 avg, 10.9 max), free=61240 largest8bit=10228
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 40 frames, 9.4 ms avg, 23.4 ms max (pet parts 1.2 avg, 10.9 max), free=61240 largest8bit=10228
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=158 y=43 halfW=53
+[rig] panda rig: 31 frames, 13.8 ms avg, 83.1 ms max (pet parts 2.2 avg, 11.2 max), free=60596 largest8bit=9716
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 26 frames, 11.9 ms avg, 23.3 ms max (pet parts 2.6 avg, 10.9 max), free=60596 largest8bit=9716
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 29 frames, 9.4 ms avg, 23.3 ms max (pet parts 1.6 avg, 10.9 max), free=60596 largest8bit=9716
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 40 frames, 9.4 ms avg, 23.3 ms max (pet parts 1.2 avg, 10.9 max), free=60596 largest8bit=9716
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 34 frames, 9.5 ms avg, 28.3 ms max (pet parts 1.1 avg, 10.9 max), free=60596 largest8bit=9716
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 22 frames, 11.6 ms avg, 28.4 ms max (pet parts 2.1 avg, 11.0 max), free=60596 largest8bit=9716
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 26 frames, 9.4 ms avg, 28.6 ms max (pet parts 1.4 avg, 11.0 max), free=60596 largest8bit=9716
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 37 frames, 9.4 ms avg, 23.3 ms max (pet parts 1.3 avg, 10.9 max), free=60596 largest8bit=9716
+[battery] 3900 mV (±0) 64% Ok
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 39 frames, 9.6 ms avg, 28.5 ms max (pet parts 1.2 avg, 11.0 max), free=60596 largest8bit=9716
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 22 frames, 16.2 ms avg, 102.8 ms max (pet parts 2.6 avg, 11.1 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 28 frames, 11.7 ms avg, 31.2 ms max (pet parts 2.4 avg, 11.0 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 32 frames, 9.4 ms avg, 23.3 ms max (pet parts 1.5 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 40 frames, 9.5 ms avg, 23.3 ms max (pet parts 1.2 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[save] write panda last-seen 1797779438
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 30 frames, 9.9 ms avg, 28.5 ms max (pet parts 1.2 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[heap] minute: free=60592 largest8bit=9716 minfree=57180
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 23 frames, 10.5 ms avg, 23.3 ms max (pet parts 1.5 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[save] write panda last-seen 1797779444
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 27 frames, 9.6 ms avg, 28.4 ms max (pet parts 1.7 avg, 11.0 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 39 frames, 9.6 ms avg, 28.5 ms max (pet parts 1.2 avg, 11.0 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 35 frames, 9.4 ms avg, 23.3 ms max (pet parts 1.1 avg, 10.9 max), free=60592 largest8bit=9716
+[battery] 3900 mV (±0) 64% Ok
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 23 frames, 11.2 ms avg, 23.3 ms max (pet parts 2.0 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 26 frames, 9.4 ms avg, 23.3 ms max (pet parts 1.4 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 36 frames, 9.4 ms avg, 23.4 ms max (pet parts 1.3 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 39 frames, 9.1 ms avg, 23.3 ms max (pet parts 1.0 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 25 frames, 10.9 ms avg, 23.4 ms max (pet parts 1.8 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 26 frames, 9.7 ms avg, 23.4 ms max (pet parts 1.4 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 32 frames, 9.4 ms avg, 23.3 ms max (pet parts 1.5 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 40 frames, 9.4 ms avg, 23.3 ms max (pet parts 1.2 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 32 frames, 9.7 ms avg, 28.4 ms max (pet parts 1.1 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 20 frames, 11.3 ms avg, 28.3 ms max (pet parts 1.7 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[battery] 3900 mV (±0) 64% Ok
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 28 frames, 9.6 ms avg, 28.4 ms max (pet parts 1.7 avg, 10.9 max), free=60592 largest8bit=9716
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[wardrobe] close (idle)
+[play] mode 0
+[rooms] nav on (mode 0, egg 0, presence 0)
+[bubble] wish food
+[bubble] cloud centre 230,63, right of the head
+[rig] head anchor: 1 x=158 y=43 halfW=53
+[rig] panda rig: 40 frames, 12.6 ms avg, 135.3 ms max (pet parts 1.8 avg, 25.7 max), free=73348 largest8bit=12276
+[wardrobe] heap 73348 closed
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] panda rig: 44 frames, 10.7 ms avg, 42.3 ms max (pet parts 1.8 avg, 11.6 max), free=73348 largest8bit=12276
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 26 frames, 12.8 ms avg, 31.1 ms max (pet parts 3.0 avg, 11.8 max), free=73348 largest8bit=12276
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 26 frames, 9.5 ms avg, 28.4 ms max (pet parts 1.4 avg, 11.0 max), free=73348 largest8bit=12276
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 33 frames, 9.7 ms avg, 28.3 ms max (pet parts 1.4 avg, 11.0 max), free=73348 largest8bit=12276
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[heap] minute: free=73348 largest8bit=12276 minfree=57180
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 40 frames, 9.3 ms avg, 23.2 ms max (pet parts 1.2 avg, 10.7 max), free=73348 largest8bit=12276
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[bubble] wish food
+[bubble] cloud centre 230,63, right of the head
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[save] write panda last-seen 1797779504
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rig] panda rig: 33 frames, 13.0 ms avg, 41.8 ms max (pet parts 2.5 avg, 12.1 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 30 frames, 11.1 ms avg, 37.1 ms max (pet parts 2.3 avg, 12.1 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 29 frames, 9.5 ms avg, 27.9 ms max (pet parts 1.6 avg, 10.7 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[battery] 3900 mV (±0) 64% Ok
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 40 frames, 9.2 ms avg, 23.1 ms max (pet parts 1.2 avg, 10.7 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 33 frames, 9.4 ms avg, 23.2 ms max (pet parts 1.1 avg, 10.7 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[bubble] wish food
+[bubble] cloud centre 230,63, right of the head
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] panda rig: 31 frames, 13.7 ms avg, 41.9 ms max (pet parts 3.3 avg, 12.2 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] panda rig: 31 frames, 10.7 ms avg, 32.9 ms max (pet parts 2.3 avg, 13.9 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 38 frames, 9.2 ms avg, 23.2 ms max (pet parts 1.2 avg, 10.7 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 39 frames, 8.9 ms avg, 23.2 ms max (pet parts 0.9 avg, 10.7 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 22 frames, 11.2 ms avg, 23.1 ms max (pet parts 2.0 avg, 10.7 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[bubble] wish food
+[bubble] cloud centre 230,63, right of the head
+[rig] panda rig: 33 frames, 12.5 ms avg, 41.5 ms max (pet parts 2.5 avg, 10.7 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] panda rig: 33 frames, 9.2 ms avg, 22.9 ms max (pet parts 1.2 avg, 9.1 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 42 frames, 10.1 ms avg, 31.0 ms max (pet parts 1.7 avg, 11.7 max), free=73496 largest8bit=12276
+[battery] 3900 mV (±0) 64% Ok
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 30 frames, 10.2 ms avg, 28.3 ms max (pet parts 1.5 avg, 10.7 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 22 frames, 10.6 ms avg, 28.1 ms max (pet parts 1.6 avg, 10.8 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 28 frames, 9.5 ms avg, 28.4 ms max (pet parts 1.6 avg, 10.6 max), free=73496 largest8bit=12276
+[bubble] wish food
+[bubble] cloud centre 230,63, right of the head
+[rig] head anchor: 1 x=157 y=41 halfW=53
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rig] panda rig: 43 frames, 12.2 ms avg, 41.8 ms max (pet parts 2.2 avg, 12.1 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 37 frames, 10.7 ms avg, 31.0 ms max (pet parts 1.9 avg, 11.7 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] panda rig: 22 frames, 10.4 ms avg, 23.2 ms max (pet parts 1.6 avg, 10.6 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[heap] minute: free=73496 largest8bit=12276 minfree=57180
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 27 frames, 9.8 ms avg, 28.0 ms max (pet parts 1.7 avg, 10.7 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[save] write panda last-seen 1797779564
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] panda rig: 37 frames, 9.2 ms avg, 23.1 ms max (pet parts 1.3 avg, 10.7 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[bubble] wish food
+[bubble] cloud centre 230,63, right of the head
+[rig] head anchor: 1 x=158 y=41 halfW=53
+[rig] head anchor: 1 x=158 y=40 halfW=53
+[rig] panda rig: 40 frames, 11.9 ms avg, 47.9 ms max (pet parts 1.7 avg, 12.1 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rig] head anchor: 1 x=158 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[battery] 3900 mV (±0) 64% Ok
+[rig] panda rig: 25 frames, 12.5 ms avg, 30.9 ms max (pet parts 2.6 avg, 11.8 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53
+[rig] head anchor: 1 x=156 y=42 halfW=53
+[rig] panda rig: 27 frames, 10.2 ms avg, 28.3 ms max (pet parts 1.7 avg, 10.7 max), free=73496 largest8bit=12276
+[rig] head anchor: 1 x=156 y=41 halfW=53
+[rig] head anchor: 1 x=156 y=43 halfW=53

@@ -1,0 +1,292 @@
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] dragon rig: 52 frames, 44.4 ms avg, 86.1 ms max (pet parts 7.9 avg, 17.8 max), free=64036 largest8bit=12788
+[decor] 7-04: ambient 0, special 0
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[decor] 10-30: ambient 4, special 1
+[rig] dragon rig: 58 frames, 38.1 ms avg, 64.7 ms max (pet parts 7.6 avg, 17.7 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[heap] minute: free=64036 largest8bit=12788 minfree=60552
+[decor] 12-24: ambient 1, special 2
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 54 frames, 42.7 ms avg, 90.0 ms max (pet parts 6.1 avg, 17.9 max), free=64036 largest8bit=12788
+[battery] 3697 mV (±6) 26% Ok
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[today] DEBUG: scene -> butterfly (not met)
+[today] dragon day=20808 scene=butterfly idea=treehouse flags=0x6 (met 0 done 1 told 1) recent=bird/none/none prev=0x00@20807 (debug scene)
+[grove] grass sway normal
+[today] weather none
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[today] DEBUG: scene -> ladybug (not met)
+[today] dragon day=20808 scene=ladybug idea=treehouse flags=0x6 (met 0 done 1 told 1) recent=bird/none/none prev=0x00@20807 (debug scene)
+[rig] dragon rig: 57 frames, 37.8 ms avg, 90.5 ms max (pet parts 4.7 avg, 19.8 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[today] DEBUG: scene -> snail (not met)
+[today] dragon day=20808 scene=snail idea=treehouse flags=0x6 (met 0 done 1 told 1) recent=bird/none/none prev=0x00@20807 (debug scene)
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[today] DEBUG: scene -> bird (not met)
+[today] dragon day=20808 scene=bird idea=treehouse flags=0x6 (met 0 done 1 told 1) recent=bird/none/none prev=0x00@20807 (debug scene)
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[today] DEBUG: scene -> hedgehog (not met) (not one of this world's visitors)
+[today] dragon day=20808 scene=hedgehog idea=treehouse flags=0x6 (met 0 done 1 told 1) recent=bird/none/none prev=0x00@20807 (debug scene)
+[rig] dragon rig: 59 frames, 36.4 ms avg, 63.3 ms max (pet parts 6.5 avg, 14.8 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[bubble] wish food
+[bubble] cloud centre 218,63, right of the head
+[today] DEBUG: scene -> frog (not met) (not one of this world's visitors)
+[today] dragon day=20808 scene=frog idea=treehouse flags=0x6 (met 0 done 1 told 1) recent=bird/none/none prev=0x00@20807 (debug scene)
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[today] DEBUG: scene -> wet (not met)
+[today] dragon day=20808 scene=wet idea=treehouse flags=0x6 (met 0 done 1 told 1) recent=bird/none/none prev=0x00@20807 (debug scene)
+[grove] puddle a snow pile at 240,171 39x10
+[today] weather snow
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 48 frames, 47.6 ms avg, 86.8 ms max (pet parts 8.4 avg, 20.9 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[prof] on
+[prof] 0 frames: 0.0 ms avg (max 0.0) = layout 0.0 + render 0.0 + flush 0.0 | self-draw 0.0, other 0.0 | areas 0.00/frame, 0 px/frame, raw inv 9.0/frame
+[prof]   full-screen refreshes: 0
+[rig] dragon rig: 57 frames, 39.2 ms avg, 69.8 ms max (pet parts 7.4 avg, 17.5 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[prof] 56 frames: 40.5 ms avg (max 75.3) = layout 2.7 + render 33.0 + flush 4.7 | self-draw 11.7, other 21.3 | areas 4.88/frame, 7520 px/frame, raw inv 48.0/frame
+[prof]   area 25,191 10x7  x6
+[prof]   area 0,28 320x35  x4
+[prof]   area 291,191 10x6  x3
+[prof]   area 29,176 12x12  x2
+[prof]   area 201,55 112x19  x1
+[prof]   area 61,83 12x8  x1
+[prof]   area 32,170 14x14  x1
+[prof]   area 235,150 13x15  x1
+[prof]   (+230 areas not tabled)
+[prof]   full-screen refreshes: 0
+[prof]   one refresh: 28 raw invalidations -> 4 areas: 0,47 25x16; 0,47 25x16; 171,69 44x16; 171,69 44x16; 303,55 10x8; 303,55 10x8; 63,83 10x8; 63,83 10x8; 171,63 44x22; 203,63 10x8; 204,127 31x20; 204,127 31x20; 204,127 31x20; 204,127 31x20; 204,127 31x20; 0,28 320x35; 0,47 25x16; 0,47 26x16; 171,69 44x16; 171,63 45x22; 303,55 10x8; 305,55 10x8; 63,83 10x8; 63,83 12x8; 203,63 10x8; 205,63 10x8; 204,127 31x20; 204,125 33x22;
+[prof]   obj #8 (obj, parent #7) 0,0 320x240: 1.94 ms/frame, 279 draws
+[prof]   obj #32 (obj, parent #20) 288,86 32x56: 1.59 ms/frame, 56 draws
+[prof]   obj #23 (img, parent #21) 123,40 74x84: 1.47 ms/frame, 78 draws
+[prof]   obj #9 (obj, parent #7) 14,32 68x134: 0.79 ms/frame, 63 draws
+[prof]   obj #0 (obj, parent #-1) 0,0 320x240: 0.78 ms/frame, 0 draws
+[prof]   obj #61 (obj, parent #-1) 0,0 320x240: 0.57 ms/frame, 281 draws
+[prof]   obj #20 (obj, parent #1) 0,0 320x240: 0.55 ms/frame, 279 draws
+[prof]   obj #11 (obj, parent #7) 0,28 320x29: 0.54 ms/frame, 101 draws
+[prof]   obj #21 (obj, parent #20) 0,0 320x240: 0.52 ms/frame, 279 draws
+[prof]   obj #22 (img, parent #21) 95,101 131x90: 0.46 ms/frame, 23 draws
+[rig] dragon rig: 54 frames, 40.5 ms avg, 75.3 ms max (pet parts 6.6 avg, 20.1 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[prof] 56 frames: 37.7 ms avg (max 81.3) = layout 2.7 + render 30.7 + flush 4.4 | self-draw 11.5, other 19.2 | areas 4.45/frame, 6878 px/frame, raw inv 45.9/frame
+[prof]   area 73,191 10x6  x3
+[prof]   area 73,191 180x7  x2
+[prof]   area 29,55 12x8  x1
+[prof]   area 169,83 12x8  x1
+[prof]   area 309,63 11x8  x1
+[prof]   area 271,128 32x20  x1
+[prof]   area 0,22 320x41  x1
+[prof]   area 170,60 91x45  x1
+[prof]   (+214 areas not tabled)
+[prof]   full-screen refreshes: 0
+[prof]   one refresh: 65 raw invalidations -> 5 areas: 73,191 180x7; 24,47 44x16; 24,47 44x16; 214,69 44x16; 214,69 44x16; 31,55 10x8; 31,55 10x8; 31,55 10x8; 171,69 87x22; 171,83 10x8; 171,83 10x8; 311,63 9x8; 311,63 9x8; 311,63 9x8; 272,128 31x20; 272,128 31x20; 272,128 31x20; 0,28 320x35; 171,69 87x29; 234,86 12x12; 234,86 12x12; 234,86 12x12; 171,60 87x38; 171,60 12x12; 171,60 12x12; 171,60 12x12; 272,128 34x61; 294,177 12x12; 294,177 12x12; 294,177 12x12; 294,177 12x12; 294,177 12x12; 294,177 12x12; 272,128 36x61; 296,158 12x12; 296,158 12x12; 296,158 12x12; 262,128 46x61; 262,128 12x12; 262,128 12x12; 262,128 12x12; 262,128 12x12; 262,128 12x12; 24,47 44x16; 27,47 44x16; 214,69 44x16; 171,60 90x38; 31,55 10x8; 37,55 10x8; 171,83 10x8; 177,83 10x8; 311,63 9x8; 317,63 3x8; 272,128 31x20; 276,128 31x20; 234,86 12x12; 171,60 90x45; 171,60 12x12; 170,60 91x45; 294,177 12x12; 0,22 320x41; 296,158 12x12; 296,166 12x12; 262,128 12x12; 256,128 52x61;
+[prof]   obj #8 (obj, parent #7) 0,0 320x240: 1.85 ms/frame, 257 draws
+[prof]   obj #32 (obj, parent #20) 288,86 32x56: 1.73 ms/frame, 54 draws
+[prof]   obj #9 (obj, parent #7) 14,32 68x134: 1.10 ms/frame, 72 draws
+[prof]   obj #23 (img, parent #21) 123,41 74x84: 0.98 ms/frame, 58 draws
+[prof]   obj #0 (obj, parent #-1) 0,0 320x240: 0.66 ms/frame, 0 draws
+[prof]   obj #22 (img, parent #21) 95,101 131x90: 0.63 ms/frame, 32 draws
+[prof]   obj #61 (obj, parent #-1) 0,0 320x240: 0.53 ms/frame, 257 draws
+[prof]   obj #11 (obj, parent #7) 0,28 320x29: 0.53 ms/frame, 91 draws
+[prof]   obj #20 (obj, parent #1) 0,0 320x240: 0.51 ms/frame, 257 draws
+[prof]   obj #21 (obj, parent #20) 0,0 320x240: 0.48 ms/frame, 257 draws
+[rig] dragon rig: 55 frames, 37.4 ms avg, 81.3 ms max (pet parts 4.9 avg, 16.6 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[prof] 50 frames: 43.4 ms avg (max 87.8) = layout 2.9 + render 35.4 + flush 5.1 | self-draw 12.5, other 22.8 | areas 4.90/frame, 8362 px/frame, raw inv 52.0/frame
+[prof]   area 0,28 320x43  x3
+[prof]   area 73,191 180x7  x3
+[prof]   area 37,47 112x24  x1
+[prof]   area 257,69 45x22  x1
+[prof]   area 0,122 10x22  x1
+[prof]   area 234,162 12x12  x1
+[prof]   area 76,22 12x12  x1
+[prof]   area 25,191 276x7  x1
+[prof]   (+209 areas not tabled)
+[prof]   full-screen refreshes: 0
+[prof]   one refresh: 65 raw invalidations -> 6 areas: 25,191 10x7; 25,191 276x7; 68,47 44x16; 68,47 44x16; 258,69 44x16; 258,69 44x16; 68,47 81x16; 139,55 10x8; 139,55 10x8; 258,69 44x22; 279,83 10x8; 279,83 10x8; 39,47 110x24; 39,63 10x8; 39,63 10x8; 0,124 10x20; 0,124 10x20; 0,124 10x20; 0,124 10x20; 76,22 12x12; 76,22 12x12; 76,22 12x12; 76,22 12x12; 170,147 12x12; 170,147 12x12; 170,147 12x12; 170,147 12x12; 76,22 15x97; 79,107 12x12; 79,107 12x12; 79,107 12x12; 254,69 48x22; 254,78 12x12; 254,78 12x12; 254,78 12x12; 233,65 69x26; 233,65 12x12; 233,65 12x12; 233,65 12x12; 39,38 110x33; 109,38 12x12; 68,47 44x16; 71,47 44x16; 258,69 44x16; 233,65 72x26; 139,55 10x8; 39,38 118x33; 279,83 10x8; 287,83 10x8; 39,63 10x8; 47,63 10x8; 0,124 10x20; 0,124 15x24; 76,22 12x12; 74,22 17x97; 170,147 12x12; 170,147 12x20; 79,107 12x12; 74,22 19x106; 254,78 12x12; 233,65 72x33; 233,65 12x12; 227,65 78x33; 109,38 12x12; 109,45 12x12;
+[prof]   obj #8 (obj, parent #7) 0,0 320x240: 2.01 ms/frame, 254 draws
+[prof]   obj #31 (obj, parent #20) 0,86 32x56: 1.42 ms/frame, 45 draws
+[prof]   obj #9 (obj, parent #7) 14,32 68x134: 1.17 ms/frame, 130 draws
+[prof]   obj #23 (img, parent #21) 123,39 74x84: 1.14 ms/frame, 60 draws
+[prof]   obj #0 (obj, parent #-1) 0,0 320x240: 0.73 ms/frame, 0 draws
+[prof]   obj #24 (obj, parent #20) 118,26 85x35: 0.73 ms/frame, 57 draws
+[prof]   obj #32 (obj, parent #20) 288,86 32x56: 0.63 ms/frame, 19 draws
+[prof]   obj #61 (obj, parent #-1) 0,0 320x240: 0.59 ms/frame, 254 draws
+[prof]   obj #22 (img, parent #21) 95,101 131x90: 0.58 ms/frame, 25 draws
+[prof]   obj #20 (obj, parent #1) 0,0 320x240: 0.57 ms/frame, 254 draws
+[rig] dragon rig: 50 frames, 43.5 ms avg, 87.8 ms max (pet parts 6.4 avg, 14.5 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[bubble] wish food
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[prof] 54 frames: 39.2 ms avg (max 89.9) = layout 2.5 + render 31.6 + flush 5.1 | self-draw 12.4, other 19.2 | areas 4.02/frame, 8762 px/frame, raw inv 49.1/frame
+[prof]   area 291,191 10x6  x4
+[prof]   area 0,28 320x29  x3
+[prof]   area 243,191 10x7  x3
+[prof]   area 110,47 147x24  x1
+[prof]   area 300,69 20x16  x1
+[prof]   area 5,83 12x8  x1
+[prof]   area 45,44 40x94  x1
+[prof]   area 143,22 14x14  x1
+[prof]   (+178 areas not tabled)
+[prof]   full-screen refreshes: 0
+[prof]   one refresh: 61 raw invalidations -> 6 areas: 25,191 58x7; 25,191 276x7; 111,47 44x16; 111,47 44x16; 301,69 19x16; 301,69 19x16; 111,47 146x16; 247,55 10x8; 247,55 10x8; 7,83 10x8; 7,83 10x8; 7,83 10x8; 111,47 146x24; 147,63 10x8; 147,63 10x8; 46,118 31x20; 46,118 31x20; 46,118 31x20; 46,118 31x20; 46,111 38x27; 72,111 12x12; 46,90 38x48; 48,90 12x12; 48,90 12x12; 48,90 12x12; 50,47 207x24; 50,47 12x12; 50,47 12x12; 50,47 12x12; 145,24 12x12; 145,24 12x12; 145,24 12x12; 145,24 12x12; 46,90 74x48; 108,114 12x12; 108,114 12x12; 108,114 12x12; 108,114 12x12; 108,114 12x12; 111,47 44x16; 114,47 44x16; 301,69 19x16; 304,69 16x16; 247,55 10x8; 50,47 216x24; 7,83 10x8; 7,83 19x8; 147,63 10x8; 156,63 10x8; 46,118 31x20; 46,90 74x54; 72,111 12x12; 72,118 12x12; 48,90 12x12; 47,97 12x12; 50,47 12x12; 46,47 220x24; 145,24 12x12; 145,24 19x20; 108,114 12x12; 107,120 12x12;
+[prof]   obj #8 (obj, parent #7) 0,0 320x240: 1.74 ms/frame, 230 draws
+[prof]   obj #23 (img, parent #21) 125,39 74x84: 1.54 ms/frame, 88 draws
+[prof]   obj #22 (img, parent #21) 95,101 131x90: 1.37 ms/frame, 58 draws
+[prof]   obj #26 (img, parent #25) 200,43 40x40: 0.82 ms/frame, 36 draws
+[prof]   obj #9 (obj, parent #7) 14,32 68x134: 0.73 ms/frame, 102 draws
+[prof]   obj #24 (obj, parent #20) 120,26 85x35: 0.70 ms/frame, 58 draws
+[prof]   obj #31 (obj, parent #20) 0,86 32x56: 0.62 ms/frame, 20 draws
+[prof]   obj #0 (obj, parent #-1) 0,0 320x240: 0.62 ms/frame, 0 draws
+[prof]   obj #25 (obj, parent #20) 164,28 112x92: 0.60 ms/frame, 48 draws
+[prof]   obj #11 (obj, parent #7) 0,28 320x29: 0.59 ms/frame, 108 draws
+[rig] dragon rig: 54 frames, 39.3 ms avg, 89.9 ms max (pet parts 7.7 avg, 21.6 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[prof] 44 frames: 50.7 ms avg (max 80.8) = layout 3.1 + render 41.9 + flush 5.7 | self-draw 16.6, other 25.3 | areas 5.75/frame, 9186 px/frame, raw inv 58.0/frame
+[prof]   area 112,5 64x13  x4
+[prof]   area 291,191 10x6  x4
+[prof]   area 73,191 180x7  x3
+[prof]   area 0,28 320x35  x2
+[prof]   area 154,47 120x24  x1
+[prof]   area 84,83 84x61  x1
+[prof]   area 39,139 14x13  x1
+[prof]   area 18,26 13x15  x1
+[prof]   (+212 areas not tabled)
+[prof]   full-screen refreshes: 0
+[prof]   one refresh: 61 raw invalidations -> 6 areas: 73,191 180x7; 155,47 44x16; 155,47 44x16; 116,83 10x8; 116,83 10x8; 116,83 10x8; 155,47 111x24; 256,63 10x8; 256,63 10x8; 114,83 31x51; 114,114 31x20; 114,114 31x20; 114,114 31x20; 155,47 118x24; 261,51 12x12; 261,51 12x12; 261,51 12x12; 39,140 12x12; 39,140 12x12; 39,140 12x12; 39,140 12x12; 39,140 12x12; 39,140 12x12; 114,83 54x61; 156,132 12x12; 156,132 12x12; 156,132 12x12; 84,83 84x61; 84,98 12x12; 84,98 12x12; 84,98 12x12; 18,29 12x12; 18,29 12x12; 18,29 12x12; 18,29 12x12; 112,5 12x12; 112,5 12x12; 112,5 64x12; 164,5 12x12; 155,47 44x16; 158,47 44x16; 116,83 10x8; 125,83 10x8; 256,63 10x8; 155,47 120x24; 114,114 31x20; 120,118 31x20; 261,51 12x12; 257,59 12x12; 39,140 12x12; 33,140 18x20; 156,132 12x12; 84,83 84x70; 84,98 12x12; 78,83 90x70; 18,29 12x12; 14,29 16x20; 112,5 12x12; 112,5 64x13; 164,5 12x12; 164,6 12x12;
+[prof]   obj #8 (obj, parent #7) 0,0 320x240: 2.35 ms/frame, 264 draws
+[prof]   obj #23 (img, parent #21) 123,41 74x84: 2.00 ms/frame, 85 draws
+[prof]   obj #22 (img, parent #21) 95,101 131x90: 1.55 ms/frame, 54 draws
+[prof]   obj #9 (obj, parent #7) 14,32 68x134: 1.13 ms/frame, 95 draws
+[prof]   obj #26 (img, parent #25) 200,43 40x40: 0.93 ms/frame, 35 draws
+[prof]   obj #25 (obj, parent #20) 164,28 112x92: 0.89 ms/frame, 82 draws
+[prof]   obj #0 (obj, parent #-1) 0,0 320x240: 0.82 ms/frame, 0 draws
+[prof]   obj #31 (obj, parent #20) 0,86 32x56: 0.76 ms/frame, 19 draws
+[prof]   obj #11 (obj, parent #7) 0,28 320x29: 0.71 ms/frame, 113 draws
+[prof]   obj #24 (obj, parent #20) 118,28 85x35: 0.71 ms/frame, 51 draws
+[rig] dragon rig: 44 frames, 50.7 ms avg, 80.8 ms max (pet parts 8.8 avg, 17.5 max), free=64036 largest8bit=12788
+[prof] off
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[grove] debug tap puddle at 259,176
+[rooms] synthetic tap at 259,176
+[grove] press puddle -1 at 259,176
+[grove] play: green (87), no star
+[wardrobe] practice 1 -> tiara 0 sweatband 5 nightcap 0 chef 0
+[grove] visit snow pile start: reach +48 (pet box x 85-234), Fun 87 -> 100
+[care] change H19 T21 F100 C40 poop4 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[save] write dragon last-seen 1797770487
+[rig] head anchor: 1 x=174 y=26 halfW=37
+[battery] 3697 mV (±6) 26% Ok
+[rig] dragon rig: 52 frames, 44.5 ms avg, 112.2 ms max (pet parts 7.6 avg, 22.8 max), free=64036 largest8bit=12788
+[grove] visit snow pile arrived: head at 209,45 (start 160,39)
+[rig] head anchor: 1 x=209 y=37 halfW=37
+[rig] head anchor: 1 x=206 y=42 halfW=37
+[rig] visit pond: 40 frames, avg 77.6 ms/frame; 41 renders, render avg 59.9 ms, max 112.2 ms
+[rig]   renders (key:ms): 255:15 0:83 1:88 1:39 1:61 2:112 3:92 3:38 4:89 5:68 5:43 5:50 6:88 6:60 6:45 6:42 7:69 7:47 7:47 8:86 8:67 9:84 10:85 10:37 11:76 11:37 11:40 11:40 11:29 12:79 12:36 12:31 13:76 13:30 13:25 14:87 15:92 15:41 15:48 16:81 17:54
+[grove] visit snow pile done: head at 160,39 (start 160,39)
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 44 frames, 53.3 ms avg, 93.0 ms max (pet parts 10.3 avg, 22.5 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 64 frames, 33.3 ms avg, 75.9 ms max (pet parts 5.9 avg, 15.3 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[bubble] wish food
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=161 y=39 halfW=37
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 59 frames, 36.9 ms avg, 95.2 ms max (pet parts 7.3 avg, 22.0 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 49 frames, 48.3 ms avg, 99.2 ms max (pet parts 8.4 avg, 20.7 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 56 frames, 39.2 ms avg, 91.4 ms max (pet parts 6.6 avg, 20.6 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 52 frames, 43.6 ms avg, 84.7 ms max (pet parts 7.6 avg, 19.2 max), free=64036 largest8bit=12788
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[care] to grandma's H19 T21 F100 C40 poop4 weight20 w1.00 sick1 away1 cares0 zero0m sick0m night0 tucked0 missed0 at=grandma emo=sick
+[actionbar] page 5
+[rooms] nav off (mode 0, egg 0, presence 2)
+[actionbar] id 4 look normal
+[actionbar] id 12 look not-now
+[care] change H19 T21 F100 C40 poop4 weight20 w1.00 sick1 away1 cares0 zero0m sick0m night0 tucked0 missed0 at=grandma emo=sick
+[grove] ball hidden
+[save] write dragon last-seen 1797770506
+[rig] head anchor: 0 (hidden)
+[rig] head anchor: 0 (hidden)
+[rig] dragon rig: 75 frames, 19.5 ms avg, 130.0 ms max (pet parts 0.6 avg, 11.1 max), free=64020 largest8bit=12788
+[rig] head anchor: 0 (hidden)
+[rig] head anchor: 0 (hidden)
+[rig] head anchor: 0 (hidden)
+[grove] debug tap puddle at 259,176
+[rooms] synthetic tap at 259,176
+[grove] press puddle -1 at 259,176
+[grove] tap snow pile: not home, the snow pile only puffs
+[rig] dragon rig: 75 frames, 25.2 ms avg, 47.9 ms max (pet parts 0.0 avg, 0.0 max), free=64020 largest8bit=12788
+[rig] head anchor: 0 (hidden)
+[rig] head anchor: 0 (hidden)
+[rig] head anchor: 0 (hidden)
+[rig] dragon rig: 71 frames, 28.9 ms avg, 49.8 ms max (pet parts 0.0 avg, 0.0 max), free=64020 largest8bit=12788
+[rig] head anchor: 0 (hidden)
+[save] write dragon last-seen 1797770515
+[heap] minute: free=64020 largest8bit=12788 minfree=60552
+[rig] head anchor: 0 (hidden)
+[rig] head anchor: 0 (hidden)
+[care] home H50 T50 F100 C50 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[actionbar] page 2
+[rooms] nav on (mode 0, egg 0, presence 0)
+[actionbar] id 4 look not-now
+[actionbar] id 12 look normal
+[care] change H50 T50 F100 C50 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[grove] ball resting in the grass
+[battery] 3702 mV (±14) 27% Ok
+[rig] dragon rig: 60 frames, 35.3 ms avg, 202.9 ms max (pet parts 1.7 avg, 26.2 max), free=64020 largest8bit=12788
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[bubble] dream 1
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[save] write dragon last-seen 1797770520
+[rig] dragon rig: 55 frames, 40.8 ms avg, 84.1 ms max (pet parts 7.4 avg, 16.6 max), free=64020 largest8bit=12788
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[fx] bubble 207,34 36x28 tail left (head 162,40 half 37)
+[life] flourish style 3 (stage 4)
+[fx] bubble 207,35 36x28 tail left (head 162,41 half 37)
+[rig] idle ears_up
+[fx] bubble 207,34 36x28 tail left (head 162,40 half 37)
+[rig] idle ears_down
+[rig] dragon rig: 52 frames, 43.7 ms avg, 84.9 ms max (pet parts 7.8 avg, 17.4 max), free=64008 largest8bit=12788
+[rig] idle happy2
+[fx] bubble 205,34 36x28 tail left (head 160,40 half 37)
+[fx] bubble 204,34 36x28 tail left (head 159,40 half 37)
+[fx] bubble 203,34 36x28 tail left (head 158,40 half 37)
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[fx] bubble 203,33 36x28 tail left (head 158,39 half 37)
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[fx] bubble 203,34 36x28 tail left (head 158,40 half 37)

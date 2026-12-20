@@ -1,0 +1,194 @@
+[rig] dragon rig: 12 frames, 21.9 ms avg, 33.7 ms max (pet parts 10.3 avg, 15.2 max), free=73172 largest8bit=10228
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rooms] 0 -> 1
+[actionbar] page 1
+[rooms] frame 1 147.6 ms
+[rooms] switch total 155 ms (scroll end at 1 ms), 1 frames, max 147.6 ms, mean 147.6 ms
+[rig] idle happy3
+[rig] head anchor: 1 x=161 y=40 halfW=37
+[bubble] idea swing
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rooms] 1 -> 2
+[rooms] scenery running (room 2, particles 0)
+[actionbar] page 2
+[rooms] frame 1 212.1 ms
+[rooms] switch total 225 ms (scroll end at 1 ms), 1 frames, max 212.1 ms, mean 212.1 ms
+[rig] idle ears_up
+[rig] dragon rig: 15 frames, 51.7 ms avg, 213.1 ms max (pet parts 14.8 avg, 36.4 max), free=73172 largest8bit=10228
+[rig] idle ears_down
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] idle happy3
+[battery] 3900 mV (±0) 64% Ok
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] idle happy
+[fx] bubble 207,34 36x28 tail left (head 162,40 half 37)
+[life] flourish style 3 (stage 4)
+[fx] bubble 206,35 36x28 tail left (head 161,41 half 37)
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[fx] bubble 205,35 36x28 tail left (head 160,41 half 37)
+[bubble] idea swing
+[rig] dragon rig: 60 frames, 35.9 ms avg, 73.2 ms max (pet parts 6.1 avg, 16.7 max), free=73168 largest8bit=10228
+[fx] bubble 205,34 36x28 tail left (head 160,40 half 37)
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[fx] bubble 205,33 36x28 tail left (head 160,39 half 37)
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[bubble] cloud centre 218,63, right of the head
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rooms] debug tap on the thought bubble (idea swing)
+[rooms] synthetic tap at 220,63
+[rooms] shortcut idea swing: already in 2
+[rig] dragon rig: 46 frames, 51.0 ms avg, 108.3 ms max (pet parts 10.5 avg, 23.8 max), free=73160 largest8bit=10228
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[rig] idle tail_left
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[grove] debug tap swing at 260,133
+[rooms] synthetic tap at 260,133
+[grove] press swing -1 at 260,133
+[grove] play: green (75), no star
+[wardrobe] practice 1 -> tiara 0 sweatband 1 nightcap 0 chef 0
+[grove] visit swing start: reach +24 (pet box x 81-238), Fun 75 -> 100
+[today] dragon idea swing came true: ideas 1
+[today] dragon day=20808 scene=butterfly idea=swing flags=0x6 (met 0 done 1 told 1) recent=bird/none/none prev=0x00@20807 (idea done)
+[wardrobe] dragon ms=3 pieces=0x7 ideas=1 style=0x0 counts=0/1/0/0 worn=9 owned=0x003A6 (idea)
+[care] change H65 T40 F100 C70 poop2 weight25 w1.04 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[save] write dragon last-seen 1797769974
+[rig] dragon rig: 50 frames, 46.2 ms avg, 112.2 ms max (pet parts 13.6 avg, 34.0 max), free=73020 largest8bit=10228
+[grove] visit swing arrived: head at 189,41 (start 162,40)
+[rig] head anchor: 1 x=189 y=41 halfW=37
+[rig] head anchor: 1 x=189 y=41 halfW=37
+[rig] head anchor: 1 x=164 y=30 halfW=37
+[rig] visit swing: 33 frames, avg 95.4 ms/frame; 34 renders, render avg 74.1 ms, max 141.4 ms
+[rig]   renders (key:ms): 255:37 0:94 1:112 2:83 2:80 3:89 4:87 5:66 5:78 5:68 5:68 5:71 6:91 6:62 6:54 6:80 7:86 7:63 7:50 7:34 7:48 7:59 8:84 8:78 9:75 10:73 10:56 11:93 11:44 12:71 13:141 13:56 14:95 15:79
+[grove] visit swing done: head at 160,40 (start 162,40)
+[today] idea reaction: hearts, dance on, banner happy
+[rig] dragon rig: 33 frames, 75.6 ms avg, 141.4 ms max (pet parts 21.1 avg, 48.1 max), free=73020 largest8bit=10228
+[rig] head anchor: 1 x=160 y=43 halfW=37
+[rig] trick dance: 16 frames, avg 104.1 ms/frame; 16 renders, render avg 88.1 ms, max 134.9 ms
+[rig]   renders (key:ms): 0:134 0:118 1:125 2:111 2:47 3:96 3:49 4:102 4:53 4:46 5:91 5:55 6:100 6:47 7:127 8:101
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 44 frames, 55.3 ms avg, 127.4 ms max (pet parts 10.6 avg, 33.5 max), free=73020 largest8bit=10228
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[rig] idle blink
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[rig] dragon rig: 54 frames, 41.8 ms avg, 75.0 ms max (pet parts 8.1 avg, 22.9 max), free=73020 largest8bit=10228
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 57 frames, 39.2 ms avg, 85.6 ms max (pet parts 9.6 avg, 21.3 max), free=73020 largest8bit=10228
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[save] write dragon last-seen 1797769989
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle ears_up
+[rig] dragon rig: 57 frames, 39.2 ms avg, 68.8 ms max (pet parts 10.4 avg, 19.7 max), free=73020 largest8bit=10228
+[rig] idle ears_down
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle happy2
+[rig] head anchor: 1 x=159 y=39 halfW=37
+[bubble] dream 1
+[bubble] cloud centre 216,63, right of the head
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 51 frames, 44.7 ms avg, 88.0 ms max (pet parts 9.2 avg, 19.7 max), free=73020 largest8bit=10228
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] idle happy3
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 62 frames, 35.8 ms avg, 75.2 ms max (pet parts 3.8 avg, 17.8 max), free=73020 largest8bit=10228
+[battery] 3900 mV (±0) 64% Ok
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle tail_left
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 59 frames, 37.0 ms avg, 71.9 ms max (pet parts 7.2 avg, 16.9 max), free=73020 largest8bit=10228
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle blink
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 61 frames, 34.7 ms avg, 90.9 ms max (pet parts 6.7 avg, 19.3 max), free=73020 largest8bit=10228
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 54 frames, 41.9 ms avg, 75.2 ms max (pet parts 10.1 avg, 21.4 max), free=73020 largest8bit=10228
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 52 frames, 44.3 ms avg, 94.6 ms max (pet parts 9.5 avg, 20.7 max), free=73020 largest8bit=10228
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle happy
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 62 frames, 34.3 ms avg, 66.8 ms max (pet parts 5.2 avg, 16.7 max), free=73020 largest8bit=10228
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[grove] debug tap swing at 260,133
+[rooms] synthetic tap at 260,133
+[grove] press swing -1 at 260,133
+[grove] play: green (99), no star
+[wardrobe] practice 1 -> tiara 0 sweatband 2 nightcap 0 chef 0
+[grove] visit swing start: reach +24 (pet box x 82-237), Fun 99 -> 100
+[care] change H65 T40 F100 C70 poop2 weight24 w1.03 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[save] write dragon last-seen 1797770012
+[grove] visit swing arrived: head at 189,40 (start 160,39)
+[rig] head anchor: 1 x=189 y=40 halfW=37
+[rig] dragon rig: 44 frames, 53.8 ms avg, 102.4 ms max (pet parts 11.1 avg, 32.8 max), free=73020 largest8bit=10228
+[rig] head anchor: 1 x=189 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] visit swing: 35 frames, avg 89.6 ms/frame; 36 renders, render avg 71.2 ms, max 103.1 ms
+[rig]   renders (key:ms): 255:33 0:80 1:86 1:85 2:91 3:97 3:70 4:88 5:78 5:74 5:64 5:52 5:64 6:101 6:65 6:55 6:55 6:72 7:102 7:54 7:40 7:38 7:61 8:88 8:50 9:90 10:76 10:53 11:103 11:37 12:90 13:94 13:68 14:90 15:64 15:38
+[grove] visit swing done: head at 160,39 (start 160,39)
+[bubble] dream 2
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 42 frames, 56.4 ms avg, 103.1 ms max (pet parts 12.9 avg, 33.1 max), free=73020 largest8bit=10228
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] idle tail_left
+[rig] idle happy2
+[rig] dragon rig: 44 frames, 54.9 ms avg, 92.3 ms max (pet parts 11.7 avg, 26.2 max), free=73020 largest8bit=10228
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[save] write dragon last-seen 1797770022
+[heap] minute: free=73020 largest8bit=10228 minfree=57812
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] idle happy3
+[rig] dragon rig: 57 frames, 38.4 ms avg, 85.8 ms max (pet parts 9.7 avg, 23.9 max), free=73020 largest8bit=10228
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[actionbar] marker on
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle happy
+[battery] 3900 mV (±0) 64% Ok
+[rig] dragon rig: 57 frames, 39.4 ms avg, 87.4 ms max (pet parts 7.3 avg, 19.0 max), free=73020 largest8bit=10228
+[rig] idle blink
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[save] write dragon last-seen 1797770027
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 59 frames, 37.6 ms avg, 78.1 ms max (pet parts 7.0 avg, 17.1 max), free=73020 largest8bit=10228
+[rig] idle happy2
+[rig] head anchor: 1 x=159 y=40 halfW=37
+[rig] head anchor: 1 x=158 y=41 halfW=37
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[bubble] wish drink
+[bubble] cloud centre 216,63, right of the head

@@ -1,0 +1,62 @@
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] idle ears_up
+[grove] debug tap visitor at 271,56
+[rooms] synthetic tap at 271,56
+[rig] idle ears_down
+[rooms] shortcut wish drink -> 3
+[rooms] 2 -> 3
+[rooms] scenery paused (room 3, particles 0)
+[actionbar] page 3
+[rooms] frame 1 157.6 ms
+[rooms] switch total 167 ms (scroll end at 3 ms), 1 frames, max 157.6 ms, mean 157.6 ms
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle happy
+[rig] dragon rig: 28 frames, 51.9 ms avg, 158.6 ms max (pet parts 12.6 avg, 35.1 max), free=73424 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 7 frames, 20.7 ms avg, 33.2 ms max (pet parts 10.3 avg, 14.8 max), free=73424 largest8bit=22516
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] idle tail_left
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 14 frames, 20.7 ms avg, 33.2 ms max (pet parts 9.9 avg, 14.8 max), free=73424 largest8bit=22516
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 15 frames, 26.1 ms avg, 33.3 ms max (pet parts 11.9 avg, 14.8 max), free=73424 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle happy
+[rig] idle blink
+[rig] idle happy
+[bubble] wish drink
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 19 frames, 22.7 ms avg, 37.5 ms max (pet parts 10.2 avg, 17.6 max), free=73424 largest8bit=22516
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] idle happy2
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 11 frames, 26.2 ms avg, 37.6 ms max (pet parts 11.5 avg, 17.6 max), free=73424 largest8bit=22516
+[heap] minute: free=73424 largest8bit=22516 minfree=70032
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 16 frames, 21.9 ms avg, 35.9 ms max (pet parts 10.6 avg, 17.5 max), free=73424 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[battery] 3683 mV (±8) 24% Ok
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 9 frames, 20.7 ms avg, 33.2 ms max (pet parts 10.2 avg, 14.8 max), free=73424 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37

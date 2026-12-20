@@ -1,0 +1,89 @@
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[life] DEBUG: +1 day -> day 14 stage 4 celebrated 4
+[rig] dragon rig: 56 frames, 39.8 ms avg, 96.4 ms max (pet parts 10.3 avg, 24.0 max), free=73500 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rooms] hit search at 259,164: the probe (parent: the Grove tile); overlay clickable 0
+[rooms] synthetic tap at 259,164
+[rooms] probe: PRESSED reached the Grove tile object
+[today] first touch of day 20808: the dream may come
+[rooms] probe: CLICKED reached the Grove tile object
+[rig] dragon rig: 57 frames, 39.7 ms avg, 74.9 ms max (pet parts 9.8 avg, 20.1 max), free=73500 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle happy2
+[heap] minute: free=73500 largest8bit=22516 minfree=70072
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[rig] idle blink
+[rig] idle happy2
+[rig] dragon rig: 51 frames, 44.4 ms avg, 95.4 ms max (pet parts 9.1 avg, 22.0 max), free=73500 largest8bit=22516
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[bubble] plug
+[bubble] cloud centre 218,63, right of the head
+[rig] dragon rig: 49 frames, 47.7 ms avg, 101.2 ms max (pet parts 8.5 avg, 22.7 max), free=73500 largest8bit=22516
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[battery] 3662 mV (±10) 19% Low
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] idle happy3
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] idle happy
+[rig] dragon rig: 48 frames, 48.9 ms avg, 83.4 ms max (pet parts 8.2 avg, 19.4 max), free=73500 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle tail_left
+[rig] dragon rig: 52 frames, 43.6 ms avg, 74.5 ms max (pet parts 8.8 avg, 22.1 max), free=73500 largest8bit=22516
+[rig] idle happy
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 52 frames, 43.6 ms avg, 105.1 ms max (pet parts 10.6 avg, 25.5 max), free=73500 largest8bit=22516
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[rig] idle happy3
+[rig] idle blink
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 52 frames, 43.2 ms avg, 76.0 ms max (pet parts 9.9 avg, 23.3 max), free=73500 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 55 frames, 40.2 ms avg, 81.2 ms max (pet parts 8.1 avg, 19.8 max), free=73500 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle happy2
+[rig] head anchor: 1 x=159 y=41 halfW=37
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[rig] dragon rig: 56 frames, 39.8 ms avg, 73.6 ms max (pet parts 7.5 avg, 20.8 max), free=73500 largest8bit=22516
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] idle happy2
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 52 frames, 43.7 ms avg, 75.9 ms max (pet parts 9.7 avg, 24.0 max), free=73500 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[bubble] plug
+[bubble] cloud centre 218,63, right of the head
+[rig] idle happy
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 54 frames, 41.5 ms avg, 80.6 ms max (pet parts 10.1 avg, 22.2 max), free=73500 largest8bit=22516
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] idle tail_left
+[rig] idle happy
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] head anchor: 1 x=161 y=41 halfW=37
+[rig] dragon rig: 51 frames, 45.7 ms avg, 96.4 ms max (pet parts 8.7 avg, 22.6 max), free=73500 largest8bit=22516
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[rig] head anchor: 1 x=158 y=40 halfW=37

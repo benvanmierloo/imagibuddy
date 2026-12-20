@@ -1,0 +1,78 @@
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle ears_down
+[rig] idle happy
+[rig] idle happy2
+[rig] head anchor: 1 x=159 y=41 halfW=37
+[grove] star drink: earned, pop
+[grove] dragon day=20808 stars=1 good=9 lvl=4 reveal=0 (starsDay 20808, credited 20806) (star)
+[save] write dragon last-seen 1797770180
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 33 frames, 22.4 ms avg, 46.9 ms max (pet parts 8.2 avg, 16.4 max), free=73340 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 13 frames, 18.1 ms avg, 33.3 ms max (pet parts 7.3 avg, 14.8 max), free=73340 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle happy2
+[rig] idle tail_left
+[rig] idle happy2
+[rig] dragon rig: 18 frames, 22.9 ms avg, 33.3 ms max (pet parts 10.9 avg, 14.8 max), free=73340 largest8bit=22516
+[rooms] 3 -> 2
+[rooms] scenery running (room 2, particles 0)
+[actionbar] page 2
+[rooms] frame 1 205.6 ms
+[rooms] switch total 219 ms (scroll end at 1 ms), 1 frames, max 205.6 ms, mean 205.6 ms
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] idle happy3
+[rig] dragon rig: 60 frames, 35.7 ms avg, 206.6 ms max (pet parts 8.4 avg, 35.0 max), free=73340 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[grove] debug tap visitor at 254,56
+[rooms] synthetic tap at 254,56
+[grove] press visitor -1 at 254,56
+[today] visitor butterfly: its move at 238,43
+[today] dragon meets the butterfly at 254,56: its move, hearts, it leaves in 3 s
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] idle blink
+[rig] idle happy3
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] idle happy
+[rig] dragon rig: 52 frames, 43.6 ms avg, 107.7 ms max (pet parts 10.6 avg, 23.9 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[today] dragon day=20808 scene=butterfly idea=treehouse flags=0x7 (met 1 done 1 told 1) recent=bird/none/none prev=0x00@20807 (visitor met)
+[today] visitor butterfly leaves
+[battery] 3684 mV (±6) 24% Ok
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[bubble] dream 1
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[today] visitor butterfly: gone
+[rig] dragon rig: 54 frames, 41.2 ms avg, 91.2 ms max (pet parts 8.2 avg, 22.1 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] dragon rig: 58 frames, 39.0 ms avg, 89.4 ms max (pet parts 7.4 avg, 21.9 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 62 frames, 35.5 ms avg, 88.4 ms max (pet parts 7.1 avg, 23.2 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle tail_left
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle happy
+[rig] dragon rig: 59 frames, 38.0 ms avg, 87.7 ms max (pet parts 10.8 avg, 26.4 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 60 frames, 37.1 ms avg, 92.5 ms max (pet parts 9.6 avg, 23.9 max), free=73256 largest8bit=22516
+[rig] head anchor: 1 x=162 y=39 halfW=37

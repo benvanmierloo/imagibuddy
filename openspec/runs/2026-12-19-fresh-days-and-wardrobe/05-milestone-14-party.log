@@ -1,0 +1,74 @@
+[rig] dragon rig: 50 frames, 46.2 ms avg, 80.7 ms max (pet parts 11.5 avg, 23.9 max), free=73500 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[battery] DEBUG fake 3900
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[bubble] plug
+[bubble] cloud centre 218,63, right of the head
+[life] milestone start: dragon day 14 milestone 0 -> 1
+[bubble] hide (paused)
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[life] milestone done: dragon milestone 1 pieces 0x1 (+0x1) worn 7
+[wardrobe] dragon ms=1 pieces=0x1 ideas=0 style=0x0 counts=0/0/0/0 worn=7 owned=0x000A6 (milestone)
+[rig] dragon rig: 52 frames, 43.6 ms avg, 119.9 ms max (pet parts 7.9 avg, 22.7 max), free=73292 largest8bit=22516
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[bubble] morning dream daydream (a daydream; prev 0x00@20807, day 20808)
+[bubble] cloud centre 216,63, right of the head
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 50 frames, 44.4 ms avg, 88.4 ms max (pet parts 7.9 avg, 17.8 max), free=73212 largest8bit=22516
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] idle happy3
+[rig] idle blink
+[rig] idle happy3
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 46 frames, 51.9 ms avg, 80.2 ms max (pet parts 10.1 avg, 20.5 max), free=73212 largest8bit=22516
+[bubble] morning dream daydream told
+[today] dragon day=20808 scene=butterfly idea=swing flags=0x4 (met 0 done 0 told 1) recent=bird/none/none prev=0x00@20807 (dream told)
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle happy
+[heap] minute: free=73212 largest8bit=22516 minfree=69840
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle ears_up
+[rig] dragon rig: 53 frames, 42.6 ms avg, 97.9 ms max (pet parts 9.2 avg, 20.5 max), free=73244 largest8bit=22516
+[rig] idle ears_down
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle happy2
+[rig] head anchor: 1 x=161 y=39 halfW=37
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 54 frames, 41.8 ms avg, 86.6 ms max (pet parts 11.2 avg, 24.1 max), free=73244 largest8bit=22516
+[battery] 3900 mV (±0) 64% Low
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[save] write dragon last-seen 1797769701
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle tail_left
+[rig] dragon rig: 57 frames, 38.8 ms avg, 87.1 ms max (pet parts 7.7 avg, 23.7 max), free=73244 largest8bit=22516
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 56 frames, 39.7 ms avg, 68.6 ms max (pet parts 7.7 avg, 18.1 max), free=73244 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle happy2
+[rig] dragon rig: 53 frames, 42.4 ms avg, 69.2 ms max (pet parts 8.4 avg, 20.1 max), free=73244 largest8bit=22516
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[life] counters sparkly 23 sporty 56 sleepy 82 foodie 19 | style 3 flourish 3 gifts 19 stage 4 rate 256 nap 0
+[wardrobe] dragon ms=1 pieces=0x1 ideas=0 style=0x0 counts=0/0/0/0 worn=7 owned=0x000A6 (l)
+[rig] idle blink
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 49 frames, 46.5 ms avg, 78.2 ms max (pet parts 11.9 avg, 27.8 max), free=73244 largest8bit=22516
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[bubble] plug
+[bubble] cloud centre 218,63, right of the head

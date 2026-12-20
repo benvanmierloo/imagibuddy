@@ -1,0 +1,45 @@
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle happy2
+[grove] debug tap visitor at 46,172
+[rooms] synthetic tap at 46,172
+[grove] press visitor -1 at 46,172
+[today] visitor ladybug: its move at 32,162
+[today] dragon meets the ladybug at 46,172: its move, hearts, it leaves in 3 s
+[rig] head anchor: 1 x=158 y=41 halfW=37
+[rig] dragon rig: 49 frames, 46.5 ms avg, 93.1 ms max (pet parts 10.6 avg, 21.9 max), free=64332 largest8bit=13300
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] head anchor: 1 x=158 y=42 halfW=37
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] idle happy2
+[today] dragon day=20808 scene=ladybug idea=treehouse flags=0x7 (met 1 done 1 told 1) recent=bird/none/none prev=0x00@20807 (visitor met)
+[today] visitor ladybug leaves
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 56 frames, 39.4 ms avg, 79.6 ms max (pet parts 8.3 avg, 22.4 max), free=64332 largest8bit=13300
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[today] visitor ladybug: gone
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle happy
+[rig] dragon rig: 59 frames, 37.8 ms avg, 90.0 ms max (pet parts 7.2 avg, 27.8 max), free=64332 largest8bit=13300
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle tail_left
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[decor] 1-10: ambient 1, special 0
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[bubble] dream 1
+[bubble] cloud centre 218,63, right of the head
+[rig] dragon rig: 59 frames, 37.5 ms avg, 81.5 ms max (pet parts 9.2 avg, 25.2 max), free=64332 largest8bit=13300
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] idle blink
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 52 frames, 44.4 ms avg, 93.3 ms max (pet parts 10.3 avg, 22.1 max), free=64332 largest8bit=13300
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] idle happy3
+[battery] 3690 mV (±8) 25% Ok
+[rig] head anchor: 1 x=160 y=39 halfW=37

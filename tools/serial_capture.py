@@ -39,6 +39,8 @@ REDACT = [
     (re.compile(r"(WiFi connected \()[0-9.]+(\))"), r"\1<lan-ip>\2"),
     (re.compile(r"(child name ')[^']+(')"), r"\1<child>\2"),
     (re.compile(r"(birthday set )\d+/\d+"), r"\1<dd/mm>"),
+    (re.compile(r"((?:Happy birthday|Fijne verjaardag), )[^!\"]+(!)"), r"\1<child>\2"),   # the [decor] greeting
+    (re.compile(r"(\[decor\] )\d+-\d+(: ambient \d+, special 4)"), r"\1<mm-dd>\2"),       # special 4 = Birthday
     (re.compile(r"(Imagi(?:Buddy|Gotchi)-)[0-9A-F]{4}"), r"\1XXXX"),
     (re.compile(r"( pw )\S+(:)"), r"\1<redacted>\2"),
 ]

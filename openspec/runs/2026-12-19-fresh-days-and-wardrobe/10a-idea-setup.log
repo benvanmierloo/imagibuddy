@@ -1,0 +1,20 @@
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[today] DEBUG: ideasDone -> 6
+[wardrobe] dragon ms=3 pieces=0x7 ideas=6 style=0x0 counts=0/2/0/0 worn=9 owned=0x003A6 (debug ideas)
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 56 frames, 39.8 ms avg, 73.0 ms max (pet parts 9.6 avg, 21.7 max), free=73020 largest8bit=10228
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle blink
+[rig] idle happy3
+[today] DEBUG: idea -> treehouse (not done)
+[today] dragon day=20808 scene=butterfly idea=treehouse flags=0x4 (met 0 done 0 told 1) recent=bird/none/none prev=0x00@20807 (debug idea)
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle happy
+[rig] dragon rig: 55 frames, 40.4 ms avg, 67.4 ms max (pet parts 7.0 avg, 21.3 max), free=73168 largest8bit=10228
+[bubble] wish drink
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] head anchor: 1 x=162 y=40 halfW=37

@@ -1,0 +1,96 @@
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[wardrobe] DEBUG: practice 0 -> 29, one short: a bath (dirty) brings the present
+[wardrobe] dragon ms=3 pieces=0x7 ideas=7 style=0x0 counts=29/5/0/0 worn=11 owned=0x00BA6 (debug practice)
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 76 frames, 23.6 ms avg, 56.0 ms max (pet parts 6.2 avg, 18.4 max), free=74124 largest8bit=23540
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[heap] minute: free=74132 largest8bit=23540 minfree=72264
+[fx] bubble 205,35 110x28 tail left (head 160,41 half 37)
+[play] mode 1
+[rooms] nav off (mode 1, egg 0, presence 0)
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 75 frames, 24.5 ms avg, 92.3 ms max (pet parts 5.4 avg, 19.8 max), free=74112 largest8bit=23540
+[fx] bubble 205,34 110x28 tail left (head 160,40 half 37)
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[play] DEBUG: scrub 4 s
+[Warn]	(62.274, +55783)	 lv_draw_sw_blend_image_to_rgb565: Not supported source color format 0x10 lv_draw_sw_blend_to_rgb565.c:492
+[fx] bubble 205,33 110x28 tail left (head 160,39 half 37)
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[grove] star bath: earned, pop + slot sparkle
+[grove] dragon day=20809 stars=1 good=10 lvl=4 reveal=0 (starsDay 20809, credited 20806) (star)
+[wardrobe] practice 0 -> tiara 30 sweatband 5 nightcap 0 chef 0, a present
+[wardrobe] dragon ms=3 pieces=0x7 ideas=7 style=0x1 counts=30/5/0/0 worn=3 owned=0x00BAE (care present)
+[fx] bubble 2,33 146x28 tail right (head 160,39 half 37)
+[play] bath complete (poops 0)
+[play] mode 0
+[rooms] nav on (mode 0, egg 0, presence 0)
+[fx] bubble 2,34 146x28 tail right (head 160,40 half 37)
+[save] write dragon last-seen 0
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[fx] bubble 2,32 146x28 tail right (head 160,38 half 37)
+[fx] bubble 2,31 146x28 tail right (head 160,37 half 37)
+[rig] dragon rig: 57 frames, 38.8 ms avg, 109.5 ms max (pet parts 8.3 avg, 21.4 max), free=73604 largest8bit=23540
+[fx] bubble 2,32 146x28 tail right (head 160,38 half 37)
+[fx] bubble 2,34 146x28 tail right (head 160,40 half 37)
+[wardrobe] care present: banner, piece 3
+[fx] bubble 2,35 146x28 tail right (head 160,41 half 37)
+[today] care present: piece 3 on
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[fx] bubble 2,34 146x28 tail right (head 160,40 half 37)
+[battery] 3708 mV (±6) 29% Ok
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[fx] bubble 2,33 146x28 tail right (head 160,39 half 37)
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 54 frames, 42.1 ms avg, 130.5 ms max (pet parts 5.0 avg, 18.7 max), free=73384 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 80 frames, 19.4 ms avg, 47.5 ms max (pet parts 3.6 avg, 15.7 max), free=73384 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[bubble] wish food
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 76 frames, 25.0 ms avg, 53.7 ms max (pet parts 5.9 avg, 16.0 max), free=73384 largest8bit=22516
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 78 frames, 21.4 ms avg, 57.5 ms max (pet parts 4.6 avg, 20.2 max), free=73376 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 80 frames, 19.5 ms avg, 54.3 ms max (pet parts 2.8 avg, 15.3 max), free=73376 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 79 frames, 19.9 ms avg, 47.6 ms max (pet parts 4.5 avg, 16.6 max), free=73376 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 80 frames, 19.1 ms avg, 45.2 ms max (pet parts 4.2 avg, 14.2 max), free=73376 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[bubble] wish food
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 75 frames, 23.4 ms avg, 53.5 ms max (pet parts 6.1 avg, 15.2 max), free=73384 largest8bit=22516
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 75 frames, 24.5 ms avg, 57.0 ms max (pet parts 5.8 avg, 18.7 max), free=73384 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 80 frames, 21.1 ms avg, 53.7 ms max (pet parts 4.1 avg, 16.0 max), free=73384 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[battery] 3708 mV (±6) 29% Ok
+[life] counters sparkly 23 sporty 56 sleepy 82 foodie 19 | style 3 flourish 3 gifts 19 stage 4 rate 256 nap 0
+[wardrobe] dragon ms=3 pieces=0x7 ideas=7 style=0x1 counts=30/5/0/0 worn=3 owned=0x00BAE (l)
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 80 frames, 20.7 ms avg, 48.9 ms max (pet parts 3.7 avg, 13.6 max), free=73384 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 79 frames, 21.4 ms avg, 47.5 ms max (pet parts 3.1 avg, 13.7 max), free=73384 largest8bit=22516
+[rig] head anchor: 1 x=160 y=41 halfW=37
