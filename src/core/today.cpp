@@ -57,6 +57,20 @@ uint16_t sceneMask(uint8_t visitors) {
 
 bool wetLooksLikeSnow(bool seasonIsSnow, bool dateKnown) { return seasonIsSnow && dateKnown; }
 
+Weather weatherOf(Scene s, bool seasonIsSnow, bool dateKnown) {
+  if (s == Scene::Wet) return wetLooksLikeSnow(seasonIsSnow, dateKnown) ? Weather::Snow : Weather::Rain;
+  return s == Scene::Wind ? Weather::Wind : Weather::None;
+}
+
+const char* weatherName(Weather w) {
+  switch (w) {
+    case Weather::Rain: return "rain";
+    case Weather::Snow: return "snow";
+    case Weather::Wind: return "wind";
+    default:            return "none";
+  }
+}
+
 uint8_t ideaBit(Idea i) {
   const uint8_t v = (uint8_t)i;
   return (v >= 1 && v <= IDEA_MAX) ? (uint8_t)(1u << (v - 1)) : 0;

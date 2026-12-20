@@ -101,6 +101,9 @@ struct GroveLayout {
   int16_t flowerX[8];           // flower slots, in the order they appear (one per good-care day)
   int8_t  flowerDy[8];          // ... and each stem's foot below the horizon
   GroveDrawFn draw[4];          // per unlock, indexed by grove::Unlock (flowers, pond, swing, treehouse); null = default
+  // Trailing (fresh-days-and-wardrobe D7): the wet day's puddle / snow pile centre; puddleX 0 = the default spot
+  // (core/critter PUDDLE_X / PUDDLE_DY: right of the pet, under the swing's feet). Its box is x +-19, y -4..+5.
+  int16_t puddleX;  int8_t puddleDy;
 };
 
 struct Biome {

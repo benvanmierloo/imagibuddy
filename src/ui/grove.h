@@ -47,7 +47,9 @@ constexpr int TAP_BALL = grove::UNLOCK_COUNT;
 // front of the treehouse, pond and swing; a press that the flowers or the ball (in front of it) would take is
 // given to the visitor when it lands in the visitor's box (visitor_view::hits).
 constexpr int TAP_VISITOR = grove::UNLOCK_COUNT + 1;
-typedef void (*TapFn)(int what, int flower);   // what: a grove::Unlock, TAP_BALL or TAP_VISITOR; flower: its index (flowers only)
+// The wet day's puddle / snow pile (D7): next after the visitor (a press in its box that the flowers took is its).
+constexpr int TAP_PUDDLE = grove::UNLOCK_COUNT + 2;
+typedef void (*TapFn)(int what, int flower);   // what: a grove::Unlock, TAP_BALL, TAP_VISITOR or TAP_PUDDLE; flower: its index (flowers only)
 void onTap(TapFn fn);
 void tapTarget(lv_obj_t* o, int what, int pad);   // another Grove object reports its presses as `what` (the visitor)
 
@@ -59,8 +61,22 @@ void buildBall(lv_obj_t* tile);    // ui::buildScene, after buildFront
 void showBall(bool want);          // every loop pass; touches LVGL only on a change
 bool ballShown();
 
-// A point a finger would press on `what` (the n-th flower for flowers; the visitor's middle): the debug taps.
-// False when not shown.
+// A point a finger would press on `what` (the n-th flower for flowers; the visitor's or puddle's middle): the debug
+// taps. False when not shown.
 bool tapPoint(int what, int flower, int& x, int& y);
+
+// The wet day's puddle or snow pile (fresh-days-and-wardrobe D7; daily-surprises "Weather"): one custom-draw object
+// (culled, procedural: a blue ellipse with a highlight, or a white mound with a blue-grey rim so it reads on the
+// winter drifts) in the critter layer (behind the visitor, the poop, the grass, the flowers and the pet), created
+// once and only shown, hidden and invalidated. At the layout's puddleX / puddleDy (0 = core/critter's default
+// spot). It hides with the scenery (games). A press on it is TAP_PUDDLE (6 px around its box).
+enum class Wet : uint8_t { None, Puddle, Pile };
+void buildPuddle(lv_obj_t* tile);  // ui::buildScene, right before visitor_view::build
+void setWet(Wet w);                // main's weather gate (the sim's --weather); change-only, logs "[grove] puddle ..."
+Wet wet();
+Rect puddleRect();                 // its box; {0,0,0,0} when not shown
+// The tap's reaction: the puddle ripples (three rings, 1.5 s), the pile puffs (its top bobs, 0.9 s). grove_view::tick
+// advances it, invalidating only when its drawn step changes.
+void reactPuddle(uint32_t now);
 
 }  // namespace grove_view

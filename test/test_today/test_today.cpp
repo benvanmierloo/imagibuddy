@@ -122,6 +122,17 @@ void test_wet_looks_like_snow_only_in_the_snow_season_with_a_known_date(void) {
   TEST_ASSERT_FALSE(wetLooksLikeSnow(false, false));
 }
 
+void test_weather_of_a_scene(void) {
+  TEST_ASSERT_EQUAL((int)Weather::Snow, (int)weatherOf(Scene::Wet, true, true));    // 19 December: a snow day
+  TEST_ASSERT_EQUAL((int)Weather::Rain, (int)weatherOf(Scene::Wet, true, false));   // no clock: never snow
+  TEST_ASSERT_EQUAL((int)Weather::Rain, (int)weatherOf(Scene::Wet, false, true));
+  TEST_ASSERT_EQUAL((int)Weather::Wind, (int)weatherOf(Scene::Wind, true, true));
+  TEST_ASSERT_EQUAL((int)Weather::Wind, (int)weatherOf(Scene::Wind, false, false));
+  for (int v = 0; v <= VISITOR_COUNT; v++)                                          // a visitor day (or none): no weather
+    TEST_ASSERT_EQUAL((int)Weather::None, (int)weatherOf((Scene)v, true, true));
+  TEST_ASSERT_EQUAL_STRING("snow", weatherName(Weather::Snow));
+}
+
 void test_a_biome_without_hedgehogs_never_gets_one(void) {
   const uint8_t noHedgehog = ALL_VISITORS & (uint8_t)~visitorBit(Scene::Hedgehog);
   TodayRec r = fresh();
@@ -254,6 +265,7 @@ int main(int, char**) {
   RUN_TEST(test_the_same_inputs_give_the_same_scene_and_idea);
   RUN_TEST(test_an_emptied_candidate_set_still_returns_a_scene);
   RUN_TEST(test_wet_looks_like_snow_only_in_the_snow_season_with_a_known_date);
+  RUN_TEST(test_weather_of_a_scene);
   RUN_TEST(test_a_biome_without_hedgehogs_never_gets_one);
   RUN_TEST(test_no_pond_idea_without_a_pond_and_never_the_previous_idea);
   RUN_TEST(test_idea_matches_only_its_own_care);

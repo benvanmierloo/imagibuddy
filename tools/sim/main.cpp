@@ -29,6 +29,9 @@
 //                                                  tabs, the grove's unlocks for N good-care days, the kick ball; --room/--grove-days imply --scene)
 //                 [--visitor butterfly|ladybug|snail|bird|hedgehog|frog]   (today's visitor in the Grove, fresh-days-and-wardrobe D7;
 //                                                  implies --scene; --pointer X,Y --press on it plays its move)
+//                 [--weather rain|wind|snow]   (the day's weather in the Grove, fresh-days-and-wardrobe D7: drops and the
+//                                                  puddle, blown leaves and the grass x2, flakes and the snow pile; implies
+//                                                  --scene; --pointer X,Y --press on the puddle / pile ripples / puffs it)
 //                 [--stars COUNT [--star-sparkle]]   (the Grove's six-star bar, grove-steady-care D6: COUNT gold stars from the left, 6 = full; the newest twinkles; use --page 2 or --room 2)
 //                 [--date M-D] [--birthday M-D] [--child NAME] [--lang nl|en]   (seasons / special days / birthday)
 //                 [--stage 1..4 [--gift BIT]]   (life stage size: baby kid teen grown; the worn gift: 1 bow 2 star 4 tiara 8 sweatband 16 nightcap 32 chef; default = the stage's own)
@@ -204,6 +207,7 @@ int main(int argc, char** argv) {
   bool plug = false;                                 // --wish plug: the battery's plug in the same bubble
   int idea = -1;                                     // --wish idea:NAME: today's idea (a today::Idea) with its mark
   int visitor = -1;                                  // --visitor NAME: today's visitor (a today::Scene) in the Grove
+  int weather = -1;                                  // --weather rain|wind|snow: the day's weather (a today::Weather)
   const char *hudName = nullptr, *hudAge = nullptr, *hudBadge = nullptr, *sayText = nullptr, *banners[5];
   int eggWarmth = -1, stage = 0, giftBit = -1, piece = -1;
   int wardrobePage = -1, milestones = 0, ideas = 0;   // --wardrobe [PAGE] (0-based here), --milestones, --ideas
@@ -345,6 +349,12 @@ int main(int argc, char** argv) {
       if (visitor < 0) return usage(a);
       scene = true;
     }
+    else if (!strcmp(a, "--weather")) {   // the day's weather in the Grove (fresh-days-and-wardrobe D7)
+      if (!(v = next())) return usage(a);
+      for (int k = 1; k <= (int)today::Weather::Wind; k++) if (!strcmp(v, today::weatherName((today::Weather)k))) weather = k;
+      if (weather < 0) return usage(a);
+      scene = true;
+    }
     else if (!strcmp(a, "--stars")) { if (!(v = next()) || (starCount = atoi(v)) < 0) return usage(a); }
     else if (!strcmp(a, "--star-sparkle")) starSparkle = true;
     else if (!strcmp(a, "--page")) { if (!(v = next()) || (barPage = atoi(v)) < 0 || barPage > 5) return usage(a); }
@@ -441,6 +451,7 @@ int main(int argc, char** argv) {
   if (room >= 0) app::setRoom(room);
   if (groveBall) app::showGroveBall(true);
   if (visitor > 0) app::showVisitor((today::Scene)visitor);
+  if (weather > 0) app::showWeather((today::Weather)weather);
   if (barPage >= 0) app::setBarPage(barPage);
   if (starCount >= 0 || starSparkle) app::setStars(starCount < 0 ? 0 : starCount, starSparkle, s_fakeMs);
   for (int k = 0; k < nNotNow; k++) app::setNotNow(notNow[k]);

@@ -199,11 +199,14 @@ static void treesDraw(lv_event_t* e) {
   }
 }
 
+// The wind day (fresh-days-and-wardrobe D7): every blade sways twice as far (ui::setWind).
+static int s_windK = 1;
 static void bladeBox(const Blade& b, lv_area_t& a) {
-  a.x1 = b.x - (b.amp + 3); a.x2 = b.x + b.amp + 2;
-  a.y1 = b.y - b.h - 1;     a.y2 = b.y;
+  const int amp = b.amp * s_windK;
+  a.x1 = b.x - (amp + 3); a.x2 = b.x + amp + 2;
+  a.y1 = b.y - b.h - 1;   a.y2 = b.y;
 }
-static int bladeDxLive(const Blade& b) { return (int)(b.amp * sinf((s_phase + b.x * 9) / 360.0f)); }
+static int bladeDxLive(const Blade& b) { return (int)(b.amp * s_windK * sinf((s_phase + b.x * 9) / 360.0f)); }
 
 static void grassDraw(lv_event_t* e) {
   const Biome* bio = biome();
@@ -287,6 +290,7 @@ void buildScene(lv_obj_t* screen) {
   }
   for (int i = 0; i < MAX_FF; i++) { s_ff[i] = draw::obj(s_grove, 0, 0, FF_W, FF_W, ffDraw); draw::show(s_ff[i], false); }
   s_flutter = draw::obj(s_grove, -100, 0, FLUT_W, FLUT_H, flutterDraw); draw::show(s_flutter, false);
+  grove_view::buildPuddle(s_grove); // the wet day's puddle / snow pile (D7): on the ground, behind the visitor
   visitor_view::build(s_grove);     // the day's visitor (fresh-days-and-wardrobe D7): a critter, behind the poop and grass
   for (int i = 0; i < Pet::MAX_POOP; i++) {
     s_poop[i] = draw::obj(s_grove, POOP_X[i] - 13, POOP_Y[i] - 15, POOP_W, POOP_H, poopDraw);
@@ -473,6 +477,34 @@ void animateScenery() {
 
   visitor_view::tick(s_phase);   // the day's visitor (D7): main's gate keeps it away at night
 }
+
+void setWind(bool on) {
+  const int k = on ? 2 : 1;
+  if (k == s_windK) return;
+  s_windK = k;
+  const Biome* bio = biome();   // the sway re-latched for the new amplitude, the whole grass band drawn again
+  for (int i = 0; i < MAX_BLADES; i++) s_bladeDx[i] = (bio && i < bio->grassN) ? (int8_t)bladeDxLive(bio->grass[i]) : 0;
+  if (s_grass) lv_obj_invalidate(s_grass);
+  printf("[grove] grass sway %s\n", on ? "x2 (wind)" : "normal");
+}
+
+// The day's weather (fresh-days-and-wardrobe D7): the drift in place of the season's, the grass, the puddle or pile.
+static today::Weather s_weather = today::Weather::None;
+void setWeather(today::Weather w) {
+  if (w == s_weather) return;
+  s_weather = w;
+  using today::Weather;
+  switch (w) {
+    case Weather::Rain: fx::setWeather(true, fx::Particle::Drop); break;
+    case Weather::Snow: fx::setWeather(true, fx::Particle::Flake); break;
+    case Weather::Wind: fx::setWeather(true, fx::Particle::Leaf, fx::Motion::Blow); break;
+    default:            fx::setWeather(false); break;
+  }
+  setWind(w == Weather::Wind);
+  grove_view::setWet(w == Weather::Rain ? grove_view::Wet::Puddle : w == Weather::Snow ? grove_view::Wet::Pile : grove_view::Wet::None);
+  printf("[today] weather %s\n", today::weatherName(w));
+}
+today::Weather weather() { return s_weather; }
 
 void setPoops(uint8_t count) {
   for (int i = 0; i < Pet::MAX_POOP; i++) {

@@ -177,6 +177,9 @@ bool birthdayInfo(int& month, int& day, const char*& name) {
 #endif
 }
 
+bool dateKnown() { return s_known; }
+bool snowSeason() { return snow(); }
+
 void setDate(int month, int day) {
   if (!s_layer) return;
   int bm = 0, bd = 0;

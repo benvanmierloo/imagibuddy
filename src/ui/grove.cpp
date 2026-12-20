@@ -1,5 +1,6 @@
 #include "grove.h"
 #include "visitor.h"
+#include "../core/critter.h"
 #include "../ui.h"
 #include <math.h>
 #include <stdio.h>
@@ -70,6 +71,16 @@ const int   BALL_PAD = 12;            // its press area reaches this far around 
 const int   POND_PAD = 8, FLOWER_PAD = 8, TRUNK_HALF = 10;
 const int   CANOPY_BOTTOM = 92;       // the hut, platform and canopy are above horizon - this; below, the trunk
 const uint32_t SWAY_MS = 2400, RIPPLE_MS = 1500, LIGHT_MS = 1600, WIGGLE_MS = 900;
+
+// the wet day's puddle / snow pile (D7)
+lv_obj_t* s_puddle = nullptr;
+Wet       s_wet = Wet::None;
+int       s_pudX = critter::PUDDLE_X, s_pudY = 175;
+int       s_pudStep = 0;
+uint32_t  s_pudT0 = 0;                // its reaction's start (0 = none)
+const int PUDDLE_PAD = 6;
+const uint16_t PUD_RIM = 0x2BD7, PUD_WATER = 0x4D5D, PUD_SHINE = 0xC75F;      // blue-dark, blue, pale blue
+const uint16_t PILE_RIM = 0x8D38, PILE_SNOW = 0xFFFF, PILE_SHADE = 0xDF5E;   // blue-grey, white, a cool shade
 
 // ---- colours (RGB565)
 const uint16_t BARK = 0x8a85, BARK_D = 0x6203, RUNG = 0xc4ec, LEAF_D = 0x3c47, LEAF_L = 0x5d8a;
@@ -199,6 +210,34 @@ void pondCb(lv_event_t* e) {
   if (s_L->draw[UNLOCK_POND]) s_L->draw[UNLOCK_POND](dc, s_pondX, s_pondY, s_step[UNLOCK_POND]);
   else drawPond(dc, s_pondX, s_pondY, s_step[UNLOCK_POND]);
 }
+// The puddle: a darker rim, the water, two highlights; a ripple draws spreading rings. The pile: a half-ellipse
+// mound on its base row with a blue-grey rim, a cool shade along its foot and a glint; a puff bobs its top.
+void puddleCb(lv_event_t* e) {
+  DrawCtx dc = draw::ctx(e);
+  s_dim = night() ? 100 : 0;                      // dusk and night sink it toward navy, as the flowers (the weather runs to bedtime)
+  const int cx = s_pudX, cy = s_pudY;
+  if (s_wet == Wet::Puddle) {
+    ellipseRows(dc, cx, cy + 1, 18, 4, sh(PUD_RIM));
+    ellipseRows(dc, cx, cy + 1, 16, 3, sh(PUD_WATER));
+    if (s_pudStep) ellipseRing(dc, cx, cy + 1, 3 + 4 * s_pudStep, s_pudStep, sh(PUD_SHINE));
+    else { draw::fillRect(dc, cx - 9, cy, 6, 1, sh(PUD_SHINE)); draw::fillRect(dc, cx + 4, cy + 2, 4, 1, sh(PUD_SHINE)); }
+  } else if (s_wet == Wet::Pile) {
+    const int base = cy + 5, ry = 7 + s_pudStep;
+    for (int dy = 0; dy <= ry + 1; dy++) {          // the rim, one row taller and a pixel wider than the snow
+      const float f = 1.f - (float)(dy * dy) / (float)((ry + 1.5f) * (ry + 1.5f));
+      const int half = (int)(19 * sqrtf(f > 0 ? f : 0) + 0.5f);
+      if (half > 0) draw::fillRect(dc, cx - half, base - dy, 2 * half + 1, 1, sh(PILE_RIM));
+    }
+    for (int dy = 0; dy <= ry; dy++) {
+      const float f = 1.f - (float)(dy * dy) / (float)((ry + 0.5f) * (ry + 0.5f));
+      const int half = (int)(18 * sqrtf(f > 0 ? f : 0) + 0.5f) - (dy == 0 ? 1 : 0);
+      if (half > 0) draw::fillRect(dc, cx - half, base - dy, 2 * half + 1, 1, sh(dy < 2 ? PILE_SHADE : PILE_SNOW));
+    }
+    draw::fillRect(dc, cx - 6, base - ry + 2, 4, 1, sh(PILE_SHADE));   // a little dip on the left of the top
+    draw::pixel(dc, cx + 5, base - ry + 2, sh(PUD_SHINE));              // a glint
+  }
+}
+
 void flowersCb(lv_event_t* e) {
   DrawCtx dc = draw::ctx(e);
   s_dim = night() ? 100 : 0;
@@ -265,13 +304,30 @@ void hitTest(lv_event_t* e) {
 }
 #endif
 
+Rect puddleBox() {
+  return Rect{(int16_t)(s_pudX - critter::PUDDLE_HALF_W), (int16_t)(s_pudY - critter::PUDDLE_UP),
+              (int16_t)(2 * critter::PUDDLE_HALF_W + 1), (int16_t)(critter::PUDDLE_UP + critter::PUDDLE_DOWN + 1)};
+}
+bool puddleShown() { return s_puddle && !lv_obj_is_hidden(s_puddle); }
+bool puddleHitsBox(int x, int y) {
+  if (!puddleShown()) return false;
+  const Rect r = puddleBox();
+  return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+}
+void applyPuddle() {
+  if (!s_puddle) return;
+  draw::show(s_puddle, s_wet != Wet::None && s_sceneryOn);
+}
+
 void onPress(lv_event_t* e) {
   int what = (int)(intptr_t)lv_event_get_user_data(e);
   const lv_point_t p = pressPoint();
   if (what != TAP_VISITOR && visitor_view::hits(p.x, p.y)) what = TAP_VISITOR;   // the visitor first (D7)
+  else if (what != TAP_PUDDLE && puddleHitsBox(p.x, p.y)) what = TAP_PUDDLE;    // then the puddle (a flower's pad reaches it)
   const int flower = what == UNLOCK_FLOWERS ? flowerAt(p.x, p.y) : -1;
-  printf("[grove] press %s %d at %d,%d\n", what == TAP_VISITOR ? "visitor" : what == TAP_BALL ? "ball" : what == UNLOCK_POND ? "pond"
-         : what == UNLOCK_SWING ? "swing" : what == UNLOCK_TREEHOUSE ? "treehouse" : "flower", flower, (int)p.x, (int)p.y);
+  printf("[grove] press %s %d at %d,%d\n", what == TAP_VISITOR ? "visitor" : what == TAP_PUDDLE ? "puddle" : what == TAP_BALL ? "ball"
+         : what == UNLOCK_POND ? "pond" : what == UNLOCK_SWING ? "swing" : what == UNLOCK_TREEHOUSE ? "treehouse" : "flower", flower,
+         (int)p.x, (int)p.y);
   if (s_tapFn) s_tapFn(what, flower);
 }
 
@@ -320,6 +376,7 @@ void apply() {
   }
   if (s_flowers) place(s_obj[UNLOCK_FLOWERS], flowersBox());
   applyBall();
+  applyPuddle();
 }
 
 // Repaint one flower's box (2 px of slack left and right for the wiggle). Rects here are in Grove-tile
@@ -367,6 +424,32 @@ void buildBall(lv_obj_t* tile) {
   placeBall();
 }
 
+void buildPuddle(lv_obj_t* tile) {
+  s_puddle = draw::obj(tile, 0, 0, 1, 1, puddleCb);
+  draw::show(s_puddle, false);
+  makeTappable(s_puddle, TAP_PUDDLE, false, PUDDLE_PAD);
+  place(s_puddle, puddleBox());
+}
+
+void setWet(Wet w) {
+  if (w == s_wet) return;
+  s_wet = w;
+  s_pudStep = 0; s_pudT0 = 0;
+  applyPuddle();
+  if (s_puddle) lv_obj_invalidate(s_puddle);
+  const Rect r = puddleBox();
+  printf("[grove] puddle %s at %d,%d %dx%d\n", w == Wet::Puddle ? "a puddle" : w == Wet::Pile ? "a snow pile" : "none", r.x, r.y, r.w, r.h);
+}
+
+Wet wet() { return s_wet; }
+
+Rect puddleRect() { return puddleShown() ? puddleBox() : Rect{0, 0, 0, 0}; }
+
+void reactPuddle(uint32_t now) {
+  if (!puddleShown()) return;
+  s_pudT0 = now ? now : 1;
+}
+
 void onTap(TapFn fn) { s_tapFn = fn; }
 
 void tapTarget(lv_obj_t* o, int what, int pad) { makeTappable(o, what, false, pad); }
@@ -382,6 +465,7 @@ bool ballShown() { return s_ball && !lv_obj_is_hidden(s_ball); }
 bool tapPoint(int what, int flower, int& x, int& y) {
   if (what == TAP_BALL) { if (!ballShown()) return false; ballSpot(x, y); return true; }
   if (what == TAP_VISITOR) return visitor_view::centre(x, y);
+  if (what == TAP_PUDDLE) { if (!puddleShown()) return false; x = s_pudX; y = s_pudY + 1; return true; }
   if (what < 0 || what >= UNLOCK_COUNT || !shown((Unlock)what)) return false;
   Rect r;
   switch (what) {
@@ -407,6 +491,10 @@ void layout() {
   place(s_obj[UNLOCK_TREEHOUSE], boxAt(TREE_BOX, s_treeX, s_treeY));
   place(s_obj[UNLOCK_SWING], boxAt(SWING_BOX, s_swingX, s_swingY));
   place(s_obj[UNLOCK_POND], boxAt(POND_BOX, s_pondX, s_pondY));
+  s_pudX = s_L->puddleX ? s_L->puddleX : critter::PUDDLE_X;
+  s_pudY = s_hz + (s_L->puddleX ? s_L->puddleDy : critter::PUDDLE_DY);
+  s_pudStep = 0; s_pudT0 = 0;
+  if (s_puddle) { lv_obj_invalidate(s_puddle); place(s_puddle, puddleBox()); lv_obj_invalidate(s_puddle); }
   apply();
   placeBall();
   for (lv_obj_t* o : s_obj) if (o) lv_obj_invalidate(o);
@@ -467,7 +555,19 @@ void react(Unlock u, uint32_t now, int flower) {
   s_reactT0 = now ? now : 1;
 }
 
+// The puddle's reaction (beside an unlock's: the two never share an object).
+static void tickPuddle(uint32_t now) {
+  if (!s_pudT0) return;
+  const uint32_t t = now - s_pudT0;
+  int step = 0;
+  if (s_wet == Wet::Puddle) { if (t < RIPPLE_MS) step = 1 + (int)(t * 3 / RIPPLE_MS); }
+  else if (t < WIGGLE_MS) step = ((t / 150) & 1) ? 1 : -1;   // the pile puffs: its top bobs
+  if (!step) s_pudT0 = 0;
+  if (step != s_pudStep) { s_pudStep = step; if (s_puddle) lv_obj_invalidate(s_puddle); }
+}
+
 void tick(uint32_t now) {
+  tickPuddle(now);
   if (s_reactU >= UNLOCK_COUNT) return;
   const uint32_t t = now - s_reactT0;
   int step = 0;

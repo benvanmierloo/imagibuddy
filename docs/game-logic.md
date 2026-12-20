@@ -177,6 +177,21 @@ it leaves by the edge and counts as met. It doesn't come back that day, also aft
 need, star or level. Spec: [daily-surprises](../openspec/specs/daily-surprises/spec.md) (synced from the
 fresh-days-and-wardrobe change when it is archived).
 
+**The weather.** On a weather day the Grove shows it all day, outside the night window (bedtime to wake time), and
+only in the Grove (no rain in the Kitchen):
+
+| Weather | What you see |
+|---|---|
+| rain | drops fall, a puddle lies in the grass right of the pet, under the swing's feet |
+| snow day | rain in the snow season (1 Dec to 31 Jan, 15 Feb to the end of February) with a known date: snow falls and a snow pile lies there instead |
+| wind | leaves blow sideways across the scene and the grass bends twice as far |
+
+The weather takes the place of the season's drifting particles for the day; the season's props (the snow along the
+horizon) stay. Without network time the date is unknown, so it is never a snow day (always rain). A tap on the
+puddle or the snow pile while the pet is awake, well, home and idle: it goes over, jumps in with a splash of drops or
+snow and comes back, a quick play (Fun, and a play star when Fun was low), like visiting the pond. Otherwise the
+puddle only ripples, the pile only puffs. Weather changes no need on its own.
+
 ## Today's idea
 
 Each hatched, named animal has one idea a day (a grove day, 03:00 to 03:00), picked when the day is first

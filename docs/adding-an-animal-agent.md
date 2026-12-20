@@ -207,6 +207,9 @@ static const Biome <X>_BIOME = {
   (fresh-days-and-wardrobe D4): bit 0x01 butterfly, 0x02 ladybug, 0x04 snail, 0x08 bird, 0x10 hedgehog, 0x20 frog;
   0 = all six. Allow **at least four**, the ones that live there (a lagoon has no hedgehog), e.g.
   `<X>_FF, N, nullptr, 0x2D,` for butterfly, snail, bird and frog.
+  An own `GroveLayout` may end with `puddleX, puddleDy` (fresh-days-and-wardrobe D7: the wet day's puddle / snow
+  pile centre, its box x +-19, y -4..+5); left out (0) = the shared spot right of the pet, under the swing's feet
+  (`critter::PUDDLE_X` / `PUDDLE_DY`), which `test_critter` checks against the pond, ball, flowers and lanes.
 
 
 ## 5. Register — `src/species/registry.cpp`

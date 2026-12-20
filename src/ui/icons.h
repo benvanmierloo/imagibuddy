@@ -60,6 +60,7 @@ extern const lv_image_dsc_t icon_p_spark;   /* 12x12 */
 extern const lv_image_dsc_t icon_p_flake;   /* 12x12 */
 extern const lv_image_dsc_t icon_p_petal;   /* 12x12 */
 extern const lv_image_dsc_t icon_p_leaf;   /* 12x12 */
+extern const lv_image_dsc_t icon_p_drop;   /* 12x12 */
 extern const lv_image_dsc_t icon_cake;   /* 40x42 */
 extern const lv_image_dsc_t icon_pumpkin;   /* 26x22 */
 

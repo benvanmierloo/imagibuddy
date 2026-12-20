@@ -438,6 +438,14 @@ void showGroveBall(bool on) { if (s_scene) grove_view::showBall(on); }
 // A press on the Grove (main.cpp onGroveTap's visitor part): the visitor's move and the pet's hearts.
 static void simGroveTap(int what, int flower) {
   printf("[sim] grove tap %d (flower %d)\n", what, flower);
+  if (what == grove_view::TAP_PUDDLE) {   // main.cpp onPuddleTap's "can't come" part (the sim plays no visit): ripple / puff
+    const Rect r = grove_view::puddleRect();
+    if (!r.w) return;
+    const bool pile = grove_view::wet() == grove_view::Wet::Pile;
+    grove_view::reactPuddle(s_simNow);
+    fx::burst(pile ? fx::Particle::Flake : fx::Particle::Drop, r.x + r.w / 2, r.y + 2, 3, 18, fx::Motion::Rise);
+    return;
+  }
   if (what != grove_view::TAP_VISITOR || !visitor_view::tap(s_simNow)) return;
   RigAnchors a;
   if (s_rig.anchors(a)) fx::burst(fx::Particle::Heart, a.headX, a.headY, 4, 36);
@@ -447,6 +455,11 @@ void showVisitor(today::Scene kind) {
   grove_view::onTap(simGroveTap);
   visitor_view::want(kind);
   printf("[sim] visitor %s%s\n", today::sceneName((uint8_t)kind), visitor_view::hasIcon(kind) ? "" : " (no picture: none)");
+}
+void showWeather(today::Weather w) {
+  if (!s_scene) return;
+  grove_view::onTap(simGroveTap);
+  ui::setWeather(w);
 }
 void setStars(int count, bool sparkle, uint32_t now_ms) { stars::set((uint8_t)count); if (sparkle) stars::sparkle(now_ms); }
 void setNotNow(int id) { actionbar::setAvailable((uint8_t)id, false); }

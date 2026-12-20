@@ -13,10 +13,10 @@
 // bubble/banner use translate/position only, so nothing allocates a draw layer.
 namespace fx {
 
-enum class Particle : uint8_t { Heart, Star, Spark, Flake, Petal, Leaf };
+enum class Particle : uint8_t { Heart, Star, Spark, Flake, Petal, Leaf, Drop };   // Drop: the rain day's (fresh-days-and-wardrobe D7)
 // Auto picks the natural motion for the kind (Heart/Star Rise, Spark Twinkle,
-// Flake/Petal/Leaf Fall).
-enum class Motion : uint8_t { Auto, Rise, Fall, Up, Twinkle };
+// Flake/Petal/Leaf/Drop Fall). Blow (the wind day's leaves): across the scene from the left, a little bob.
+enum class Motion : uint8_t { Auto, Rise, Fall, Up, Twinkle, Blow };
 enum class Burst : uint8_t { None, Hearts, Stars, Sparks };   // what a banner shouts with
 
 // Where the pet's head is: top-centre (x, y) and half-width. Returns false when
@@ -44,6 +44,10 @@ void burst(Particle kind, int x, int y, uint8_t n, uint8_t spread = 30, Motion m
 // Motion::Up for hearts drifting up. setAmbient(false) stops and removes them.
 // Survives clear() (a species swap): it is the date's decoration, not the pet's.
 void setAmbient(bool on, Particle kind = Particle::Flake, Motion m = Motion::Auto);
+// The day's weather (fresh-days-and-wardrobe D7): while on, it replaces the season's drift (rain = Drop, a fast
+// fall without sway; wind = Leaf + Blow; a snow day = Flake), in the same at most 6 live of the 8 slots, held by
+// pauseAmbient like the season's; off gives the season's drift back. A setAmbient meanwhile is kept for then.
+void setWeather(bool on, Particle kind = Particle::Drop, Motion m = Motion::Auto);
 // Hold the drift while the Grove is not the room shown (grove-and-rooms D6): the particles live on the
 // overlay, so they would fall across every room. Holding keeps the season's kind and motion (setAmbient may
 // still be called meanwhile, e.g. by a new date), stops adding particles and removes the live drifting ones;

@@ -56,6 +56,7 @@ const lv_image_dsc_t* iconFor(Particle k) {
     case Particle::Spark: return &icon_p_spark;
     case Particle::Flake: return &icon_p_flake;
     case Particle::Petal: return &icon_p_petal;
+    case Particle::Drop:  return &icon_p_drop;
     default:              return &icon_p_leaf;
   }
 }
@@ -90,11 +91,17 @@ int16_t sinAmp(uint32_t t, uint32_t period, int amp) {   // sway: amp * sin(2 pi
 // evicts ambient ones, so the cap of 8 holds and care bursts always show.
 constexpr int AMB_MAX = 6;
 constexpr uint32_t AMB_EVERY_MS = 700;
-bool s_ambOn = false;
+constexpr uint32_t AMB_RAIN_MS = 190, AMB_BLOW_MS = 520;   // the weather's: short-lived drops need more of them to fill 6
+bool s_ambOn = false;              // what drifts now: the day's weather if set, else the season's (applyDrift)
 bool s_ambHeld = false;            // pauseAmbient(): the Grove is not shown, so nothing drifts (kind and motion are kept)
 Particle s_ambKind = Particle::Flake;
 Motion s_ambMotion = Motion::Fall;
 uint32_t s_ambNext = 0;
+struct Drift { bool on; Particle kind; Motion motion; };
+Drift s_season = {false, Particle::Flake, Motion::Fall};   // setAmbient (decor)
+Drift s_weather = {false, Particle::Drop, Motion::Fall};   // setWeather (main, the sim): wins while on
+
+uint32_t ambEvery() { return s_ambKind == Particle::Drop ? AMB_RAIN_MS : s_ambMotion == Motion::Blow ? AMB_BLOW_MS : AMB_EVERY_MS; }
 
 void spawnAmbient() {
   int live = 0;
@@ -107,6 +114,12 @@ void spawnAmbient() {
   s->x0 = (int16_t)rndRange(8, SCR_W - 8);
   s->dx = (int16_t)rndRange(-14, 14);
   if (s_ambMotion == Motion::Up) { s->y0 = (int16_t)rndRange(150, 190); s->dy = (int16_t)-rndRange(100, 140); s->life = (uint16_t)rndRange(3200, 4200); }
+  else if (s_ambMotion == Motion::Blow) {          // in from the left edge, across the scene, drifting a little down
+    s->x0 = -PSIZE / 2; s->y0 = (int16_t)rndRange(40, 150);
+    s->dx = (int16_t)rndRange(325, 345); s->dy = (int16_t)rndRange(8, 36); s->life = (uint16_t)rndRange(2600, 3300);
+  } else if (s_ambKind == Particle::Drop) {        // rain: a fast, straight fall
+    s->y0 = BAR_BOTTOM; s->dx = 0; s->dy = (int16_t)rndRange(150, 165); s->life = (uint16_t)rndRange(1000, 1250);
+  }
   else                           { s->y0 = BAR_BOTTOM; s->dy = (int16_t)rndRange(130, 165); s->life = (uint16_t)rndRange(4200, 5400); }
   s->t0 = s_now;
   s->delay = 0;
@@ -120,7 +133,7 @@ constexpr uint32_t AMB_STEP_MS = 66;
 uint32_t s_ambStepAt = 0;
 
 void tickParticles() {
-  if (s_ambOn && !s_ambHeld && (int32_t)(s_now - s_ambNext) >= 0) { s_ambNext = s_now + AMB_EVERY_MS; spawnAmbient(); }
+  if (s_ambOn && !s_ambHeld && (int32_t)(s_now - s_ambNext) >= 0) { s_ambNext = s_now + ambEvery(); spawnAmbient(); }
   const bool ambStep = (int32_t)(s_now - s_ambStepAt) >= 0;
   if (ambStep) s_ambStepAt = s_now + AMB_STEP_MS;
   for (int i = 0; i < POOL; i++) {
@@ -152,9 +165,15 @@ void tickParticles() {
       case Motion::Twinkle:                          // in place: pop up, then fade
         opa = p < 300 ? 255 * p / 300 : 255;
         break;
+      case Motion::Blow:                             // sideways across the scene with a little bob
+        x += (int)((int32_t)s.dx * p / 1000);
+        y += (int)((int32_t)s.dy * p / 1000) + sinAmp(t, 1100, 5);
+        break;
       default: break;
     }
-    if (p > 700) opa = opa * (1000 - (int)p) / 300;   // fade the last 30% (plain image opa: no layer)
+    const int fadeFrom = (s.motion == Motion::Blow || (s.ambient && s.kind == Particle::Drop)) ? 900 : 700;   // a blown leaf near the
+                                                     // right edge, a rain drop down in the grass
+    if (p > fadeFrom) opa = opa * (1000 - (int)p) / (1000 - fadeFrom);   // fade the end (plain image opa: no layer)
     if (opa < 0) opa = 0;
     if (!s.shown) { lv_obj_remove_flag(s.img, LV_OBJ_FLAG_HIDDEN); s.shown = true; s.lastX = s.lastY = -9999; s.lastOpa = 0; }
     if (x != s.lastX || y != s.lastY) { lv_obj_set_pos(s.img, x - PSIZE / 2, y - PSIZE / 2); s.lastX = (int16_t)x; s.lastY = (int16_t)y; }
@@ -378,13 +397,25 @@ void buildBanner(lv_obj_t* screen) {
   lv_obj_add_flag(s_pill, LV_OBJ_FLAG_HIDDEN);
 }
 
-void setAmbient(bool on, Particle kind, Motion m) {
-  if (on == s_ambOn && kind == s_ambKind && (m == s_ambMotion || m == Motion::Auto)) return;
-  if (s_built) for (int i = 0; i < POOL; i++) if (s_slot[i].used && s_slot[i].ambient) release(s_slot[i]);   // a new season starts clean
-  s_ambOn = on;
-  s_ambKind = kind;
-  s_ambMotion = m == Motion::Auto ? autoMotion(kind) : m;
+// The drift shown: the weather while on, else the season's. A change starts clean (the live drift goes).
+static void applyDrift() {
+  const Drift& d = s_weather.on ? s_weather : s_season;
+  if (d.on == s_ambOn && d.kind == s_ambKind && d.motion == s_ambMotion) return;
+  if (s_built) for (int i = 0; i < POOL; i++) if (s_slot[i].used && s_slot[i].ambient) release(s_slot[i]);
+  s_ambOn = d.on;
+  s_ambKind = d.kind;
+  s_ambMotion = d.motion;
   s_ambNext = s_now;
+}
+
+void setAmbient(bool on, Particle kind, Motion m) {
+  s_season = Drift{on, kind, m == Motion::Auto ? autoMotion(kind) : m};
+  applyDrift();
+}
+
+void setWeather(bool on, Particle kind, Motion m) {
+  s_weather = Drift{on, kind, m == Motion::Auto ? autoMotion(kind) : m};
+  applyDrift();
 }
 
 void pauseAmbient(bool hold) {

@@ -573,7 +573,10 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
 - **`src/ui/fx.{h,cpp}`** - `fx::build(sceneRoot)` (8 particle images + the bubble, after the
   kite) and `fx::buildBanner(screen)` (after the action bar). Then:
   `fx::burst(Particle, x, y, n, spread = 30, Motion = Auto)` (Heart/Star rise, Spark twinkles,
-  Flake/Petal/Leaf fall; a burst takes free slots, then evicts ambient ones),
+  Flake/Petal/Leaf/Drop fall, `Motion::Blow` crosses the scene from the left; a burst takes free slots, then evicts ambient ones),
+  `fx::setWeather(on, kind, motion)` (the day's weather, fresh-days-and-wardrobe D7: while on it replaces the
+  season's `setAmbient` drift in the same 6 live slots and the same `pauseAmbient` hold; rain's drops spawn every
+  190 ms and fall straight in ~1.1 s, wind's leaves every 520 ms; off gives the season back),
   `fx::say(icon16, text = nullptr)` + `fx::speaking()` (2.5 s picture bubble beside the head; where it crosses the
   arrow tabs' band y 86-142 it stays inside x 32-288, flipping sides, and when neither side fits it sits above the band),
   `fx::banner(text, Burst = None, holdMs = 1700)` (queue of 3, texts to 48 bytes, wraps to two
@@ -594,7 +597,9 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   restart re-greets) as `fx::banner` + burst: `BdayNamed`/`Bday` (hearts + two stars) or `NewYear`
   (stars). `main.cpp` calls `setDate` only when the clock is synced (so an offline boot shows no
   seasons) and again when the date changes. The birthday and the child's name come from
-  `decor::birthdayInfo` = `settings::birthday()` / `settings::childName()` on the board
+  `decor::dateKnown()` / `decor::snowSeason()` report the date `setDate` last gave (the `J` override too); main
+  resolves the wet day from them (`today::weatherOf`). `decor::birthdayInfo` = `settings::birthday()` /
+  `settings::childName()` on the board
   (`setup_rules::birthday`: the stored date, else `CARE_BIRTHDAY_*`, which is 0 = none by default;
   no stored birthday means no birthday, never a 1 Jan placeholder); `decor::setBirthday` overrides it (simulator, tests).
 - **`actionbar::setIcon(id, icon)` / `actionbar::setLatched(id, on)`** and the `ACTIONS[]` list
@@ -931,6 +936,24 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   move with a heart burst and the pet's eyes on it (`pet_view::lookAt`, 2.5 s), and 3 s later `FLAG_MET` is saved and
   it leaves by the nearest edge. Logged `[grove] press visitor`, `[today] <sp> meets the <kind> at X,Y ...`,
   `[today] visitor <kind> leaves`, `... gone`.
+- **The day's weather** (fresh-days-and-wardrobe D7): `ui::setWeather(today::Weather)` (change-only, `[today] weather
+  W`) is the one entry point: `fx::setWeather` (drops, flakes, or leaves with `Motion::Blow`, in place of the season's
+  drift; the decor's horizon drifts stay), `ui::setWind` (the grass blades sway at twice their amplitude; their cull
+  and invalidation boxes widen with it, the grass band is redrawn once at the switch) and `grove_view::setWet`. The
+  puddle / snow pile is one culled custom-draw object in the critter layer (built by `grove_view::buildPuddle` right
+  before the visitor), procedural (a blue ellipse with a rim and highlights; a white mound with a blue-grey rim and
+  a cool foot so it reads on the winter drifts), at the layout's trailing `puddleX` / `puddleDy` (0 =
+  `critter::PUDDLE_X` / `PUDDLE_DY`: x 240-278, y hz + 6 .. hz + 15, right of the pet under the swing's feet;
+  `test_critter` checks it; only the fourth poop overlaps it and draws in front). It hides with the scenery; its
+  reaction (`reactPuddle`: three ripple rings in 1.5 s, or the pile's top bobbing for 0.9 s) is ticked by
+  `grove_view::tick` and invalidates only on a step change. A press is `TAP_PUDDLE` (6 px around it; `onPress`
+  gives it a press in its box that a flower's pad took, after the visitor). main's `weatherDue` is the gate (the
+  active hatched, named animal's fixed, open day is wet or wind, outside the night window `pet.night()`;
+  `today::weatherOf(scene, decor::snowSeason(), decor::dateKnown())`), applied every pass after `visitorTick` (an
+  egg: None). `onPuddleTap`: with `grovePlayRefusal(true)` clear, the pond's splash visit (`play::Visit::Pond`, reach
+  toward the puddle) as an unlock visit's quick play (`careStar`, `pet.play()`, `careNote`; no `todayNote`), with
+  `GroveVisit::puddle` set so `visitArrived` ripples it and bursts drops or flakes (`Motion::Rise`) and the eyes aim
+  at it; otherwise it only ripples or puffs.
 
 ## 13. Play (play-and-games)
 

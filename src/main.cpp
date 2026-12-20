@@ -3267,6 +3267,7 @@ static void cuddleTick(uint32_t now) {
 // no play point. A flower only wiggles.
 struct GroveVisit {
   bool on = false;
+  bool puddle = false;        // the wet day's puddle / snow pile (fresh-days-and-wardrobe D7): the pond's splash visit there
   grove::Unlock u = grove::UNLOCK_POND;
   int reach = 0;
   uint32_t start = 0;
@@ -3310,11 +3311,16 @@ static void onBallTap(uint32_t now) {
   Serial.printf("[play] grove ball: kick (Fun %u -> %u, weight %u)\n", fun0, (unsigned)pet.fun(), (unsigned)pet.state().weight);
 }
 
+// The visit's log name: the unlock's visit, or the puddle / snow pile's.
+static const char* visitLogName() {
+  if (s_gv.puddle) return grove_view::wet() == grove_view::Wet::Pile ? "snow pile" : "puddle";
+  return play::visitName(visitKind(s_gv.u));
+}
+
 static void visitLog(const char* what) {
   int hx = 0, hy = 0, hw = 0;
   petHeadAnchor(hx, hy, hw);
-  Serial.printf("[grove] visit %s %s: head at %d,%d (start %d,%d)\n", play::visitName(visitKind(s_gv.u)), what, hx, hy,
-                s_gv.homeX, s_gv.homeY);
+  Serial.printf("[grove] visit %s %s: head at %d,%d (start %d,%d)\n", visitLogName(), what, hx, hy, s_gv.homeX, s_gv.homeY);
 }
 
 // A visit is over or was cut short: the pet is on its spot again; the emotion floor and the idle rotation resume.
@@ -3407,9 +3413,58 @@ static void visitorTick(uint32_t now, bool home) {
   s_meet = Meeting();
 }
 
+// --- the day's weather (fresh-days-and-wardrobe D7; daily-surprises "Weather") ---
+// On a wet or wind day the Grove shows its weather while the active hatched, named animal's fixed, open day lasts,
+// outside the night window (pet.night(), as the visitor): ui::setWeather puts the rain, the snow or the blown leaves
+// in place of the season's drift (its horizon props stay; pauseAmbient holds it indoors), doubles the grass sway on
+// a wind day, and lays the puddle or snow pile. Wet is a snow day only with a known date in the snow season
+// (decor's date, the 'J' debug override included); without a clock it is always rain. Weather changes no need.
+static today::Weather weatherDue() {
+  const int slot = activeSpeciesIndex();
+  if (slot < 0 || slot >= CARE_SLOTS) return today::Weather::None;
+  const life::LifeRec& lr = activeLife();
+  if (lr.kind != (uint8_t)life::Kind::Hatched || !life::named(lr)) return today::Weather::None;
+  const today::TodayRec& r = today_save::rec(slot);
+  if (!r.scene || groveToday() > r.day || pet.night()) return today::Weather::None;
+  return today::weatherOf((today::Scene)r.scene, decor::snowSeason(), decor::dateKnown());
+}
+
+// A tap on the puddle or snow pile: an awake, well, idle pet at home goes there on the pond's splash visit, counted
+// as a quick play exactly like an unlock visit (no idea: today's pond idea is the pond); otherwise the puddle only
+// ripples, the pile only puffs, with a few drops or flakes.
+static void onPuddleTap(uint32_t now) {
+  const Rect r = grove_view::puddleRect();
+  if (!r.w) return;
+  const bool pile = grove_view::wet() == grove_view::Wet::Pile;
+  const char* name = pile ? "snow pile" : "puddle";
+  const char* why = pet_view::visiting() ? "on a visit" : grovePlayRefusal(true);
+  if (!why) {
+    const Rect pb = stagePetBox();
+    const int reach = play::visitReach(pb.x, pb.w, r.x + r.w / 2, SCR_W, play_tune::VISIT_REACH_MAX);
+    const unsigned fun0 = pet.fun();
+    careStar(grove::CARE_PLAY, (uint8_t)fun0);    // a quick play, as an unlock visit (D11)
+    pet.play();
+    careNote(life::CareKind::Play);
+    updateGiraffe(shownEmotion());
+    if (pet_view::visit(play::Visit::Pond, reach, now)) {
+      s_gv.on = true; s_gv.puddle = true; s_gv.reach = reach; s_gv.start = now;
+      int hw = 0;
+      if (!petHeadAnchor(s_gv.homeX, s_gv.homeY, hw)) s_gv.homeX = s_gv.homeY = 0;
+      Serial.printf("[grove] visit %s start: reach %+d (pet box x %d-%d), Fun %u -> %u\n", name, reach, pb.x, pb.x + pb.w - 1, fun0,
+                    (unsigned)pet.fun());
+      return;
+    }
+    why = "the rig refused";
+  }
+  grove_view::reactPuddle(now);
+  fx::burst(pile ? fx::Particle::Flake : fx::Particle::Drop, r.x + r.w / 2, r.y + 2, 3, 18, fx::Motion::Rise);
+  Serial.printf("[grove] tap %s: %s, the %s only %s\n", name, why, name, pile ? "puffs" : "ripples");
+}
+
 static void onGroveTap(int what, int flower) {
   const uint32_t now = millis();
   if (what == grove_view::TAP_VISITOR) { onVisitorTap(now); return; }   // the visitor first (D7)
+  if (what == grove_view::TAP_PUDDLE) { onPuddleTap(now); return; }
   if (what == grove_view::TAP_BALL) { onBallTap(now); return; }
   if (what < 0 || what >= grove::UNLOCK_COUNT) return;
   const grove::Unlock u = (grove::Unlock)what;
@@ -3429,7 +3484,7 @@ static void onGroveTap(int what, int flower) {
     careNote(life::CareKind::Play);
     updateGiraffe(shownEmotion());                // a tic or idle look ends: the visit owns the pet
     if (pet_view::visit(visitKind(u), reach, now)) {
-      s_gv.on = true; s_gv.u = u; s_gv.reach = reach; s_gv.start = now;
+      s_gv.on = true; s_gv.puddle = false; s_gv.u = u; s_gv.reach = reach; s_gv.start = now;
       int hw = 0;
       if (!petHeadAnchor(s_gv.homeX, s_gv.homeY, hw)) s_gv.homeX = s_gv.homeY = 0;
       Serial.printf("[grove] visit %s start: reach %+d (pet box x %d-%d), Fun %u -> %u\n", play::visitName(visitKind(u)), reach,
@@ -3464,13 +3519,23 @@ static void visitTick(uint32_t now, bool home) {
   }
   const uint32_t t = now - s_gv.start;
   int gx, gy;
-  if (t >= 750 && t < 2250 && grove_view::tapPoint(s_gv.u, -1, gx, gy)) pet_view::lookAt(gx, gy, pet_view::LOOK_PROP);
+  if (t >= 750 && t < 2250 && grove_view::tapPoint(s_gv.puddle ? grove_view::TAP_PUDDLE : s_gv.u, -1, gx, gy))
+    pet_view::lookAt(gx, gy, pet_view::LOOK_PROP);
 }
 
 // The visit's play started (its POSE_ARRIVE key): the unlock reacts in sync (the swing sways, the pond ripples
 // and splashes, the treehouse's window lights up) and the play's stars burst, as for a quick play.
 static void visitArrived(uint32_t now) {
   if (!s_gv.on) return;
+  if (s_gv.puddle) {                               // the splash: the puddle ripples (the pile puffs), drops or flakes fly
+    grove_view::reactPuddle(now);
+    const Rect r = grove_view::puddleRect();
+    if (r.w) fx::burst(grove_view::wet() == grove_view::Wet::Pile ? fx::Particle::Flake : fx::Particle::Drop, r.x + r.w / 2, r.y + 2, 5,
+                       30, fx::Motion::Rise);
+    rewardFor(Reward::Play);
+    visitLog("arrived");
+    return;
+  }
   grove_view::react(s_gv.u, now);
   if (s_gv.u == grove::UNLOCK_POND) {
     const Rect r = grove_view::rect(grove::UNLOCK_POND);
@@ -3610,14 +3675,16 @@ static void dbgShortcutTap(int k) {
 }
 // DEBUG_KEYS '~' then '0'..'4': a synthetic tap on the grove's ball (0), the first flower (1), the pond (2), the
 // swing (3) or the treehouse's hut (4), through LVGL's real pointer path; '5' taps the pet's middle (a trick or a
-// hop); '6' taps the day's visitor (fresh-days-and-wardrobe D7); '8' clears the active animal's star pacing
+// hop); '6' taps the day's visitor and '7' the wet day's puddle / snow pile (fresh-days-and-wardrobe D7); '8' clears the active animal's star pacing
 // (grove-steady-care D7); '9' toggles the no-star mode (careStar earns nothing, RAM only).
 static bool s_dbgGroveKey = false;
 static void dbgGroveTap(int k) {
-  if (k == 6) {
+  if (k == 6 || k == 7) {
+    const int what = k == 6 ? grove_view::TAP_VISITOR : grove_view::TAP_PUDDLE;
+    const char* nm = k == 6 ? "visitor" : "puddle";
     int x, y;
-    if (!grove_view::tapPoint(grove_view::TAP_VISITOR, 0, x, y)) { Serial.println("[grove] debug tap visitor: not shown"); return; }
-    Serial.printf("[grove] debug tap visitor at %d,%d\n", x, y);
+    if (!grove_view::tapPoint(what, 0, x, y)) { Serial.printf("[grove] debug tap %s: not shown\n", nm); return; }
+    Serial.printf("[grove] debug tap %s at %d,%d\n", nm, x, y);
     dbgTap(x, y);
     return;
   }
@@ -4284,9 +4351,9 @@ void loop() {
     }
     if (c == '*') { s_dbgShortKey = true; continue; }
     if (c == '@') { dbgStarTap(); continue; }   // tap the Grove's star bar (one target)
-    if (s_dbgGroveKey) {                  // '~' + a digit: tap the grove's ball / flower / pond / swing / treehouse; 8 / 9 star debug
+    if (s_dbgGroveKey) {                  // '~' + a digit: tap the grove's ball / flower / pond / swing / treehouse / pet / visitor / puddle; 8 / 9 star debug
       s_dbgGroveKey = false;
-      if ((c >= '0' && c <= '6') || c == '8' || c == '9') { dbgGroveTap(c - '0'); continue; }
+      if (c >= '0' && c <= '9') { dbgGroveTap(c - '0'); continue; }
     }
     if (c == '~') { s_dbgGroveKey = true; continue; }
     if (c == 'Z') powerApply(s_idle.skip(millis()));          // next idle stage now (Awake > Dozing > Dimmed; Dark in group 4)
@@ -4721,6 +4788,7 @@ void loop() {
 #endif
     eggTick(now);
     visitor_view::want(today::Scene::None);   // an egg has no surprise (a swap from a visitor day to an egg)
+    ui::setWeather(today::Weather::None);
     if (s_eggOn) {                      // (hatching leaves the egg screen this frame; the rest of loop runs next time)
       save::tick(now, pet);
       grove_save::tick(now);
@@ -4955,6 +5023,7 @@ void loop() {
   grove_view::showBall(home && !s_eggOn && !(play_.active && play_.kind == PLAY_KICK));   // the resting ball hides while the kick runs
   showOffTick(now, home); // a show-off trick in the Grove now and then (D11)
   visitorTick(now, home); // the day's visitor: shown or not, the pet's eyes on it, met and leaving (fresh-days-and-wardrobe D7)
+  ui::setWeather(weatherDue());   // the day's weather in the Grove (D7; change-only)
   save::tick(now, pet);   // persist on change, throttled (≤ once / 5 s)
 
   pet_view::tick(now, s_touchDown, s_tx, s_ty);   // rig: breathe, blink, eyes follow the finger

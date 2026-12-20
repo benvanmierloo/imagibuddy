@@ -23,6 +23,11 @@ void setHorizon(int y);                  // the sky / ground split (snow drifts 
 // and arms the day's greeting (once per date, tracked in RAM).
 void setDate(int month, int day);
 void rearm();                            // forget the greeted date (debug date cycling)
+// The date as setDate last gave it (the debug date override too): known at all, and in the snow season (snow
+// falling, the drifts: Dec-Jan and the second half of February). The wet day resolves to a snow day from these
+// (today::weatherOf); without a clock it is never snow.
+bool dateKnown();
+bool snowSeason();
 
 // Once per loop(), before lv_timer_handler(). `canGreet`: the screen is bright and
 // the picker is closed; the pending greeting fires on the first such call.

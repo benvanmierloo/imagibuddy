@@ -38,6 +38,12 @@ uint16_t sceneMask(uint8_t visitors);
 // Wet shows as a snow day only in the snow season with a known date (without a clock the season is unknown).
 bool wetLooksLikeSnow(bool seasonIsSnow, bool dateKnown);
 
+// The weather a scene shows (D4, D7; daily-surprises "Weather"): wet resolves to Rain or Snow (wetLooksLikeSnow),
+// wind is Wind, a visitor day (or none) has no weather. Not saved: resolved each time it is shown.
+enum class Weather : uint8_t { None, Rain, Snow, Wind };
+Weather weatherOf(Scene s, bool seasonIsSnow, bool dateKnown);
+const char* weatherName(Weather w);              // log name (ASCII): "none", "rain", "snow", "wind"
+
 // Ideas (D5). The values are saved (TodayRec::idea, the highlight): append only. 0 = none.
 enum class Idea : uint8_t {
   None      = 0,

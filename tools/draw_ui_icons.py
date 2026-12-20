@@ -419,6 +419,16 @@ def particles():
     im.alpha_composite(leaf)
     save(im, "p_leaf")
 
+    # the rain day's drop (fresh-days-and-wardrobe D7): a slim tear, darker rim so it reads on a light sky
+    im, d = canvas(12, 12)
+    poly(d, [(6, 0.8), (3.6, 7.0), (8.4, 7.0)], BLUE, None, 0)
+    circle(d, 6, 8.0, 2.7, BLUE)
+    d.line(S((6, 0.8), (3.5, 7.2)), fill=BLUE_D, width=int(0.6 * K))
+    d.line(S((6, 0.8), (8.5, 7.2)), fill=BLUE_D, width=int(0.6 * K))
+    d.arc(box(3.3, 5.3, 8.7, 10.7), 0, 180, fill=BLUE_D, width=int(0.6 * K))
+    d.ellipse(box(4.6, 6.6, 5.8, 8.6), fill=BLUE_L)
+    save(im, "p_drop")
+
 
 # ----------------------------------------------------------------- props
 def cake():

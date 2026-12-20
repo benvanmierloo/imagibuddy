@@ -5,6 +5,7 @@
 #include "species/registry.h"  // active-species descriptor (geometry accessors below)
 #include "render/draw.h"       // DrawCtx + primitives
 #include "core/text.h"         // tr(): NL/EN string table
+#include "core/today.h"        // today::Weather (setWeather)
 #include "ui/rect.h"           // Rect
 
 // The scene is an LVGL object tree (design D4), created ONCE at boot and only
@@ -55,6 +56,13 @@ void repaint();                      // invalidate the whole scene (phase change
 void setPhase(uint32_t now);         // breeze phase for grass/clouds/birds/critters
 void animateScenery();               // move movers / sway grass (LVGL redraws what changed); nothing unless the Grove is shown
 void setScenery(bool on);            // game mode hides clouds / birds / critters / grass / trees
+void setWind(bool on);               // the wind day (fresh-days-and-wardrobe D7): the grass sways twice as far; change-only
+// The day's weather (fresh-days-and-wardrobe D7; daily-surprises "Weather"), change-only, logs "[today] weather W":
+// rain = fx drops + the puddle, a snow day = flakes + the snow pile, wind = blown leaves + the grass x2, None = the
+// season's drift again. The drift replaces the season's (fx::setWeather), whose horizon props stay; pauseAmbient
+// still holds it indoors. main's gate (weatherTick) and the sim's --weather call it.
+void setWeather(today::Weather w);
+today::Weather weather();
 void setPoops(uint8_t count);        // the same count in every room's tile (D5)
 // The rooms hook (D6, main's onRoomChange): the scenery and the season's drifting particles run only while
 // the Grove is the room shown (ui.cpp keeps the flag and does not link rooms.cpp: the desktop sim builds ui.cpp).

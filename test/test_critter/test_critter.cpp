@@ -132,11 +132,26 @@ void test_it_leaves_by_the_nearest_edge_within_a_few_seconds(void) {
   }
 }
 
+// The wet day's puddle / snow pile at its default spot (D7): on the grass, clear of every keep-out and of every
+// visitor's lane.
+void test_the_puddle_spot_is_clear(void) {
+  const int x0 = PUDDLE_X - PUDDLE_HALF_W, x1 = PUDDLE_X + PUDDLE_HALF_W;
+  const int y0 = HZ + PUDDLE_DY - PUDDLE_UP, y1 = HZ + PUDDLE_DY + PUDDLE_DOWN;
+  TEST_ASSERT_TRUE(y0 > HZ && y1 < BAR_Y0 && x0 >= 0 && x1 <= 319);
+  for (const Box& b : KEEP_OUT) TEST_ASSERT_FALSE(x0 <= b.x1 && x1 >= b.x0 && y0 <= b.y1 && y1 >= b.y0);
+  for (int v = 1; v <= today::VISITOR_COUNT; v++) {
+    int bx0, by0, bx1, by1;
+    bounds((Scene)v, HZ, bx0, by0, bx1, by1);
+    TEST_ASSERT_FALSE(x0 <= bx1 && x1 >= bx0 && y0 <= by1 && y1 >= by0);
+  }
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_sizes_are_about_32_px);
   RUN_TEST(test_ten_minutes_of_wandering_stay_clear);
   RUN_TEST(test_the_tap_move_stays_clear_and_ends_where_it_began);
   RUN_TEST(test_it_leaves_by_the_nearest_edge_within_a_few_seconds);
+  RUN_TEST(test_the_puddle_spot_is_clear);
   return UNITY_END();
 }

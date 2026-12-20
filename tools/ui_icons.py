@@ -65,6 +65,7 @@ ICONS = [
     # particles, 12 px
     ("p_heart", "p_heart", 12, 12), ("p_star", "p_star", 12, 12), ("p_spark", "p_spark", 12, 12),
     ("p_flake", "p_flake", 12, 12), ("p_petal", "p_petal", 12, 12), ("p_leaf", "p_leaf", 12, 12),
+    ("p_drop", "p_drop", 12, 12),   # fresh-days-and-wardrobe D7: the rain day
     # props
     ("cake", "cake", 40, 42), ("pumpkin", "pumpkin", 26, 22),
 ]

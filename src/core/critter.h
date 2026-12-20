@@ -28,6 +28,14 @@ static constexpr int TOP_Y1 = 33;            // the meters' touch strip (y 0-33)
 static constexpr int BAR_Y0 = 196;           // the action bar
 static constexpr int TAB_Y0 = 86, TAB_Y1 = 141, TAB_L_X1 = 31, TAB_R_X0 = 288;
 
+// The wet day's puddle / snow pile (D7; ui/grove draws it): its spot when a biome's GroveLayout leaves puddleX at
+// 0, right of the pet's box and just below the swing's feet, above the right-hand flowers: the centre at x 259,
+// hz + 10, its box x 240-278, y hz + 6 .. hz + 15. Clear of every keep-out below, the visitor's lanes, the pond,
+// the ball and the flowers (test_critter); only the fourth poop's box (x 251-276, y 171-192) overlaps it, and a
+// poop draws in front.
+static constexpr int PUDDLE_X = 259, PUDDLE_DY = 10;
+static constexpr int PUDDLE_HALF_W = 19, PUDDLE_UP = 4, PUDDLE_DOWN = 5;   // its box around the centre (inclusive)
+
 struct Pose {
   int16_t x, y;      // the box's top left, screen pixels
   uint8_t frame;     // 0 or 1: facing left / right (the side-view critters), wings open / up (the butterfly)
