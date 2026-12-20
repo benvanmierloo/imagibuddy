@@ -1,0 +1,199 @@
+[rig] head anchor: 1 x=160 y=42 halfW=37
+[power] awake
+[power] backlight 255
+[heap] probe: free=73336 largest8bit=22516 minfree=69820
+[rooms] scenery running, passes 5528, particles 6, cloud x 155
+[rooms] tile 0: 5 children, child 0 is 320x240, poop at index 1..4, 1 shown
+[rooms] tile 1: 5 children, child 0 is 320x240, poop at index 1..4, 1 shown
+[rooms] tile 3: 5 children, child 0 is 320x240, poop at index 1..4, 1 shown
+[rooms] tile 4: 5 children, child 0 is 320x240, poop at index 1..4, 1 shown
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 35 frames, 37.8 ms avg, 82.2 ms max (pet parts 6.1 avg, 25.4 max), free=73336 largest8bit=22516
+[rig] head anchor: 1 x=160 y=43 halfW=37
+[heap] minute: free=73336 largest8bit=22516 minfree=69820
+[rig] head anchor: 1 x=160 y=43 halfW=37
+[care] meal (f) H100 T0 F67 C85 poop1 weight11 w0.87 sick0 away0 cares0 zero63m sick0m night0 tucked0 missed0 at=home emo=excited
+[grove] meal: 15 stars already today, no star
+[save] write dragon last-seen 1797804214
+[grove] debug tap visitor at 35,172
+[rooms] synthetic tap at 35,172
+[grove] press visitor -1 at 35,172
+[today] visitor ladybug: its move at 20,162
+[grove] tap ladybug: eating, the ladybug only does its move
+[today] dragon meets the ladybug at 34,172: its move, hearts
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] dragon rig: 55 frames, 38.8 ms avg, 91.4 ms max (pet parts 6.8 avg, 18.5 max), free=73080 largest8bit=22516
+[rig] head anchor: 1 x=158 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[grove] drink: 15 stars already today, no star
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[grove] debug tap visitor at 25,172
+[rooms] synthetic tap at 25,172
+[grove] press visitor -1 at 25,172
+[today] visitor ladybug: its move at 11,162
+[grove] tap ladybug: eating, the ladybug only does its move
+[today] dragon meets the ladybug at 25,172: its move, hearts
+[battery] 4240 mV (±6) 100% Ok
+[rig] dragon rig: 67 frames, 28.1 ms avg, 87.1 ms max (pet parts 5.4 avg, 24.1 max), free=73000 largest8bit=22516
+[save] write dragon last-seen 1797804219
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] head anchor: 1 x=158 y=42 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 64 frames, 29.8 ms avg, 73.7 ms max (pet parts 5.5 avg, 20.8 max), free=73000 largest8bit=22516
+[grove] drink: 15 stars already today, no star
+[rig] head anchor: 1 x=160 y=35 halfW=37
+[grove] debug tap visitor at 20,172
+[rooms] synthetic tap at 20,172
+[grove] press visitor -1 at 20,172
+[today] visitor ladybug: its move at 7,162
+[grove] tap ladybug: eating, the ladybug only does its move
+[today] dragon meets the ladybug at 21,172: its move, hearts
+[rig] head anchor: 1 x=158 y=41 halfW=37
+[save] write dragon last-seen 1797804224
+[rig] head anchor: 1 x=158 y=42 halfW=37
+[rig] dragon rig: 59 frames, 33.5 ms avg, 85.3 ms max (pet parts 7.1 avg, 17.5 max), free=73000 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[grove] debug tap visitor at 28,172
+[rooms] synthetic tap at 28,172
+[grove] press visitor -1 at 28,172
+[grove] play: green (67), no star
+[wardrobe] practice 1 -> tiara 2 sweatband 17 nightcap 0 chef 4
+[today] visitor ladybug moment: from 14,162 to its spot 42,162 (twin on; pet x 47-176, head 112,39 half 37, body 56,101-168,190)
+[grove] visit ladybug start: reach -48 (pet box x 95-224), Fun 67 -> 92
+[care] change H99 T100 F92 C85 poop1 weight10 w0.85 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[rig] head anchor: 1 x=146 y=27 halfW=37
+[rig] head anchor: 1 x=134 y=41 halfW=37
+[rig] head anchor: 1 x=122 y=29 halfW=37
+[rig] head anchor: 1 x=110 y=41 halfW=37
+[grove] visit ladybug arrived: head at 110,40 (start 160,39)
+[rig] head anchor: 1 x=110 y=40 halfW=37
+[rig] dragon rig: 49 frames, 45.1 ms avg, 120.7 ms max (pet parts 10.7 avg, 37.1 max), free=72920 largest8bit=22516
+[rig] head anchor: 1 x=115 y=39 halfW=37
+[today] visitor ladybug: back on its wander at 17,162 (twin off)
+[rig] head anchor: 1 x=150 y=29 halfW=37
+[save] write dragon last-seen 1797804229
+[rig] visit ladybug: 37 frames, avg 84.4 ms/frame; 36 renders, render avg 69.5 ms, max 120.7 ms
+[rig]   renders (key:ms): 255:28 0:84 1:100 1:89 2:120 3:103 4:118 5:77 5:81 6:82 7:117 8:76 8:49 9:71 9:40 10:69 10:64 11:86 11:40 12:58 12:30 13:53 13:26 13:14 14:52 14:36 14:17 15:60 15:60 16:97 16:52 17:111 18:111 18:41 19:86 20:83
+[today] visitor ladybug moment over (done): already on its way back
+[grove] visit ladybug done: head at 160,39 (start 160,39)
+[bubble] dream 1
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 48 frames, 46.8 ms avg, 111.3 ms max (pet parts 11.0 avg, 39.4 max), free=72920 largest8bit=22516
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] dragon rig: 57 frames, 37.8 ms avg, 79.3 ms max (pet parts 6.7 avg, 17.8 max), free=72920 largest8bit=22516
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[save] write dragon last-seen 1797804234
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[grove] debug tap visitor at 41,172
+[rooms] synthetic tap at 41,172
+[grove] press visitor -1 at 41,172
+[grove] play: green (92), no star
+[wardrobe] practice 1 -> tiara 2 sweatband 18 nightcap 0 chef 4
+[today] visitor ladybug moment: from 27,162 to its spot 43,162 (twin on; pet x 48-175, head 114,39 half 37, body 57,101-167,190)
+[grove] visit ladybug start: reach -48 (pet box x 96-223), Fun 92 -> 100
+[rig] head anchor: 1 x=158 y=42 halfW=37
+[rig] dragon rig: 55 frames, 39.7 ms avg, 94.5 ms max (pet parts 9.5 avg, 28.3 max), free=72920 largest8bit=22516
+[grove] visit ladybug arrived: head at 111,40 (start 162,39)
+[rig] head anchor: 1 x=115 y=40 halfW=37
+[rooms] 2 -> 3
+[today] visitor ladybug: left the Grove mid-moment, twin off
+[rooms] scenery paused (room 3, particles 5)
+[actionbar] page 3
+[rig] visit ladybug: 13 frames, avg 104.9 ms/frame; 14 renders, render avg 79.4 ms, max 122.5 ms
+[rig]   renders (key:ms): 255:32 0:85 1:94 1:49 2:89 2:72 3:122 4:108 5:76 5:45 6:81 7:91 7:81 8:80
+[today] visitor ladybug moment over (cut short (room changed)): already on its way back
+[grove] visit ladybug cut short (room changed): head at 107,40 (start 162,39)
+[rooms] frame 1 147.5 ms
+[rooms] switch total 196 ms (scroll end at 0 ms), 1 frames, max 147.5 ms, mean 147.5 ms
+[grove] visit ladybug back on its spot: head at 160,40 (start 162,39)
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[save] write dragon last-seen 1797804239
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 16 frames, 59.5 ms avg, 148.6 ms max (pet parts 16.7 avg, 35.3 max), free=72920 largest8bit=22516
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rooms] 3 -> 2
+[rooms] scenery running (room 2, particles 0)
+[actionbar] page 2
+[rooms] frame 1 202.2 ms
+[rooms] switch total 215 ms (scroll end at 1 ms), 1 frames, max 202.2 ms, mean 202.2 ms
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=41 halfW=37
+[rig] idle tail_left
+[rig] dragon rig: 12 frames, 46.0 ms avg, 203.3 ms max (pet parts 10.5 avg, 32.2 max), free=72920 largest8bit=22516
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=162 y=41 halfW=37
+[rig] dragon rig: 68 frames, 27.5 ms avg, 77.6 ms max (pet parts 4.3 avg, 22.2 max), free=72920 largest8bit=22516
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[grove] debug tap visitor at 31,172
+[rooms] synthetic tap at 31,172
+[grove] press visitor -1 at 31,172
+[grove] play: green (100), no star
+[wardrobe] practice 1 -> tiara 2 sweatband 19 nightcap 0 chef 4
+[today] visitor ladybug moment: from 17,162 to its spot 43,162 (twin on; pet x 48-175, head 112,40 half 37, body 57,101-167,190)
+[grove] visit ladybug start: reach -48 (pet box x 96-223), Fun 100 -> 100
+[rig] head anchor: 1 x=146 y=27 halfW=37
+[battery] 4240 mV (±8) 100% Ok
+[rig] dragon rig: 56 frames, 38.6 ms avg, 125.6 ms max (pet parts 7.1 avg, 34.5 max), free=72920 largest8bit=22516
+[grove] visit ladybug arrived: head at 110,41 (start 160,40)
+[rig] head anchor: 1 x=107 y=41 halfW=37
+[rig] head anchor: 1 x=114 y=43 halfW=37
+[today] visitor ladybug: back on its wander at 19,162 (twin off)
+[rig] visit ladybug: 41 frames, avg 75.9 ms/frame; 41 renders, render avg 59.8 ms, max 125.6 ms
+[rig]   renders (key:ms): 255:46 0:90 1:93 1:30 2:83 2:69 3:125 4:101 5:70 5:69 6:77 7:77 7:67 8:85 8:39 9:60 9:34 10:66 10:43 11:64 11:69 12:97 12:44 13:58 13:29 14:51 14:24 14:22 15:49 15:17 15:38 16:83 16:54 17:87 17:40 18:82 18:30 19:74 19:25 20:45 20:24
+[today] visitor ladybug moment over (done): already on its way back
+[grove] visit ladybug done: head at 160,40 (start 160,40)
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 46 frames, 48.9 ms avg, 101.3 ms max (pet parts 12.2 avg, 26.7 max), free=72920 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[bubble] dream 2
+[bubble] cloud centre 218,63, right of the head
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] idle happy2
+[rig] dragon rig: 63 frames, 32.5 ms avg, 103.0 ms max (pet parts 5.5 avg, 21.8 max), free=72920 largest8bit=22516
+[rig] idle blink
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 63 frames, 33.4 ms avg, 79.6 ms max (pet parts 5.5 avg, 18.7 max), free=72920 largest8bit=22516
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 64 frames, 30.8 ms avg, 70.4 ms max (pet parts 4.9 avg, 18.5 max), free=72920 largest8bit=22516
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle happy
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 63 frames, 32.0 ms avg, 67.5 ms max (pet parts 5.3 avg, 18.1 max), free=72920 largest8bit=22516
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=41 halfW=37
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[rig] dragon rig: 63 frames, 32.7 ms avg, 66.4 ms max (pet parts 5.5 avg, 19.1 max), free=72920 largest8bit=22516
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] idle tail_left
+[rig] idle happy2
+[rig] idle happy3
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 61 frames, 34.1 ms avg, 91.4 ms max (pet parts 5.9 avg, 24.8 max), free=72920 largest8bit=22516
+[save] write dragon last-seen 1797804270
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37

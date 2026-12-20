@@ -3526,7 +3526,7 @@ static void visitEnded(uint32_t now, const char* why) {
   if (s_gv.visitor) {                              // the visitor's half ends first (D4): it rejoins its wander, then the twin hides
     const bool was = visitor_view::endMoment();    // (false: it is on its way back already, from 2250, or the Grove was left)
     Serial.printf("[today] visitor %s moment over (%s): %s\n", today::sceneName((uint8_t)s_gv.kind), why,
-                  was ? "rejoins its wander" : "already on its way back");
+                  was ? "rejoins its wander" : rooms::current() != rooms::GROVE ? "the twin went with the Grove" : "already on its way back");
   }
   s_gv.on = false;
   updateGiraffe(shownEmotion());

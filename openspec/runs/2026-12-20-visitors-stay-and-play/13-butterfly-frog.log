@@ -1,0 +1,155 @@
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[heap] probe: free=72636 largest8bit=21492 minfree=69052
+[rooms] scenery running, passes 10137, particles 5, cloud x 260
+[rooms] tile 0: 5 children, child 0 is 320x240, poop at index 1..4, 0 shown
+[rooms] tile 1: 5 children, child 0 is 320x240, poop at index 1..4, 0 shown
+[rooms] tile 3: 5 children, child 0 is 320x240, poop at index 1..4, 0 shown
+[rooms] tile 4: 5 children, child 0 is 320x240, poop at index 1..4, 0 shown
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle happy2
+[grove] debug tap visitor at 253,64
+[rooms] synthetic tap at 253,64
+[grove] press visitor -1 at 253,64
+[today] visitor butterfly met (first today)
+[today] dragon day=20807 scene=butterfly idea=memory flags=0x7 (met 1 done 1 told 1) recent=none/none/none prev=0x00@0 (visitor met)
+[grove] play: green (87), no star
+[today] visitor butterfly moment: from 238,50 to its spot 230,50 (twin on; pet x 142-271, head 209,39 half 37, body 151,101-263,190)
+[grove] visit butterfly start: reach +47 (pet box x 95-224), Fun 87 -> 100
+[care] change H99 T100 F100 C50 poop0 weight10 w0.85 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[save] write dragon last-seen 1797804472
+[rig] head anchor: 1 x=185 y=39 halfW=37
+[rig] head anchor: 1 x=197 y=29 halfW=37
+[rig] head anchor: 1 x=197 y=29 halfW=37
+[grove] visit butterfly arrived: head at 208,34 (start 162,39)
+[rig] head anchor: 1 x=208 y=34 halfW=37
+[rig] dragon rig: 51 frames, 41.5 ms avg, 122.6 ms max (pet parts 8.1 avg, 34.1 max), free=72488 largest8bit=21492
+[rig] head anchor: 1 x=209 y=36 halfW=37
+[today] visitor butterfly: back on its wander at 243,45 (twin off)
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] visit butterfly: 43 frames, avg 72.5 ms/frame; 42 renders, render avg 56.5 ms, max 122.6 ms
+[rig]   renders (key:ms): 255:28 0:97 1:108 2:101 3:122 3:70 4:98 5:77 5:56 5:38 6:67 6:92 6:48 7:53 7:62 7:39 7:15 8:57 8:41 8:12 9:54 9:50 9:30 10:39 10:21 10:32 11:48 11:32 11:25 12:56 12:33 13:51 13:31 14:108 14:40 15:78 15:43 16:81 16:40 17:80 18:52 18:49
+[today] visitor butterfly moment over (done): already on its way back
+[grove] visit butterfly done: head at 160,39 (start 162,39)
+[rig] dragon rig: 49 frames, 44.3 ms avg, 108.6 ms max (pet parts 10.5 avg, 33.5 max), free=72488 largest8bit=21492
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle happy2
+[rig] dragon rig: 66 frames, 30.1 ms avg, 73.5 ms max (pet parts 4.8 avg, 18.4 max), free=72488 largest8bit=21492
+[grove] debug tap visitor at 295,62
+[rooms] synthetic tap at 295,62
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[grove] press visitor -1 at 295,62
+[grove] play: green (100), no star
+[today] visitor butterfly moment: from 280,48 to its spot 227,50 (twin on; pet x 144-271, head 206,40 half 37, body 153,101-263,190)
+[grove] visit butterfly start: reach +48 (pet box x 96-223), Fun 100 -> 100
+[grove] visit butterfly arrived: head at 209,35 (start 158,40)
+[rig] head anchor: 1 x=212 y=35 halfW=37
+[rig] head anchor: 1 x=209 y=38 halfW=37
+[today] visitor butterfly: back on its wander at 285,43 (twin off)
+[rig] dragon rig: 42 frames, 56.6 ms avg, 116.2 ms max (pet parts 14.2 avg, 33.9 max), free=72488 largest8bit=21492
+[rig] visit butterfly: 41 frames, avg 76.0 ms/frame; 42 renders, render avg 58.2 ms, max 116.2 ms
+[rig]   renders (key:ms): 255:43 0:82 1:93 1:71 2:94 3:116 3:40 4:83 5:69 5:45 5:45 5:40 6:72 6:89 6:49 7:52 7:41 7:39 7:37 8:49 8:36 8:29 8:34 9:76 9:45 10:30 10:32 10:24 11:55 11:36 11:42 12:68 13:63 13:59 14:83 14:38 15:81 15:34 16:84 16:44 17:91 18:95
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[today] visitor butterfly moment over (done): already on its way back
+[grove] visit butterfly done: head at 160,40 (start 158,40)
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[bubble] dream 0
+[bubble] cloud centre 218,63, right of the head
+[rig] dragon rig: 58 frames, 35.8 ms avg, 95.2 ms max (pet parts 6.0 avg, 28.1 max), free=72488 largest8bit=21492
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] idle happy2
+[today] DEBUG: scene -> ladybug (not met)
+[today] dragon day=20807 scene=ladybug idea=memory flags=0x6 (met 0 done 1 told 1) recent=none/none/none prev=0x00@0 (debug scene)
+[today] DEBUG: scene -> snail (not met)
+[today] dragon day=20807 scene=snail idea=memory flags=0x6 (met 0 done 1 told 1) recent=none/none/none prev=0x00@0 (debug scene)
+[today] DEBUG: scene -> bird (not met)
+[today] dragon day=20807 scene=bird idea=memory flags=0x6 (met 0 done 1 told 1) recent=none/none/none prev=0x00@0 (debug scene)
+[today] DEBUG: scene -> hedgehog (not met) (not one of this world's visitors)
+[today] dragon day=20807 scene=hedgehog idea=memory flags=0x6 (met 0 done 1 told 1) recent=none/none/none prev=0x00@0 (debug scene)
+[today] DEBUG: scene -> frog (not met) (not one of this world's visitors)
+[today] dragon day=20807 scene=frog idea=memory flags=0x6 (met 0 done 1 told 1) recent=none/none/none prev=0x00@0 (debug scene)
+[rig] idle ears_up
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] idle ears_down
+[rig] idle happy2
+[care] +1h H84 T77 F87 C50 poop0 weight10 w0.85 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=happy
+[herd] +1h 4 duck H0 T0 F0 C0 poop4 sick1 away0 tucked0 missed0 grumpy0s at=home badge=medicine
+[herd] +1h 5 panda H0 T0 F0 C0 poop4 sick1 away0 tucked0 missed0 grumpy0s at=home badge=medicine
+[herd] +1h 6 dragon (active) H84 T77 F87 C50 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=none
+[save] write dragon last-seen 1797804487
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] dragon rig: 48 frames, 44.2 ms avg, 83.6 ms max (pet parts 8.6 avg, 19.8 max), free=72636 largest8bit=21492
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[battery] 4236 mV (±12) 100% Ok
+[grove] debug tap visitor at 21,169
+[rooms] synthetic tap at 21,169
+[grove] press visitor -1 at 21,169
+[today] visitor frog met (first today)
+[today] dragon day=20807 scene=frog idea=memory flags=0x7 (met 1 done 1 told 1) recent=none/none/none prev=0x00@0 (visitor met)
+[grove] play: green (87), no star
+[today] visitor frog moment: from 6,156 to its spot 41,156 (twin on; pet x 48-175, head 110,40 half 37, body 57,101-167,190)
+[grove] visit frog start: reach -48 (pet box x 96-223), Fun 87 -> 100
+[rig] head anchor: 1 x=134 y=42 halfW=37
+[grove] visit frog arrived: head at 110,41 (start 158,40)
+[rig] head anchor: 1 x=113 y=43 halfW=37
+[rig] dragon rig: 41 frames, 57.4 ms avg, 113.8 ms max (pet parts 15.2 avg, 30.8 max), free=72636 largest8bit=21492
+[rig] head anchor: 1 x=126 y=30 halfW=37
+[today] visitor frog: back on its wander at 12,150 (twin off)
+[save] write dragon last-seen 1797804492
+[rig] visit frog: 35 frames, avg 89.9 ms/frame; 36 renders, render avg 70.3 ms, max 115.3 ms
+[rig]   renders (key:ms): 255:43 0:89 1:101 1:73 2:86 3:113 4:96 4:38 5:54 5:70 6:74 6:71 7:93 7:52 8:60 8:51 8:37 9:70 9:71 10:71 10:65 10:69 11:66 11:68 12:62 13:57 14:68 14:39 15:115 15:43 16:100 17:96 17:43 18:84 19:73 19:51
+[today] visitor frog moment over (done): already on its way back
+[grove] visit frog done: head at 160,40 (start 158,40)
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] dragon rig: 55 frames, 37.3 ms avg, 115.3 ms max (pet parts 8.4 avg, 32.0 max), free=72636 largest8bit=21492
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] idle happy2
+[rig] idle tail_left
+[rig] idle happy2
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[care] +1h H69 T55 F88 C35 poop1 weight11 w0.85 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=happy
+[herd] +1h 4 duck H0 T0 F0 C0 poop4 sick1 away0 tucked0 missed0 grumpy0s at=home badge=medicine
+[herd] +1h 5 panda H0 T0 F0 C0 poop4 sick1 away0 tucked0 missed0 grumpy0s at=home badge=medicine
+[herd] +1h 6 dragon (active) H69 T55 F88 C35 poop1 sick0 away0 tucked0 missed0 grumpy0s at=home badge=clean
+[care] change H69 T55 F88 C35 poop1 weight11 w0.87 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=happy
+[rig] dragon rig: 60 frames, 33.5 ms avg, 75.9 ms max (pet parts 7.2 avg, 23.4 max), free=72636 largest8bit=21492
+[save] write dragon last-seen 1797804497
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[rig] head anchor: 1 x=158 y=39 halfW=37
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[grove] debug tap visitor at 29,169
+[rooms] synthetic tap at 29,169
+[grove] press visitor -1 at 29,169
+[grove] play: green (88), no star
+[today] visitor frog moment: from 14,156 to its spot 40,156 (twin on; pet x 47-176, head 110,40 half 37, body 56,101-168,190)
+[grove] visit frog start: reach -48 (pet box x 95-224), Fun 88 -> 100
+[care] change H69 T55 F100 C35 poop1 weight10 w0.85 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[grove] visit frog arrived: head at 111,41 (start 158,40)
+[rig] head anchor: 1 x=111 y=41 halfW=37
+[rig] dragon rig: 47 frames, 47.9 ms avg, 132.6 ms max (pet parts 10.4 avg, 33.3 max), free=72636 largest8bit=21492
+[rig] head anchor: 1 x=112 y=42 halfW=37
+[today] visitor frog: back on its wander at 14,156 (twin off)
+[rig] head anchor: 1 x=160 y=42 halfW=37
+[rig] visit frog: 37 frames, avg 84.2 ms/frame; 38 renders, render avg 65.8 ms, max 132.6 ms
+[rig]   renders (key:ms): 255:44 0:115 1:100 1:92 2:105 3:102 4:132 5:78 5:73 6:72 6:73 7:69 7:69 8:56 8:46 8:19 9:53 9:59 9:34 10:48 10:25 10:45 11:69 11:40 11:43 12:56 13:57 13:63 14:55 14:37 15:82 15:53 16:96 17:91 17:42 18:85 19:62 19:37
+[today] visitor frog moment over (done): already on its way back
+[grove] visit frog done: head at 160,41 (start 158,40)
+[bubble] wish clean
+[bubble] cloud centre 218,63, right of the head
+[save] write dragon last-seen 1797804502
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 43 frames, 53.8 ms avg, 116.7 ms max (pet parts 14.1 avg, 28.8 max), free=72636 largest8bit=21492
+[rig] head anchor: 1 x=162 y=38 halfW=37
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 58 frames, 36.6 ms avg, 68.1 ms max (pet parts 9.0 avg, 21.5 max), free=72636 largest8bit=21492
+[rig] idle blink
+[rig] idle happy2
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] head anchor: 1 x=158 y=39 

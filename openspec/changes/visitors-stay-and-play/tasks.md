@@ -26,7 +26,8 @@ NVS first (115200 baud), and each capture stays under ~15 min.
 ## 4. Device checks
 
 - [ ] 4.1 On the device (`-DDEBUG_KEYS`, each kind forced with `{`): tap each visitor with a finger, and each moment plays and ends with the visitor wandering again. Fun rises as for a quick play. The `[rig] visit <kind>` frame times are close to an unlock visit's. If the frog's leap looks jumpy, try 50 ms twin steps (design Risks) and note the frame times. Log it in the run folder.
-- [ ] 4.2 On the device: a tap while the pet is eating (only the move, the visitor stays). A room change mid-moment (it is cut short, the twin is hidden, the visitor wanders again in the Grove). A tap during an unlock visit (only the move). Log it in the run folder.
+  - Note (2026-12-20): every logged part passes on the board with synthetic `~6` taps (logs 09-13, `device-checks.md` 4.1): all six kinds play the moment and wander on, Fun +25 as a quick play. Frame times: snail, bird, hedgehog, butterfly within ~5-14 ms/frame of the pond visit (62 ms); ladybug ~83 and frog ~88 ms/frame, still under the twin's 100 ms step, so the steps stay at 100 ms (50 ms would only add load). Open, with 4.3: a real finger tap, and whether the frog's leap looks jumpy.
+- [x] 4.2 On the device: a tap while the pet is eating (only the move, the visitor stays). A room change mid-moment (it is cut short, the twin is hidden, the visitor wanders again in the Grove). A tap during an unlock visit (only the move). Log it in the run folder.
 - [ ] 4.3 The maintainer and the child try it in the Grove. Note their reactions in the run folder.
 
 ## Workflow follow-up

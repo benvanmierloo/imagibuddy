@@ -1,0 +1,78 @@
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[heap] probe: free=72628 largest8bit=21492 minfree=69052
+[rooms] scenery paused, passes 9523, particles 0, cloud x 137
+[rooms] tile 0: 5 children, child 0 is 320x240, poop at index 1..4, 4 shown
+[rooms] tile 1: 5 children, child 0 is 320x240, poop at index 1..4, 4 shown
+[rooms] tile 3: 5 children, child 0 is 320x240, poop at index 1..4, 4 shown
+[rooms] tile 4: 5 children, child 0 is 320x240, poop at index 1..4, 4 shown
+[rig] head anchor: 1 x=162 y=40 halfW=37
+[rig] dragon rig: 76 frames, 11.1 ms avg, 47.2 ms max (pet parts 4.0 avg, 16.0 max), free=72628 largest8bit=21492
+[rooms] 1 -> 2
+[rooms] scenery running (room 2, particles 0)
+[actionbar] page 2
+[rooms] frame 1 216.4 ms
+[rooms] switch total 231 ms (scroll end at 1 ms), 1 frames, max 216.4 ms, mean 216.4 ms
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[fx] bubble 205,33 110x28 tail left (head 160,39 half 37)
+[play] mode 1
+[rooms] nav off (mode 1, egg 0, presence 0)
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[fx] bubble 205,34 110x28 tail left (head 160,40 half 37)
+[play] DEBUG: scrub 4 s
+[fx] bubble 205,35 110x28 tail left (head 160,41 half 37)
+[Warn]	(469.309, +463449)	 lv_draw_sw_blend_image_to_rgb565: Not supported source color format 0x10 lv_draw_sw_blend_to_rgb565.c:492
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] dragon rig: 49 frames, 44.9 ms avg, 217.5 ms max (pet parts 9.6 avg, 37.7 max), free=72628 largest8bit=21492
+[fx] bubble 205,34 110x28 tail left (head 160,40 half 37)
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[grove] bath: 15 stars already today, no star
+[wardrobe] practice 0 -> tiara 3 sweatband 20 nightcap 0 chef 4
+[fx] bubble 2,33 146x28 tail right (head 160,39 half 37)
+[play] bath complete (poops 4)
+[play] mode 0
+[rooms] nav on (mode 0, egg 0, presence 0)
+[save] write dragon last-seen 1797804445
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[fx] bubble 2,34 146x28 tail right (head 158,40 half 37)
+[fx] bubble 2,31 146x28 tail right (head 158,37 half 37)
+[fx] bubble 2,32 146x28 tail right (head 158,38 half 37)
+[fx] bubble 2,34 146x28 tail right (head 158,40 half 37)
+[fx] bubble 2,34 146x28 tail right (head 159,40 half 37)
+[fx] bubble 2,34 146x28 tail right (head 160,40 half 37)
+[rig] dragon rig: 35 frames, 70.2 ms avg, 146.0 ms max (pet parts 15.6 avg, 41.2 max), free=72616 largest8bit=21492
+[fx] bubble 2,35 146x28 tail right (head 160,41 half 37)
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[fx] bubble 2,34 146x28 tail right (head 160,40 half 37)
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] dragon rig: 64 frames, 32.6 ms avg, 78.4 ms max (pet parts 6.4 avg, 17.5 max), free=72616 largest8bit=21492
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=39 halfW=37
+[rig] idle blink
+[rig] idle happy2
+[rig] dragon rig: 59 frames, 35.4 ms avg, 73.9 ms max (pet parts 7.0 avg, 21.1 max), free=72616 largest8bit=21492
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] head anchor: 1 x=158 y=41 halfW=37
+[heap] minute: free=72616 largest8bit=21492 minfree=69052
+[rig] head anchor: 1 x=158 y=40 halfW=37
+[rig] idle happy3
+[care] state H100 T100 F87 C50 poop0 weight11 w0.87 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=happy
+[daynight] clock known, 23:07:34 local, last sync 1797803978, last check 0
+[grove] dragon day=20807 stars=15 good=9 lvl=4 reveal=0 (starsDay 20807, credited 20806) (state)
+[grove] powered-on 21259 min, bar stars 6
+[play] dragon pts=29 books=41 tricks=0x7F
+[rig] dragon rig: 59 frames, 35.2 ms avg, 73.1 ms max (pet parts 7.4 avg, 18.1 max), free=72616 largest8bit=21492
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
+[rig] idle happy
+[rig] dragon rig: 62 frames, 33.5 ms avg, 68.2 ms max (pet parts 4.9 avg, 16.6 max), free=72616 largest8bit=21492
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] head anchor: 1 x=160 y=39 halfW=37
+[rig] idle happy
+[battery] 4231 mV (±6) 100% Ok
+[rig] head anchor: 1 x=160 y=40 halfW=37
+[rig] head anchor: 1 x=160 y=41 halfW=37
