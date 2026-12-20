@@ -1815,11 +1815,12 @@ static void wardrobeClosed() {
 // --- the room bars' state (grove-and-rooms D3): the status line, and the "not now" buttons ---
 // The old context button's four actions each have a room now: call-home in the Grove (away page),
 // medicine in the Bathroom, bedtime in the Bedroom, the snack in the Kitchen. Medicine is offered while
-// the pet is sick, bedtime in the night window before tuck-in; otherwise they are "not now" (pale).
+// the pet is sick, bedtime in the night window unless it is tucked in and asleep (a care action that wakes a
+// tucked-in pet offers bedtime again, to tuck it back in); otherwise they are "not now" (pale).
 // Called every frame; the widgets are touched only on a change.
 static void applyStatus() {
   actionbar::setAvailable(ui::BTN_MEDS, pet.sick());
-  actionbar::setAvailable(ui::BTN_BEDTIME, pet.night() && !pet.tucked());
+  actionbar::setAvailable(ui::BTN_BEDTIME, pet.night() && !(pet.tucked() && pet.nightSleeping()));
   actionbar::setAvailable(ui::BTN_WARDROBE, wardrobeAllowed());
   actionbar::setMarker(s_herd.othersNeedCare(pet.night()));   // the animals button's dot (every-animal-alive D9): another animal needs care
   static int statusShown = -1;
@@ -4198,7 +4199,7 @@ static void onLamp() {
   pet.tuckIn();
   if (pet.tucked()) careStar(grove::CARE_TUCK, 0, firstTuck); // a tuck-in: only at night (Pet::tuckIn)
   if (pet.tucked()) s_lightsOutPending = true;
-  if (pet.tucked() && !pet.state().missedBedtime) careNote(life::CareKind::TuckIn);   // within the bedtime hour
+  if (firstTuck && pet.tucked() && !pet.state().missedBedtime) careNote(life::CareKind::TuckIn);   // within the bedtime hour; a re-tuck after a night wake counts once
   logCare("tuck-in");
   setMode(Mode::Normal);                                      // closes bedtime ...
   bedtime::showSleeping(pet.tucked() && pet.nightSleeping(), stagePetBox());   // ... the blanket stays on the sleeping pet
@@ -4222,7 +4223,7 @@ static void onButton(lv_event_t* e) {
   if (s_pickerOpen) return;
   Serial.printf("[bar] press %d (page %d)\n", b, actionbar::page());
   // "Not now" (grove-and-rooms D3): a pale button only wiggles, and the pet says why with a picture (a sun:
-  // not bedtime yet; a moon: already tucked in; a heart: I feel fine). No bath end, nothing else.
+  // not bedtime yet; a moon: already tucked in and asleep; a heart: I feel fine). No bath end, nothing else.
   if (!actionbar::available((uint8_t)b)) {
     actionbar::nudge((uint8_t)b);
     if (b == ui::BTN_WARDROBE) { Serial.printf("[bar] %d not now (wardrobe)\n", b); return; }   // no picture: a pale wardrobe opens nothing
@@ -5303,7 +5304,7 @@ void loop() {
     if (s_touchDown) s_modeIdleAt = now;
     const uint32_t idleMax = s_mode == Mode::Bedtime ? play_tune::BED_IDLE_MS : play_tune::GAME_IDLE_MS;
     if (!home || s_eggOn || (int32_t)(now - s_modeIdleAt) >= (int32_t)idleMax ||   // wrap-safe: a mode entered mid-pass stamps after `now`
-        (s_mode == Mode::Bedtime && (!pet.night() || pet.tucked()))) {
+        (s_mode == Mode::Bedtime && (!pet.night() || (pet.tucked() && pet.nightSleeping())))) {
       Serial.printf("[play] mode %u ended (idle / left home / night over)\n", (unsigned)s_mode);
       setMode(Mode::Normal);
     } else if (s_mode == Mode::Bedtime) {

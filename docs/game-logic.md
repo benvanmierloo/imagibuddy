@@ -42,7 +42,7 @@ medicine when sick). Tapping the bubble or a meter goes to the room that helps.
 | Bath | Bathroom | scrub about 500 px: +40 Hygiene, all poop gone | |
 | Medicine | Bathroom | cures sickness | not sick (button is pale) |
 | Book | Bedroom | reading; counted books teach tricks | |
-| Bedtime | Bedroom | blanket on, lamp off: asleep, lights out | outside the night window (pale) |
+| Bedtime | Bedroom | blanket on, lamp off: asleep, lights out | outside the night window, or tucked in and asleep (pale) |
 | Wardrobe | Bedroom | choose what the pet wears (see Wardrobe) | no piece yet, asleep, away or at school (pale) |
 | Play | Games corner, Grove | +25 Fun, −1 weight | |
 | Cuddle | anywhere | rub the pet: +3 Fun per 60 px of rubbing | |
@@ -96,7 +96,7 @@ Thirst and Fun at 0 never make it sick. Spec: [care-rules](../openspec/specs/car
 | Bedtime | the night window starts; the screen lights up with the bedtime button ready |
 | Bedtime (blanket and lamp) | asleep, lights out, dark a minute later |
 | Not tucked in within an hour of bedtime | a grumpy mood the next morning, for up to 30 min (mood only) |
-| A care action at night | awake for 5 minutes, then asleep again |
+| A care action at night | awake for 5 minutes, then asleep again; bedtime can tuck it back in at once |
 | Wake time | Hunger and Thirst drop to their morning values; the screen lights up |
 | School start (per weekday, default Mon–Fri 08:30–15:30) | the pet goes too: hidden, clock at ¼ |
 | HOME during school | every animal comes home for the rest of that day's school time |
