@@ -59,6 +59,9 @@ None.
   go/back hops.
 - `src/ui/visitor.{h,cpp}`: the moment, and a front twin image in the foreground layer for while it plays.
 - `tools/sim`: a flag for the moment, for look-check shots of each kind.
+- Added during apply: `src/rig/pet_rig.*` and `src/anim/pet_view.*` (`petBodyBox`, the body slot's box, so the
+  meeting spots follow the body of thin animals, not the pet box), and `src/ui.cpp` (`ui::roomChanged` hides the front
+  twin when the Grove is left).
 - `docs/game-logic.md` (the visitor paragraph) and `docs/architecture.md` (the visitor bullet in §12b).
 - No new save data: the `"today"` blob keeps its layout, and `FLAG_MET` keeps its meaning (met = tapped once
   today).

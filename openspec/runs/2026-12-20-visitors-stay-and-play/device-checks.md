@@ -328,3 +328,11 @@ the 200 B budget). Over the run the `[heap] minute` line reads 72516 to 73336
 - Whether the frog's leap looks jumpy at 100 ms steps (frames are 84 to 90 ms), and whether the twin sits in front of the
   pet and beside it right for each kind and species (the sim shots cover it; the board's log cannot).
 - That a wish bubble over a flying visitor taking the tap is acceptable, or the bubble should give way.
+
+## Ending
+
+The child's board got the gift build (`pio run -e gift -t upload`, no erase) of `59ae5a5`, so it now runs this change,
+not 1.1.0. Then her NVS was written back from `nvs-before-a.bin` (`write_flash 0x9000`, `--after no_reset`) and read
+again: the hash matched (`9c8dc4e9…`). A reset boot on the gift build was clean (one `rst:`, no crash) and loaded her
+own records: the dragon active with `scene=bird … (met 1 done 1 told 1)`, its wardrobe and 7 stars, the duck and panda
+as they were before the checks. The final boot log is kept with the backups, outside the repo.
