@@ -217,9 +217,10 @@ while the pet is asleep or busy (then it waits and comes back). Once a day, also
 hatch day.
 
 The morning's order: a growing-up party (at a touch), then a milestone party (at the next touch, once no banner
-shows), then the grove's "Je tuin groeit!" (at a touch), and the birthday or New Year greeting (it comes as soon as
-the screen is first bright that day). The dream comes last: it waits until all of these have played and their
-banners are gone, and then follows without another touch.
+shows), then the grove's "Je tuin groeit!" (at a touch, once the party has played and no banner shows), and the
+birthday or New Year greeting (it comes as soon as the screen is first bright that day). The dream comes last: it
+waits until all of these have played and their banners are gone, and then follows without another touch. While one
+of them still waits for a touch (the tap that wakes a dark screen starts no party), need wishes keep their turns.
 
 ## Today's idea
 

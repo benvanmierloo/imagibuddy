@@ -2831,7 +2831,8 @@ struct IdeaJoy {
   life::Piece piece = life::Piece::None;   // the newest piece this one brought (None = no present)
 };
 static IdeaJoy s_ideaJoy;
-static const uint32_t IDEA_JOY_WAIT_MS = 60000;   // a pet that stays busy or asleep this long: no show (the saves stand)
+static const uint32_t IDEA_JOY_WAIT_MS = 60000;   // a pet that stays busy or asleep this long: no dance (the saves stand;
+                                                  // a present left becomes a care present: its banner and pop wait)
 
 // At each care site that can make an idea come true (unlock visit, counted book, a game with >= 1 catch or
 // pair, a finished bath, a cuddle of >= 3 beats). On a match, once a day: FLAG_DONE (the day's highlight,
@@ -3012,9 +3013,13 @@ static void revealTick(uint32_t now, bool home) {
 #ifdef DEBUG_KEYS
   touch = touch || s_dbgTouchDown;
 #endif
-  // D6: a growing-up party and a milestone party play first (the milestone waits a touch for the party's banners)
-  if (!touch || s_dark || s_mode != Mode::Normal || !home || s_party.active || s_eggOn || s_pickerOpen || milestoneDue() || ideaJoyBusy() ||
-      namepad::isOpen() || activeLife().kind != (uint8_t)life::Kind::Hatched || petAsleep() || pet.stageNapping() ||
+  // D6: a growing-up party and a milestone party play first, also one still pending (the waking tap cannot start a
+  // party; the milestone waits a touch for the party's banners). The banner queue (3) must be empty: a dropped
+  // reveal banner would be lost with the flag already cleared. All level-triggered: the next touch plays it.
+  const life::LifeRec& lr = activeLife();
+  if (!touch || s_dark || s_mode != Mode::Normal || !home || s_party.active || (life::named(lr) && life::partyPending(lr)) ||
+      fx::bannerBusy() || s_eggOn || s_pickerOpen || milestoneDue() || ideaJoyBusy() ||
+      namepad::isOpen() || lr.kind != (uint8_t)life::Kind::Hatched || petAsleep() || pet.stageNapping() ||
       eat.active || play_.active || cln.active || slp.active || !pet_view::visible())
     return;
   const grove::Unlock u = grove::newest(g.goodDays);
@@ -3245,6 +3250,8 @@ static void lifeBehaviourTick(uint32_t now, bool home) {
 // FLAG_TOLD is saved when the 5 s end (a pause first, e.g. a meal right away: it comes back at the next turn).
 static const uint32_t MORNING_DREAM_MS    = 5000;   // the dream shows this long
 static const uint32_t MORNING_DREAM_AFTER = 1000;   // ... and starts this long after the bubble before it hid
+static const uint32_t MORNING_DREAM_GRACE_MS = 3000;   // after a touch, the dream holds the wishes this long (bubbleTick)
+static uint32_t s_dreamTouchAt   = 0;               // the last pass with a finger down, the pet awake and home
 static int8_t   s_dreamTouchSlot = -1;              // the latch: the animal and grove day of the last touch with the
 static uint16_t s_dreamTouchDay  = 0;               // pet awake and home (RAM: after a restart, a touch again)
 static uint16_t s_dreamDay       = 0;               // the day the showing dream belongs to (FLAG_TOLD goes there)
@@ -3257,6 +3264,7 @@ static void dreamTouchTick(uint32_t now) {
   touch = touch || s_dbgTouchDown;
 #endif
   if (!touch || pet.presence() != Presence::Home || s_eggOn || petAsleep() || pet.stageNapping()) return;
+  s_dreamTouchAt = now;
   const int slot = activeSpeciesIndex();
   const uint16_t day = groveToday();   // (the waking tap can come before todayLook's roll-over: the day, not r.day)
   if (slot == s_dreamTouchSlot && day == s_dreamTouchDay) return;
@@ -3269,8 +3277,8 @@ static void dreamTouchTick(uint32_t now) {
 }
 
 // The dream is armed (D6): the active hatched, named animal, not on its hatch day (life day 1), the open day owes its
-// dream (today::dreamOwed) and the day's touch came. From then on it is the next bubble: no other bubble takes a
-// turn until it has been told (a wish waits behind it, also while a party or the reveal plays first).
+// dream (today::dreamOwed) and the day's touch came. From then on it is the next free bubble turn; while it holds
+// the other bubbles back, see bubbleTick.
 static bool morningDreamArmed() {
   const int slot = activeSpeciesIndex();
   if (slot < 0 || slot >= CARE_SLOTS || slot != s_dreamTouchSlot) return false;
@@ -3374,10 +3382,19 @@ static const void* bubbleTick(uint32_t now) {
   const Species& sp = activeSpecies();
   // The morning dream (D6) takes the next turn ahead of everything else, a moment after the bubble before it hid
   // (not the wish gap: it answers the morning's touch), in any mood, once nothing ahead of it is left; not on a dark
-  // screen or over a speech bubble (it would run unseen). While it is armed no other bubble starts.
+  // screen or over a speech bubble (it would run unseen).
+  // While it is armed it holds every other bubble back only while it is about to show: it is clear (nothing ahead of
+  // it), or something ahead of it is playing and ends by itself (banners, the idea's reaction; a party already
+  // pauses all bubbles), or a touch was just made (MORNING_DREAM_GRACE_MS: its party or reveal starts on that touch,
+  // later in the loop than this tick).
+  // Ahead of it and waiting for another touch (a party pending after the waking tap, the milestone's touch, a
+  // reveal the touch could not start), it holds nothing: the wishes take their usual turns (a wish at least every
+  // 16 s) and the dream takes the next free turn once it is clear.
   const bool dreamArmed = !b.active && allowed && morningDreamArmed();
-  if (dreamArmed && !s_dark && !fx::speaking() && (int32_t)(now - b.next) >= -(int32_t)(WISH_GAP_MS - MORNING_DREAM_AFTER) &&
-      morningDreamClear()) {
+  const bool dreamClear = dreamArmed && morningDreamClear();
+  const bool joyPlays = ideaJoyBusy() && (s_ideaJoy.happy || !s_dimmed);   // a care present waits for an undimmed screen
+  const bool dreamHolds = dreamArmed && (dreamClear || fx::bannerBusy() || joyPlays || now - s_dreamTouchAt < MORNING_DREAM_GRACE_MS);
+  if (dreamClear && !s_dark && !fx::speaking() && (int32_t)(now - b.next) >= -(int32_t)(WISH_GAP_MS - MORNING_DREAM_AFTER)) {
     const today::TodayRec& r = today_save::rec(activeSpeciesIndex());
     const today::Dream d = today::dreamFor(r.prevHighlight, r.prevDay, r.day);
     s_dreamDay = r.day;
@@ -3393,7 +3410,7 @@ static const void* bubbleTick(uint32_t now) {
       morningDreamTold(s_dreamDay, "dream (no picture)");
     }
   }
-  if (!b.active && allowed && !dreamArmed && (int32_t)(now - b.next) >= 0) {
+  if (!b.active && allowed && !dreamHolds && (int32_t)(now - b.next) >= 0) {
     const bool dreamTurn = (int32_t)(now - b.next) >= (int32_t)(DREAM_GAP_MS - WISH_GAP_MS);
     if (lowBatt && (w != Wish::None ? b.wishRun >= 2 : dreamTurn)) {
       b.active = true; b.start = now; b.what = Wish::None; b.plug = true; b.wishRun = 0; b.idea = 0; b.morning = 0;
@@ -3759,13 +3776,18 @@ static void ideaJoyTick(uint32_t now, bool home) {
                        !s_party.active && !fx::bannerBusy() &&
                        (j.happy || (!s_dark && !s_dimmed));   // a care present waits for a lit screen (it may wait hours)
     if (!ready) {
-      // A care present waits as long as it takes (a tuck-in earns the nightcap, so its present shows in the
-      // morning): it has no dance that would look odd later. Every wait above ends by itself, and nothing in it
-      // waits for ideaJoyBusy(). A swap or a restart drops the show, never the piece.
+      // A care present (also an idea's present whose dance timed out) waits as long as it takes (a tuck-in earns
+      // the nightcap, so its present shows in the morning): it has no dance that would look odd later. Every wait
+      // above ends by itself, and nothing in it waits for ideaJoyBusy(). A swap or a restart drops the show, never
+      // the piece.
       if (!j.happy) return;
       if (now - j.since >= IDEA_JOY_WAIT_MS) {
+        if (j.piece != life::Piece::None) {      // a present still comes: no dance, but its banner and pop, as a care present
+          Serial.println("[today] idea reaction dropped (the pet stayed busy), its present waits");
+          j.happy = false;
+          return;
+        }
         Serial.println("[today] idea reaction dropped (the pet stayed busy)");
-        if (j.piece != life::Piece::None) gift::wear(activeWornPiece(), now, false);   // the saved piece is on, without its show
         j = IdeaJoy();
       }
       return;
@@ -4547,7 +4569,7 @@ void loop() {
     else if (c == '0') frame_prof::toggle();   // frame profiler: where the refresh time goes (every 3 s)
     else if (c == '9') frame_prof::dump();     // the object tree, for mapping the profiler's #indices
     else if (c == '6') frame_prof::probe();    // calibration: extra invalidated areas every loop
-    else if (c == '7' && life::partyPending(activeLife()) && !s_party.active) startParty(now);   // the growing-up party without a touch
+    else if (c == '7' && life::partyPending(activeLife()) && !s_party.active && !fx::bannerBusy()) startParty(now);   // the growing-up party without a touch
     else if (c == '7' && milestoneDue() && !s_party.active && !fx::bannerBusy()) startMilestoneParty(now, milestoneDue());   // ... else a milestone party
     else if (c == '8' && namepad::isOpen()) onNamed(activeSpecies().displayName);   // accept the keypad's default name
     else if (c == 'v' && homeNow && !s_eggOn && !pet.nightSleeping() && s_mode == Mode::Normal && !s_pickerOpen && !namepad::isOpen()) setMode(Mode::Catch);   // catch round; a synthetic finger sweeps it
@@ -5189,8 +5211,9 @@ void loop() {
     tickParty(now);
   } else if (s_mode == Mode::Normal && home && s_touchDown && life::named(activeLife()) && !ideaJoyBusy() && !slp.active && !pet.napping() &&
              !pet.nightSleeping() && !eat.active && !play_.active && !cln.active && pet_view::visible()) {
-    // A growing-up party first; a milestone (D3) only after it, once its banners have gone (a touch later).
-    if (life::partyPending(activeLife())) startParty(now);
+    // A growing-up party first; a milestone (D3) only after it, once its banners have gone (a touch later). Both
+    // wait for an empty banner queue (3 deep; a grown-up's party queues 2): a touch after the banners drain.
+    if (life::partyPending(activeLife())) { if (!fx::bannerBusy()) startParty(now); }
     else if (const uint8_t m = milestoneDue()) { if (!fx::bannerBusy()) startMilestoneParty(now, m); }
   }
   ideaJoyTick(now, home);  // today's idea came true: hearts, dance, banners (fresh-days-and-wardrobe D5)
@@ -5247,7 +5270,7 @@ void loop() {
   pet_view::debugStats(now);
   frame_prof::tick(now);
 #endif
-  decor::tick(now, !s_dimmed && !s_dark);    // the day's greeting banner: first time the screen is bright (picker is closed here)
+  decor::tick(now, !s_dimmed && !s_dark && s_mode != Mode::Wardrobe);   // the day's greeting banner: first time the screen is bright (picker is closed here; not over the wardrobe)
   fx::tick(now);                  // particles, bubble, banner (loop clock; no lv_anim)
   hud::tick(now);                 // the low-need hop
   actionbar::tick(now);           // a resting button's wiggle (loop clock; no lv_anim)
