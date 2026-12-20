@@ -3455,9 +3455,11 @@ static void cuddleTick(uint32_t now) {
 struct GroveVisit {
   bool on = false;
   bool puddle = false;        // the wet day's puddle / snow pile (fresh-days-and-wardrobe D7): the pond's splash visit there
+  bool visitor = false;       // the day's visitor (visitors-stay-and-play D2): the moment together, `kind`'s table
   grove::Unlock u = grove::UNLOCK_POND;
+  today::Scene kind = today::Scene::None;   // the visitor's kind (visitor only)
   int reach = 0;
-  uint32_t start = 0;
+  uint32_t start = 0;         // the tap's `now`: pet_view::visit's start, and the visitor's moment's (3.2) — one clock
   int homeX = 0, homeY = 0;   // the head anchor at the start (the end is logged against it)
   bool checkHome = false;     // cut short: log the head anchor on the next pass, once the rig placed it home
 };
@@ -3465,6 +3467,12 @@ static GroveVisit s_gv;
 
 static play::Visit visitKind(grove::Unlock u) {
   return u == grove::UNLOCK_SWING ? play::Visit::Swing : u == grove::UNLOCK_POND ? play::Visit::Pond : play::Visit::Treehouse;
+}
+// The day's visitor's table (D2): play::Visit Butterfly..Frog follow today::Scene's visitors 1..6.
+static_assert((int)play::Visit::Frog - (int)play::Visit::Butterfly == (int)today::Scene::Frog - (int)today::Scene::Butterfly,
+              "play::Visit's visitors follow today::Scene's");
+static play::Visit visitorVisit(today::Scene k) {
+  return (play::Visit)((int)play::Visit::Butterfly + (int)k - (int)today::Scene::Butterfly);
 }
 
 // Why the pet can't play in the Grove right now (nullptr = it can): at home and hatched, Normal mode, nothing
@@ -3498,9 +3506,10 @@ static void onBallTap(uint32_t now) {
   Serial.printf("[play] grove ball: kick (Fun %u -> %u, weight %u)\n", fun0, (unsigned)pet.fun(), (unsigned)pet.state().weight);
 }
 
-// The visit's log name: the unlock's visit, or the puddle / snow pile's.
+// The visit's log name: the unlock's visit, the puddle / snow pile's, or the visitor's kind.
 static const char* visitLogName() {
   if (s_gv.puddle) return grove_view::wet() == grove_view::Wet::Pile ? "snow pile" : "puddle";
+  if (s_gv.visitor) return play::visitName(visitorVisit(s_gv.kind));
   return play::visitName(visitKind(s_gv.u));
 }
 
@@ -3511,7 +3520,10 @@ static void visitLog(const char* what) {
 }
 
 // A visit is over or was cut short: the pet is on its spot again; the emotion floor and the idle rotation resume.
+// Every end goes through here (done, visitTick's cut-short, and the kick / play cancels, a pass later).
+// (s_gv.puddle / s_gv.visitor stay set: the "back on its spot" line still names the visit.)
 static void visitEnded(uint32_t now, const char* why) {
+  // 3.2 hook: if (s_gv.visitor) visitor_view::endMoment();   // the twin hides first, the visitor rejoins its wander
   s_gv.on = false;
   updateGiraffe(shownEmotion());
   engine.enterIdle(now);
@@ -3523,11 +3535,11 @@ static void visitEnded(uint32_t now, const char* why) {
 // is in the Grove whenever the pet is home and awake outside the night window (pet.night(): bedtime to wake time,
 // as the care rules; so a snail day still has its snail at 17:00 in December, after sunset), for the whole day,
 // however often it is tapped; ui/visitor moves it only with the Grove shown. A tap (grove_view's TAP_VISITOR,
-// hit-tested before the unlocks) plays its move, the pet looks at it with a few hearts (the eyes through pet_view, the
-// one pet writer), and the first tap of the day saves FLAG_MET (D1: "met" = tapped once today, whatever the pet is
-// doing). When the night window starts, or the day ends, while it is shown in the Grove, it does its move as a
-// goodbye and leaves by the nearest edge (D5), and does not come back that day. Meeting it changes no need, star
-// or level.
+// hit-tested before the unlocks) saves FLAG_MET on the day's first (D1: "met" = tapped once today, whatever the pet is
+// doing); then a free pet plays a moment with it (D2: the kind's grove visit, a quick play), else only its move plays
+// and the pet looks at it with a few hearts (the eyes through pet_view, the one pet writer). When the night window
+// starts, or the day ends, while it is shown in the Grove, it does its move as a goodbye and leaves by the nearest
+// edge (D5), and does not come back that day. Meeting it changes no need, star or level (a moment is a quick play).
 struct Meeting {              // the pet's eyes on the visitor after a tap
   bool pending = false;
   int8_t slot = -1;           // the animal it belongs to (a swap drops it)
@@ -3574,20 +3586,56 @@ static bool visitorOnScreen() {
   return rooms::current() == rooms::GROVE && visitor_view::centre(x, y);
 }
 
+// A tap on the visitor (D1, D2). First, whatever the pet is doing: the day's first tap saves FLAG_MET. Then, as
+// onPuddleTap: an awake, well, idle pet at home goes to it on the kind's grove visit (play::visitPose), counted as a
+// quick play exactly like an unlock visit (no idea: the visitor has no CareEvent); its hearts burst at the arrive cue
+// (visitArrived). Otherwise (grovePlayRefusal, or any visit already on) only its move plays, and the pet looks at it
+// with a few hearts. A tap during its own moment does nothing (the moment owns the visitor).
 static void onVisitorTap(uint32_t now) {
   const int slot = activeSpeciesIndex();
   const today::Scene k = visitorDue();
-  if (k == today::Scene::None || !visitor_view::tap(now)) {
+  int vx = 0, vy = 0;
+  if (k == today::Scene::None || visitor_view::leaving() || !visitor_view::centre(vx, vy)) {   // (tap()'s own test, without the move)
     Serial.printf("[today] visitor tap: %s\n", visitor_view::leaving() ? "it is saying goodbye" : "no visitor to meet now");
     return;
   }
+  const char* name = today::sceneName((uint8_t)k);
   today::TodayRec& r = today_save::rec(slot);
   if (!(r.flags & today::FLAG_MET)) {          // the first tap of the day: met (D1); later taps write nothing
     r.flags |= today::FLAG_MET;
     today_save::commit();
-    Serial.printf("[today] visitor %s met (first today)\n", today::sceneName((uint8_t)k));
+    Serial.printf("[today] visitor %s met (first today)\n", name);
     today_save::log(slot, "visitor met");
   }
+  if (s_gv.on && s_gv.visitor) {               // its moment is on: a second move would fight it (3.2's meet)
+    Serial.printf("[grove] tap %s: playing with it already\n", name);
+    return;
+  }
+  const char* why = pet_view::visiting() ? "on a visit" : grovePlayRefusal(true);
+  if (!why) {
+    const Rect pb = stagePetBox();
+    const int reach = play::visitReach(pb.x, pb.w, vx, SCR_W, play_tune::VISIT_REACH_MAX);
+    const unsigned fun0 = pet.fun();
+    careStar(grove::CARE_PLAY, (uint8_t)fun0);    // a quick play, as an unlock visit (D2, grove-and-rooms D11)
+    pet.play();
+    careNote(life::CareKind::Play);
+    updateGiraffe(shownEmotion());
+    if (pet_view::visit(visitorVisit(k), reach, now)) {
+      s_gv.on = true; s_gv.puddle = false; s_gv.visitor = true; s_gv.kind = k; s_gv.reach = reach; s_gv.start = now;
+      int hw = 0;
+      if (!petHeadAnchor(s_gv.homeX, s_gv.homeY, hw)) s_gv.homeX = s_gv.homeY = 0;
+      s_meet = Meeting();                       // visitTick owns the eyes now
+      // 3.2 hook: visitor_view::startMoment(k, anchor, s_gv.start) here, with the anchor from stagePetBox() + reach
+      // (ground critters), or petHeadAnchor() + reach (the ladybug: the head's near edge; the butterfly: above its
+      // far side); critter::Anchor (core/critter.h).
+      Serial.printf("[grove] visit %s start: reach %+d (pet box x %d-%d), Fun %u -> %u\n", name, reach, pb.x, pb.x + pb.w - 1, fun0,
+                    (unsigned)pet.fun());
+      return;
+    }
+    why = "the rig refused";
+  }
+  visitor_view::tap(now);                        // the pet can't come: only its move, the pet's eyes on it, hearts
+  Serial.printf("[grove] tap %s: %s, the %s only does its move\n", name, why, name);
   s_meet = Meeting();
   s_meet.pending = true;
   s_meet.slot = (int8_t)slot;
@@ -3595,9 +3643,8 @@ static void onVisitorTap(uint32_t now) {
   int hx = 160, hy = 90, hw = 0;
   headForFx(hx, hy, hw);
   fx::burst(fx::Particle::Heart, hx, hy, 4, 36);
-  int vx = 0, vy = 0;
   if (visitor_view::centre(vx, vy)) pet_view::lookAt(vx, vy, pet_view::LOOK_PROP);
-  Serial.printf("[today] %s meets the %s at %d,%d: its move, hearts\n", activeSpecies().name, today::sceneName((uint8_t)k), vx, vy);
+  Serial.printf("[today] %s meets the %s at %d,%d: its move, hearts\n", activeSpecies().name, name, vx, vy);
 }
 
 // The goodbye (D5): the visitor on screen does its move and leaves by the nearest edge, and is not shown again
@@ -3681,7 +3728,7 @@ static void onPuddleTap(uint32_t now) {
     careNote(life::CareKind::Play);
     updateGiraffe(shownEmotion());
     if (pet_view::visit(play::Visit::Pond, reach, now)) {
-      s_gv.on = true; s_gv.puddle = true; s_gv.reach = reach; s_gv.start = now;
+      s_gv.on = true; s_gv.puddle = true; s_gv.visitor = false; s_gv.reach = reach; s_gv.start = now;
       int hw = 0;
       if (!petHeadAnchor(s_gv.homeX, s_gv.homeY, hw)) s_gv.homeX = s_gv.homeY = 0;
       Serial.printf("[grove] visit %s start: reach %+d (pet box x %d-%d), Fun %u -> %u\n", name, reach, pb.x, pb.x + pb.w - 1, fun0,
@@ -3718,7 +3765,7 @@ static void onGroveTap(int what, int flower) {
     careNote(life::CareKind::Play);
     updateGiraffe(shownEmotion());                // a tic or idle look ends: the visit owns the pet
     if (pet_view::visit(visitKind(u), reach, now)) {
-      s_gv.on = true; s_gv.puddle = false; s_gv.u = u; s_gv.reach = reach; s_gv.start = now;
+      s_gv.on = true; s_gv.puddle = false; s_gv.visitor = false; s_gv.u = u; s_gv.reach = reach; s_gv.start = now;
       int hw = 0;
       if (!petHeadAnchor(s_gv.homeX, s_gv.homeY, hw)) s_gv.homeX = s_gv.homeY = 0;
       Serial.printf("[grove] visit %s start: reach %+d (pet box x %d-%d), Fun %u -> %u\n", play::visitName(visitKind(u)), reach,
@@ -3734,7 +3781,8 @@ static void onGroveTap(int what, int flower) {
 }
 
 // Once a pass (after the modal returns, before the pose writer): end a visit that is over, cut one short when
-// something needs the pet (it is back on its spot at once), and point the eyes at the unlock while it plays.
+// something needs the pet (it is back on its spot at once; a visitor's moment also when the night window starts or the
+// visitor is gone), and point the eyes at the unlock, puddle or visitor while it plays.
 static void visitTick(uint32_t now, bool home) {
   if (s_gv.checkHome) { s_gv.checkHome = false; visitLog("back on its spot"); }
   if (!s_gv.on) return;
@@ -3743,6 +3791,11 @@ static void visitTick(uint32_t now, bool home) {
                   : rooms::current() != rooms::GROVE ? "room changed" : eat.active ? "eating" : play_.active ? "a play started"
                   : cln.active ? "cleaning" : petAsleep() || pet.stageNapping() ? "asleep" : pet.sick() ? "sick"
                   : s_party.active ? "party" : !pet_view::visible() ? "hidden" : nullptr;
+  int vx = 0, vy = 0;
+  const bool visitorThere = s_gv.visitor && !visitor_view::leaving() && visitor_view::centre(vx, vy);
+  // A moment needs its visitor: the night window cuts it short first (this runs before visitorTick, so the goodbye
+  // finds the visitor free, D5); a new day, the '/' or '{' key, or a hide ends it too.
+  if (!why && s_gv.visitor) why = pet.night() ? "night" : !visitorThere ? "the visitor left" : nullptr;
   if (why) {
     pet_view::cancelVisit();
     char b[40];
@@ -3752,9 +3805,10 @@ static void visitTick(uint32_t now, bool home) {
     return;
   }
   const uint32_t t = now - s_gv.start;
+  if (t < 750 || t >= 2250) return;               // the play window: the eyes on what it plays with
+  if (s_gv.visitor) { pet_view::lookAt(vx, vy, pet_view::LOOK_PROP); return; }   // the visitor's middle, wherever it is
   int gx, gy;
-  if (t >= 750 && t < 2250 && grove_view::tapPoint(s_gv.puddle ? grove_view::TAP_PUDDLE : s_gv.u, -1, gx, gy))
-    pet_view::lookAt(gx, gy, pet_view::LOOK_PROP);
+  if (grove_view::tapPoint(s_gv.puddle ? grove_view::TAP_PUDDLE : s_gv.u, -1, gx, gy)) pet_view::lookAt(gx, gy, pet_view::LOOK_PROP);
 }
 
 // The visit's play started (its POSE_ARRIVE key): the unlock reacts in sync (the swing sways, the pond ripples
@@ -3767,6 +3821,13 @@ static void visitArrived(uint32_t now) {
     if (r.w) fx::burst(grove_view::wet() == grove_view::Wet::Pile ? fx::Particle::Flake : fx::Particle::Drop, r.x + r.w / 2, r.y + 2, 5,
                        30, fx::Motion::Rise);
     rewardFor(Reward::Play);
+    visitLog("arrived");
+    return;
+  }
+  if (s_gv.visitor) {                              // the moment together: the pet's hearts (in place of the play's stars:
+    int hx = 160, hy = 90, hw = 0;                 // the fx pool is 8, and the spec's moment is "with hearts")
+    headForFx(hx, hy, hw);
+    fx::burst(fx::Particle::Heart, hx, hy, 5, 40);
     visitLog("arrived");
     return;
   }

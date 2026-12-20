@@ -188,12 +188,14 @@ An egg or an unnamed pet has no surprise.
 It is there in the Grove all day, whenever the pet is home and awake, outside the night window (bedtime to wake time);
 not while the pet is away or at school, and a restart doesn't send it away. The butterfly flutters in the air to the
 right of the pet; the others crawl, hop, trot or leap in the grass to its left, between the screen edge and the
-treehouse's trunk. A tap on it, as often as you like: it does its move (a loop, a hop, a peek, a leap) and the pet
-looks at it with a few hearts. The first tap of the day counts as meeting it (for tomorrow's dream), and it stays.
-When bedtime comes while it is in the Grove, it does its move once more as a goodbye and leaves by the nearest edge,
-and it doesn't come back that day. Meeting it changes no need, star or level. Spec:
-[daily-surprises](../openspec/specs/daily-surprises/spec.md) (synced from the fresh-days-and-wardrobe change when it is
-archived).
+treehouse's trunk. Tap it as often as you like. When the pet is free (the rule for visiting the pond, swing or
+treehouse: awake, well, home and idle), it hops over and they play a moment together that fits the visitor, with
+hearts, then it hops back; that counts as a quick play, like an unlock visit. Otherwise the visitor only does its move
+(a loop, a hop, a peek, a leap) and the pet looks at it with a few hearts. The first tap of the day counts as meeting
+it (for tomorrow's dream), and it stays. When bedtime comes while it is in the Grove, it does its move once more as a
+goodbye and leaves by the nearest edge, and it doesn't come back that day. Meeting it changes no need, star or level on
+its own (only a moment together does, as a quick play). Spec: [daily-surprises](../openspec/specs/daily-surprises/spec.md)
+(synced from the fresh-days-and-wardrobe change when it is archived).
 
 **The weather.** On a weather day the Grove shows it all day, outside the night window (bedtime to wake time), and
 only in the Grove (no rain in the Kitchen):

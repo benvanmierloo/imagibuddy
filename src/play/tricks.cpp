@@ -208,13 +208,105 @@ const VKey TREE_V[] = {
     {1750, 4, 0, 0, -2, 0, G},
     {2000, 4, 0, 0, 0, 0, G},
     VISIT_BACK};
+
+// ---- the day's visitor (visitors-stay-and-play D2): the pet's half of the moment, one table per kind. The
+// visitor's half is core/critter::meet, on the same clock: it is at its spot by the arrive key (750 ms) and
+// plays its part in the play window (750..2250 ms), so the beats below are shared with it. Head and face
+// only (a whole-pet key redraws the pet's whole box), except the bird. look stays 0: main points the eyes
+// at the visitor while the moment plays. hdx is screen-space (not mirrored by the reach's sign): the
+// butterfly flies in on the right (the air lane), so +hdx is toward it.
+
+// Butterfly: the head tilts up toward it and turns to follow its loop round the head, then it settles by the
+// ear: a grin with two ear flicks.
+const VKey BUTTERFLY_V[] = {
+    VISIT_GO,
+    {750, 4, 0, 0, -4, 0, AR},                      // looks up at it
+    {1000, 4, 0, 3, -4, 0, 0},                      // the head turns toward it
+    {1250, 4, 0, -2, -4, 0, 0},                     // follows its loop round the head
+    {1500, 4, 0, 3, -3, 0, G},                      // it settles by the ear: a grin
+    {1700, 4, 0, 3, -2, 0, G | E},                  // ear flick
+    {1850, 4, 0, 3, -2, 0, G},
+    {2000, 4, 0, 2, -1, 0, G | E},                  // ear flick
+    {2150, 4, 0, 0, 0, 0, G},
+    VISIT_BACK};
+
+// Ladybug: a giggle at the tickle on its side. Quick head rocks (every 150 ms, like the wiggle's), a grin and
+// the eyes shut, the tail and an ear flicking in turn; the eyes open on a grin.
+const VKey LADYBUG_V[] = {
+    VISIT_GO,
+    {750, 4, 0, 0, 0, 0, G | AR},                   // it is here: a grin
+    {900, 4, 0, -4, 0, 0, G | S | T},
+    {1050, 4, 0, 4, 0, 0, G | S | E},
+    {1200, 4, 0, -4, 0, 0, G | S | T},
+    {1350, 4, 0, 4, 0, 0, G | S | E},
+    {1500, 4, 0, -4, 0, 0, G | S | T},
+    {1650, 4, 0, 4, 0, 0, G | S | E},
+    {1800, 4, 0, -3, 0, 0, G | S | T},
+    {1950, 4, 0, 3, 0, 0, G | S | E},
+    {2100, 4, 0, 0, 0, 0, G},                       // eyes open, still grinning
+    VISIT_BACK};
+
+// Snail: the race. Slow head bobs (3 px every 300 ms, a calm 600 ms nod) while the snail creeps ahead; at the
+// end it has won, and the pet looks up with a grin and its ears up.
+const VKey SNAIL_V[] = {
+    VISIT_GO,
+    {750, 4, 0, 0, 0, 0, AR},                       // ready, steady
+    {1050, 4, 0, 0, 3, 0, 0},                       // bob
+    {1350, 4, 0, 0, 0, 0, 0},
+    {1650, 4, 0, 0, 3, 0, 0},                       // bob
+    {1900, 4, 0, 0, -2, 0, G | E},                  // it won: head up, a grin, ears up
+    {2100, 4, 0, 0, 0, 0, G},
+    VISIT_BACK};
+
+// Bird: three small hops in place, 500 ms each (on the ground at 750, 1250, 1750, 2250; at the top, 6 px up,
+// at 1000, 1500 and 2000), in step with the bird's. The one table with whole-pet keys in the play window:
+// 6 more steps (the go hops' size, a little smaller), and the last landing is the back crouch's key at 2250.
+const VKey BIRD_V[] = {
+    VISIT_GO,
+    {750, 4, 0, 0, 2, 0, G | AR},                   // there, a little squash before hop 1
+    {1000, 4, -6, 0, -2, 0, G | E},                 // hop 1: at the top
+    {1250, 4, 0, 0, 2, 0, G},                       // land
+    {1500, 4, -6, 0, -2, 0, G | T},                 // hop 2
+    {1750, 4, 0, 0, 2, 0, G},
+    {2000, 4, -6, 0, -2, 0, G | E},                 // hop 3; lands on the back crouch (2250)
+    VISIT_BACK};
+
+// Hedgehog: peekaboo. The head leans down to look at the curled hedgehog ("O", a little closer); it pops out
+// at ~1500: head up, ears up, still "O"; then the grin, a tail flick and a settle. Head only.
+const VKey HEDGEHOG_V[] = {
+    VISIT_GO,
+    {750, 4, 0, 0, 4, 0, O | AR},                   // leans down to look
+    {1100, 4, 0, 0, 5, 0, O},                       // closer
+    {1500, 4, 0, 0, -4, 0, O | E},                  // boo! it pops out: head up, ears up
+    {1700, 4, 0, 0, -3, 0, G | E},                  // delighted
+    {1900, 4, 0, 0, -1, 0, G | T},
+    {2100, 4, 0, 0, 0, 0, G},
+    VISIT_BACK};
+
+// Frog: it leaps over the pet (750..1500) and back (1500..2250). The head ducks (hdy up to 6, the bow's
+// depth) under each leap, deepest at 1125 and 1875 (the middle of each arc), rises in between, and ends on a
+// grin with the ears up. Head only.
+const VKey FROG_V[] = {
+    VISIT_GO,
+    {750, 4, 0, 0, 0, 0, AR},                       // the frog takes off
+    {940, 4, 0, 0, 3, 0, 0},                        // ducking
+    {1125, 4, 0, 0, 6, 0, 0},                       // deepest: the frog is right overhead
+    {1310, 4, 0, 0, 3, 0, 0},                       // rising
+    {1500, 4, 0, 0, 0, 0, 0},                       // it landed on the far side; it leaps back
+    {1690, 4, 0, 0, 3, 0, 0},                       // ducking again
+    {1875, 4, 0, 0, 6, 0, 0},                       // deepest
+    {2060, 4, 0, 0, 3, 0, G},                       // rising, a grin
+    {2160, 4, 0, 0, -1, 0, G | E},                  // up, ears up
+    VISIT_BACK};
 #undef VISIT_GO
 #undef VISIT_BACK
 
 struct VisitDef { const VKey* keys; size_t count; const char* name; };
 template <size_t N>
 constexpr VisitDef vdef(const VKey (&k)[N], const char* name) { return {k, N, name}; }
-const VisitDef VISITS[] = {vdef(SWING_V, "swing"), vdef(POND_V, "pond"), vdef(TREE_V, "treehouse")};
+const VisitDef VISITS[] = {vdef(SWING_V, "swing"), vdef(POND_V, "pond"), vdef(TREE_V, "treehouse"),
+                           vdef(BUTTERFLY_V, "butterfly"), vdef(LADYBUG_V, "ladybug"), vdef(SNAIL_V, "snail"),
+                           vdef(BIRD_V, "bird"), vdef(HEDGEHOG_V, "hedgehog"), vdef(FROG_V, "frog")};
 static_assert(sizeof(VISITS) / sizeof(VISITS[0]) == VISIT_COUNT, "one VISITS row per Visit");
 
 const VisitDef* findVisit(Visit v) { return (int)v < VISIT_COUNT ? &VISITS[(int)v] : nullptr; }

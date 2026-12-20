@@ -67,10 +67,17 @@ bool pickTrick(uint8_t learned, uint32_t r, Trick& out);
 // toward the unlock in two whole-pixel hops (air, land), plays there with head, ear, tail and face keys
 // only (a whole-pet key redraws the pet's whole box), and hops back; the last key is identity, so the
 // pet ends exactly on its spot. The play starts with a POSE_ARRIVE key. look +1 = toward the unlock.
-enum class Visit : uint8_t { Swing = 0, Pond = 1, Treehouse = 2, Count };
+// The day's visitor (visitors-stay-and-play D2) uses the same machinery: its six kinds follow the order of
+// today::Visitor (Butterfly..Frog), each a table of the pet's half of the moment in the play window
+// (750..2250 ms): head and face keys only, except the bird's three small in-place hops (whole-pet dy keys).
+enum class Visit : uint8_t {
+  Swing = 0, Pond = 1, Treehouse = 2,
+  Butterfly = 3, Ladybug = 4, Snail = 5, Bird = 6, Hedgehog = 7, Frog = 8,
+  Count
+};
 constexpr int VISIT_COUNT = (int)Visit::Count;
 uint32_t visitDurationMs(Visit v);
-const char* visitName(Visit v);   // "swing", "pond", "treehouse"
+const char* visitName(Visit v);   // "swing", "pond", "treehouse", "butterfly", "ladybug", "snail", "bird", "hedgehog", "frog"
 // Pose at `t_ms` after the start, for a visit that goes `reach` px (negative = to the left). False once
 // over (out = identity).
 bool visitPose(Visit v, int reach, uint32_t t_ms, TrickPose& out);
