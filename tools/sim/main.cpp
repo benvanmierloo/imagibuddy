@@ -16,7 +16,7 @@
 //                 [--baby] [--away] [--night] [--blink 0|1|2] [--mouth 0|1]
 //                 [--frames N] [--toggle-at F] [--scale S] [--aa 0|1]
 //                 [--in-ram 0|1] [--picker-at F] [--swap-at F] [--bench]
-//                 [--play eat|snack|drink|kick|dream [--dream N]] [--wish food|drink|play|clean|meds|plug] [--idle POSE] [--trick flip|dance|wink|bow|peekaboo|wiggle|jump --trick-t MS] [--faces] [--picker-names]
+//                 [--play eat|snack|drink|kick|dream [--dream N]] [--wish food|drink|play|clean|meds|plug|idea:NAME] [--idle POSE] [--trick flip|dance|wink|bow|peekaboo|wiggle|jump --trick-t MS] [--faces] [--picker-names]
 //                 [--namepad [PREFILL] [--accents]]   (the naming keypad: empty, typed, or the accent pad)
 //                 [--needs H,T,F,C] [--name N] [--age A] [--badge B]      (top bar, candy-redesign)
 //                 [--rest feed|drink,STEP ...]   (a resting care button: greyed out, ring at STEP x 15 degrees; 24 = normal)
@@ -200,6 +200,7 @@ int main(int argc, char** argv) {
   int trick = -1;
   int dreamIdx = 0, wish = -1;                       // --dream N (Species::dreams index), --wish (a Wish)
   bool plug = false;                                 // --wish plug: the battery's plug in the same bubble
+  int idea = -1;                                     // --wish idea:NAME: today's idea (a today::Idea) with its mark
   const char *hudName = nullptr, *hudAge = nullptr, *hudBadge = nullptr, *sayText = nullptr, *banners[5];
   int eggWarmth = -1, stage = 0, giftBit = -1, piece = -1;
   int wardrobePage = -1, milestones = 0, ideas = 0;   // --wardrobe [PAGE] (0-based here), --milestones, --ideas
@@ -305,6 +306,10 @@ int main(int argc, char** argv) {
       wish = -1;
       for (int w = 0; w < 5; w++) if (!strcmp(v, WISHES[w])) wish = w + 1;
       if (!strcmp(v, "plug")) plug = true;   // not a Wish: the battery's own thought
+      else if (!strncmp(v, "idea:", 5)) {    // today's idea (fresh-days-and-wardrobe D5): idea:pond .. idea:cuddle
+        for (int i = 1; i <= today::IDEA_MAX; i++) if (!strcmp(v + 5, today::ideaName((uint8_t)i))) idea = i;
+        if (idea < 0) return usage(a);
+      }
       else if (wish < 0) return usage(a);
     }
     else if (!strcmp(a, "--needs")) { if (!(v = next()) || sscanf(v, "%d,%d,%d,%d", &nh[0], &nh[1], &nh[2], &nh[3]) != 4) return usage(a); }
@@ -412,6 +417,7 @@ int main(int argc, char** argv) {
   }
   if (wish > 0) app::playWish(0, (Wish)wish);
   if (plug) app::playPlug(0);
+  if (idea > 0) app::playIdea(0, (today::Idea)idea);
   if (idle) app::playIdle(idle);
   if (trick >= 0) app::playTrick(trick, s_fakeMs);
   if (faces) app::showFaces();

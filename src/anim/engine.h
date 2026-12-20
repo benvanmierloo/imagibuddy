@@ -3,6 +3,7 @@
 #include <lvgl.h>
 #include "../pet.h"               // Emotion
 #include "../species/species.h"   // AnimSpec / AnimSet (played from the active descriptor)
+#include "../core/today.h"        // today::Idea (the idea pictures)
 
 // --- Foreground animation state (owned by orchestration; the engine shows it) ---
 // Foreground effects are LVGL objects created AFTER the pet rig, so they sit in
@@ -21,10 +22,11 @@ static const int      EAT_BITES   = 3;
 struct EatAnim      { bool active = false; uint32_t start = 0; int kind = (int)Consume::Food; };
 struct SleepAnim    { bool active = false; uint32_t start = 0; };
 // The thought bubble (books-tricks-wishes D8): `what` is the wish it shows (None = daydream `dream`, or the
-// battery's plug when `plug`, battery-awareness D3). `next` is when the next wish may show; a daydream or a
-// plug waits a little longer. `wishRun` counts the wishes shown since the last plug (main.cpp).
+// battery's plug when `plug`, battery-awareness D3, or today's idea when `idea` != 0, fresh-days-and-wardrobe
+// D5). `next` is when the next wish may show; a daydream, an idea or a plug waits a little longer. `wishRun`
+// counts the wishes shown since the last plug (main.cpp).
 struct BubbleAnim   { bool active = false; uint32_t start = 0; uint32_t next = 8000; Wish what = Wish::None; int dream = 0;
-                      bool plug = false; uint8_t wishRun = 0; };
+                      bool plug = false; uint8_t wishRun = 0; uint8_t idea = 0; };
 
 namespace anim {
 // Create the foreground object pool (once, at boot) under `parent`, after the pet.
@@ -37,8 +39,10 @@ void showSleepZ(bool active, uint32_t sinceStart);        // rising Z's beside t
 // The thought bubble with any const image, centred; false if none (nothing shown). It keeps clear of the
 // arrow tabs (grove-and-rooms D7): beside the head on the right, flipped to the left (connector dots mirrored)
 // when the right side would reach the right tab. `tappable` (a wish, never a daydream) also shows the
-// bubble's touch target (buildThoughtTap); a hidden bubble hides it too.
-bool showThought(bool show, const void* img, bool tappable = false);
+// bubble's touch target (buildThoughtTap); a hidden bubble hides it too. `mark` (a const image, nullptr =
+// none) is a small picture in the cloud's top-right corner beside the main one: today's idea carries the
+// idea mark (ideaMark()).
+bool showThought(bool show, const void* img, bool tappable = false, const void* mark = nullptr);
 // The wish bubble's touch target (D7): one transparent clickable object over the cloud's body, built once
 // AFTER the pet hit object (same parent) so it sits above it and a wish tap never reaches the pet. A press
 // calls `cb`; showThought places it, shows it only for a wish, and hides it with the cloud.
@@ -50,6 +54,11 @@ bool thoughtCentre(int& x, int& y);                       // the shown cloud's c
 // A wish's picture (books-tricks-wishes D8/D9): the active species' own food (nullptr without food art:
 // no bubble for that wish), else a 40 px wish icon (glass, ball, soap, medicine). None -> nullptr.
 const void* wishPicture(Wish w);
+// Today's idea's picture (fresh-days-and-wardrobe D5): a 40 px idea icon (pond, swing, treehouse, book, Catch,
+// Memory, bathtub, hug; never a wish's picture), nullptr for None or an idea without one (main never picks an
+// idea without a picture). One table for the firmware and the simulator.
+const void* ideaPicture(today::Idea i);
+const void* ideaMark();                                   // the idea mark (a gold sparkle, 16 px)
 void showButterfly(bool active, uint32_t t, uint32_t period);
 void showBubbles(bool active, uint32_t t);
 void onSpeciesChanged();                                  // hide everything

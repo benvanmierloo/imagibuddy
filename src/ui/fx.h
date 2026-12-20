@@ -62,6 +62,9 @@ void banner(const char* text, Burst burst = Burst::None, uint16_t holdMs = 1700)
 // A banner is showing or waiting in the queue (fresh-days-and-wardrobe D3: the milestone party waits for it,
 // so the party, the milestone and the reveal never overflow the queue of 3).
 bool bannerBusy();
+// Banners showing or waiting (0..3). Today's idea (D5) queues its happy and present banners on an empty queue
+// and pops the present's piece on once the count drops to 1 (the happy banner has left).
+uint8_t bannerCount();
 
 // Once per loop(), before lv_timer_handler(). `now` is millis().
 void tick(uint32_t now);

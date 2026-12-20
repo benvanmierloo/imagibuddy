@@ -34,6 +34,15 @@ extern const lv_image_dsc_t icon_wish_soap;   /* 40x40 */
 extern const lv_image_dsc_t icon_wish_medicine;   /* 40x40 */
 extern const lv_image_dsc_t icon_wish_plug;   /* 40x40 */
 extern const lv_image_dsc_t icon_plug_big;   /* 64x64 */
+extern const lv_image_dsc_t icon_idea_pond;   /* 40x40 */
+extern const lv_image_dsc_t icon_idea_swing;   /* 40x40 */
+extern const lv_image_dsc_t icon_idea_treehouse;   /* 40x40 */
+extern const lv_image_dsc_t icon_idea_book;   /* 40x40 */
+extern const lv_image_dsc_t icon_idea_catch;   /* 40x40 */
+extern const lv_image_dsc_t icon_idea_memory;   /* 40x40 */
+extern const lv_image_dsc_t icon_idea_bathtub;   /* 40x40 */
+extern const lv_image_dsc_t icon_idea_hug;   /* 40x40 */
+extern const lv_image_dsc_t icon_idea_mark;   /* 16x16 */
 extern const lv_image_dsc_t icon_p_heart;   /* 12x12 */
 extern const lv_image_dsc_t icon_p_star;   /* 12x12 */
 extern const lv_image_dsc_t icon_p_spark;   /* 12x12 */

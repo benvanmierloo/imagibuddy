@@ -151,6 +151,32 @@ gift. Choosing changes no need, star or point. The wardrobe closes on its button
 when the pet falls asleep or leaves, and after 60 s without a touch; needs keep running while it is open. Spec:
 [wardrobe](../openspec/specs/wardrobe/spec.md) (synced from the fresh-days-and-wardrobe change when it is archived).
 
+## Today's idea
+
+Each hatched, named animal has one idea a day (a grove day, 03:00 to 03:00), picked when the day is first
+seen and kept through restarts. It is never the same as the previous idea:
+
+| Idea | Possible when | Comes true with | A tap on its bubble goes to |
+|---|---|---|---|
+| visit the pond, swing or treehouse | that unlock shows in the Grove | a visit to it | the Grove |
+| read a book | always | a counted book | the Bedroom |
+| play Catch / Memory | always | a game with at least one catch / pair | the Games corner |
+| have a bath | always | a finished bath | the Bathroom |
+| get a cuddle | always | a cuddle of at least 3 beats | (stays) |
+
+The idea shows in the thought bubble, with a small gold sparkle (the idea mark), in place of a daydream: when no
+need is below 40, the pet is happy, awake, home and not busy. A need wish and the low-battery plug always come
+first. Its pictures never look like a wish (a tub with a duck, not soap; a hug, not a heart). A tap on it only
+moves to the room; nothing starts there.
+
+When the idea comes true, the care works as usual, then the pet dances with hearts and the banner says
+"Mochi is zo blij!". This happens once a day; after that the bubble shows daydreams again. It gives no star,
+point or need, and an idea that doesn't happen is simply gone the next day. Every 7th idea that comes true
+brings the next idea piece (see Wardrobe): a second banner "Een cadeautje voor Mochi!" follows, and the piece
+pops on. After the sixth piece (42 ideas), ideas still bring the dance and banner, but no present. The count
+never goes down and survives power loss. Spec: [daily-surprises](../openspec/specs/daily-surprises/spec.md)
+(synced from the fresh-days-and-wardrobe change when it is archived).
+
 ## Tricks and games
 
 | Trigger | Result |

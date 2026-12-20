@@ -11,7 +11,9 @@ your own art at 4x size) and run `bun run icons` to regenerate src/ui/icons.{c,h
 Sizes (target px; the PNG here is 4x): actions + context + game/bubble pictures 20, particles 12,
 cake 40x42, pumpkin 26x22, plug 40 and 64. The four need icons (12 / 16 px) are made from the
 bowl / drop / ball / soap sources by ui_icons.py, and so are the four 40 px wish
-icons (books-tricks-wishes D9) from glass / ball / soap / medicine.
+icons (books-tricks-wishes D9) from glass / ball / soap / medicine. The idea pictures
+(fresh-days-and-wardrobe D5) are 20 px sources shown at 40 (idea_*, plus book / catch / memory),
+and the idea mark is 16 px.
 """
 import math
 import os
@@ -463,8 +465,133 @@ def hanger():
     save(im, "hanger")
 
 
+# ----------------------------------------------------------------- today's idea (fresh-days-and-wardrobe D5)
+# The idea pictures for the thought bubble: 20 px sources shown at 40 px (idea_*), the size of a wish
+# picture, so the idea mark fits in the cloud's corner beside them. None of them may look like a wish
+# (food, glass, ball, soap, medicine): the bath is a tub with a duck (no bubbles), the cuddle two friends
+# hugging (no heart). Book, Catch and Memory reuse their button sources.
+def idea_pond():
+    """A visit to the pond: a round pond in a grassy bank, a lily pad with a flower and two cattails."""
+    im, d = canvas(20, 20)
+    d.ellipse(box(0.6, 6.4, 19.4, 18.8), fill=GREEN, outline=GREEN_D, width=int(0.8 * K))     # the bank
+    d.ellipse(box(2.2, 8.0, 17.8, 17.4), fill=BLUE, outline=BLUE_D, width=int(0.8 * K))       # the water
+    d.arc(box(4.4, 10.6, 10.0, 14.6), 200, 320, fill=BLUE_L, width=int(0.8 * K))              # ripples
+    d.arc(box(5.8, 12.2, 8.6, 14.2), 200, 320, fill=BLUE_L, width=int(0.6 * K))
+    d.pieslice(box(10.4, 11.0, 16.4, 15.6), 20, 340, fill=GREEN, outline=GREEN_D, width=int(0.6 * K))   # lily pad
+    for a in range(0, 360, 72):                                                                # its pink flower
+        r = math.radians(a - 90)
+        circle(d, 13.0 + 1.1 * math.cos(r), 12.6 + 1.1 * math.sin(r), 0.95, PINK_L, PINK_D, 0.4)
+    circle(d, 13.0, 12.6, 0.6, SUN)
+    for x, top in ((3.6, 1.4), (5.4, 3.0)):                                                    # cattails
+        d.line(S((x, top + 2), (x + 0.3, 10.6)), fill=GREEN_D, width=int(0.7 * K))
+        d.rounded_rectangle(box(x - 0.75, top + 1.2, x + 0.75, top + 4.6), radius=0.7 * K, fill=BROWN, outline=BROWN_D,
+                            width=int(0.4 * K))
+    save(im, "idea_pond")
+
+
+def idea_swing():
+    """A visit to the swing: a pink seat on two ropes from a leafy branch."""
+    im, d = canvas(20, 20)
+    d.rounded_rectangle(box(1.4, 1.6, 18.6, 4.0), radius=1.1 * K, fill=BROWN, outline=BROWN_D, width=int(0.7 * K))  # branch
+    for cx, cy, r in ((2.4, 2.0, 2.3), (17.4, 1.8, 2.4), (15.0, 1.2, 1.6)):                                  # leaves
+        circle(d, cx, cy, r, GREEN, GREEN_D, 0.6)
+    for a, b in (((6.0, 3.6), (5.0, 14.4)), ((14.0, 3.6), (13.0, 14.4))):                                    # ropes
+        d.line(S(a, b), fill=BROWN_D, width=int(1.3 * K))
+        d.line(S(a, b), fill=(0xC9, 0xA8, 0x86, 255), width=int(0.6 * K))
+    seat = Image.new("RGBA", im.size, (0, 0, 0, 0))                                                          # seat, tilted
+    sd = ImageDraw.Draw(seat)
+    sd.rounded_rectangle(box(2.6, 13.4, 15.4, 16.2), radius=1.2 * K, fill=PINK, outline=PINK_D, width=int(0.8 * K))
+    sd.line(S((4.2, 14.2), (8.0, 14.2)), fill=(255, 255, 255, 190), width=int(0.6 * K))
+    im.alpha_composite(seat.rotate(6, resample=Image.BICUBIC, center=(9 * K, 14.8 * K)))
+    for x0, y0, x1, y1 in ((16.2, 10.8, 18.8, 11.8), (16.6, 13.4, 19.2, 13.8)):                              # swoosh
+        d.line(S((x0, y0), (x1, y1)), fill=BLUE_L, width=int(0.8 * K))
+    save(im, "idea_swing")
+
+
+def idea_treehouse():
+    """A visit to the treehouse: a little hut with a pink roof in a round tree, a ladder down."""
+    im, d = canvas(20, 20)
+    poly(d, [(8.6, 19.4), (11.4, 19.4), (11.0, 10.0), (9.0, 10.0)], BROWN, BROWN_D, 0.6)       # trunk
+    for cx, cy, r in ((5.0, 7.4, 4.2), (15.0, 7.4, 4.2), (10.0, 4.6, 4.6), (10.0, 9.6, 4.0)):  # crown
+        circle(d, cx, cy, r, GREEN_D)
+    for cx, cy, r in ((5.0, 7.4, 3.5), (15.0, 7.4, 3.5), (10.0, 4.6, 3.9), (10.0, 9.6, 3.3)):
+        circle(d, cx, cy, r, GREEN)
+    d.rectangle(box(6.2, 9.4, 13.8, 14.6), fill=(0xFF, 0xE6, 0xA8, 255), outline=BROWN, width=int(0.6 * K))   # hut
+    poly(d, [(10.0, 5.2), (4.8, 9.8), (15.2, 9.8)], PINK, PINK_D, 0.7)                         # roof
+    d.rectangle(box(7.6, 10.8, 10.0, 13.0), fill=BLUE_L, outline=BROWN, width=int(0.4 * K))    # window
+    d.rounded_rectangle(box(11.0, 11.0, 12.8, 14.6), radius=0.5 * K, fill=BROWN, outline=BROWN_D, width=int(0.3 * K))  # door
+    d.rectangle(box(5.4, 14.4, 14.6, 15.4), fill=BROWN, outline=BROWN_D, width=int(0.3 * K))   # floor
+    for x in (12.6, 14.6):                                                                     # ladder
+        d.line(S((x, 15.2), (x + 0.4, 19.4)), fill=BROWN_D, width=int(0.6 * K))
+    for y in (16.6, 18.2):
+        d.line(S((12.6, y), (15.0, y)), fill=BROWN_D, width=int(0.5 * K))
+    save(im, "idea_treehouse")
+
+
+def idea_bathtub():
+    """A bath: a clawfoot tub full of water with a yellow rubber duck (no soap bubbles: soap is the wish)."""
+    im, d = canvas(20, 20)
+    for x in (4.6, 15.4):                                                                      # gold feet
+        circle(d, x, 17.8, 1.4, SUN, SUN_D, 0.5)
+    d.chord(box(1.4, 3.6, 18.6, 18.0), 0, 180, fill=WHITE, outline=BLUE_D, width=int(0.8 * K))    # tub body
+    d.ellipse(box(1.0, 8.6, 19.0, 12.6), fill=(0x9A, 0xD8, 0xFF, 255), outline=BLUE_D, width=int(0.8 * K))  # water in the rim
+    d.arc(box(3.6, 9.8, 9.0, 11.8), 10, 170, fill=WHITE, width=int(0.5 * K))                   # a ripple
+    d.line(S((4.0, 13.6), (5.0, 15.6)), fill=BLUE_L, width=int(0.8 * K))                       # shine on the tub
+    circle(d, 12.6, 9.0, 3.0, SUN, SUN_D, 0.6)                                                 # duck body
+    poly(d, [(9.6, 8.2), (11.0, 6.8), (11.8, 8.6)], SUN, SUN_D, 0.5)                           # its tail
+    d.rectangle(box(9.4, 9.6, 16.0, 11.2), fill=(0x9A, 0xD8, 0xFF, 255))                       # floating: water in front
+    d.arc(box(1.0, 8.6, 19.0, 12.6), 0, 180, fill=BLUE_D, width=int(0.8 * K))
+    circle(d, 14.6, 5.4, 2.2, SUN, SUN_D, 0.6)                                                 # head
+    poly(d, [(16.4, 5.2), (18.4, 5.8), (16.4, 6.6)], ORANGE, ORANGE_D, 0.4)                    # beak
+    circle(d, 15.0, 4.8, 0.45, INK)                                                            # eye
+    d.arc(box(11.0, 7.6, 14.0, 10.0), 200, 340, fill=SUN_D, width=int(0.5 * K))               # wing
+    save(im, "idea_bathtub")
+
+
+def idea_hug():
+    """A cuddle: two round friends hugging cheek to cheek, eyes shut (no heart: a heart is a daydream)."""
+    im, d = canvas(20, 20)
+    LAV_L = (0xDC, 0xCC, 0xFC, 255)
+    LAV_D = (0x7A, 0x58, 0xC0, 255)
+    circle(d, 6.8, 11.2, 6.0, PINK_L, PINK_D, 0.8)                                             # left friend
+    d.ellipse(box(16.0, 11.6, 19.2, 14.2), fill=PINK_L, outline=PINK_D, width=int(0.6 * K))  # its hand behind the right one
+    circle(d, 13.2, 11.2, 6.0, LAV_L, LAV_D, 0.8)                                              # right friend
+    d.ellipse(box(16.6, 11.8, 19.2, 14.0), fill=PINK_L, outline=PINK_D, width=int(0.6 * K))  # the hand again, in front
+    arm = Image.new("RGBA", im.size, (0, 0, 0, 0))                                             # right friend's arm over the left
+    ad = ImageDraw.Draw(arm)
+    ad.rounded_rectangle(box(2.2, 13.8, 10.8, 16.4), radius=1.3 * K, fill=LAV_L, outline=LAV_D, width=int(0.6 * K))
+    im.alpha_composite(arm.rotate(-6, resample=Image.BICUBIC, center=(8 * K, 15.0 * K)))
+    for cx, cy in ((4.6, 9.6), (8.0, 9.2), (12.0, 9.2), (15.4, 9.6)):                          # closed happy eyes
+        d.arc(box(cx - 1.0, cy - 0.9, cx + 1.0, cy + 0.9), 200, 340, fill=INK, width=int(0.55 * K))
+    for cx, cy in ((3.4, 11.2), (16.6, 11.2)):                                                  # blush
+        d.ellipse(box(cx - 1.0, cy - 0.5, cx + 1.0, cy + 0.5), fill=(0xFF, 0x7A, 0xAE, 200))
+    d.arc(box(5.4, 10.2, 7.4, 11.8), 20, 160, fill=INK, width=int(0.5 * K))                   # smiles
+    d.arc(box(12.6, 10.2, 14.6, 11.8), 20, 160, fill=INK, width=int(0.5 * K))
+    save(im, "idea_hug")
+
+
+def idea_mark():
+    """The idea mark (16 px): a gold four-point sparkle with a small one, in the thought cloud's corner.
+    Dark gold edge so it reads on the white cloud (the pale p_spark would vanish there)."""
+    im, d = canvas(16, 16)
+
+    def star4(cx, cy, r, ri):
+        pts = []
+        for i in range(8):
+            a = -math.pi / 2 + i * math.pi / 4
+            rr = r if i % 2 == 0 else ri
+            pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+        return pts
+
+    poly(d, star4(9.4, 9.2, 6.4, 2.1), SUN, SUN_D, 0.9)
+    poly(d, star4(3.2, 3.4, 2.8, 1.0), SUN, SUN_D, 0.6)
+    d.ellipse(box(7.6, 7.0, 9.0, 8.4), fill=(255, 255, 255, 220))
+    save(im, "idea_mark")
+
+
 def main():
-    for f in (bowl, drop, ball, soap, glass, book, house, medicine, moon, gear, treat, catch, memory, sun, hanger, particles, cake, pumpkin):
+    for f in (bowl, drop, ball, soap, glass, book, house, medicine, moon, gear, treat, catch, memory, sun, hanger, particles, cake, pumpkin,
+              idea_pond, idea_swing, idea_treehouse, idea_bathtub, idea_hug, idea_mark):
         f()
     plug(40, "wish_plug")      # drawn at its own size (wish_* are 40 px; the others are the 20 px sources shown at 40)
     plug(64, "plug_big")

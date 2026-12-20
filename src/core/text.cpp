@@ -109,6 +109,8 @@ const Entry kText[] = {
   /* Milestone30  */ {"%s is 1 month old!", "%s is 1 maand!"},
   /* Milestone50  */ {"%s is 50 days old!", "%s is 50 dagen!"},
   /* Milestone100 */ {"%s is 100 days old!", "%s is 100 dagen!"},
+  /* IdeaHappy    */ {"%s is so happy!", "%s is zo blij!"},
+  /* IdeaPresent  */ {"A present for %s!", "Een cadeautje voor %s!"},
 };
 static_assert(sizeof(kText) / sizeof(kText[0]) == (unsigned)TextId::Count,
               "kText must have exactly one row per TextId");

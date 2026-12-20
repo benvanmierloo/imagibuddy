@@ -89,11 +89,13 @@ lv_obj_t* s_glass;     int s_glassFill = -1;
 // invalidates one small area instead of up to six (old + new per Z). Measured on
 // the board: the per-area redraw overhead of six areas cost ~20 ms a frame.
 lv_obj_t* s_zBox; int s_zX[SLEEP_ZS], s_zY[SLEEP_ZS], s_zSize[SLEEP_ZS] = {0};
-lv_obj_t* s_thought;   lv_obj_t* s_thoughtImg;
+lv_obj_t* s_thought;   lv_obj_t* s_thoughtImg;   lv_obj_t* s_thoughtMark;
 lv_obj_t* s_fly;       bool s_flyFlap = false;
 lv_obj_t* s_bub[BUBBLES]; int s_bubKind[BUBBLES] = {0};   // r (3/4) or -3 (pop sparkle)
 
 const void* s_thoughtSrc = nullptr;   // the picture the thought bubble shows (const image in flash)
+const void* s_markSrc = nullptr;      // its corner mark (nullptr = hidden)
+const int MARK_CX = 77, MARK_CY = 17; // the mark's centre in the cloud's box: top-right, inside the big lobe (r 34 at 56,35)
 
 // The cloud's shape (thoughtDraw): its lobes reach 52 px either side of the centre, 34 up and 42 down; the
 // connector dots lead 55 px out on the head's side. The box is 112 x 92 with the centre at (56, 35), so the
@@ -197,6 +199,8 @@ void buildForeground(lv_obj_t* parent) {
   draw::show(s_zBox, false);
   s_thought = draw::obj(parent, 0, 0, 112, 92, thoughtDraw);
   s_thoughtImg = lv_image_create(s_thought);   // placed from the picture's own size (showThought)
+  s_thoughtMark = lv_image_create(s_thought);  // the corner mark, in front of the picture (showThought)
+  draw::show(s_thoughtMark, false);
   draw::show(s_thought, false);
   s_fly = draw::obj(parent, 0, 0, 31, 20, flyDraw);  draw::show(s_fly, false);
   for (int i = 0; i < BUBBLES; i++) {
@@ -286,7 +290,7 @@ void showSleepZ(bool active, uint32_t sinceStart) {
 // The picture (a wish icon, the species' food or a daydream) draws straight from
 // flash (a const image), so the bubble allocates and decodes nothing. It is centred
 // on the cloud's middle from its own size: 40 px wishes and 64 px dreams alike.
-bool showThought(bool show, const void* img, bool tappable) {
+bool showThought(bool show, const void* img, bool tappable, const void* mark) {
   if (!show || !img) {   // hidden, or no art -> no bubble (and no touch target)
     draw::show(s_thought, false);
     placeThoughtTap(false);
@@ -298,6 +302,15 @@ bool showThought(bool show, const void* img, bool tappable) {
     setSrc(s_thoughtImg, s_thoughtSrc, img);
     const lv_image_header_t& h = static_cast<const lv_image_dsc_t*>(img)->header;
     moveTo(s_thoughtImg, 56 - (int)h.w / 2, 35 - (int)h.h / 2);
+  }
+  if (mark != s_markSrc) {
+    if (mark) {
+      lv_image_set_src(s_thoughtMark, mark);
+      const lv_image_header_t& h = static_cast<const lv_image_dsc_t*>(mark)->header;
+      moveTo(s_thoughtMark, MARK_CX - (int)h.w / 2, MARK_CY - (int)h.h / 2);
+    }
+    s_markSrc = mark;
+    draw::show(s_thoughtMark, mark != nullptr);
   }
   const SpeciesAnchors a = pet_view::anchors();   // up-right of the live head, clear of the tabs
   const bool wasLeft = s_thoughtLeft;
@@ -333,6 +346,23 @@ bool thoughtCentre(int& x, int& y) {
   return s_thoughtOn;
 }
 #endif
+
+const void* ideaPicture(today::Idea i) {
+  switch (i) {
+    case today::Idea::Pond:      return &icon_idea_pond;
+    case today::Idea::Swing:     return &icon_idea_swing;
+    case today::Idea::Treehouse: return &icon_idea_treehouse;
+    case today::Idea::Book:      return &icon_idea_book;
+    case today::Idea::Catch:     return &icon_idea_catch;
+    case today::Idea::Memory:    return &icon_idea_memory;
+    case today::Idea::Bath:      return &icon_idea_bathtub;   // a tub with a duck, never the soap wish
+    case today::Idea::Cuddle:    return &icon_idea_hug;       // two friends hugging, never a heart
+    case today::Idea::None:      break;
+  }
+  return nullptr;
+}
+
+const void* ideaMark() { return &icon_idea_mark; }
 
 const void* wishPicture(Wish w) {
   switch (w) {

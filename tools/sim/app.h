@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include "rig/pet_rig.h"
 #include "pet.h"   // Wish
+#include "core/today.h"   // today::Idea
 #include "core/life.h"   // Piece
 
 namespace app {
@@ -47,6 +48,7 @@ void playEat(uint32_t now_ms, int kind = 0);   // 0 the meal, 1 the snack, 2 the
 void playKick(uint32_t now_ms);
 void playDaydream(uint32_t now_ms, int index = 0);   // the real thought bubble with the species' daydream `index`
 void playWish(uint32_t now_ms, Wish w);             // the real thought bubble with the wish picture (main.cpp's)
+void playIdea(uint32_t now_ms, today::Idea i);     // the same bubble with today's idea and its idea mark (fresh-days-and-wardrobe D5)
 void playPlug(uint32_t now_ms);                     // the same bubble with the battery's plug (battery-awareness D3)
 // An idle look / tic by pose name (happy, happy2, happy3, blink, ears_up,
 // ears_down, tail_left); unknown names are ignored, like on the board.

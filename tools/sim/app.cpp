@@ -129,9 +129,10 @@ lv_obj_t* s_prop = nullptr;   // stand-in for the kick ball
 lv_obj_t* s_eatImg = nullptr;   // the meal / snack image (anim::showEat)
 lv_obj_t* s_glass = nullptr;    // the drink glass
 int s_eatKind = 0, s_glassFill = 100;   // 0 meal, 1 snack, 2 drink
-enum Anim { A_NONE, A_EAT, A_KICK, A_DREAM, A_WISH, A_PLUG };
+enum Anim { A_NONE, A_EAT, A_KICK, A_DREAM, A_WISH, A_PLUG, A_IDEA };
 int s_dreamIdx = 0;               // the daydream picture (Species::dreams index)
 Wish s_wish = Wish::None;         // the wish picture (A_WISH)
+today::Idea s_idea = today::Idea::None;   // today's idea (A_IDEA): its picture with the idea mark
 Anim s_anim = A_NONE;
 uint32_t s_animT0 = 0;
 lv_obj_t* s_sky = nullptr;
@@ -351,13 +352,15 @@ void tick(const RigInput& in0) {
     }
   }
   const void* thought = nullptr;
-  if ((s_anim == A_DREAM || s_anim == A_WISH || s_anim == A_PLUG) && live) {
+  const void* mark = nullptr;
+  if ((s_anim == A_DREAM || s_anim == A_WISH || s_anim == A_PLUG || s_anim == A_IDEA) && live) {
     if (t >= DREAM_MS) s_anim = A_NONE;
     else if (s_anim == A_PLUG) thought = &icon_wish_plug;   // as bubbleTick's plug (main.cpp)
+    else if (s_anim == A_IDEA) { thought = anim::ideaPicture(s_idea); mark = anim::ideaMark(); }   // as bubbleTick's idea
     else if (s_anim == A_WISH) thought = anim::wishPicture(s_wish);
     else if (activeSpecies().dreamN > 0) thought = activeSpecies().dreams[s_dreamIdx % activeSpecies().dreamN];
   }
-  anim::showThought(thought != nullptr, thought);
+  anim::showThought(thought != nullptr, thought, false, mark);
   int lx, ly;
   if (pet_view::simTakeLook(lx, ly) && !eating && !prop) { in.has_target = in.watch = true; in.tx = lx; in.ty = ly; }
   if (prop) {
@@ -794,6 +797,10 @@ void playDaydream(uint32_t now_ms, int index) {
 void playWish(uint32_t now_ms, Wish w) {
   s_anim = A_WISH; s_animT0 = now_ms; s_wish = w;
   printf("[sim] wish %d%s\n", (int)w, anim::wishPicture(w) ? "" : " (no picture: no bubble)");
+}
+void playIdea(uint32_t now_ms, today::Idea i) {
+  s_anim = A_IDEA; s_animT0 = now_ms; s_idea = i;
+  printf("[sim] idea %s%s\n", today::ideaName((uint8_t)i), anim::ideaPicture(i) ? "" : " (no picture: no bubble)");
 }
 void playPlug(uint32_t now_ms) {
   s_anim = A_PLUG; s_animT0 = now_ms;

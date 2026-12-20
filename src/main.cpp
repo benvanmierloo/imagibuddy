@@ -2699,10 +2699,12 @@ static void groveScore(const char* why) {
 // 03:00, the powered-on count without a clock, never steps back). The active animal's day is rolled over and
 // its scene and idea fixed the first time that day is seen: lit (a dark timer wake is nobody looking), hatched
 // and named (an egg or an unnamed pet has no surprise). Polled from loop() at most once a second, so boot, a
-// swap, the naming and the day change need no call sites of their own. Nothing shows it yet (stories 6-9).
+// swap, the naming and the day change need no call sites of their own. Today's idea shows in the thought
+// bubble (bubbleTick) and comes true at the care sites (todayNote); the visitor and the weather: stories 7-8.
 //
 // Which surprise pictures exist: a visitor or an idea without one is never picked (design Risks: the code
-// ships before the art). Stories 6 (ideas) and 7 (visitors) fill these in; index = Scene / Idea value - 1.
+// ships before the art). The idea pictures are anim::ideaPicture (one table with the simulator); story 7
+// fills in the visitors; index = Scene value - 1.
 static const lv_image_dsc_t* const VISITOR_ICON[today::VISITOR_COUNT] = {
   nullptr,  // butterfly
   nullptr,  // ladybug
@@ -2710,16 +2712,6 @@ static const lv_image_dsc_t* const VISITOR_ICON[today::VISITOR_COUNT] = {
   nullptr,  // bird
   nullptr,  // hedgehog
   nullptr,  // frog
-};
-static const lv_image_dsc_t* const IDEA_ICON[today::IDEA_MAX] = {
-  nullptr,         // pond
-  nullptr,         // swing
-  nullptr,         // treehouse
-  &icon_book,      // book
-  &icon_catch,     // Catch
-  &icon_memory,    // Memory
-  nullptr,         // bath (a bathtub, never the soap wish)
-  nullptr,         // cuddle (a hug, never a heart)
 };
 
 static uint8_t visitorIconMask() {
@@ -2730,8 +2722,16 @@ static uint8_t visitorIconMask() {
 
 static uint8_t ideaIconMask() {
   uint8_t m = 0;
-  for (int i = 0; i < today::IDEA_MAX; i++) if (IDEA_ICON[i]) m |= (uint8_t)(1u << i);
+  for (int i = 1; i <= today::IDEA_MAX; i++) if (anim::ideaPicture((today::Idea)i)) m |= today::ideaBit((today::Idea)i);
   return m;
+}
+
+// The ideas the active animal may have today (D5): what it can do now (a visit only once that unlock shows)
+// and has a picture. todayLook fixes the day's idea from it; the '(' debug key cycles through it.
+static uint8_t ideasAllowed(int slot) {
+  const uint16_t goodDays = grove_save::rec(slot).goodDays;
+  return today::ideaMask(grove::shows(grove::UNLOCK_POND, goodDays), grove::shows(grove::UNLOCK_SWING, goodDays),
+                         grove::shows(grove::UNLOCK_TREEHOUSE, goodDays)) & ideaIconMask();
 }
 
 static uint32_t s_todayNextAt = 0;
@@ -2750,11 +2750,8 @@ static void todayLook(uint32_t now, bool force) {
   today::TodayRec& r = today_save::rec(slot);
   const uint16_t day = groveToday();
   if (r.scene && day <= r.day) return;            // fixed, and the same open day
-  const uint16_t goodDays = grove_save::rec(slot).goodDays;
   const uint8_t visitors = today::ALL_VISITORS /* the biome's Biome::visitors: story 7 */ & visitorIconMask();
-  const uint8_t ideas = today::ideaMask(grove::shows(grove::UNLOCK_POND, goodDays),
-                                        grove::shows(grove::UNLOCK_SWING, goodDays),
-                                        grove::shows(grove::UNLOCK_TREEHOUSE, goodDays)) & ideaIconMask();
+  const uint8_t ideas = ideasAllowed(slot);
   const uint16_t before = r.day;
   if (!today::look(r, day, (uint8_t)slot, today::sceneMask(visitors), ideas)) return;
   today_save::commit();
@@ -2763,6 +2760,81 @@ static void todayLook(uint32_t now, bool force) {
   else snprintf(why, sizeof(why), "first look");   // a fresh record, or the open day not fixed yet
   today_save::log(slot, why);
 }
+
+// Today's idea while it may still show (D5, visual-feedback "Happy daydreams"): the active hatched, named
+// animal's fixed, open day (as todayLook's test; between a roll-over and the fix `idea` is yesterday's), not
+// done yet, and with a picture. None otherwise.
+static today::Idea ideaDue() {
+  const int slot = activeSpeciesIndex();
+  if (slot < 0 || slot >= CARE_SLOTS) return today::Idea::None;
+  const life::LifeRec& lr = activeLife();
+  if (lr.kind != (uint8_t)life::Kind::Hatched || !life::named(lr)) return today::Idea::None;
+  const today::TodayRec& r = today_save::rec(slot);
+  if (!r.scene || (r.flags & today::FLAG_DONE) || groveToday() > r.day) return today::Idea::None;
+  const today::Idea i = (today::Idea)r.idea;
+  return anim::ideaPicture(i) ? i : today::Idea::None;
+}
+
+// The room where an idea can happen (daily-surprises "Today's idea"): a visit in the Grove, a book in the
+// Bedroom, Catch and Memory in the Games corner, a bath in the Bathroom; -1 for a cuddle (it stays).
+static int ideaRoom(today::Idea i) {
+  switch (i) {
+    case today::Idea::Pond: case today::Idea::Swing: case today::Idea::Treehouse: return rooms::GROVE;
+    case today::Idea::Book:   return rooms::BEDROOM;
+    case today::Idea::Catch: case today::Idea::Memory: return rooms::GAMES;
+    case today::Idea::Bath:   return rooms::BATHROOM;
+    default:                  return -1;
+  }
+}
+
+// The idea came true (D5, daily-surprises "An idea comes true", "A present every 7 ideas"): the saves happen at
+// the care site, the reaction plays later from ideaJoyTick, once the care's own animation, trick and banners
+// are over (a visit owns the trick overlay, a game or a book ends in its banner and a trick, the bath in its
+// clean-up), so the dance never fights them and the banner queue (3) is empty when the two banners go in.
+struct IdeaJoy {
+  bool pending = false;
+  uint8_t phase = 0;                       // 0 = waiting for the pet; 1 = the happy banner shows, the present waits
+  int8_t slot = -1;                        // the animal it belongs to (a swap drops the show, not the saves)
+  uint32_t since = 0;
+  life::Piece piece = life::Piece::None;   // the idea piece this one brought (None = no present)
+};
+static IdeaJoy s_ideaJoy;
+static const uint32_t IDEA_JOY_WAIT_MS = 60000;   // a pet that stays busy or asleep this long: no show (the saves stand)
+
+// At each care site that can make an idea come true (unlock visit, counted book, a game with >= 1 catch or
+// pair, a finished bath, a cuddle of >= 3 beats). On a match, once a day: FLAG_DONE (the day's highlight,
+// highlightOf) saved, then ideasDone + 1 in the wardrobe, and when that brings an idea piece, `worn` = it,
+// saved. The care itself is untouched (no star, point or need).
+static void todayNote(today::CareEvent e) {
+  const int slot = activeSpeciesIndex();
+  if (slot < 0 || slot >= CARE_SLOTS || s_eggOn) return;
+  const life::LifeRec& lr = activeLife();
+  if (lr.kind != (uint8_t)life::Kind::Hatched || !life::named(lr)) return;
+  const uint32_t now = millis();
+  today::TodayRec& r = today_save::rec(slot);
+  if (!r.scene || groveToday() > r.day) todayLook(now, true);   // a day change the 1 s poll has not seen yet
+  if (!r.scene || (r.flags & today::FLAG_DONE) || !today::ideaMatches((today::Idea)r.idea, e)) return;
+  r.flags |= today::FLAG_DONE;
+  today_save::commit();
+  life::WardrobeRec& w = activeWardrobe();
+  const life::WardrobeRec before = w;
+  if (w.ideasDone < 0xFFFF) w.ideasDone++;
+  const life::Piece given = life::newestGiven(lr.gifts, lr.gifts, before, w);   // an idea piece every 7th
+  if (given != life::Piece::None) w.worn = (uint8_t)given;
+  wardrobe_save::commit();
+  Serial.printf("[today] %s idea %s came true: ideas %u%s\n", activeSpecies().name, today::ideaName(r.idea),
+                (unsigned)w.ideasDone, given != life::Piece::None ? ", a present" : "");
+  today_save::log(slot, "idea done");
+  wardrobe_save::log(slot, lr.gifts, "idea");
+  s_ideaJoy = IdeaJoy();
+  s_ideaJoy.pending = true;
+  s_ideaJoy.slot = (int8_t)slot;
+  s_ideaJoy.since = now;
+  s_ideaJoy.piece = given;
+}
+
+static bool ideaJoyBusy() { return s_ideaJoy.pending; }
+
 
 // The Grove's bar is on screen (page shown, bar visible, scene not covered).
 static bool groveBarShown() { return s_starsObj && !lv_obj_has_flag(s_starsObj, LV_OBJ_FLAG_HIDDEN) && !s_pickerOpen; }
@@ -2893,7 +2965,7 @@ static void revealTick(uint32_t now, bool home) {
   touch = touch || s_dbgTouchDown;
 #endif
   // D6: a growing-up party and a milestone party play first (the milestone waits a touch for the party's banners)
-  if (!touch || s_dark || s_mode != Mode::Normal || !home || s_party.active || s_eggOn || s_pickerOpen || milestoneDue() ||
+  if (!touch || s_dark || s_mode != Mode::Normal || !home || s_party.active || s_eggOn || s_pickerOpen || milestoneDue() || ideaJoyBusy() ||
       namepad::isOpen() || activeLife().kind != (uint8_t)life::Kind::Hatched || petAsleep() || pet.stageNapping() ||
       eat.active || play_.active || cln.active || slp.active || !pet_view::visible())
     return;
@@ -3006,6 +3078,7 @@ static void finishRead(uint32_t now) {
   int hx, hy, hw;
   if (headForFx(hx, hy, hw)) fx::burst(fx::Particle::Spark, hx, hy, 6, 50);
   Serial.printf("[play] %s book n=%u tricks=%u\n", activeSpecies().name, (unsigned)r.books, (unsigned)r.tricks);
+  todayNote(today::CareEvent::BookCounted);       // today's idea (D5): its reaction waits for the trick below
   if (s_freshTricks) announceTricks(now);
 }
 
@@ -3015,6 +3088,7 @@ static void creditCuddleSession() {
     const play_save::Rec& r = addPlayPoint();
     announceTricks(millis());
     Serial.printf("[play] %s cuddle x%d -> pts=%u tricks=%u\n", activeSpecies().name, s_cdBeats, (unsigned)r.points, (unsigned)r.tricks);
+    todayNote(today::CareEvent::Cuddle);          // a cuddle of >= 3 beats (D5)
   }
   s_cdSession = false;
   s_cdBeats = 0;
@@ -3116,8 +3190,9 @@ static void lifeBehaviourTick(uint32_t now, bool home) {
 
 static const char* const WISH_NAME[] = {"none", "food", "drink", "play", "clean", "medicine"};   // indexed by Wish
 
-// Once per frame (D8): a wish first (3.8 s on, the next wish 12 s after it hides), else while Happy the
-// next daydream (the next one 20 s after). Only on the plain home screen with a hatched, awake pet and
+// Once per frame (D8): a wish first (3.8 s on, the next wish 12 s after it hides), else while Happy today's
+// idea until it is done (fresh-days-and-wardrobe D5: it takes the daydream's turn, with the idea mark), else
+// the next daydream (the next one 20 s after). Only on the plain home screen with a hatched, awake pet and
 // nothing else going on; a pause, a changed or granted wish, or a mood change hides it at once.
 // While the cell is Low / VeryLow (battery-awareness D3) the plug is a third kind under the same gate: with
 // no wish it takes the daydream's turn, in any mood; with a wish, every third bubble is the plug (wish, wish,
@@ -3139,7 +3214,8 @@ static const void* bubbleTick(uint32_t now) {
     const char* why = !allowed ? "paused"
                     : b.plug ? (lowBatt ? nullptr : "battery")   // no wish / mood rule: it shows in any mood, beside a wish
                     : w != b.what ? "wish changed"
-                    : (b.what == Wish::None && e != Emotion::Happy) ? "mood" : nullptr;
+                    : (b.what == Wish::None && e != Emotion::Happy) ? "mood"
+                    : (b.idea && ideaDue() != (today::Idea)b.idea) ? "idea done" : nullptr;
     if (why || now - b.start >= BUBBLE_ON_MS) {
       if (why) Serial.printf("[bubble] hide (%s)\n", why);
       b.active = false;
@@ -3150,24 +3226,29 @@ static const void* bubbleTick(uint32_t now) {
   if (!b.active && allowed && (int32_t)(now - b.next) >= 0) {
     const bool dreamTurn = (int32_t)(now - b.next) >= (int32_t)(DREAM_GAP_MS - WISH_GAP_MS);
     if (lowBatt && (w != Wish::None ? b.wishRun >= 2 : dreamTurn)) {
-      b.active = true; b.start = now; b.what = Wish::None; b.plug = true; b.wishRun = 0;
+      b.active = true; b.start = now; b.what = Wish::None; b.plug = true; b.wishRun = 0; b.idea = 0;
       b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
       Serial.println("[bubble] plug");
     } else if (w != Wish::None) {
       if (anim::wishPicture(w)) {
-        b.active = true; b.start = now; b.what = w; b.plug = false; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;   // (a hide moves it)
+        b.active = true; b.start = now; b.what = w; b.plug = false; b.idea = 0; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;   // (a hide moves it)
         if (lowBatt) b.wishRun++;
         Serial.printf("[bubble] wish %s\n", WISH_NAME[(int)w]);
       }
+    } else if (e == Emotion::Happy && dreamTurn && ideaDue() != today::Idea::None) {   // today's idea first (D5)
+      b.idea = (uint8_t)ideaDue();
+      b.active = true; b.start = now; b.what = Wish::None; b.plug = false; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
+      Serial.printf("[bubble] idea %s\n", today::ideaName(b.idea));
     } else if (e == Emotion::Happy && sp.dreamN > 0 && dreamTurn) {
       b.dream = (b.dream + 1) % sp.dreamN;
-      b.active = true; b.start = now; b.what = Wish::None; b.plug = false; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
+      b.active = true; b.start = now; b.what = Wish::None; b.plug = false; b.idea = 0; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
       Serial.printf("[bubble] dream %d\n", b.dream);
     }
   }
   if (!b.active) return nullptr;
   if (b.plug) return &icon_wish_plug;
   if (b.what != Wish::None) return anim::wishPicture(b.what);
+  if (b.idea) return anim::ideaPicture((today::Idea)b.idea);
   return b.dream < sp.dreamN ? sp.dreams[b.dream] : nullptr;
 }
 
@@ -3270,6 +3351,8 @@ static void onGroveTap(int what, int flower) {
       if (!petHeadAnchor(s_gv.homeX, s_gv.homeY, hw)) s_gv.homeX = s_gv.homeY = 0;
       Serial.printf("[grove] visit %s start: reach %+d (pet box x %d-%d), Fun %u -> %u\n", play::visitName(visitKind(u)), reach,
                     pb.x, pb.x + pb.w - 1, fun0, (unsigned)pet.fun());
+      todayNote(u == grove::UNLOCK_POND ? today::CareEvent::VisitPond : u == grove::UNLOCK_SWING ? today::CareEvent::VisitSwing
+                                                                                                : today::CareEvent::VisitTreehouse);
       return;
     }
     why = "the rig refused";
@@ -3337,6 +3420,58 @@ static void showOffTick(uint32_t now, bool home) {
   showOffArm(now);
 }
 
+// Once a pass, after the party gate: the idea's reaction. Phase 0 waits until the pet is home, awake, visible,
+// in Normal mode and free (no visit, trick, meal, play, clean-up, party, banner), then plays a heart burst at
+// its head, the dance (shown through pet_view's trick overlay, not learned: no play point, no trick bit) and
+// "%s is zo blij!", with "Een cadeautje voor %s!" queued behind it. Phase 1 pops the piece on as the happy
+// banner leaves.
+static void ideaJoyTick(uint32_t now, bool home) {
+  IdeaJoy& j = s_ideaJoy;
+  if (!j.pending) return;
+  if (j.slot != activeSpeciesIndex()) {          // swapped away: its piece is in its record and goes on at the swap back
+    Serial.println("[today] idea reaction dropped (another animal)");
+    j = IdeaJoy();
+    return;
+  }
+  if (j.phase == 0) {
+    const bool ready = home && s_mode == Mode::Normal && pet.presence() == Presence::Home && pet_view::visible() &&
+                       !s_eggOn && !s_pickerOpen && !namepad::isOpen() && !petAsleep() && !pet.stageNapping() &&
+                       !s_gv.on && !pet_view::tricking() && !eat.active && !play_.active && !cln.active &&
+                       !s_party.active && !fx::bannerBusy();
+    if (!ready) {
+      if (now - j.since >= IDEA_JOY_WAIT_MS) {
+        Serial.println("[today] idea reaction dropped (the pet stayed busy)");
+        if (j.piece != life::Piece::None) gift::wear(activeWornPiece(), now, false);   // the saved piece is on, without its show
+        j = IdeaJoy();
+      }
+      return;
+    }
+    const life::LifeRec& lr = activeLife();
+    const char* name = life::named(lr) ? lr.name : activeSpecies().displayName;
+    int hx = 160, hy = 90, hw = 0;
+    headForFx(hx, hy, hw);
+    fx::burst(fx::Particle::Heart, hx, hy, 5, 44);
+    const bool danced = pet_view::trick(play::Trick::Dance, now);
+    char b[48];
+    snprintf(b, sizeof(b), tr(TextId::IdeaHappy), name);
+    fx::banner(b);
+    if (j.piece != life::Piece::None) {
+      snprintf(b, sizeof(b), tr(TextId::IdeaPresent), name);
+      fx::banner(b, fx::Burst::Stars);
+    }
+    Serial.printf("[today] idea reaction: hearts, dance %s, banner%s\n", danced ? "on" : "refused",
+                  j.piece != life::Piece::None ? "s happy + present" : " happy");
+    if (j.piece == life::Piece::None) { j = IdeaJoy(); return; }
+    j.phase = 1;
+    return;
+  }
+  if (fx::bannerCount() <= 1) {                  // the happy banner has left: the present's shows now
+    gift::wear(activeWornPiece(), now, true);
+    Serial.printf("[today] idea present: piece %u on\n", (unsigned)j.piece);
+    j = IdeaJoy();
+  }
+}
+
 // --- shortcuts to the room that helps (grove-and-rooms D7) ---
 // A tap on a wish bubble or on a heart meter moves to the room that fixes it. It performs no care action
 // and does nothing while navAllowed() is false; already in that room: nothing either. It is the child's own
@@ -3348,13 +3483,22 @@ static void shortcutTo(int room, const char* kind, const char* what) {
   rooms::goByChoice(room);
 }
 
-// The wish bubble's touch target (anim::buildThoughtTap, shown only for a wish): food and drink to the
-// Kitchen, the ball to the Games corner, soap and medicine to the Bathroom. A rub that lifted and pressed
-// again over the bubble is still a cuddle (the bridge window), never a shortcut.
+// The wish bubble's touch target (anim::buildThoughtTap, shown only for a wish or today's idea): food and drink
+// to the Kitchen, the ball to the Games corner, soap and medicine to the Bathroom; an idea to the room where it
+// can happen (ideaRoom), starting nothing there. A rub that lifted and pressed again over the bubble is still a
+// cuddle (the bridge window), never a shortcut.
 static void onWishTap() {
   const Wish w = s_bubble.what;
-  if (!s_bubble.active || w == Wish::None) return;
-  if (s_cdDown || s_cdSession) { Serial.printf("[rooms] shortcut wish %s ignored: a cuddle is going on\n", WISH_NAME[(int)w]); return; }
+  if (!s_bubble.active || (w == Wish::None && !s_bubble.idea)) return;
+  const bool idea = w == Wish::None;
+  const char* what = idea ? today::ideaName(s_bubble.idea) : WISH_NAME[(int)w];
+  if (s_cdDown || s_cdSession) { Serial.printf("[rooms] shortcut %s %s ignored: a cuddle is going on\n", idea ? "idea" : "wish", what); return; }
+  if (idea) {
+    const int room = ideaRoom((today::Idea)s_bubble.idea);
+    if (room < 0) { Serial.printf("[rooms] shortcut idea %s: stays\n", what); return; }
+    shortcutTo(room, "idea", what);
+    return;
+  }
   const int room = (w == Wish::Food || w == Wish::Drink) ? rooms::KITCHEN : w == Wish::Play ? rooms::GAMES : rooms::BATHROOM;
   shortcutTo(room, "wish", WISH_NAME[(int)w]);
 }
@@ -3374,7 +3518,8 @@ static void dbgShortcutTap(int k) {
   int x = 30, y = hud::TAP_H / 2;   // 5: the name, at the top left
   if (k == 0) {
     if (!anim::thoughtCentre(x, y)) { Serial.println("[rooms] debug tap: no thought bubble shown"); return; }
-    Serial.printf("[rooms] debug tap on the thought bubble (%s)\n", s_bubble.plug ? "plug" : s_bubble.what == Wish::None ? "daydream" : WISH_NAME[(int)s_bubble.what]);
+    Serial.printf("[rooms] debug tap on the thought bubble (%s%s)\n", s_bubble.plug ? "plug" : s_bubble.what != Wish::None ? WISH_NAME[(int)s_bubble.what]
+                  : s_bubble.idea ? "idea " : "daydream", s_bubble.idea && !s_bubble.plug ? today::ideaName(s_bubble.idea) : "");
   } else if (k <= 4) {
     hud::debugMeterCentre(k - 1, x, y);
   }
@@ -3554,6 +3699,7 @@ static void gameFinish(Mode m) {
     else { const SpeciesAnchors a = pet_view::anchors(); fx::burst(fx::Particle::Heart, a.mouthX, a.mouthY - 6, 2, 30); }
     Serial.printf("[play] memory %d pair(s)%s -> pts=%u\n", n, full ? " (all)" : "", (unsigned)r.points);
   }
+  todayNote(m == Mode::Catch ? today::CareEvent::CatchGame : today::CareEvent::MemoryGame);   // >= 1 catch / pair (D5)
   if (s_freshTricks) announceTricks(now);                          // the new trick, performed once
   else performTrick(now);                                          // else a known one, if any (D9: a happy pet shows off)
 }
@@ -4232,6 +4378,29 @@ void loop() {
         groveScore("day");
         todayLook(now, true);
       }
+      else if (c == '(') {                    // today's idea: the next allowed one, not done (fresh-days-and-wardrobe 6.4)
+        const int slot = activeSpeciesIndex();
+        todayLook(now, true);                 // the open day fixed first (an egg or unnamed pet: no surprise)
+        today::TodayRec& r = today_save::rec(slot);
+        const uint8_t allowed = ideasAllowed(slot);
+        if (!r.scene || !allowed) { Serial.println("[today] DEBUG: no idea to set (no open day or no idea allowed)"); }
+        else {
+          uint8_t i = r.idea;
+          do { i = (uint8_t)(i % today::IDEA_MAX + 1); } while (!(allowed & today::ideaBit((today::Idea)i)));
+          r.idea = i;
+          r.flags &= (uint8_t)~today::FLAG_DONE;
+          today_save::commit();
+          Serial.printf("[today] DEBUG: idea -> %s (not done)\n", today::ideaName(i));
+          today_save::log(slot, "debug idea");
+        }
+      }
+      else if (c == ')') {                    // the active animal's ideas come true -> 6 (the next one brings the sun hat)
+        life::WardrobeRec& w = activeWardrobe();
+        w.ideasDone = 6;
+        wardrobe_save::commit();
+        Serial.println("[today] DEBUG: ideasDone -> 6");
+        wardrobe_save::log(activeSpeciesIndex(), activeLife().gifts, "debug ideas");
+      }
       else if (c == '+') {                    // +1 good-care day for the active animal, reveal pending (story 7's unlocks)
         grove::GroveState& g = grove_save::rec(activeSpeciesIndex());
         if (g.goodDays < grove::DAY_MAX) g.goodDays++;
@@ -4512,7 +4681,10 @@ void loop() {
   const bool playing = play_.active;
   anim::showEat(eat.active, now - eat.start, (Consume)eat.kind);
   anim::showSleepZ(slp.active, now - slp.start);
-  anim::showThought(s_bubble.active && !fx::speaking(), thought, s_bubble.what != Wish::None);   // only a wish is tappable (D7); the plug has what == None, so a press falls through to the pet
+  // A wish and today's idea are tappable (D7, fresh-days-and-wardrobe D5), but not the cuddle idea (it has no room: a
+  // press reaches the pet); the plug and a daydream have what == None and no idea, so a press falls through to the pet.
+  const bool thoughtTap = s_bubble.what != Wish::None || (s_bubble.idea && s_bubble.idea != (uint8_t)today::Idea::Cuddle);
+  anim::showThought(s_bubble.active && !fx::speaking(), thought, thoughtTap, s_bubble.idea ? anim::ideaMark() : nullptr);
   anim::showButterfly(playing && play_.kind == PLAY_BUTTERFLY, now - play_.start, PLAY_MS[PLAY_BUTTERFLY]);
   anim::showBubbles(playing && play_.kind == PLAY_BUBBLES, now - play_.start);
   showKite(playing && play_.kind == PLAY_KITE, now - play_.start);
@@ -4575,6 +4747,7 @@ void loop() {
         fx::say(&icon_soap, tr(TextId::PlaySqueaky));
         Serial.printf("[play] bath complete (poops %u)\n", (unsigned)n);
         setMode(Mode::Normal);
+        todayNote(today::CareEvent::BathFinished);   // a finished bath (D5): the reaction waits for the clean-up
       } else if (br == bath::Result::Idle) {
         Serial.println("[play] bath idle timeout");
         setMode(Mode::Normal);
@@ -4625,12 +4798,13 @@ void loop() {
   // + home + awake + nothing playing + a touch (D7).
   if (s_party.active) {
     tickParty(now);
-  } else if (s_mode == Mode::Normal && home && s_touchDown && life::named(activeLife()) && !slp.active && !pet.napping() &&
+  } else if (s_mode == Mode::Normal && home && s_touchDown && life::named(activeLife()) && !ideaJoyBusy() && !slp.active && !pet.napping() &&
              !pet.nightSleeping() && !eat.active && !play_.active && !cln.active && pet_view::visible()) {
     // A growing-up party first; a milestone (D3) only after it, once its banners have gone (a touch later).
     if (life::partyPending(activeLife())) startParty(now);
     else if (const uint8_t m = milestoneDue()) { if (!fx::bannerBusy()) startMilestoneParty(now, m); }
   }
+  ideaJoyTick(now, home);  // today's idea came true: hearts, dance, banners (fresh-days-and-wardrobe D5)
   revealTick(now, home);   // the morning reveal: at a touch, after a party (grove-and-rooms D13)
   revealBurstTick(now);    // ... and its sparkle, once the Grove is shown when it played elsewhere
 

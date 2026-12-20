@@ -52,6 +52,8 @@ enum class TextId : uint16_t {
   ChargeMe,
   // fresh-days-and-wardrobe D9: the milestone party's banner (%s = the pet's name), in milestone order (day 14/30/50/100)
   Milestone14, Milestone30, Milestone50, Milestone100,
+  // fresh-days-and-wardrobe D5, D9: today's idea came true, and every 7th one's present (%s = the pet's name)
+  IdeaHappy, IdeaPresent,
   Count
 };
 

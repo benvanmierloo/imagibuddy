@@ -45,6 +45,14 @@ ICONS = [
     ("wish_soap", "soap", 40, 40), ("wish_medicine", "medicine", 40, 40),
     # battery-awareness D3, D6: the plug thought (40 px, drawn at 4x = 160) and the charge-me screen (64 px, 256)
     ("wish_plug", "wish_plug", 40, 40), ("plug_big", "plug_big", 64, 64),
+    # fresh-days-and-wardrobe D5: today's idea in the thought bubble, 40 px like a wish (never a wish's
+    # picture: a tub, not soap; a hug, not a heart), from 20 px sources; book / Catch / Memory reuse the
+    # button sources. The idea mark (16 px) sits in the cloud's corner beside the picture.
+    ("idea_pond", "idea_pond", 40, 40), ("idea_swing", "idea_swing", 40, 40),
+    ("idea_treehouse", "idea_treehouse", 40, 40), ("idea_book", "book", 40, 40),
+    ("idea_catch", "catch", 40, 40), ("idea_memory", "memory", 40, 40),
+    ("idea_bathtub", "idea_bathtub", 40, 40), ("idea_hug", "idea_hug", 40, 40),
+    ("idea_mark", "idea_mark", 16, 16),
     # particles, 12 px
     ("p_heart", "p_heart", 12, 12), ("p_star", "p_star", 12, 12), ("p_spark", "p_spark", 12, 12),
     ("p_flake", "p_flake", 12, 12), ("p_petal", "p_petal", 12, 12), ("p_leaf", "p_leaf", 12, 12),

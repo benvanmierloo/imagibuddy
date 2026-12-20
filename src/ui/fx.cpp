@@ -449,6 +449,7 @@ void say(const lv_image_dsc_t* icon, const char* text) {
 bool speaking() { return s_say; }
 
 bool bannerBusy() { return s_bs != B_IDLE || s_qCount > 0; }
+uint8_t bannerCount() { return s_qCount; }
 
 void banner(const char* text, Burst b, uint16_t holdMs) {
   if (!s_pill || !text) return;
