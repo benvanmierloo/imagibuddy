@@ -13,6 +13,7 @@
 #include "io/grove_save.h"
 #include "io/wardrobe_save.h"
 #include "io/today_save.h"
+#include "io/update_check.h"   // the nightly look for a newer version, and the picker gear's dot (update-notice)
 #include "core/today.h"
 #include "core/grove.h"
 #include "core/herd.h"
@@ -388,6 +389,12 @@ static void syncTime() {
       configTzTime(tz, "pool.ntp.org", "time.nist.gov");
       const uint32_t t1 = millis();
       while (!(synced = sntp_get_sync_status() == SNTP_SYNC_STATUS_COMPLETED) && millis() - t1 < ntpMs) delay(20);
+      // The version request (update-notice D1): at the nightly check only, so no lit boot waits for it.
+#ifdef UPDATE_CHECK_ANY_BOOT   // developer only: at every boot that synced, to measure it without waiting for the night
+      if (synced) update_check::fetch();
+#else
+      if (synced && s_darkBoot == DarkBoot::TimeCheck) update_check::fetch();
+#endif
     } else {
       Serial.println("[daynight] WiFi connect FAILED");
     }

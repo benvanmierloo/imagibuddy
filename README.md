@@ -123,6 +123,8 @@ Each animal has its own world, food, egg and grove. They all stay alive off scre
 
 **Setup.** On first boot the board makes its own Wi-Fi network (`ImagiBuddy-XXXX`) and shows a QR code. Scan it with a phone to set the home Wi-Fi, the child's name and birthday, the language, the city, school hours for each weekday, bedtime and holidays.
 
+**Privacy.** Everything you fill in stays on the device. It uses the internet only to ask for the time and, once a night, for the newest version number of this firmware; neither request says anything about you or the child. It never updates itself.
+
 **Sleep.** After about 3 minutes without a touch the screen dims, and a minute later it goes dark. The pet's day goes on in the dark, and the screen lights up by itself at wake time, bedtime and the end of school.
 
 **The BOOT button:**

@@ -10,9 +10,9 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 2. The nightly request
 
-- [ ] 2.1 Add `src/io/update_check.{h,cpp}` (D4, D6, D7): the guarded fetch with its time limits, the NVS value, `available()`, the `[update]` log lines, and the two test flags (D10). Verify: `bun compile` succeeds; note the firmware size before and after in the commit message.
-- [ ] 2.2 Call it from `syncTime()` after a successful sync on a `TimeCheck` boot, before Wi-Fi goes off (D1). Verify: by reading, no other boot path reaches it without `UPDATE_CHECK_ANY_BOOT`; a build with each test flag compiles.
-- [ ] 2.3 Update `docs/architecture.md` (the nightly check in §3 "Power", the module, the reason for `setInsecure`), the test flags in `docs/development-guide.md`, and add a line on the version request to the README's setup section. Verify: no doc still says the time request is the only outside traffic.
+- [x] 2.1 Add `src/io/update_check.{h,cpp}` (D4, D6, D7): the guarded fetch with its time limits, the NVS value, `available()`, the `[update]` log lines, and the two test flags (D10). Verify: `bun compile` succeeds; note the firmware size before and after in the commit message.
+- [x] 2.2 Call it from `syncTime()` after a successful sync on a `TimeCheck` boot, before Wi-Fi goes off (D1). Verify: by reading, no other boot path reaches it without `UPDATE_CHECK_ANY_BOOT`; a build with each test flag compiles.
+- [x] 2.3 Update `docs/architecture.md` (the nightly check in §3 "Power", the module, the reason for `setInsecure`), the test flags in `docs/development-guide.md`, and add a line on the version request to the README's setup section. Verify: no doc still says the time request is the only outside traffic.
 
 ## 3. What the grown-up sees
 

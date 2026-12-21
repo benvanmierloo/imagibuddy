@@ -38,7 +38,7 @@ The request runs only when `s_darkBoot == DarkBoot::TimeCheck` and NTP has just 
 `src/core/version.{h,cpp}`: `struct Version { uint16_t major, minor, patch; }`, a strict `parse` and `newer(a, b)`. `parse` accepts digits and two dots, at most 3 digits per part, then only trailing whitespace. Native tests cover it. `FW_VERSION` sits in the same header and is the one place to bump. A native test checks that it parses.
 
 ### D6. A small module, `src/io/update_check.{h,cpp}`
-- `fetch()`: checks the heap first (below the threshold it logs and returns), then one GET with a generic `User-Agent`, no redirects, status 200 only, at most 32 bytes read. Limits: connect 5 s, TLS handshake 8 s, read 5 s in total, so under 20 s. All objects are local, so everything is freed before LVGL starts.
+- `fetch()`: checks the heap first (below the threshold it logs and returns), then one GET with a generic `User-Agent`, no redirects, status 200 only, at most 32 bytes read. Limits: DNS 4 s, connect 5 s, TLS handshake 8 s, read 5 s and never past 18 s in total, so under 20 s. The name is looked up apart, with its own limit, because the TLS client's own lookup blocks for as long as lwIP retries (found during the apply). All objects are local, so everything is freed before LVGL starts.
 - `available(Version&)`: the remembered version when it is newer than `FW_VERSION`.
 - Storage: NVS namespace `update`, key `latest`, three `uint16_t` packed in one `uint64_t`. Written only when the value changes. Read once, on first use, so the pet and setup mode share it. `factoryReset()` erases the whole NVS partition, so it needs no extra code.
 

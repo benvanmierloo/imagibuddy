@@ -355,6 +355,9 @@ Build flags (add to `PLATFORMIO_BUILD_FLAGS`, e.g. `"-DDEBUG_KEYS -DPOWER_NO_SLE
 | `-DTIME_CHECK_MIN=M` | moves the nightly time check (with `SCHEDULE_FROM_BUILD`, inside the shifted night) |
 | `-DPOWER_TEST_NTP_FAIL` | skips the Wi-Fi join on the quiet boots (nightly check, clock retry): the router-off stand-in |
 | `-DPOWER_TEST_CLOCK_RETRY_MS=N` | the first clock retry N ms after boot (then doubling, cap 8 h) |
+| `-DUPDATE_CHECK_ANY_BOOT` | the version request runs at every boot that synced the time, not only at the nightly check: its `[update]` lines (heap, stack left, duration) in a minute instead of a night |
+| `-DUPDATE_URL=\"https://host:port/path\"` | the version request goes there (a name or an IP address, HTTPS only; any certificate is accepted), for a local test server. `UPDATE_PAGE` is the address shown to the grown-up |
+| `-DUPDATE_FAKE_LATEST=\"9.9.9\"` | that version counts as the newest known one, without network: the dot on the picker's gear and the line on the settings page |
 | `-DDEBUG_OFFLINE` | skips Wi-Fi (the offline nap comes after 20 s) |
 | `-DLIFE_DEMO` | a life day lasts 3 minutes (see below) |
 | `-DBATTERY_FAKE_MV=N` | a fake cell voltage from boot (cell mV, e.g. 3655), as the `=` key sets it; works without `DEBUG_KEYS` |

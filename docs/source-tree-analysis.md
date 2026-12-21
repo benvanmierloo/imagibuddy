@@ -33,7 +33,7 @@ imagibuddy/
 │   ├── anim/
 │   │   ├── engine.{h,cpp}  #   data-driven animation engine + foreground composers (eat/sleep/…)
 │   │   └── pet_view.{h,cpp}#   the one seam every pet write goes through (attaches the rig, owns the arena)
-│   ├── io/                 #   save.{h,cpp} (NVS care blocks + active id, versioned), settings
+│   ├── io/                 #   save.{h,cpp} (NVS care blocks + active id, versioned), settings, update_check (nightly version request)
 │   └── setup/              #   first-time-setup mode (AP + captive portal)
 ├── test/                   # Unity tests, env:native (pet, sky, care, life, play, power, season, text, setup, meter, rest, rig)
 ├── img/                    # transparent source art, one folder per species
