@@ -171,7 +171,7 @@ screen
   mid-hold), not `LV_EVENT_LONG_PRESSED`.
 - **Boot order**: GPIO21 (backlight) driven low and the RGB LED off as the first statements, the parts
   arena allocated first (largest block), then WiFi/NTP (`syncTime`, driver needs the heap; a lit boot waits
-  at most 8 s for Wi-Fi + 4 s for NTP, a quiet boot 10 + 8), then LVGL init + object tree, then the first
+  at most 8 s for Wi-Fi + 4 s for NTP, a quiet boot 10 + 8; the nightly check adds the version request, under 20 s), then LVGL init + object tree, then the first
   frame (`lv_refr_now`) and only then the backlight. There is no `TFT_BACKLIGHT_ON`: TFT_eSPI never touches
   GPIO21.
 - **Power (power-saving)**: `core/power` (`power::Idle`, pure) decides Awake → Dozing → Dimmed → Dark;
