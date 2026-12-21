@@ -282,7 +282,8 @@ screen
     is resolved apart, because the client's own lookup has none). Only an exact version number counts (`core/version`);
     it is kept in NVS, and any failure changes nothing. `setInsecure()`, so no certificate check, is on purpose: the
     answer can only make a "newer version" line appear (the address shown is compiled in, `UPDATE_PAGE`), while a pinned
-    root would silently end the check when it expires, on a device nobody updates. Log lines: `[update]`;
+    root would silently end the check when it expires, on a device nobody updates. Log lines: `[update]`. Only grown-ups see
+    the news (`update_check::available()`): a dot on the picker's gear, and a box on the setup page in settings mode;
   - **BOOT short press = sleep now** (setup-deep-sleep D5, D6): the pet's `grownups::Hooks::sleep` is
     `sleepFromBoot()`. `grownups::poll` runs mid-loop, so it only latches the dark stop (`Close`, `DarkWhy::Boot`),
     and only when lit (`!s_dark`) with no stop pending: `[boot] short press: sleep`, else `[boot] short press: ignored

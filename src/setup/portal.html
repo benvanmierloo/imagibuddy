@@ -37,6 +37,8 @@ button{font:inherit}
 #save:disabled{opacity:.6}
 #msg{margin:.8em 0;font-weight:600;text-align:center}
 #msg.ok{color:#197a2c}#msg.bad{color:#d22}
+#news{border:2px solid #6a3fc1}#news p{margin:.3em 0}#newsurl{font-weight:600;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+#ver{text-align:center;color:#666;font-size:.85em;margin:1em 0 .5em}
 </style>
 </head>
 <body>
@@ -46,6 +48,7 @@ button{font:inherit}
 <div id="langsw"><button type="button" data-l="nl">Nederlands</button> <button type="button" data-l="en">English</button></div>
 </header>
 <p data-t="intro"></p>
+<section id="news" hidden><h2 id="newsmsg"></h2><p data-t="newsHow"></p><p id="newsurl"></p></section>
 <form id="f" novalidate>
 <section>
 <label for="name" data-t="name"></label>
@@ -93,11 +96,13 @@ button{font:inherit}
 </form>
 <form id="rf" hidden><details><summary data-t="reset"></summary><small data-t="resetHint"></small>
 <input id="rword" autocomplete="off" autocapitalize="characters" data-ph="resetPh"><button id="rbtn" type="submit" data-t="resetGo"></button><div id="rmsg"></div></details></form>
+<footer id="ver" hidden></footer>
 </main>
 <script>
 "use strict";
 const T={
-nl:{intro:"Stel het huisdier in voor je kind. Alles blijft op het toestel.",name:"Naam van het kind",nameHint:"Letters, spaties, - en ' (hoogstens 12)",
+nl:{intro:"Stel het huisdier in voor je kind. Alles blijft op het toestel.",ver:"Versie",news:"Er is een nieuwe versie:",newsHow:"Hoe je die installeert, lees je op dit adres. Open het later op een computer: je gsm is nu met het huisdier verbonden en heeft even geen internet.",
+name:"Naam van het kind",nameHint:"Letters, spaties, - en ' (hoogstens 12)",
 birth:"Geboortedatum",wifi:"Wifi thuis",pick:"Kies een netwerk",other:"Ander netwerk (naam typen)...",ssidPh:"Naam van het netwerk",
 pass:"Wachtwoord",unchanged:"ongewijzigd",show:"toon",hide:"verberg",rescan:"Opnieuw zoeken",
 rescanNote:"Je gsm kan even de verbinding verliezen. Blijf verbonden met ImagiBuddy.",
@@ -110,7 +115,8 @@ holiday:"Vakantiemodus: stuur het huisdier naar oma (we gaan op reis)",save:"Ops
 e_letters:"Alleen letters graag (en spaties, - of ').",e_length:"Hoogstens 12 tekens.",e_required:"Vul dit in.",
 e_date:"Geef een geldige datum.",e_pass:"Dit netwerk heeft een wachtwoord nodig.",e_passlen:"Een wifi-wachtwoord heeft 8 tot 63 tekens.",
 e_rule:"Deze regel klopt niet.",e_net:"Geen verbinding met het toestel. Probeer opnieuw."},
-en:{intro:"Set up the pet for your child. Everything stays on the device.",name:"Child's name",nameHint:"Letters, spaces, - and ' (12 at most)",
+en:{intro:"Set up the pet for your child. Everything stays on the device.",ver:"Version",news:"There is a new version:",newsHow:"This address explains how to install it. Open it later on a computer: your phone is connected to the pet now and has no internet.",
+name:"Child's name",nameHint:"Letters, spaces, - and ' (12 at most)",
 birth:"Date of birth",wifi:"Home Wi-Fi",pick:"Pick a network",other:"Other network (type the name)...",ssidPh:"Network name",
 pass:"Password",unchanged:"unchanged",show:"show",hide:"hide",rescan:"Scan again",
 rescanNote:"Your phone may lose the connection for a moment. Stay connected to ImagiBuddy.",
@@ -190,7 +196,7 @@ function detectTz(forceFail){
 /*TZ-END*/
 
 const $=id=>document.getElementById(id);
-let L="nl",errs={},hasPw=false,storedSsid="",schedDirty=false,tzInfo=null,tzKind="tzAuto",okMsg="";
+let L="nl",fw="",news="",errs={},hasPw=false,storedSsid="",schedDirty=false,tzInfo=null,tzKind="tzAuto",okMsg="";
 const D7=v=>Array(7).fill(v);                                             // one value per weekday, indexed by wday (Sun = 0)
 const DEF={days:62,start:D7("08:30"),end:D7("15:30"),bed:"20:00",wake:"07:00"};
 const DAYBIT=[1,2,3,4,5,6,0];                                             // Mon..Sun -> bit (Sun = 0)
@@ -224,6 +230,7 @@ function relabel(){
   if(net.options.length){net.options[0].textContent=tr("pick");net.options[net.options.length-1].textContent=tr("other");}
   $("show").textContent=tr($("pass").type==="password"?"show":"hide");
   $("tzmsg").textContent=tr(tzKind);
+  $("ver").textContent=tr("ver")+" "+fw;$("newsmsg").textContent=tr("news")+" "+news;
   passHint();
   showErrors();
   if(okMsg)$("msg").textContent=tr(okMsg);
@@ -250,6 +257,7 @@ function showTz(){
 }
 
 function apply(c){
+  fw=c.fw||"";news=c.update||"";$("ver").hidden=!fw;$("news").hidden=!news;$("newsurl").textContent=c.updateUrl||"";   // the news comes in settings mode only
   setLang(c.lang);
   $("name").value=c.name||"";
   $("birth").value=c.birth||"";

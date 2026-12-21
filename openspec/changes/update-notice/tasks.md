@@ -16,8 +16,8 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 3. What the grown-up sees
 
-- [ ] 3.1 Add the dot to the picker's gear (D8). Verify: compiles with `UPDATE_FAKE_LATEST`; the gear's size, callbacks and hold time are unchanged in the diff.
-- [ ] 3.2 Add `fw`, `update` and `updateUrl` to `/cfg.json`, and the footer and news box to `portal.html` in NL and EN (D9). Verify: open the page in a desktop browser against a stub `/cfg.json`, in both languages, in the cases first-time, settings without news and settings with news.
+- [x] 3.1 Add the dot to the picker's gear (D8). Verify: compiles with `UPDATE_FAKE_LATEST`; the gear's size, callbacks and hold time are unchanged in the diff.
+- [x] 3.2 Add `fw`, `update` and `updateUrl` to `/cfg.json`, and the footer and news box to `portal.html` in NL and EN (D9). Verify: open the page in a desktop browser against a stub `/cfg.json`, in both languages, in the cases first-time, settings without news and settings with news.
 
 ## 4. The public page
 

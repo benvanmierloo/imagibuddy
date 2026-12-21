@@ -1736,6 +1736,15 @@ static void buildPicker() {
   lv_image_set_src(gearImg, &icon_gear);
   lv_obj_center(gearImg);
   lv_obj_set_flag(gearImg, LV_OBJ_FLAG_CLICKABLE, false);
+  version::Version latest;
+  if (update_check::available(latest)) {   // a newer version is known (update-notice D8): a dot for the grown-ups
+    lv_obj_t* dot = draw::obj(gear, 0, 0, 10, 10);
+    lv_obj_align(dot, LV_ALIGN_TOP_RIGHT, -3, 3);
+    lv_obj_set_flag(dot, LV_OBJ_FLAG_CLICKABLE, false);   // a press on it is a press on the gear
+    lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(dot, theme::col(theme::SUN), 0);   // (the gear is PINK_DEEP, like the animals button's marker)
+    lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
+  }
   s_pkBatt = pickerbattery::add(row);   // after the gear; not a button: a tap on it lands on the panel, which absorbs it
   s_pkBattLog = -1;
   pickerBattery();
