@@ -287,6 +287,19 @@ The version number lives in one place: `FW_VERSION` in `src/core/version.h` (thr
 Bump it there for each release, before the release files are built. The setup page shows it, and the device compares
 the published version with it. `bun native` fails if it does not parse.
 
+Publishing a release and announcing it are separate steps, because devices only look at `site/version.txt`
+(once a night). To announce one, in this order:
+
+1. Publish the GitHub release with its files.
+2. Update `site/index.html` (NL and EN): the new version, and how to install it. Push to `main` and check
+   <https://benvanmierloo.github.io/imagibuddy/>.
+3. Only then raise `site/version.txt` to the same number as `FW_VERSION` (one line, only the number) and push.
+   From the next night on, devices with a lower version show the dot on the picker's gear and the line on the
+   settings page. Lowering the file again takes the notice back.
+
+`.github/workflows/pages.yml` publishes `site/` on a push to `main` that touches it (repo settings: Pages, source
+"GitHub Actions"). Both addresses are compiled into gifted devices: never rename the repo or move these files.
+
 ## Conventions
 
 - One-way layer deps: `main → {render, anim, species, core} → hardware`. `core`/`species` are hardware-free.

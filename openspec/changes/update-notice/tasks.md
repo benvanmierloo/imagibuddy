@@ -21,8 +21,8 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 4. The public page
 
-- [ ] 4.1 Add `site/version.txt` (`1.1.1`), `site/index.html` (NL and EN, "no update yet" text) and `.github/workflows/pages.yml` (D3). Verify: the page opens locally; `version.txt` equals `FW_VERSION`; the workflow only runs for `site/` on `main`.
-- [ ] 4.2 Document how to announce a version in `docs/development-guide.md`: publish the release, update the page, then raise `version.txt`. Verify: the steps name each file.
+- [x] 4.1 Add `site/version.txt` (`1.1.1`), `site/index.html` (NL and EN, "no update yet" text) and `.github/workflows/pages.yml` (D3). Verify: the page opens locally; `version.txt` equals `FW_VERSION`; the workflow only runs for `site/` on `main`.
+- [x] 4.2 Document how to announce a version in `docs/development-guide.md`: publish the release, update the page, then raise `version.txt`. Verify: the steps name each file.
 
 ## 5. On the board
 
