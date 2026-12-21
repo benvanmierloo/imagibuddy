@@ -4,9 +4,9 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 1. The version and the rule
 
-- [ ] 1.1 Add `src/core/version.{h,cpp}` (design D5): `FW_VERSION "1.1.1"`, `Version`, strict `parse`, `newer`. Add the file to `env:native`'s `build_src_filter`. Verify: `bun compile` and `bun native` build.
-- [ ] 1.2 Add `test/test_version`: 1.10.0 over 1.9.0, equal, older, each part deciding; refused: empty, `1.2`, `1.2.3.4`, `v1.2.0`, `1.2.x`, HTML, a 4-digit part, leading space; accepted: a trailing newline or CRLF; `FW_VERSION` parses. Verify: `bun native` passes.
-- [ ] 1.3 Document where the version is bumped in `docs/development-guide.md`. Verify: the text names `src/core/version.h`.
+- [x] 1.1 Add `src/core/version.{h,cpp}` (design D5): `FW_VERSION "1.1.1"`, `Version`, strict `parse`, `newer`. Add the file to `env:native`'s `build_src_filter`. Verify: `bun compile` and `bun native` build.
+- [x] 1.2 Add `test/test_version`: 1.10.0 over 1.9.0, equal, older, each part deciding; refused: empty, `1.2`, `1.2.3.4`, `v1.2.0`, `1.2.x`, HTML, a 4-digit part, leading space; accepted: a trailing newline or CRLF; `FW_VERSION` parses. Verify: `bun native` passes.
+- [x] 1.3 Document where the version is bumped in `docs/development-guide.md`. Verify: the text names `src/core/version.h`.
 
 ## 2. The nightly request
 

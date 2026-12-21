@@ -281,6 +281,12 @@ Data + art only — no engine changes. Full human steps: the **Adding an animal*
 - `render`/`anim`/`species`/`io`/`main` are hardware-bound; verify by flashing + watching the device and the serial traces (`[daynight]`, `[save]`, `[swap]`, `[rig]`, `[heap]`).
 - The Epic 1 behavior-neutral A/B baseline lives in `openspec/changes/archive/2026-07-01-swappable-animals/baseline.md` — a good on-device checklist after render changes.
 
+## Releasing a version
+
+The version number lives in one place: `FW_VERSION` in `src/core/version.h` (three parts, each at most 3 digits).
+Bump it there for each release, before the release files are built. The setup page shows it, and the device compares
+the published version with it. `bun native` fails if it does not parse.
+
 ## Conventions
 
 - One-way layer deps: `main → {render, anim, species, core} → hardware`. `core`/`species` are hardware-free.
