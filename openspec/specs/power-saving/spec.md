@@ -150,7 +150,7 @@ When network time is known, a sleeping device SHALL apply the start of the schoo
 - **THEN** the screen stays dark, and from 08:30 the pet's needs drop at school speed
 
 ### Requirement: Nightly time check
-When network time was set at boot, the device SHALL check the time once a night while the pet sleeps, by restarting with the screen dark. It SHALL join the stored network, sync the time, turn Wi-Fi off and go back to sleep. The backlight SHALL stay off from the restart until the device sleeps again, not even a brief flash. The restart SHALL NOT count as a new bedtime, show "I napped" or change any need. If the check fails, the device SHALL keep its current clock.
+When network time was set at boot, the device SHALL check the time once a night while the pet sleeps, by restarting with the screen dark. It SHALL join the stored network, sync the time, make the version request (`update-notice`), turn Wi-Fi off and go back to sleep. The backlight SHALL stay off from the restart until the device sleeps again, not even a brief flash. The restart SHALL NOT count as a new bedtime, show "I napped" or change any need. If the check fails, the device SHALL keep its current clock.
 
 #### Scenario: Clock corrected overnight
 - **WHEN** the device has slept through two days and its clock has drifted by a minute
@@ -159,6 +159,10 @@ When network time was set at boot, the device SHALL check the time once a night 
 #### Scenario: Router off at night
 - **WHEN** the home network is off during the nightly check
 - **THEN** the device keeps its clock, stays dark, and school and night keep working the next day
+
+#### Scenario: Version request fails
+- **WHEN** the time is synced at night but the version request fails
+- **THEN** the corrected clock is kept, the screen stays dark and the device goes back to sleep
 
 ### Requirement: The screen never lights by itself at night
 During the night window, the screen SHALL light only for a tap or a BOOT press. An unexpected restart during the night window, such as a crash, a watchdog reset or a low-battery reset, SHALL start with the screen dark and go back to sleep, as the nightly check does. A power-up by switching the device on, and a restart a grown-up asked for (settings), SHALL light the screen as usual.
