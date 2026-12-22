@@ -47,6 +47,8 @@ Serial lines use `[update]` and include free heap, largest block and the loop ta
 ### D7. The heap threshold starts as a guess
 The core's TLS client is expected to need roughly 40-50 KB, with one block of about 16 KB. `fetch()` starts with a guard of 50 KB free and a 20 KB largest block. The device check measures the real need, and the guard is then set from it. If the need does not fit, the branch is dropped, or the file moves to plain HTTP (which would need another host).
 
+Measured on 2026-12-22 (the gift board, five requests to a GitHub host with the same certificate chain as GitHub Pages): 118.3 KB free and a 38.9 KB largest block before, at most 58.2 KB used (60.1 KB free at the lowest), 3.5 KB of the loop task's stack left, 0.46-0.71 s. The guard is now 80 KB free (the need plus about 20 KB for Wi-Fi) and a 20 KB largest block (one TLS record buffer is about 16.7 KB). The stack is enough: no own task.
+
 ### D8. The dot
 A 10 px round child of the picker's gear, top right, not clickable, in an existing theme colour, created only when `available()` is true. The picker is rebuilt each time it opens, so no refresh is needed. The gear keeps its size: the bottom row is already 290 px wide.
 

@@ -1744,6 +1744,7 @@ static void buildPicker() {
     lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(dot, theme::col(theme::SUN), 0);   // (the gear is PINK_DEEP, like the animals button's marker)
     lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
+    Serial.printf("[picker] gear dot: %u.%u.%u is newer than %s\n", latest.major, latest.minor, latest.patch, FW_VERSION);
   }
   s_pkBatt = pickerbattery::add(row);   // after the gear; not a button: a tap on it lands on the panel, which absorbs it
   s_pkBattLog = -1;

@@ -1,0 +1,94 @@
+# update-notice — device checks
+
+Board: the gift CYD (ESP32-32E), USB on `/dev/cu.usbserial-1130`. The whole flash was erased first (the board had
+no progress, by the maintainer's say), then dev builds seeded the home Wi-Fi from `.env`. Raw logs sit next to this
+file, redacted by `serial:capture --out`. Every build: `-DDEBUG_KEYS`, and `-DPOWER_NO_SLEEP` unless noted.
+
+The test address for a working request: `https://raw.githubusercontent.com/hashicorp/terraform/v1.9.0/version/VERSION`,
+a tag-pinned public file holding `1.9.0` and a line end. That host serves the same certificate chain as GitHub Pages
+(`*.github.io`, Let's Encrypt YR2, ISRG Root YR; 5,749 B of PEM, checked with `openssl s_client`), so the handshake
+costs the same as the real address. The real address (`benvanmierloo.github.io/imagibuddy/version.txt`) answers 404
+until Pages is switched on, and was used for the 404 case.
+
+## 5.1 Heap, stack and duration (2026-12-22)
+
+Build: `-DUPDATE_CHECK_ANY_BOOT` + the test address. Six lit boots in a row (`01-ok-boot1..6.log`):
+
+| Boot | Before: free / largest | Lowest free during | Used | Stack left after | Time | Result |
+|---|---|---|---|---|---|---|
+| 1 | 118,324 / 38,900 | 60,116 | 58,208 | 3,552 | 456 ms | ok, 1.9.0 |
+| 2 | 118,324 / 38,900 | 65,912 | 52,412 | 3,472 | 457 ms | ok, 1.9.0 |
+| 3 | 118,324 / 38,900 | 68,384 | 49,940 | 3,552 | 457 ms | ok, 1.9.0 |
+| 4 | — | — | — | — | — | NTP did not answer within the lit boot's 4 s: no request (as designed) |
+| 5 | 118,420 / 38,900 | 68,472 | 49,948 | 3,552 | 473 ms | ok, 1.9.0 |
+| 6 | 118,324 / 38,900 | 60,364 | 57,960 | 3,628 | 714 ms | ok, 1.9.0 |
+
+- "Lowest free during" is `minfree` in the `[update] after` line: it was about 113 KB in the `before` line, so the
+  drop is the request's. The stack before the request had 5,456 B left; the handshake leaves at least 3,472 B of
+  the loop task's 8 KB. No own task is needed (design Risks).
+- After Wi-Fi is off the heap is back where it was: `[heap] wifi off` free 151.7 KB, **largest8bit 38,900** (the
+  same as the build without the change, below), so the screen's blocks are untouched.
+- Five requests in a row, no failure, no crash line, no unexpected reset. The `remembered 1.9.0` line came on the
+  boot right after the flash (before the first capture); the captured boots log `published 1.9.0 ... newer` and
+  write nothing, because the value is unchanged.
+- **Guard set** (design D7): `MIN_FREE` 80,000 (58.2 KB need + about 20 KB for Wi-Fi), `MIN_BLOCK` 20,000 (one TLS
+  record buffer is about 16.7 KB). At the nightly check the heap before the request is 118 KB, so the guard only
+  stops it if something else has eaten 38 KB.
+- `02-hatch-and-picker.log`: the egg hatched with debug keys (`W`, `;`, `8`, named Oreo), then `P`:
+  `[picker] gear dot: 1.9.0 is newer than 1.1.1`, `[heap] picker open` free 58,252.
+
+## 5.2 The running pet against the build without the change
+
+Same flags (`-DDEBUG_KEYS -DPOWER_NO_SLEEP`), same saves, a lit boot each (no request on a lit boot). The build
+without the change is commit `0532824` (the proposal only). `03-heap-base.log`, `04-heap-head.log`:
+
+| `[heap]` line | Without | With | Difference |
+|---|---|---|---|
+| wifi off | 152,512 | 152,096 | 416 |
+| setup done | 75,136 | 74,740 | 396 |
+| first frame | 75,336 | 74,940 | 396 |
+| probe (`h`, running) | 74,092 | 73,692 | 400 |
+| picker open (with the dot) | 59,156 | 58,576 | 580 |
+| picker closed | 59,120 | 58,572 | 548 |
+
+**Under 1 KB everywhere.** About 200 B of it is static RAM (67,628 → 67,828 B). The largest block is the same
+(24,564 at the first frame); with the picker open it is 8,692 without and 8,180 with the dot.
+
+## 5.3 Failures
+
+Each with `-DUPDATE_CHECK_ANY_BOOT` and its own address, after 1.9.0 was remembered. Each booted to the first
+frame, and `P` then logged `gear dot: 1.9.0 is newer than 1.1.1`, so the remembered version stayed.
+
+| Case | Address | Log | `[update] check:` |
+|---|---|---|---|
+| A 404 (the real address, Pages off) | default | `05-fail-404-github.log` | not a 200 answer (422 ms) |
+| An HTML answer | `https://octocat.github.io/` | `06-fail-html.log` | not a version (635 ms) |
+| Unreachable address | `https://10.255.255.1/...` | `07-fail-unreachable-ip.log` | no connection (5,006 ms) |
+| A name that does not exist | `https://imagibuddy-test.invalid/...` | `08-fail-no-such-name.log` | no DNS answer (22 ms) |
+| A server that never answers | a LAN listener that accepts TCP and sends nothing | `09-fail-server-never-answers.log` | no connection (8,208 ms) |
+
+All end well within 20 s, with no crash line. The longest step limits (DNS 4 s, read 5 s, the 18 s total) were not
+reached here: the router answers a bad name at once, and no server here finished the handshake and then went
+quiet. Those paths were covered by the host test (26 cases, slowest 17.85 s).
+
+`08a`/`08b`: two earlier tries of the name case where NTP missed the lit boot's 4 s, so no request ran. Over this
+session NTP missed on 3 of 13 lit boots. That limit predates this change; the nightly check waits 8 s.
+
+## 5.4 A real nightly check
+
+Build (no `POWER_NO_SLEEP`, no `UPDATE_CHECK_ANY_BOOT`): `-DSCHEDULE_FROM_BUILD -DCARE_BEDTIME_MIN=1140
+-DCARE_WAKE_MIN=420 -DTIME_CHECK_MIN=1179` (night from 19:00, the check at 19:39), short idle steps
+(`-DDOZE_AFTER_MS=20000 -DDIM_AFTER_DOZE_MS=10000 -DDARK_AFTER_DIM_MS=10000`), the test address.
+
+`10-nightly-a-going-dark.log`: boot at 19:33:57, night, doze, dim, dark, `[power] timer 262s (time check)`.
+
+`10-nightly-b-check.log` (no reset by the capture):
+- `[power] wake timer gap=262439ms`, `[power] time check: restart`, `rst:0xc (SW_CPU_RESET)`.
+- `[power] boot: reset reason 3, record kept, nightly time check`, Wi-Fi, NTP, then **one** request:
+  `[update] check: ok (712 ms)`, lowest free 63,648, 3,552 B of stack left, `published 1.9.0, installed 1.1.1: newer`.
+- `[power] dark boot (time check, reset reason 3): the backlight stays 0`; every backlight line is `0`.
+- `[power] timer 40855s (edge)`: back to sleep until the wake time (07:00). No crash line.
+
+The request did not lengthen the quiet boot noticeably: it ended 0.7 s after NTP.
+
+## 5.5 With a newer version known

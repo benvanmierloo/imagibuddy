@@ -1,0 +1,50 @@
+[life] DEBUG: warmth 99
+[life] DEBUG: egg auto-tap fast (10/s)
+[life] need rate x384/256
+[save] write panda last-seen 1797963504
+[life] hatched panda epoch 1797963504
+[bubble] dream 1
+[bubble] cloud centre 230,63, right of the head
+[grove] ball resting in the grass
+[save] write panda last-seen 1797963504
+[rooms] nav on (mode 0, egg 0, presence 0)
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[rig] head anchor: 1 x=156 y=108 halfW=32
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[heap] naming open: free=69376 largest8bit=18420 minfree=53876
+[life] DEBUG: egg auto-tap calm (1/s)
+[life] named panda: Oreo
+[heap] naming closed: free=69356 largest8bit=18420 minfree=53876
+[rig] idle ears_up
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] panda rig: 46 frames, 41.4 ms avg, 236.5 ms max (pet parts 3.5 avg, 27.4 max), free=69432 largest8bit=18420
+[rig] idle ears_down
+[rig] idle happy
+[rig] idle happy2
+[today] panda day=20809 scene=frog idea=cuddle flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (first look)
+[rig] head anchor: 1 x=153 y=108 halfW=32
+[heap] minute: free=73376 largest8bit=18420 minfree=53876
+[rig] head anchor: 1 x=153 y=107 halfW=32
+[rig] head anchor: 1 x=153 y=108 halfW=32
+[rig] panda rig: 70 frames, 26.7 ms avg, 187.3 ms max (pet parts 2.3 avg, 21.5 max), free=73376 largest8bit=18420
+[rig] idle happy3
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[battery] 3890 mV (±10) 62% Ok
+[rig] panda rig: 68 frames, 27.1 ms avg, 56.3 ms max (pet parts 5.2 avg, 16.3 max), free=73376 largest8bit=18420
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] idle happy
+[picker] gear dot: 1.9.0 is newer than 1.1.1
+[picker] battery 3 steps green
+[heap] picker open: free=58252 largest8bit=7924 minfree=53876
+[picker] row x 60..259 (200 px of 320), y 199..232
+[picker] row back: x 60..163 (104 wide) y 199..232
+[picker] row more: x 60..139 (80 wide) y 199..232 (hidden)
+[picker] row gear: x 174..217 (44 wide) y 199..232
+[picker] row battery: x 228..259 (32 wide) y 199..232
+[picker] battery outline: x 229..254 y 209..222 (box centre y 215, clickable 0)
+[picker] battery tip: x 255..257 y 213..218 (box centre y 215, clickable 0)
+[picker] battery fill: x 232..246 y 212..219 (box centre y 215, clickable 0)
+[picker] hit search at 243,215: the picker's panel (it absorbs the tap) (battery box clickable 0)
+[rooms] synthetic tap at 243,215

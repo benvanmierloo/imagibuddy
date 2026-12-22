@@ -26,10 +26,10 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 5. On the board
 
-- [ ] 5.1 Measure with `UPDATE_CHECK_ANY_BOOT` and `UPDATE_URL` set to a reachable HTTPS file: free heap and largest block before, the lowest free heap during, the stack low-water mark, the duration. Set the D7 guard from the result. Verify: logged in `openspec/runs/<date>-update-notice/device-checks.md`, five boots in a row without a failure or crash.
-- [ ] 5.2 Check the free heap in the running pet against the build without this change. Verify: the difference is logged and under 1 KB.
-- [ ] 5.3 Failures: unreachable address, a 404, an HTML answer, a server that never answers. Verify: each boots normally, ends within 20 s and keeps the remembered version.
-- [ ] 5.4 A real nightly check, with `TIME_CHECK_MIN` moved close: screen dark throughout, one request, back to sleep. Verify: serial log in the run file.
+- [x] 5.1 Measure with `UPDATE_CHECK_ANY_BOOT` and `UPDATE_URL` set to a reachable HTTPS file: free heap and largest block before, the lowest free heap during, the stack low-water mark, the duration. Set the D7 guard from the result. Verify: logged in `openspec/runs/<date>-update-notice/device-checks.md`, five boots in a row without a failure or crash.
+- [x] 5.2 Check the free heap in the running pet against the build without this change. Verify: the difference is logged and under 1 KB.
+- [x] 5.3 Failures: unreachable address, a 404, an HTML answer, a server that never answers. Verify: each boots normally, ends within 20 s and keeps the remembered version.
+- [x] 5.4 A real nightly check, with `TIME_CHECK_MIN` moved close: screen dark throughout, one request, back to sleep. Verify: serial log in the run file.
 - [ ] 5.5 With a newer version known: the dot on the gear, the 3 s hold, the line in settings on a phone, still there after a power cut, gone after installing a build with that version. Verify: noted in the run file.
 
 ## Workflow follow-up
