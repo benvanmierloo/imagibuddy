@@ -5,7 +5,8 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["site/**"]
+    paths: ["site/**", "tools/site/firmware.py"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,6 +25,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - name: Fetch the firmware the page installs, checked against site/firmware.json
+        run: python3 tools/site/firmware.py
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

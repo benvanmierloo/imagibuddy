@@ -143,6 +143,8 @@ Never hold BOOT while switching the board on: that starts download mode.
 
 **Battery (optional):** a 3.7 V single-cell LiPo with built-in protection in the board's `BAT` socket. Tested with a PKCELL 1200 mAh (LP503562). Check the plug's polarity first, because it varies between sellers. The board charges the cell over USB. Without a battery it runs from USB and shows no battery warnings.
 
+**Install from the browser:** connect the board over USB and open [the website](https://benvanmierloo.github.io/imagibuddy/#install) in Chrome or Edge on a computer. It can set up a new board, or update one and keep its pets.
+
 **Ready-made firmware:** the [latest release](https://github.com/benvanmierloo/imagibuddy/releases/latest) has two files for the ESP32-32E: a full image for a new board, and an update that keeps the pets. Its notes show how to flash them from the command line or a browser, with no build tools.
 
 **To build it yourself:** [PlatformIO](https://platformio.org/) and [bun](https://bun.sh); the art pipeline also needs Python 3.12 (`bun setup` once).

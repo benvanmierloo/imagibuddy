@@ -188,12 +188,34 @@
       <li><h3><span lang="nl">Koop het bordje</span><span lang="en">Buy the board</span></h3>
         <p><span lang="nl">Een 2,8-inch ESP32 “Cheap Yellow Display”, ongeveer €&nbsp;20. Let erop dat er “ESP32-32E” op gedrukt staat.</span><span lang="en">A 2.8-inch ESP32 “Cheap Yellow Display”, about €20. Look for “ESP32-32E” printed on it.</span></p></li>
       <li><h3><span lang="nl">Zet ImagiBuddy erop</span><span lang="en">Put ImagiBuddy on it</span></h3>
-        <p><span lang="nl">Download het bestand voor een nieuw bordje. De uitleg erbij (in het Engels) toont hoe je het met een USB-kabel installeert.</span><span lang="en">Download the file for a new board. The notes with it show how to install it over a USB cable.</span></p></li>
+        <p><span lang="nl">Sluit het bordje met een USB-kabel aan op je computer. In Chrome of Edge installeer je het gewoon vanaf deze pagina.</span><span lang="en">Connect the board to your computer with a USB cable. In Chrome or Edge you can install it right from this page.</span></p></li>
       <li><h3><span lang="nl">Scan de code</span><span lang="en">Scan the code</span></h3>
         <p><span lang="nl">Het scherm toont een QR-code. Op je gsm vul je de wifi, de naam en verjaardag van je kind en de schooluren in. Dan verschijnt het ei.</span><span lang="en">The screen shows a QR code. On your phone you fill in the Wi-Fi, your child's name and birthday, and the school hours. Then the egg appears.</span></p></li>
     </ol>
+    <div class="install js" id="install">
+      <h3><span lang="nl">Installeer vanaf deze pagina</span><span lang="en">Install from this page</span></h3>
+      <div class="can" hidden>
+        <div class="choices">
+          <p><span lang="nl">Sluit het bordje aan, kies wat je wilt doen en kies het bordje in de lijst van je browser.</span><span lang="en">Plug in the board, choose what to do, and pick the board from your browser's list.</span></p>
+          <div class="row">
+            <button class="btn" type="button" data-ask><span lang="nl">Nieuw bordje</span><span lang="en">New board</span></button>
+            <button class="btn pale" type="button" data-install="update"><span lang="nl">Updaten, dieren blijven</span><span lang="en">Update, keep the pets</span></button>
+          </div>
+        </div>
+        <div class="ask" hidden>
+          <p><span lang="nl"><b>Dit wist alles op het bordje.</b> Staat er al een ImagiBuddy op, dan verdwijnen de dieren en de instellingen voorgoed.</span><span lang="en"><b>This erases everything on the board.</b> If it already has an ImagiBuddy, its pets and settings are gone for good.</span></p>
+          <div class="row">
+            <button class="btn" type="button" data-install="new"><span lang="nl">Wissen en installeren</span><span lang="en">Erase and install</span></button>
+            <button class="btn pale" type="button" data-cancel><span lang="nl">Terug</span><span lang="en">Back</span></button>
+          </div>
+        </div>
+        <p class="status" role="status"></p>
+        <progress max="1" value="0" hidden aria-label="Installing / Installeren"></progress>
+      </div>
+      <p class="cannot" hidden><span lang="nl">Dit kan alleen in Chrome of Edge op een computer. Open deze pagina daar, of download de bestanden: de uitleg erbij is in het Engels.</span><span lang="en">This needs Chrome or Edge on a computer. Open this page there, or download the files and follow the notes with them.</span></p>
+    </div>
     <div class="row">
-      <a class="btn" href="https://github.com/benvanmierloo/imagibuddy/releases/latest"><span lang="nl">Naar de nieuwste versie</span><span lang="en">Get the latest version</span></a>
+      <a class="btn pale" href="https://github.com/benvanmierloo/imagibuddy/releases/latest"><span lang="nl">Download de bestanden</span><span lang="en">Download the files</span></a>
       <a class="btn pale" href="https://github.com/benvanmierloo/imagibuddy#build-one"><span lang="nl">Meer over het bordje</span><span lang="en">More about the hardware</span></a>
     </div>
     <div class="facts">
@@ -215,5 +237,6 @@
 </main>
 <script src="pets.js"></script>
 <script src="site.js"></script>
+<script type="module" src="install.js"></script>
 </body>
 </html>
