@@ -222,7 +222,7 @@ def share():
     card.paste(big, (620, 68), big)
     font = os.path.join(ROOT, "assets/fonts/Fredoka-SemiBold.ttf")
     d.text((70, 150), "ImagiBuddy", font=ImageFont.truetype(font, 96), fill="#a8205e")
-    d.multiline_text((74, 280), "Je eigen virtuele\nhuisdier", font=ImageFont.truetype(font, 52), fill="#2e1729", spacing=10)
+    d.multiline_text((74, 280), "Your own\nvirtual pet", font=ImageFont.truetype(font, 52), fill="#2e1729", spacing=10)
     card.save(os.path.join(IMG, "share.png"), optimize=True)
 
 

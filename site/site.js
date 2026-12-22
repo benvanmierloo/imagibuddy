@@ -1,5 +1,5 @@
 // ImagiBuddy's website: the language switch, the pets that look at you, and the small demos. No libraries, and nothing
-// is loaded from anywhere else. Without this script the page still reads in full, in Dutch.
+// is loaded from anywhere else. Without this script the page still reads in full, in English.
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const root = document.documentElement, P = window.PETS;

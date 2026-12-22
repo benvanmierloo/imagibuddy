@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="nl" class="no-js">
+<html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ImagiBuddy: je eigen virtuele huisdier</title>
-<meta name="description" content="Een virtueel huisdier voor kinderen, op een aanraakscherm van ongeveer € 20. Het komt uit een ei, groeit in een week op en gaat mee naar school.">
+<title>ImagiBuddy: your own virtual pet</title>
+<meta name="description" content="A virtual pet for children, on a touchscreen board that costs about €20. It hatches from an egg, grows up in a week and goes to school while your child does.">
 <meta property="og:title" content="ImagiBuddy">
-<meta property="og:description" content="Je eigen virtuele huisdier. Your own virtual pet.">
+<meta property="og:description" content="Your own virtual pet. Je eigen virtuele huisdier.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://benvanmierloo.github.io/imagibuddy/img/share.png">
 <meta name="theme-color" content="#fff8fc">
 <link rel="icon" href="img/icon.png">
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
-<script>document.documentElement.className="";document.documentElement.lang=(function(){try{var s=localStorage.getItem("lang");if(s==="nl"||s==="en")return s}catch(e){}return(navigator.languages||[navigator.language]).some(function(l){return/^nl/i.test(l)})?"nl":"en"})()</script>
+<script>document.documentElement.className="";try{if(localStorage.getItem("lang")==="nl")document.documentElement.lang="nl"}catch(e){}</script>
 </head>
 <body>
 
@@ -23,15 +23,15 @@
      "Releasing a version". -->
 <aside class="update" aria-label="Updates">
   <div>
-    <div lang="nl">
-      <p><b>Stuurde je ImagiBuddy je hierheen?</b> Er is nog geen update. Versie 1.1.1 is de nieuwste, je hoeft niets te doen.</p>
-      <details><summary>Hoe werken updates?</summary>
-        <p>Komt er een nieuwe versie, dan toont het toestel een geel stipje op de knop met het tandwiel, bij het kiezen van een dier. Hier staat dan hoe je ze installeert. Het toestel installeert nooit iets uit zichzelf.</p></details>
-    </div>
     <div lang="en">
       <p><b>Did your ImagiBuddy send you here?</b> There is no update yet. Version 1.1.1 is the newest, so there is nothing to do.</p>
       <details><summary>How do updates work?</summary>
         <p>When a new version comes out, the device shows a yellow dot on the gear button, on the screen where you choose an animal. This note will then explain how to install it. The device never installs anything by itself.</p></details>
+    </div>
+    <div lang="nl">
+      <p><b>Stuurde je ImagiBuddy je hierheen?</b> Er is nog geen update. Versie 1.1.1 is de nieuwste, je hoeft niets te doen.</p>
+      <details><summary>Hoe werken updates?</summary>
+        <p>Komt er een nieuwe versie, dan toont het toestel een geel stipje op de knop met het tandwiel, bij het kiezen van een dier. Hier staat dan hoe je ze installeert. Het toestel installeert nooit iets uit zichzelf.</p></details>
     </div>
   </div>
 </aside>
@@ -43,9 +43,9 @@
   <div class="in">
     <div class="bar">
       <span class="logo">ImagiBuddy</span>
-      <div class="lang js" role="group" aria-label="Taal / Language">
-        <button type="button" data-lang="nl" lang="nl" style="display:block" aria-label="Nederlands">NL</button>
+      <div class="lang js" role="group" aria-label="Language / Taal">
         <button type="button" data-lang="en" lang="en" style="display:block" aria-label="English">EN</button>
+        <button type="button" data-lang="nl" lang="nl" style="display:block" aria-label="Nederlands">NL</button>
       </div>
     </div>
     <div class="stage">
@@ -59,7 +59,7 @@
       </div>
       <div class="home">
         <div class="pet" data-pet="panda" data-tap="jump">
-          <img src="img/pets/panda.still.webp" width="200" height="172" alt="Oreo, een panda in pixelart / Oreo, a pixel art panda">
+          <img src="img/pets/panda.still.webp" width="200" height="172" alt="Oreo, a pixel art panda / Oreo, een panda in pixelart">
         </div>
         <div class="acts js">
           <button class="act" type="button" data-do="eat" style="--c:var(--mint)"><i><img src="img/ui/bowl.webp" alt=""></i><span lang="nl">Eten</span><span lang="en">Feed</span></button>
