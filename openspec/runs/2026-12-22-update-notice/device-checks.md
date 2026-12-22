@@ -98,16 +98,25 @@ Build: `-DDEBUG_KEYS -DPOWER_NO_SLEEP` from commit `4926518` (installed 1.1.1, n
 remembered from the checks above. `11-dot-build.log`: `P` → `[picker] gear dot: 1.9.0 is newer than 1.1.1`,
 `[heap] picker open` free 58,468.
 
-For the maintainer, hands on the board (open):
-- [ ] **The dot**: open the picker (the animals button). A small yellow dot at the gear's top right, the gear
+For the maintainer, hands on the board (all passed 2026-12-22, by eye):
+- [x] **The dot**: open the picker (the animals button). A small yellow dot at the gear's top right, the gear
   itself unchanged.
-- [ ] **The hold**: a finger on the dot itself, held 3 s, opens the settings prompt as a hold on the gear does.
+- [x] **The hold**: a finger on the dot itself, held 3 s, opens the settings prompt as a hold on the gear does.
   Confirm, so the board restarts into settings mode.
-- [ ] **On a phone**: join the pet's network and open the settings page. A box above the form says a newer
+- [x] **On a phone**: join the pet's network and open the settings page. A box above the form says a newer
   version (1.9.0) exists, with the address as plain text; the footer says 1.1.1. Switch NL/EN once: both read
   well. Then leave settings (back to the pet) without saving.
-- [ ] **A power cut**: unplug USB **and** the cell (the board has no switch), wait a few seconds, plug back in.
+- [x] **A power cut**: unplug USB **and** the cell (the board has no switch), wait a few seconds, plug back in.
   The picker still shows the dot.
 
 Then a build that says 1.9.0 (`FW_VERSION` changed in a copy, nothing else): no dot, and the settings page has no
 box and a 1.9.0 footer.
+
+After these, the maintainer did a factory reset by mistake. It wipes all of NVS, the remembered version too (a read
+of the NVS partition showed no `update` namespace), and the dev build re-seeded the settings from `.env`. So:
+- `12-restore-1.9.0.log`: the `UPDATE_CHECK_ANY_BOOT` build again: `check: ok (908 ms)`, `published 1.9.0`,
+  **`[update] remembered 1.9.0`** (the line 5.1 never captured).
+- `13-installed-1.9.0.log`: the 1.9.0 build (`-DDEBUG_KEYS -DPOWER_NO_SLEEP`, `FW_VERSION` "1.9.0" in a copy of
+  commit `4926518`, nothing else changed). The egg hatched with debug keys, then `P`: `[heap] picker open` free
+  58,588 and **no `gear dot` line**. A read of the NVS partition afterwards: `update/latest = 1.9.0`, so the dot is
+  gone because the installed version caught up, not because nothing was known.
