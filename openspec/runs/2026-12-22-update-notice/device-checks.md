@@ -123,3 +123,11 @@ of the NVS partition showed no `update` namespace), and the dev build re-seeded 
 - The maintainer, on a phone, with the 1.9.0 build: no box, the footer says 1.9.0.
 - `14-dot-build-again.log`: the 1.1.1 build (`4926518`) flashed back, `P`: `gear dot: 1.9.0 is newer than 1.1.1`.
 - The maintainer, on a phone, with that build: the box shows 1.9.0 and the address.
+
+## After the merge: the real address
+
+Pages switched on (source "GitHub Actions"), `main` pushed at `303f9cc`, the workflow succeeded:
+`https://benvanmierloo.github.io/imagibuddy/` answers 200 (the page) and `.../version.txt` 200 with `1.1.1` and a
+line end. `16-real-pages-address.log`, the `UPDATE_CHECK_ANY_BOOT` build with the default address:
+`check: ok (435 ms)`, lowest free 68,068, `published 1.1.1, installed 1.1.1` (not newer), `remembered 1.1.1` (in
+place of the test's 1.9.0), then `P`: the picker opens with no `gear dot` line.
