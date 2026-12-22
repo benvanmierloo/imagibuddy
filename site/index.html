@@ -1,38 +1,219 @@
 <!doctype html>
-<html lang="nl">
+<html lang="nl" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ImagiBuddy: updates</title>
-<!-- The address the device shows to a grown-up (UPDATE_PAGE in src/io/update_check.h). It is compiled into gifted
-     devices, so this page must stay here. Announcing a version: docs/development-guide.md "Releasing a version". -->
-<style>
-*{box-sizing:border-box}
-body{margin:0;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f1fb;color:#222}
-main{max-width:36em;margin:0 auto;padding:1.5em 1em}
-h1{margin:0 0 .6em;font-size:1.8em;color:#6a3fc1}
-h2{font-size:1.2em;margin:0 0 .4em}
-section{background:#fff;border-radius:.8em;padding:1em 1.2em;margin:1em 0;box-shadow:0 1px 3px #0001}
-p{margin:.5em 0}
-a{color:#6a3fc1}
-</style>
+<title>ImagiBuddy: je eigen virtuele huisdier</title>
+<meta name="description" content="Een virtueel huisdier voor kinderen, op een aanraakscherm van ongeveer € 20. Het komt uit een ei, groeit in een week op en gaat mee naar school.">
+<meta property="og:title" content="ImagiBuddy">
+<meta property="og:description" content="Je eigen virtuele huisdier. Your own virtual pet.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://benvanmierloo.github.io/imagibuddy/img/share.png">
+<meta name="theme-color" content="#fff8fc">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script>document.documentElement.className="";document.documentElement.lang=(function(){try{var s=localStorage.getItem("lang");if(s==="nl"||s==="en")return s}catch(e){}return(navigator.languages||[navigator.language]).some(function(l){return/^nl/i.test(l)})?"nl":"en"})()</script>
 </head>
 <body>
-<main>
-<h1>ImagiBuddy</h1>
-<section lang="nl">
-<h2>Er is nog geen update</h2>
-<p>Versie 1.1.1 is de nieuwste. Je hoeft niets te doen.</p>
-<p>Komt er een nieuwe versie, dan toont het toestel een geel stipje op de knop met het tandwiel, bij het kiezen van een dier. Op deze pagina staat dan hoe je de nieuwe versie installeert.</p>
-<p>Het toestel installeert nooit iets uit zichzelf.</p>
+
+<!-- UPDATE NOTE. The device shows this page's address to a grown-up when a newer version is out (UPDATE_PAGE in
+     src/io/update_check.h). It is compiled into gifted devices, so this page must stay at this address and this note
+     must stay first, in both languages, readable without scripts. Announcing a version: docs/development-guide.md
+     "Releasing a version". -->
+<aside class="update" aria-label="Updates">
+  <div>
+    <div lang="nl">
+      <p><b>Stuurde je ImagiBuddy je hierheen?</b> Er is nog geen update. Versie 1.1.1 is de nieuwste, je hoeft niets te doen.</p>
+      <details><summary>Hoe werken updates?</summary>
+        <p>Komt er een nieuwe versie, dan toont het toestel een geel stipje op de knop met het tandwiel, bij het kiezen van een dier. Hier staat dan hoe je ze installeert. Het toestel installeert nooit iets uit zichzelf.</p></details>
+    </div>
+    <div lang="en">
+      <p><b>Did your ImagiBuddy send you here?</b> There is no update yet. Version 1.1.1 is the newest, so there is nothing to do.</p>
+      <details><summary>How do updates work?</summary>
+        <p>When a new version comes out, the device shows a yellow dot on the gear button, on the screen where you choose an animal. This note will then explain how to install it. The device never installs anything by itself.</p></details>
+    </div>
+  </div>
+</aside>
+<!-- END UPDATE NOTE -->
+
+<main class="tr">
+<section class="scene hero" style="--sky:#deefe7;--earth:#528e5a">
+  <div class="ground"></div>
+  <div class="in">
+    <div class="bar">
+      <span class="logo">ImagiBuddy</span>
+      <div class="lang js" role="group" aria-label="Taal / Language">
+        <button type="button" data-lang="nl" lang="nl" style="display:block" aria-label="Nederlands">NL</button>
+        <button type="button" data-lang="en" lang="en" style="display:block" aria-label="English">EN</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="say">
+        <div class="words"><h1><span lang="nl">Je eigen virtuele huisdier</span><span lang="en">Your own virtual pet</span></h1>
+        <p><span lang="nl">ImagiBuddy is een vriendje voor kinderen, op een aanraakscherm van ongeveer €&nbsp;20. Het komt uit een ei, groeit in een week op en gaat naar school terwijl je kind op school zit.</span><span lang="en">ImagiBuddy is a little friend for children, on a touchscreen board that costs about €20. It hatches from an egg, grows up in a week and goes to school while your child does.</span></p></div>
+        <div class="row">
+          <a class="btn" href="#maak"><span lang="nl">Maak er zelf een</span><span lang="en">Make one yourself</span></a>
+          <a class="btn pale" href="#dieren"><span lang="nl">Kies een dier</span><span lang="en">Choose an animal</span></a>
+        </div>
+      </div>
+      <div class="home">
+        <div class="pet" data-pet="panda" data-tap="jump">
+          <img src="img/pets/panda.still.webp" width="200" height="172" alt="Oreo, een panda in pixelart / Oreo, a pixel art panda">
+        </div>
+        <div class="acts js">
+          <button class="act" type="button" data-do="eat" style="--c:var(--mint)"><i><img src="img/ui/bowl.webp" alt=""></i><span lang="nl">Eten</span><span lang="en">Feed</span></button>
+          <button class="act" type="button" data-do="drink" style="--c:var(--sky-candy)"><i><img src="img/ui/drop.webp" alt=""></i><span lang="nl">Drinken</span><span lang="en">Drink</span></button>
+          <button class="act" type="button" data-do="trick" style="--c:var(--sun)"><i><img src="img/ui/book.webp" alt=""></i><span lang="nl">Trucje</span><span lang="en">Trick</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
 </section>
-<section lang="en">
-<h2>There is no update yet</h2>
-<p>Version 1.1.1 is the newest. There is nothing you need to do.</p>
-<p>When a new version comes out, the device shows a yellow dot on the gear button, on the screen where you choose an animal. This page will then explain how to install it.</p>
-<p>The device never installs anything by itself.</p>
+
+<section class="scene" style="--sky:#add7ef">
+  <div class="in">
+    <h2><span lang="nl">Lief, ook als je het even vergeet</span><span lang="en">Kind, even when you forget it</span></h2>
+    <div class="rules">
+      <div><h3><span lang="nl">Ziek? Dat komt goed</span><span lang="en">Sick? It gets better</span></h3>
+        <p><span lang="nl">Krijgt het te weinig zorg, dan wordt het ziek. Een pilletje maakt het beter, en extra zorg ook. Doodgaan doet het nooit.</span><span lang="en">With too little care it gets sick. Medicine makes it better, and so does some extra care. It never dies.</span></p></div>
+      <div><h3><span lang="nl">Te lang ziek? Dan gaat het naar oma</span><span lang="en">Sick for too long? Off to grandma's</span></h3>
+        <p><span lang="nl">Na een dag ziek zijn logeert het bij oma. Eén tik en het is weer thuis, zonder iets te verliezen.</span><span lang="en">After a day of being sick it stays with grandma. One tap brings it home, with nothing lost.</span></p></div>
+      <div><h3><span lang="nl">Wat je verdient, blijft</span><span lang="en">What you earn, you keep</span></h3>
+        <p><span lang="nl">Bloemen, hoedjes en trucjes worden nooit afgepakt. Een mindere dag telt gewoon niet mee.</span><span lang="en">Flowers, hats and tricks are never taken away. A slow day simply doesn't count.</span></p></div>
+      <div><h3><span lang="nl">Geen munten, geen winkel</span><span lang="en">No coins, no shop</span></h3>
+        <p><span lang="nl">Er valt niets te kopen. De spelletjes zijn er gewoon voor het plezier.</span><span lang="en">There is nothing to buy. The games are just for fun.</span></p></div>
+    </div>
+  </div>
 </section>
-<p><a href="https://github.com/benvanmierloo/imagibuddy">ImagiBuddy op / on GitHub</a></p>
+
+<section class="scene fade animals" id="dieren" style="--sky:#94cbff;--earth:#846d9c">
+  <div class="ground"></div>
+  <div class="in">
+    <h2><span lang="nl">Zeven dieren, elk met een eigen wereld</span><span lang="en">Seven animals, each with its own world</span></h2>
+    <p><span lang="nl">Je kind kan van dier wisselen wanneer het wil. De andere leven gewoon door, en het keuzescherm toont wie er zorg nodig heeft.</span><span lang="en">Your child can switch whenever they like. The others live on, and the picker shows who needs care.</span></p>
+    <div class="world">
+      <div class="left">
+        <div class="tiles js" role="group" id="tiles"></div>
+        <div class="about" id="about" aria-live="polite">
+          <h3><span lang="nl">Draak</span><span lang="en">Dragon</span></h3>
+          <p><span lang="nl">Woont in de drakenbergen.</span><span lang="en">Lives in the dragon peaks.</span></p>
+        </div>
+      </div>
+      <div class="home">
+        <div class="pet" id="chosen" data-pet="dragon">
+          <img src="img/pets/dragon.still.webp" width="200" height="172" alt="" loading="lazy">
+        </div>
+        <div style="height:calc(28px*var(--px))"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="scene fade grow" style="--sky:#ffebce;--earth:#5a925a">
+  <div class="ground"></div>
+  <div class="in">
+    <h2><span lang="nl">Van ei tot groot in een week</span><span lang="en">From egg to <span class="nb">grown-up</span> in a week</span></h2>
+    <p><span lang="nl">Bij elke stap hoort een feestje met een cadeautje. Daarna blijven de feestjes komen: na 2 weken, 1 maand, 50 dagen en 100 dagen.</span><span lang="en">Every step comes with a party and a gift. The parties keep coming after that: at 2 weeks, 1 month, 50 days and 100 days.</span></p>
+    <ol class="ages">
+      <li><button class="egg" type="button" id="egg" data-nl="Tik op het ei" data-en="Tap the egg"><img src="img/grow/egg0.webp" width="112" height="131" style="--w:112;--h:131" alt=""><span class="bubble js" hidden></span></button>
+        <p><b><span lang="nl">Ei</span><span lang="en">Egg</span></b><span lang="nl">Tik erop, dan wordt het warm en komt het uit.</span><span lang="en">Tap it to keep it warm, and it hatches.</span></p></li>
+      <li><img id="baby" src="img/grow/baby.webp" width="66" height="85" style="--w:66;--h:85" alt="" loading="lazy">
+        <p><b>Baby</b><span lang="nl">Dag 0. Je kind kiest de naam.</span><span lang="en">Day 0. Your child picks the name.</span></p></li>
+      <li><img src="img/grow/kid.webp" width="74" height="107" style="--w:74;--h:107" alt="" loading="lazy">
+        <p><b><span lang="nl">Kind</span><span lang="en">Kid</span></b><span lang="nl">Dag 3, met een strik.</span><span lang="en">Day 3, with a bow.</span></p></li>
+      <li><img src="img/grow/teen.webp" width="90" height="132" style="--w:90;--h:132" alt="" loading="lazy">
+        <p><b><span lang="nl">Tiener</span><span lang="en">Teen</span></b><span lang="nl">Dag 5, met een sterspeldje.</span><span lang="en">Day 5, with a star clip.</span></p></li>
+      <li><img src="img/grow/grown.webp" width="106" height="163" style="--w:106;--h:163" alt="" loading="lazy">
+        <p><b><span lang="nl">Groot</span><span lang="en">Grown-up</span></b><span lang="nl">Dag 7. Jullie zorg bepaalt de stijl: tiara, zweetband, slaapmuts of koksmuts.</span><span lang="en">Day 7. Your care decides its style: tiara, sweatband, nightcap or chef hat.</span></p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="scene fade" style="--sky:#ffbac6">
+  <div class="in two">
+    <figure class="dev big"><img id="grove" src="img/screens/grove3.webp" width="320" height="240" loading="lazy" alt=""></figure>
+    <div>
+      <h2><span lang="nl">Goede zorg laat de tuin groeien</span><span lang="en">Good care makes the garden grow</span></h2>
+      <p><span lang="nl">Eten geven, spelen of in bad doen op het moment dat het nodig is, levert een ster op. Zes sterren zijn een goede dag.</span><span lang="en">Feeding, playing or a bath earns a star when the pet really needs it. Six stars make a good day.</span></p>
+      <div class="slide js">
+        <label for="days"><span lang="nl">Goede dagen: <span class="n">3</span></span><span lang="en">Good days: <span class="n">3</span></span></label>
+        <input type="range" id="days" min="0" max="8" value="3">
+        <output for="days" id="unlock"></output>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="scene fade" style="--sky:#f78e8c">
+  <div class="in">
+    <h2><span lang="nl">Elke dag iets nieuws</span><span lang="en">Something new every day</span></h2>
+    <p><span lang="nl">Bezoek in de tuin, ander weer, een droom om te vertellen. En samen spelen kan altijd.</span><span lang="en">A visitor in the garden, different weather, a dream to tell. And there is always time to play.</span></p>
+    <div class="row js" style="margin-top:1.25rem"><button class="btn pale" type="button" id="motion"></button></div>
+    <div class="new">
+      <figure><div class="dev"><img data-clip="hedgehog" src="img/screens/hedgehog.webp" width="320" height="240" loading="lazy" alt=""></div><figcaption><b><span lang="nl">Bezoek</span><span lang="en">Visitors</span></b><span lang="nl">Een egel, vlinder, slak, vogel, kikker of lieveheersbeestje blijft een hele dag spelen.</span><span lang="en">A hedgehog, butterfly, snail, bird, frog or ladybug stays to play for the day.</span></figcaption></figure>
+      <figure><div class="dev"><img data-clip="snow" src="img/screens/snow.webp" width="320" height="240" loading="lazy" alt=""></div><figcaption><b><span lang="nl">Sneeuw</span><span lang="en">Snow</span></b><span lang="nl">In de winter ligt er een hoopje om in te springen.</span><span lang="en">In winter there is a snow pile to jump in.</span></figcaption></figure>
+      <figure><div class="dev"><img data-clip="rain" src="img/screens/rain.webp" width="320" height="240" loading="lazy" alt=""></div><figcaption><b><span lang="nl">Regen</span><span lang="en">Rain</span></b><span lang="nl">Dan ligt er een plas. Die is ook om in te springen.</span><span lang="en">It leaves a puddle, and that is for jumping in too.</span></figcaption></figure>
+      <figure><div class="dev"><img data-clip="dream" src="img/screens/dream.webp" width="320" height="240" loading="lazy" alt=""></div><figcaption><b><span lang="nl">Dromen</span><span lang="en">Dreams</span></b><span lang="nl">'s Morgens toont het wat het gedroomd heeft, zoals de egel van gisteren.</span><span lang="en">In the morning it shows what it dreamed, like yesterday's hedgehog.</span></figcaption></figure>
+      <figure><div class="dev"><img data-clip="catch" src="img/screens/catch.webp" width="320" height="240" loading="lazy" alt=""></div><figcaption><b><span lang="nl">Spelletjes</span><span lang="en">Games</span></b><span lang="nl">Vangen of Memory. En samen boekjes lezen leert het trucjes.</span><span lang="en">Catch or Memory. And reading books together teaches it tricks.</span></figcaption></figure>
+      <figure><div class="dev"><img src="img/screens/wardrobe.webp" width="320" height="240" loading="lazy" alt=""></div><figcaption><b><span lang="nl">Kleerkast</span><span lang="en">Wardrobe</span></b><span lang="nl">Alles wat het verdient, komt in de kast. Je kind kiest wat het draagt.</span><span lang="en">Everything it earns goes in here. Your child picks what it wears.</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="scene fade dark" style="--sky:#423063">
+  <div class="in two flip">
+    <figure class="dev big"><img id="hour" data-clip="wake" src="img/screens/wake.webp" width="320" height="240" loading="lazy" alt=""></figure>
+    <div>
+      <h2><span lang="nl">Het volgt de dag van je kind</span><span lang="en">It follows your child's day</span></h2>
+      <ol class="hours" id="hours">
+        <li><button type="button" data-hour="wake" aria-pressed="true"><time>07:00</time><span><span lang="nl">Wakker, en met honger.</span><span lang="en">Awake, and hungry.</span></span></button></li>
+        <li><button type="button" data-hour="school" aria-pressed="false"><time>08:30</time><span><span lang="nl">Naar school, net als je kind.</span><span lang="en">Off to school, like your child.</span></span></button></li>
+        <li><button type="button" data-hour="butterfly" aria-pressed="false"><time>15:30</time><span><span lang="nl">Weer thuis. Tijd om te spelen.</span><span lang="en">Home again. Time to play.</span></span></button></li>
+        <li><button type="button" data-hour="bed" aria-pressed="false"><time>20:00</time><span><span lang="nl">Dekentje erover, lamp uit.</span><span lang="en">Blanket on, lamp off.</span></span></button></li>
+        <li><button type="button" data-hour="asleep" aria-pressed="false"><span class="t"><span lang="nl">Nacht</span><span lang="en">Night</span></span><span><span lang="nl">Het slaapt en heeft tot de ochtend niets nodig.</span><span lang="en">It sleeps, and needs nothing until morning.</span></span></button></li>
+      </ol>
+      <p class="note"><span lang="nl">Jij kiest de uren, met schooltijden per weekdag en vakanties.</span><span lang="en">You set the hours, with school times for each weekday and holidays.</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="scene fade dark night" id="maak" style="--sky:#081031;--earth:#081c21">
+  <div class="stars" aria-hidden="true"></div><div class="stars" aria-hidden="true"></div>
+  <div class="ground"></div>
+  <div class="in">
+    <h2><span lang="nl">Maak er zelf een</span><span lang="en">Make one yourself</span></h2>
+    <p><span lang="nl">Dit is iets voor een volwassene met een computer. Programmeren of solderen hoeft niet.</span><span lang="en">This part is for a grown-up with a computer. No programming or soldering needed.</span></p>
+    <ol class="steps">
+      <li><h3><span lang="nl">Koop het bordje</span><span lang="en">Buy the board</span></h3>
+        <p><span lang="nl">Een 2,8-inch ESP32 “Cheap Yellow Display”, ongeveer €&nbsp;20. Let erop dat er “ESP32-32E” op gedrukt staat.</span><span lang="en">A 2.8-inch ESP32 “Cheap Yellow Display”, about €20. Look for “ESP32-32E” printed on it.</span></p></li>
+      <li><h3><span lang="nl">Zet ImagiBuddy erop</span><span lang="en">Put ImagiBuddy on it</span></h3>
+        <p><span lang="nl">Download het bestand voor een nieuw bordje. De uitleg erbij (in het Engels) toont hoe je het met een USB-kabel installeert.</span><span lang="en">Download the file for a new board. The notes with it show how to install it over a USB cable.</span></p></li>
+      <li><h3><span lang="nl">Scan de code</span><span lang="en">Scan the code</span></h3>
+        <p><span lang="nl">Het scherm toont een QR-code. Op je gsm vul je de wifi, de naam en verjaardag van je kind en de schooluren in. Dan verschijnt het ei.</span><span lang="en">The screen shows a QR code. On your phone you fill in the Wi-Fi, your child's name and birthday, and the school hours. Then the egg appears.</span></p></li>
+    </ol>
+    <div class="row">
+      <a class="btn" href="https://github.com/benvanmierloo/imagibuddy/releases/latest"><span lang="nl">Naar de nieuwste versie</span><span lang="en">Get the latest version</span></a>
+      <a class="btn pale" href="https://github.com/benvanmierloo/imagibuddy#build-one"><span lang="nl">Meer over het bordje</span><span lang="en">More about the hardware</span></a>
+    </div>
+    <div class="facts">
+      <div><h3>Privacy</h3><p><span lang="nl">Alles wat je invult, blijft op het toestel. Het gebruikt internet alleen om te vragen hoe laat het is en, één keer per nacht, of er een nieuwe versie is. Geen van beide vragen zegt iets over jou of je kind.</span><span lang="en">Everything you fill in stays on the device. It uses the internet only to ask for the time and, once a night, for the newest version number. Neither request says anything about you or your child.</span></p></div>
+      <div><h3><span lang="nl">Schermtijd</span><span lang="en">Screen time</span></h3><p><span lang="nl">Na ongeveer 3 minuten zonder aanraking dimt het scherm, en een minuut later gaat het uit. Het licht vanzelf op bij het opstaan, na school en bij bedtijd.</span><span lang="en">After about 3 minutes without a touch the screen dims, and a minute later it goes dark. It lights up by itself at wake time, after school and at bedtime.</span></p></div>
+      <div><h3><span lang="nl">Batterij</span><span lang="en">Battery</span></h3><p><span lang="nl">Werkt op USB. Een batterij is mogelijk: een LiPo-cel van 3,7 V met ingebouwde beveiliging. Controleer eerst de plus en min van het stekkertje, want die verschillen per verkoper.</span><span lang="en">Runs from USB. A battery is optional: a 3.7 V LiPo cell with built-in protection. Check the plug's polarity first, because it varies between sellers.</span></p></div>
+      <div><h3><span lang="nl">Taal</span><span lang="en">Languages</span></h3><p><span lang="nl">Alles op het scherm bestaat in het Nederlands en het Engels.</span><span lang="en">Everything on screen comes in Dutch and English.</span></p></div>
+    </div>
+  </div>
+  <footer><div class="in">
+    <p><span lang="nl">ImagiBuddy is gemaakt door <a href="https://github.com/benvanmierloo">Ben Van Mierloo</a>. Het begon als een fork van <a href="https://github.com/elliotboney/giraffegotchi">Giraffegotchi</a> van Elliot Boney, die het oorspronkelijke spel maakte, met de giraf, bosmarmot, flamingo, cheeta en eend en hun werelden. Bedankt, Elliot!</span><span lang="en">ImagiBuddy is by <a href="https://github.com/benvanmierloo">Ben Van Mierloo</a>. It started as a fork of <a href="https://github.com/elliotboney/giraffegotchi">Giraffegotchi</a> by Elliot Boney, who made the original game, with the giraffe, groundhog, flamingo, cheetah and duck and their worlds. Thank you, Elliot!</span></p>
+    <div class="links">
+      <a href="https://github.com/benvanmierloo/imagibuddy">GitHub</a>
+      <a href="https://github.com/benvanmierloo/imagibuddy/blob/main/docs/game-logic.md"><span lang="nl">Alle spelregels</span><span lang="en">All the rules</span></a>
+      <a href="https://www.buymeacoffee.com/benvanmierloo"><span lang="nl">Trakteer op een koffie</span><span lang="en">Buy me a coffee</span></a>
+    </div>
+  </div></footer>
+</section>
 </main>
+<script src="pets.js"></script>
+<script src="site.js"></script>
 </body>
 </html>
