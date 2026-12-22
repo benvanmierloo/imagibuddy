@@ -30,7 +30,7 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 - [x] 5.2 Check the free heap in the running pet against the build without this change. Verify: the difference is logged and under 1 KB.
 - [x] 5.3 Failures: unreachable address, a 404, an HTML answer, a server that never answers. Verify: each boots normally, ends within 20 s and keeps the remembered version.
 - [x] 5.4 A real nightly check, with `TIME_CHECK_MIN` moved close: screen dark throughout, one request, back to sleep. Verify: serial log in the run file.
-- [ ] 5.5 With a newer version known: the dot on the gear, the 3 s hold, the line in settings on a phone, still there after a power cut, gone after installing a build with that version. Verify: noted in the run file.
+- [x] 5.5 With a newer version known: the dot on the gear, the 3 s hold, the line in settings on a phone, still there after a power cut, gone after installing a build with that version. Verify: noted in the run file.
 
 ## Workflow follow-up
 

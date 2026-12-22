@@ -103,7 +103,7 @@ For the maintainer, hands on the board (2026-12-22, by eye):
   itself unchanged.
 - [x] **The hold**: a finger on the dot itself, held 3 s, opens the settings prompt as a hold on the gear does.
   Confirm, so the board restarts into settings mode.
-- [ ] **On a phone** (missed the first time; the dot build is back on the board for it, `14-dot-build-again.log`): join the pet's network and open the settings page. A box above the form says a newer
+- [x] **On a phone** (missed the first time, done after the reset with the dot build back on the board, `14-dot-build-again.log`): join the pet's network and open the settings page. A box above the form says a newer
   version (1.9.0) exists, with the address as plain text; the footer says 1.1.1. Switch NL/EN once: both read
   well. Then leave settings (back to the pet) without saving.
 - [x] **A power cut**: unplug USB **and** the cell (the board has no switch), wait a few seconds, plug back in.
@@ -122,3 +122,4 @@ of the NVS partition showed no `update` namespace), and the dev build re-seeded 
   gone because the installed version caught up, not because nothing was known.
 - The maintainer, on a phone, with the 1.9.0 build: no box, the footer says 1.9.0.
 - `14-dot-build-again.log`: the 1.1.1 build (`4926518`) flashed back, `P`: `gear dot: 1.9.0 is newer than 1.1.1`.
+- The maintainer, on a phone, with that build: the box shows 1.9.0 and the address.
