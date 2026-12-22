@@ -28,9 +28,10 @@ Build: `-DUPDATE_CHECK_ANY_BOOT` + the test address. Six lit boots in a row (`01
   the loop task's 8 KB. No own task is needed (design Risks).
 - After Wi-Fi is off the heap is back where it was: `[heap] wifi off` free 151.7 KB, **largest8bit 38,900** (the
   same as the build without the change, below), so the screen's blocks are untouched.
-- Five requests in a row, no failure, no crash line, no unexpected reset. The `remembered 1.9.0` line came on the
-  boot right after the flash (before the first capture); the captured boots log `published 1.9.0 ... newer` and
-  write nothing, because the value is unchanged.
+- Five requests in a row, no failure, no crash line, no unexpected reset. The `remembered 1.9.0` line was never
+  captured: the board booted once after the flash, before the first capture, and the captured boots log
+  `published 1.9.0 ... newer` and write nothing, because the value is unchanged. That 1.9.0 was stored is inferred
+  from the dot on later builds that make no request (5.2, 5.5).
 - **Guard set** (design D7): `MIN_FREE` 80,000 (58.2 KB need + about 20 KB for Wi-Fi), `MIN_BLOCK` 20,000 (one TLS
   record buffer is about 16.7 KB). At the nightly check the heap before the request is 118 KB, so the guard only
   stops it if something else has eaten 38 KB.
@@ -92,3 +93,21 @@ Build (no `POWER_NO_SLEEP`, no `UPDATE_CHECK_ANY_BOOT`): `-DSCHEDULE_FROM_BUILD 
 The request did not lengthen the quiet boot noticeably: it ended 0.7 s after NTP.
 
 ## 5.5 With a newer version known
+
+Build: `-DDEBUG_KEYS -DPOWER_NO_SLEEP` from commit `4926518` (installed 1.1.1, no request on a lit boot), with 1.9.0
+remembered from the checks above. `11-dot-build.log`: `P` → `[picker] gear dot: 1.9.0 is newer than 1.1.1`,
+`[heap] picker open` free 58,468.
+
+For the maintainer, hands on the board (open):
+- [ ] **The dot**: open the picker (the animals button). A small yellow dot at the gear's top right, the gear
+  itself unchanged.
+- [ ] **The hold**: a finger on the dot itself, held 3 s, opens the settings prompt as a hold on the gear does.
+  Confirm, so the board restarts into settings mode.
+- [ ] **On a phone**: join the pet's network and open the settings page. A box above the form says a newer
+  version (1.9.0) exists, with the address as plain text; the footer says 1.1.1. Switch NL/EN once: both read
+  well. Then leave settings (back to the pet) without saving.
+- [ ] **A power cut**: unplug USB **and** the cell (the board has no switch), wait a few seconds, plug back in.
+  The picker still shows the dot.
+
+Then a build that says 1.9.0 (`FW_VERSION` changed in a copy, nothing else): no dot, and the settings page has no
+box and a 1.9.0 footer.
