@@ -300,7 +300,7 @@ website and the devices follow; nothing else has to be edited.
    (`tools/release-notes.md`). If something fails there is no draft.
 3. Download the draft's files and test them on a real board, both ways: the full image, and the update over the previous
    version with pets on it. Replace every TODO in the notes.
-4. Press **Publish**, as a normal release (not a pre-release) and with "Set as the latest release" on. This starts
+4. Push `main`, because the website is built from it, not from the tag. Then press **Publish**, as a normal release (not a pre-release) and with "Set as the latest release" on. This starts
    `pages.yml`, which puts the new version, installer files and `version.txt` online together. After a few minutes, check
    the top line of <https://benvanmierloo.github.io/imagibuddy/>. From the next night on, devices with a lower version show
    the dot on the picker's gear and the line on the settings page.
@@ -330,8 +330,10 @@ Both addresses (the page and `version.txt`) are compiled into gifted devices: ne
 ## The website
 
 `site/` is the public page at <https://benvanmierloo.github.io/imagibuddy/>: plain HTML, CSS and JavaScript, with
-nothing loaded from other sites. A push to `main` that touches `site/` makes it live (`.github/workflows/pages.yml`; repo
-settings: Pages, source "GitHub Actions"), always with the latest published release.
+nothing loaded from other sites. It goes online when a release is published, taken back or edited, with `site/` as it is on `main` and the latest published
+release (`.github/workflows/pages.yml`; repo settings: Pages, source "GitHub Actions"). A push changes nothing online, so new
+texts can wait on `main` for their release. For a fix that can't wait, run `pages.yml` by hand (Actions, pages, Run
+workflow): that puts everything in `site/` on `main` online, texts about unreleased features too.
 
 - **Locally:** `bun run site` serves `site/` as it is now. `bun run site:build` makes the site as it is published in
   `tools/site/build/` (not committed): it fills in `{{version}}` in the page and adds `version.txt`, `firmware.json` and

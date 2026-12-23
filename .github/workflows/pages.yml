@@ -1,13 +1,10 @@
 # Publishes the website with the latest published release: the page, the installer's files and version.txt, which every
-# device reads at night. Runs on a push that touches the site and when a release changes (release-to-site.yml). By hand:
-# Actions > pages > Run workflow. If a check fails, the site that is online stays.
+# device reads at night. Runs when a release changes (release-to-site.yml), never on a push: the page describes the released version. For a
+# fix that can't wait: Actions > pages > Run workflow, which puts the site as it is on main online. If a check fails, the site that is online stays.
 # Needs Settings > Pages > Source: GitHub Actions.
 name: pages
 
 on:
-  push:
-    branches: [main]
-    paths: ["site/**", "tools/site/build.py", "tools/release.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
