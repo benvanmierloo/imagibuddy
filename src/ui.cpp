@@ -6,6 +6,7 @@
 #include "ui/grove.h"
 #include "ui/visitor.h"
 #include <math.h>
+#include "core/moon.h"
 #include <stdio.h>
 #if __has_include("src/core/lv_obj_event_private.h")
 #include "src/core/lv_obj_event_private.h"   // lv_cover_check_info_t: the sky claims its area
@@ -19,6 +20,8 @@ static const uint16_t C_DARKGREEN = 0x03E0, C_NAVY = 0x000F;
 
 static const int SCR_W = 320, SCR_H = 240;
 static const int SUN_R = 16;     // sun/moon radius (universal, not biome-specific)
+static const int MOON_X = 262, MOON_Y = 56;   // the Grove's moon: clear of every animal, unlock and arrow tab (real-weather D10)
+static const uint16_t MOON_LIT = 0xE73C;
 static const int MAX_FF = 12;    // firefly pool size (positions come from the biome)
 static const int MAX_BLADES = 32;
 
@@ -51,6 +54,7 @@ static lv_obj_t* s_grass;          // grass blades (sway)
 // Mover state the draw callbacks read.
 static int  s_celX = 288, s_celY = 52;  static bool s_celSun = true;
 static bool s_celDrawnSun = true;
+static float s_moon = 0.5f;            // core/moon's phase
 static bool s_birdUp[3] = {false, false, false};
 static bool s_flutterFlap = false;
 static int8_t s_bladeDx[MAX_BLADES];
@@ -59,8 +63,8 @@ static const int CLOUD_Y[2] = {50, 72};
 static const int BIRD_Y[3]  = {58, 86, 66};
 
 // Object boxes: (x, y) is the art's anchor, the box is what the object covers.
-static void celBox(int cx, int cy, int& x, int& y) { x = cx - SUN_R - 1; y = cy - SUN_R - 4; }  // 40x37 (incl. crescent bite)
-static const int CEL_W = 2 * SUN_R + 8, CEL_H = 2 * SUN_R + 5;
+static void celBox(int cx, int cy, int& x, int& y) { x = cx - SUN_R; y = cy - SUN_R; }
+static const int CEL_D = 2 * SUN_R + 1;
 static const int CLOUD_W = 44, CLOUD_H = 16;     // anchor at (+4, +3)
 static const int BIRD_W = 10, BIRD_H = 8;        // anchor at (+1, +3)
 static const int FF_W = 5;                       // anchor at centre (+2, +2)
@@ -83,13 +87,34 @@ void drawAcaciaTree(DrawCtx& dc, int bx, int by) {
   draw::fillRect(dc, bx - 10, by - 61, 20, 4, 0x4440);
 }
 
+// n % of b in a, RGB565.
+static uint16_t mix(uint16_t a, uint16_t b, int n) {
+  const int r = ((a >> 11) * (100 - n) + (b >> 11) * n + 50) / 100;
+  const int g = ((a >> 5 & 63) * (100 - n) + (b >> 5 & 63) * n + 50) / 100;
+  const int l = ((a & 31) * (100 - n) + (b & 31) * n + 50) / 100;
+  return (uint16_t)(r << 11 | g << 5 | l);
+}
+
 static void drawCelestialAt(DrawCtx& dc, int cx, int cy, bool sun) {
   if (sun) {
     draw::fillCircle(dc, cx, cy, SUN_R, 0xFEC0);              // warm yellow
     draw::fillCircle(dc, cx - 4, cy - 4, SUN_R / 2, 0xFF30);  // highlight
   } else {
-    draw::fillCircle(dc, cx, cy, SUN_R, 0xE73C);              // pale moon
-    draw::fillCircle(dc, cx + 6, cy - 3, SUN_R, SKY_COLOR);   // crescent bite (only ever over sky/stars)
+    drawMoon(dc, cx, cy, SUN_R);
+  }
+}
+
+// The whole disc, faint, then the lit part row by row (its edge is an ellipse).
+void drawMoon(DrawCtx& dc, int cx, int cy, int r) {
+  if (!draw::visible(dc, cx - r, cy - r, 2 * r + 1, 2 * r + 1)) return;
+  draw::fillCircle(dc, cx, cy, r, mix(SKY_COLOR, MOON_LIT, 14));
+  const moon::Span mid = moon::lit(s_moon, r + 0.5f);
+  if (mid.to - mid.from < 1.0f) return;           // around new moon: a sliver under a pixel would be a dotted rim
+  for (int y = -r; y <= r; y++) {
+    if (!draw::visible(dc, cx - r, cy + y, 2 * r + 1, 1)) continue;
+    const moon::Span s = moon::lit(s_moon, sqrtf((r + 0.5f) * (r + 0.5f) - (float)(y * y)));
+    const int x0 = (int)ceilf(s.from), x1 = (int)floorf(s.to);
+    if (x1 >= x0) draw::fillRect(dc, cx + x0, cy + y, x1 - x0 + 1, 1, MOON_LIT);
   }
 }
 
@@ -225,7 +250,7 @@ static void grassDraw(lv_event_t* e) {
 
 static void celDraw(lv_event_t* e) {
   DrawCtx dc = draw::ctx(e); const lv_area_t a = coords(e);
-  drawCelestialAt(dc, a.x1 + SUN_R + 1, a.y1 + SUN_R + 4, s_celDrawnSun);
+  drawCelestialAt(dc, a.x1 + SUN_R, a.y1 + SUN_R, s_celDrawnSun);
 }
 static void cloudDraw(lv_event_t* e) { DrawCtx dc = draw::ctx(e); const lv_area_t a = coords(e); drawCloud(dc, a.x1 + 4, a.y1 + 3); }
 static void birdDraw(lv_event_t* e) {
@@ -278,7 +303,7 @@ void buildScene(lv_obj_t* screen) {
   s_sky   = draw::obj(s_grove, 0, 0, SCR_W, SCR_H, skyDraw);
   lv_obj_add_event_cb(s_sky, skyCover, LV_EVENT_COVER_CHECK, nullptr);
   int cx, cy; celBox(s_celX, s_celY, cx, cy);
-  s_cel   = draw::obj(s_grove, cx, cy, CEL_W, CEL_H, celDraw);
+  s_cel   = draw::obj(s_grove, cx, cy, CEL_D, CEL_D, celDraw);
   s_trees = draw::obj(s_grove, 0, 0, SCR_W, SCR_H, treesDraw);
   grove_view::buildBack(s_grove);   // the treehouse, pond and swing (D9): in front of the trees, behind everything below
   decor::build(s_grove);   // seasons / birthday layer + props: behind the clouds, poop, grass and the pet
@@ -401,7 +426,7 @@ void animateScenery() {
   if (!s_groveShown) return;         // another room: nothing here is on screen
   s_passes++;
   const Biome* bio = biome();
-  if (!s_sceneryOn) {                    // only the sun / moon arc keeps moving
+  if (!s_sceneryOn) {                    // only the sun keeps moving
     int cx, cy; celBox(s_celX, s_celY, cx, cy);
     moveTo(s_cel, cx, cy);
     if (s_celSun != s_celDrawnSun) { s_celDrawnSun = s_celSun; lv_obj_invalidate(s_cel); }
@@ -447,7 +472,7 @@ void animateScenery() {
     draw::show(s_bird[i], true);
   }
 
-  // Sun/moon arc (and the sun<->moon swap).
+  // The sun's arc (and the sun<->moon swap).
   int cx, cy; celBox(s_celX, s_celY, cx, cy);
   moveTo(s_cel, cx, cy);
   if (s_celSun != s_celDrawnSun) { s_celDrawnSun = s_celSun; lv_obj_invalidate(s_cel); }
@@ -549,7 +574,13 @@ void sceneryStatus() {
 
 }  // namespace ui
 
-void setCelestial(int cx, int cy, bool isSun) { s_celX = cx; s_celY = cy; s_celSun = isSun; }
+void setSun(int cx, int cy) { s_celX = cx; s_celY = cy; s_celSun = true; }
+void setMoon(float phase) {
+  s_celX = MOON_X; s_celY = MOON_Y; s_celSun = false;
+  if (fabsf(phase - s_moon) < 0.004f) return;      // under three hours: no pixel worth a redraw
+  s_moon = phase;
+  if (s_cel && !s_celDrawnSun) lv_obj_invalidate(s_cel);
+}
 
 void setSkyPhase(SkyPhase p) {
   s_phaseId = p;

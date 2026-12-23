@@ -13,6 +13,7 @@
 //
 // Headless (no window): render N frames on a fake 33 ms clock, write a PNG.
 //   bun run sim -- --shot out.png [--species NAME] [--emotion NAME] [--pointer X,Y] [--press]
+//                 [--at HH:MM,YYYY-MM-DD]   (that moment in Belgium: sky colours, sun or moon shape, season; implies --scene)
 //                 [--baby] [--away] [--night] [--blink 0|1|2] [--mouth 0|1]
 //                 [--frames N] [--toggle-at F] [--scale S] [--aa 0|1]
 //                 [--in-ram 0|1] [--picker-at F] [--swap-at F] [--bench]
@@ -242,6 +243,7 @@ int main(int argc, char** argv) {
   bool pickerBattMore = false;           // ... [more]
   bool animalsDot = false;               // --animals-dot
   const char* namepadText = "";
+  int atH = 0, atMi = 0, atY = 0, atMo = 0, atD = 0;
   int dateM = 0, dateD = 0, bdayM = 0, bdayD = 0;
   const char* childName = nullptr;
   RigInput ovr;
@@ -305,6 +307,10 @@ int main(int argc, char** argv) {
     else if (!strcmp(a, "--width")) { if (!(v = next()) || (bodyWidth = (float)atof(v)) <= 0.f) return usage(a); }
     else if (!strcmp(a, "--away")) away = true;
     else if (!strcmp(a, "--night")) night = true;
+    else if (!strcmp(a, "--at")) {   // a moment in Belgium: its sky colours, the sun or the moon's real shape, and the season
+      if (!(v = next()) || sscanf(v, "%d:%d,%d-%d-%d", &atH, &atMi, &atY, &atMo, &atD) != 5) return usage(a);
+      scene = true;
+    }
     else if (!strcmp(a, "--blink")) { if (!(v = next())) return usage(a); ovr.force_blink = (int8_t)atoi(v); }
     else if (!strcmp(a, "--mouth")) { if (!(v = next())) return usage(a); ovr.force_mouth = (int8_t)atoi(v); }
     else if (!strcmp(a, "--swap-at")) { if (!(v = next())) return usage(a); swapAt = atoi(v); }
@@ -464,6 +470,8 @@ int main(int argc, char** argv) {
                                         : life::Piece::None);
   if (away) app::setAway(true);
   if (night) app::setNight(true);
+  if (atY && !app::setAt(atY, atMo, atD, atH, atMi)) return usage("--at");
+  if (atY && !dateM) { dateM = atMo; dateD = atD; }
   if (latch >= 0) app::setLatched(latch, true);
   if (press && ptrX >= 0) { s_fakePt.x = ptrX; s_fakePt.y = ptrY; }   // goes down at frame 5, once layout exists
   if (play) {

@@ -136,7 +136,7 @@ void shell(const Pen& p, int room) {
   p.rect(0, FLOOR_Y, W, 2, s.floorLo);   // the shadow where the wall meets the floor
 }
 
-// A window at frame x: the live sky in the glass, the sun by day or a crescent moon and three stars at night
+// A window at frame x: the live sky in the glass, the sun by day or the moon (setMoon's shape) and three stars at night
 // (the same split as the top bar's chrome: dusk and night are "night"), a cross of mullions and a sill.
 void window(const Pen& p, int x, bool night) {
   const int y = WIN_Y;
@@ -145,8 +145,7 @@ void window(const Pen& p, int x, bool night) {
   p.rect(x + 4, y + 4, WIN_W - 8, WIN_H - 8, SKY_COLOR);
   const int cx = x + 12, cy = y + 15;   // the top-left pane
   if (night) {
-    p.disc(cx, cy, 5, 0xE73C);
-    p.disc(cx + 3, cy - 2, 4, SKY_COLOR);   // the crescent's bite (inside the pane: x + 11 .. x + 19)
+    drawMoon(p.dc, p.ox + cx, p.oy + cy, 5);
     p.rect(x + 30, y + 10, 1, 1, 0xFFFF);
     p.rect(x + 11, y + 38, 1, 1, 0xFFFF);
     p.rect(x + 31, y + 40, 2, 2, 0xFFFF);

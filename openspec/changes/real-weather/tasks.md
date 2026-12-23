@@ -6,9 +6,9 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 1. The moon
 
-- [ ] 1.1 Add `src/core/moon.{h,cpp}` (design D10) and `test/test_moon`: new, half, full and half moon on 7, 15, 22 and 29 January 2027, growing before full and shrinking after, no jump over a year end. Verify: `bun native` passes.
-- [ ] 1.2 Draw the phase in `src/ui.cpp` at the fixed place, and in the windows of `src/ui/interiors.cpp`; drop the moon half of `celestialPos` and its tests. Verify: simulator shots of all seven animals at night with every unlock show the whole moon, and one indoor shot has the same shape.
-- [ ] 1.3 Add `--at` to the simulator and document it in `docs/development-guide.md`; add the moon to `docs/game-logic.md`. Verify: the documented command writes the expected shot.
+- [x] 1.1 Add `src/core/moon.{h,cpp}` (design D10) and `test/test_moon`: new, half, full and half moon on 7, 15, 22 and 29 January 2027, growing before full and shrinking after, no jump over a year end. Verify: `bun native` passes.
+- [x] 1.2 Draw the phase in `src/ui.cpp` at the fixed place, and in the windows of `src/ui/interiors.cpp`; drop the moon half of `celestialPos` and its tests. Verify: simulator shots of all seven animals at night with every unlock show the whole moon, and one indoor shot has the same shape.
+- [x] 1.3 Add `--at` to the simulator and document it in `docs/development-guide.md`; add the moon to `docs/game-logic.md`. Verify: the documented command writes the expected shot.
 
 ## 2. The requests
 

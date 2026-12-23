@@ -16,21 +16,13 @@ SkyPhase skyPhaseFor(int t, int R, int S) {
 // Position the sun (daytime) or moon (night) on a left→right arc. The body sits
 // low at the horizon at rise/set (open sky, east/west) and peaks high+centre at
 // midday — where it passes behind the giraffe. u is fraction across the span.
-void celestialPos(int t, int R, int S, int& cx, int& cy, bool& isSun) {
+bool sunPos(int t, int R, int S, int& cx, int& cy) {
   const int X_L = 20, X_R = 300, Y_BASE = 125, ARC = 75;
-  float u;
-  if (t >= R && t < S) {                       // daytime → sun, rise→set
-    isSun = true;
-    u = (float)(t - R) / (float)(S - R);
-  } else {                                     // night → moon, set→next rise
-    isSun = false;
-    const int span = (R + 1440) - S;
-    const int into = (t >= S) ? (t - S) : (t + 1440 - S);
-    u = (float)into / (float)span;
-  }
-  if (u < 0) u = 0; if (u > 1) u = 1;
+  if (t < R || t >= S) return false;
+  const float u = (float)(t - R) / (float)(S - R);
   cx = X_L + (int)(u * (X_R - X_L));
   cy = Y_BASE - (int)(sinf(u * 3.14159265f) * ARC);
+  return true;
 }
 
 // Sunrise/sunset via the "Almanac for Computers" (1990) algorithm. Self-

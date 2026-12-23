@@ -8,6 +8,7 @@
 #include <esp_heap_caps.h>   // heap_caps_get_largest_free_block (heap logs)
 #include "pet.h"
 #include "ui.h"
+#include "core/moon.h"
 #include "io/save.h"
 #include "io/play_save.h"
 #include "io/grove_save.h"
@@ -498,7 +499,7 @@ static void updateDayNight(bool force) {
   if (!s_timeSynced) {
     feedSchool(false, 0, 0, 0);
     feedNight(false, 0);
-    if (force) { setSkyPhase(PHASE_DAY); setCelestial(288, 52, true); }
+    if (force) { setSkyPhase(PHASE_DAY); setSun(288, 52); }
     return;
   }
   struct tm ti;
@@ -532,9 +533,8 @@ static void updateDayNight(bool force) {
   feedSchool(true, (uint32_t)(ti.tm_year + 1900) * 10000 + (ti.tm_mon + 1) * 100 + ti.tm_mday, ti.tm_wday, nowMin);
 
   const int skyMin = ti.tm_hour * 60 + ti.tm_min;
-  int cx, cy; bool isSun;
-  celestialPos(skyMin, s_riseMin, s_setMin, cx, cy, isSun);
-  setCelestial(cx, cy, isSun);
+  int cx, cy;
+  if (sunPos(skyMin, s_riseMin, s_setMin, cx, cy)) setSun(cx, cy); else setMoon(moon::phase(time(nullptr)));
 
   const SkyPhase p = skyPhaseFor(skyMin, s_riseMin, s_setMin);
   if (force || p != s_dayPhase) {
@@ -5040,9 +5040,8 @@ void loop() {
     nextDemo = now + DAYNIGHT_DEMO_MS;
     demoMin = (demoMin + 15) % 1440;
     const int R = 6 * 60 + 33, S = 20 * 60 + 37;
-    int cx, cy; bool isSun;
-    celestialPos(demoMin, R, S, cx, cy, isSun);
-    setCelestial(cx, cy, isSun);
+    int cx, cy;
+    if (sunPos(demoMin, R, S, cx, cy)) setSun(cx, cy); else setMoon(moon::phase(time(nullptr)));
     const SkyPhase p = skyPhaseFor(demoMin, R, S);
     if (p != s_dayPhase) {
       Serial.printf("[daynight] DEMO %02d:%02d phase=%s\n", demoMin / 60, demoMin % 60, PHASE_NAME[p]);

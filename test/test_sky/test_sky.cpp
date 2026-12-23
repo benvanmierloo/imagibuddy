@@ -2,7 +2,7 @@
 #include "core/sky.h"
 
 // Golden-reference values captured from the pre-extraction code (Story 1.1
-// baseline). solarTimes/celestialPos/skyPhaseFor were moved verbatim from
+// baseline). solarTimes/sunPos/skyPhaseFor were moved verbatim from
 // ui.cpp into core/sky.cpp; these pins prove the move changed no math.
 
 void setUp(void) {}
@@ -39,29 +39,26 @@ void test_phase_bands(void) {
   TEST_ASSERT_EQUAL_INT(PHASE_NIGHT,     skyPhaseFor(1270, R, S));  // after S+60
 }
 
-// --- celestial arc: sun by day, moon by night; low at rise, high at midday ---
-void test_celestial_midday_peak(void) {
-  int cx, cy; bool sun;
-  celestialPos(795, 390, 1200, cx, cy, sun);  // day midpoint
-  TEST_ASSERT_TRUE(sun);
+// --- the sun's arc: low at rise, high at midday, gone at night ---
+void test_sun_midday_peak(void) {
+  int cx, cy;
+  TEST_ASSERT_TRUE(sunPos(795, 390, 1200, cx, cy));   // day midpoint
   TEST_ASSERT_EQUAL_INT(160, cx);   // centre
   TEST_ASSERT_EQUAL_INT(50, cy);    // peak (125 - 75)
 }
 
-void test_celestial_sunrise_low_east(void) {
-  int cx, cy; bool sun;
-  celestialPos(390, 390, 1200, cx, cy, sun);  // exactly at rise
-  TEST_ASSERT_TRUE(sun);
+void test_sun_rises_low_in_the_east(void) {
+  int cx, cy;
+  TEST_ASSERT_TRUE(sunPos(390, 390, 1200, cx, cy));   // exactly at rise
   TEST_ASSERT_EQUAL_INT(20, cx);    // east edge
   TEST_ASSERT_EQUAL_INT(125, cy);   // horizon base
 }
 
-void test_celestial_night_is_moon(void) {
-  int cx, cy; bool sun;
-  celestialPos(0, 390, 1200, cx, cy, sun);  // deep night
-  TEST_ASSERT_FALSE(sun);
-  TEST_ASSERT_EQUAL_INT(126, cx);
-  TEST_ASSERT_EQUAL_INT(56, cy);
+void test_no_sun_at_night(void) {
+  int cx, cy;
+  TEST_ASSERT_FALSE(sunPos(0, 390, 1200, cx, cy));
+  TEST_ASSERT_FALSE(sunPos(389, 390, 1200, cx, cy));
+  TEST_ASSERT_FALSE(sunPos(1200, 390, 1200, cx, cy));
 }
 
 int main(int, char**) {
@@ -69,8 +66,8 @@ int main(int, char**) {
   RUN_TEST(test_solar_summer_solstice);
   RUN_TEST(test_solar_winter_solstice);
   RUN_TEST(test_phase_bands);
-  RUN_TEST(test_celestial_midday_peak);
-  RUN_TEST(test_celestial_sunrise_low_east);
-  RUN_TEST(test_celestial_night_is_moon);
+  RUN_TEST(test_sun_midday_peak);
+  RUN_TEST(test_sun_rises_low_in_the_east);
+  RUN_TEST(test_no_sun_at_night);
   return UNITY_END();
 }

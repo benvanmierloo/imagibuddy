@@ -212,6 +212,10 @@ puddle or the snow pile while the pet is awake, well, home and idle: it goes ove
 snow and comes back, a quick play (Fun, and a play star when Fun was low), like visiting the pond. Otherwise the
 puddle only ripples, the pile only puffs. Weather changes no need on its own.
 
+**The moon.** At night the Grove's moon has the shape it really has that night (lit on the right while it grows, on the
+left while it shrinks), at one fixed place at the top right; the bedroom window shows the same shape. It comes from the
+date alone, without network. The sun moves along its arc between the real sunrise and sunset.
+
 **The morning dream.** At the first touch of a day with the pet awake and home, it tells its dream: for about 5 s
 its thought bubble shows yesterday's highlight with a small purple "z" in the corner. That is the idea it got to
 do yesterday, else the visitor it met, else one of its own daydreams (also after a day it wasn't seen). It shows

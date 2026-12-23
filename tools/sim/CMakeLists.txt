@@ -52,7 +52,7 @@ set(UI_SOURCES ${SRC}/ui/theme.cpp ${SRC}/ui/actionbar.cpp ${SRC}/ui/pickerbadge
 # The firmware's foreground effects (src/anim/engine.cpp: the thought bubble) with the real species
 # descriptors and procedural art; pet_view_shim.cpp stands in for anim/pet_view.cpp over the sim's rig.
 file(GLOB SPECIES_SOURCES CONFIGURE_DEPENDS ${SRC}/species/*.cpp)
-set(ANIM_SOURCES ${SRC}/anim/engine.cpp ${SRC}/ui.cpp ${SRC}/core/sky.cpp ${SPECIES_SOURCES} pet_view_shim.cpp)
+set(ANIM_SOURCES ${SRC}/anim/engine.cpp ${SRC}/ui.cpp ${SRC}/core/sky.cpp ${SRC}/core/moon.cpp ${SPECIES_SOURCES} pet_view_shim.cpp)
 file(GLOB PART_SETS CONFIGURE_DEPENDS ${SRC}/art/*_parts.c)
 file(GLOB PROP_SETS CONFIGURE_DEPENDS ${SRC}/art/*_props.c)   # the animals' own food (catch)
 add_executable(pet_sim

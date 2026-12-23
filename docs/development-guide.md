@@ -92,6 +92,7 @@ bun run sim -- --shot /tmp/d.png --species duck --emotion sad     # another spec
 bun run sim -- --shot /tmp/r.png --rest feed,8                    # FEED resting, its ring a third full
 bun run sim -- --list-emotions                                    # the accepted emotion names
 bun run sim -- --list-species                                     # the species the sim was built with
+bun run sim -- --shot /tmp/n.png --room 2 --at 21:30,2027-01-17   # that moment in Belgium: sky colours, sun or moon shape, season
 bun run sim:shots                                                 # the whole set, panda -> tools/sim/shots/
 bun run sim:shots duck                                            # the whole set, duck -> tools/sim/shots/duck/
 bun run sim:shots all                                             # every cut species

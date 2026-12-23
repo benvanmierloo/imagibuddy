@@ -21,7 +21,9 @@ extern uint16_t GROUND_COLOR;
 
 void setSkyPhase(SkyPhase p);   // restyle from the biome palette + invalidate the scene
 SkyPhase currentSkyPhase();
-void setCelestial(int cx, int cy, bool isSun);   // sun/moon centre (moved in animateScenery)
+void setSun(int cx, int cy);     // by day: the sun, at this centre (moved in animateScenery)
+void setMoon(float phase);       // at night: the moon, at its one place (real-weather D10), with core/moon's shape
+void drawMoon(DrawCtx& dc, int cx, int cy, int r);   // the moon of setMoon() (the Grove's, and the indoor windows')
 
 // Active-species geometry (AD-11) — read from the descriptor at runtime.
 inline int spriteW()  { return activeSpecies().geom.w; }

@@ -1,5 +1,8 @@
 #include "../../src/play/tricks.h"
 #include "app.h"
+#include "core/moon.h"
+#include <time.h>
+#include <stdlib.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -205,9 +208,18 @@ bool rigHead(int& x, int& y, int& hw) {   // the speech bubble anchors on the ri
 }
 void onAction(lv_event_t* e) { printf("[sim] action %d pressed\n", (int)(intptr_t)lv_event_get_user_data(e)); }
 
+int s_atPhase = -1, s_atX = 0, s_atY = 0;   // --at's sky
+bool s_atSun = true;
+float s_atMoon = 0;
+
 void paintScene() {
   if (s_scene) {   // the biome's palette + theme, the sun at mid-morning or the moon
-    if (s_night) setCelestial(70, 48, false); else setCelestial(250, 52, true);
+    if (s_atPhase >= 0) {   // --at: as main.cpp's updateDayNight
+      if (s_atSun) setSun(s_atX, s_atY); else setMoon(s_atMoon);
+      setSkyPhase((SkyPhase)s_atPhase);
+      return;
+    }
+    if (s_night) setMoon(0.12f); else setSun(250, 52);
     setSkyPhase(s_night ? PHASE_NIGHT : PHASE_DAY);
     return;
   }
@@ -661,6 +673,23 @@ void setAway(bool away) {
   printf("[sim] %s\n", away ? "away (pet hidden)" : "home (pet shown)");
 }
 bool away() { return s_away; }
+
+bool setAt(int y, int mo, int d, int h, int mi) {   // Belgian local time, the sun of Ghent
+  setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+  tzset();
+  struct tm t = {};
+  t.tm_year = y - 1900; t.tm_mon = mo - 1; t.tm_mday = d; t.tm_hour = h; t.tm_min = mi; t.tm_isdst = -1;
+  const time_t utc = mktime(&t);
+  if (utc == (time_t)-1 || t.tm_mday != d || t.tm_hour != h) return false;
+  int rise, set;
+  solarTimes(y, mo, d, 51.1f, 3.7f, (int)(t.tm_gmtoff / 60), rise, set);
+  s_atPhase = skyPhaseFor(h * 60 + mi, rise, set);
+  s_atSun = sunPos(h * 60 + mi, rise, set, s_atX, s_atY);
+  s_atMoon = moon::phase(utc);
+  printf("[sim] at %04d-%02d-%02d %02d:%02d: sky phase %d, sun %02d:%02d-%02d:%02d, moon %.2f\n", y, mo, d, h, mi, s_atPhase, rise / 60, rise % 60, set / 60, set % 60, s_atMoon);
+  setNight(s_atPhase == PHASE_NIGHT || s_atPhase == PHASE_DUSK);
+  return true;
+}
 
 void setNight(bool night) {
   s_night = night;

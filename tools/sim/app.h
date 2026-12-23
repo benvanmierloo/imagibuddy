@@ -37,6 +37,7 @@ void setStage(int stage, life::Piece piece); // life stage 1..4 (baby kid teen g
 bool baby();
 void setAway(bool away);               // away = the pet is not drawn
 bool away();
+bool setAt(int y, int mo, int d, int h, int mi);   // --at: that moment's sky, sun or moon in Belgium (with --scene)
 void setNight(bool night);             // scene stub colours + the theme variant (candy chrome)
 void showEgg(int warmth);                // the egg screen (0..100 warmth: cracks at 33 / 66 / 90)
 void setLatched(int id, bool latched); // action-bar latched ring (ids 0..4: feed drink play clean book)
