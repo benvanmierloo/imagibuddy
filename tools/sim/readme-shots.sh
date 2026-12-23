@@ -43,9 +43,12 @@ q catch           --catch --frames 90
 q memory          --memory 3 --memory-flip 0
 q trick           --room 2 --grove-days 5 --ball --trick flip --trick-t 400
 
-# Something new every day: a visitor, the weather, today's idea, the morning dream, a milestone party, the wardrobe.
+# Something new every day: a visitor, the weather and what the pet thinks of it, today's idea, the morning dream, a milestone party, the wardrobe.
 q visitor         --room 2 --grove-days 5 --ball --stars 3 --visitor hedgehog --frames 80
-q rain            --room 2 --grove-days 5 --ball --stars 2 --weather rain --frames 120
+q rain            --room 2 --grove-days 5 --ball --stars 2 --cover overcast --weather rain --frames 120
+q rainbow         --room 2 --grove-days 8 --ball --stars 3 --rainbow --puddle puddle --at 15:00,2026-05-20 --frames 60
+q snow            --room 2 --grove-days 5 --ball --stars 2 --cover overcast --weather snow --at 11:00,2026-01-12 --frames 120
+q beanie          --room 2 --grove-days 5 --stars 2 --cover overcast --at 10:00,2026-01-12 --thought beanie
 q idea            --room 2 --grove-days 5 --ball --stars 4 --wish idea:swing
 q dream           --room 2 --grove-days 5 --ball --stars 1 --dream visitor:hedgehog
 q milestone       --room 2 --grove-days 8 --ball --stage 4 --piece goldcrown --burst star --banner "Oreo is 100 dagen!"

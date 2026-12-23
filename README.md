@@ -83,7 +83,7 @@ Cuddle it, play Catch or Memory, and read books together to teach it tricks. Its
 
 ### Something new every day
 
-Each day brings a surprise in the grove: a visitor (a butterfly, ladybug, snail, bird, hedgehog or frog) that stays all day, plays with the pet and says goodbye at bedtime, or the weather: rain with a puddle to jump in, wind, or snow with a snow pile. In the morning the pet shows what it dreamed. It also has one idea a day, such as a swing or a book, and dances when it comes true.
+Each day brings a surprise in the grove: a visitor (a butterfly, ladybug, snail, bird, hedgehog or frog) that stays all day, plays with the pet and says goodbye at bedtime, or the weather: rain with a puddle to jump in, wind, or snow with a snow pile. Give it your town and it follows the real weather, hour by hour: when it rains outside, it rains in the grove, sometimes with a rainbow after. On a cold day the pet thinks of its beanie. In the morning the pet shows what it dreamed. It also has one idea a day, such as a swing or a book, and dances when it comes true.
 
 Everything it earns goes in the wardrobe in the bedroom: party gifts, a new piece for every seventh idea that comes true, and the other styles' hats, earned through care. The child picks what it wears.
 
@@ -91,6 +91,11 @@ Everything it earns goes in the wardrobe in the bedroom: party gifts, a new piec
 <tr>
 <td align="center"><img src="docs/screens/visitor.png" width="240"><br>A hedgehog visits</td>
 <td align="center"><img src="docs/screens/rain.png" width="240"><br>A rainy day, with a puddle</td>
+<td align="center"><img src="docs/screens/rainbow.png" width="240"><br>A rainbow after the rain</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screens/snow.png" width="240"><br>Snow, with a snow pile</td>
+<td align="center"><img src="docs/screens/beanie.png" width="240"><br>A cold day: it thinks of its beanie</td>
 <td align="center"><img src="docs/screens/idea.png" width="240"><br>Today's idea: the swing</td>
 </tr>
 <tr>
@@ -121,9 +126,9 @@ Each animal has its own world, food, egg and grove. They all stay alive off scre
 
 ## For grown-ups
 
-**Setup.** On first boot the board makes its own Wi-Fi network (`ImagiBuddy-XXXX`) and shows a QR code. Setup takes two scans. Scan the first code with a phone and choose the home Wi-Fi. The board joins it and shows a second code; with the phone back on the home Wi-Fi, scan that one to set the child's name and birthday, the language, the time zone, school hours for each weekday, bedtime and holidays. No Wi-Fi at home, or a phone that can't reach the board there? Then everything can be filled in on the board's own network.
+**Setup.** On first boot the board makes its own Wi-Fi network (`ImagiBuddy-XXXX`) and shows a QR code. Setup takes two scans. Scan the first code with a phone and choose the home Wi-Fi. The board joins it and shows a second code; with the phone back on the home Wi-Fi, scan that one to set the child's name and birthday, the language, the time zone, school hours for each weekday, bedtime and holidays, and your town if you want the real weather. No Wi-Fi at home, or a phone that can't reach the board there? Then everything can be filled in on the board's own network.
 
-**Privacy.** Everything you fill in stays on the device. It uses the internet only to ask for the time and, once a night, for the newest version number of this firmware; neither request says anything about you or the child. It never updates itself.
+**Privacy.** The child's name and birthday and your Wi-Fi password stay on the device. It asks the internet for the time, and once a night for the newest version number of this firmware; neither request says anything about you or the child. It never updates itself. The home town is optional. If you choose one, your phone looks it up at [Open-Meteo](https://open-meteo.com/), and the device asks there for the weather once a night with only the town's position, to within about 10 km. Like any web server, Open-Meteo sees your internet address; it says it deletes its logs after 90 days ([terms](https://open-meteo.com/en/terms)). Without a town the device never contacts it, and the weather in the grove is made up.
 
 **Sleep.** After about 3 minutes without a touch the screen dims, and a minute later it goes dark. The pet's day goes on in the dark, and the screen lights up by itself at wake time, bedtime and the end of school.
 
@@ -247,5 +252,7 @@ PlatformIO, Arduino and LVGL 9.6 on an ESP32 with no PSRAM. Everything is compil
 ImagiBuddy is by [Ben Van Mierloo](https://github.com/benvanmierloo). It started as a fork of Elliot Boney's [Giraffegotchi](https://github.com/elliotboney/giraffegotchi) at commit `440a954`. Elliot made the original game, the first swappable-animal design, the giraffe, groundhog, flamingo, cheetah and duck with their worlds, and the day/night sky. Thank you, Elliot!
 
 New since the fork: the panda and the dragon, pets drawn from parts, the LVGL renderer, the kind rules and the world clock (the original pets could die), phone setup, the rooms and the growing grove, hatching and growing up, daily surprises, milestone parties and the wardrobe, games and tricks, Dutch, sleep and battery, and the simulator. See `LICENSE`.
+
+[Weather data by Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), turned into a simple sky for each hour. Location data based on [GeoNames](https://www.geonames.org).
 
 If you enjoy it, you can [buy me a coffee](https://www.buymeacoffee.com/benvanmierloo).

@@ -53,8 +53,10 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 6. What the family reads
 
-- [ ] 6.1 Change the privacy text and add the credit in `README.md` and `site/index.html` (NL and EN). Check whether the place search needs its own credit (GeoNames) and add it if so. Verify: no text still says that no request tells anything about the family; the links work.
-- [ ] 6.2 Add a rain and a rainbow shot to `tools/sim/readme-shots.sh`. Verify: look at every regenerated PNG.
+- [x] 6.1 Change the privacy text and add the credit in `README.md` and `site/index.html` (NL and EN). Check whether the place search needs its own credit (GeoNames) and add it if so. Verify: no text still says that no request tells anything about the family; the links work.
+  - Open-Meteo asks for a link beside the data and for a GeoNames credit on the place search (its licence and geocoding pages, read on 2026-12-23). Both are in the README, on the site and on the setup page.
+- [x] 6.2 Add a rain and a rainbow shot to `tools/sim/readme-shots.sh`. Verify: look at every regenerated PNG.
+  - Also a snow and a beanie shot. All 38 looked at on 2026-12-23.
 
 ## 7. The whole thing on the board
 
