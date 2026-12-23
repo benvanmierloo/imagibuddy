@@ -46,9 +46,10 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 5. Weather thoughts
 
-- [ ] 5.1 Draw the snow cloud picture (`tools/draw_ui_icons.py`, then `bun run icons:draw` and `bun run icons`). Verify: look at the icon sheet; it cannot be taken for a wish.
-- [ ] 5.2 Add the hat and snow thoughts to `bubbleTick` (D11), with the choice as a native-tested rule. Verify: tests for not owned, already worn, 5 and 25 degrees, the two hours before bedtime, once an evening, and a wish that comes first.
-- [ ] 5.3 Add `--thought` to the simulator and the thoughts to `docs/game-logic.md`. Verify: three shots: a beanie, a sun hat and the snow cloud, each whole inside the bubble.
+- [x] 5.1 Draw the snow cloud picture (`tools/draw_ui_icons.py`, then `bun run icons:draw` and `bun run icons`). Verify: look at the icon sheet; it cannot be taken for a wish.
+- [x] 5.2 Add the hat and snow thoughts to `bubbleTick` (D11), with the choice as a native-tested rule. Verify: tests for not owned, already worn, 5 and 25 degrees, the two hours before bedtime, once an evening, and a wish that comes first.
+  - The choice is `forecast::thought` with two tests; that a wish comes first is the order in `bubbleTick`, seen on the board on 2026-12-23 (`09-weather-thoughts.log`): snow cloud once, then beanie and idea in turns, then a food wish ahead of both.
+- [x] 5.3 Add `--thought` to the simulator and the thoughts to `docs/game-logic.md`. Verify: three shots: a beanie, a sun hat and the snow cloud, each whole inside the bubble.
 
 ## 6. What the family reads
 

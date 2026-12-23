@@ -36,7 +36,7 @@
 //                                                  implies (and --scene). The visitor wanders for 1 s, then the pet's grove visit and the
 //                                                  visitor's moment on the front twin start together, as a tap on a free pet; the shot is MS
 //                                                  after that tap (default 1500, the middle of the play window 750..2250; --frames is ignored))
-//                 [--cover clear|few|overcast] [--rainbow] [--puddle puddle|pile]   (a forecast's sky, ground and thoughts, real-weather)
+//                 [--cover clear|few|overcast] [--rainbow] [--puddle puddle|pile] [--thought beanie|sunhat|snow]   (a forecast's sky, ground and thoughts, real-weather)
 //                 [--weather rain|wind|snow]   (the day's weather in the Grove, fresh-days-and-wardrobe D7: drops and the
 //                                                  puddle, blown leaves and the grass x2, flakes and the snow pile; implies
 //                                                  --scene; --pointer X,Y --press on the puddle / pile ripples / puffs it)
@@ -221,6 +221,7 @@ int main(int argc, char** argv) {
   int meet = -1, meetT = -1;                         // --meet NAME [--meet-t MS]: the moment with it, MS after the tap (default 1500)
   int cover = -1;                                    // --cover clear|few|overcast (a ui::Cover)
   bool rainbow = false;
+  int thought = 0;                                   // --thought beanie|sunhat|snow (a forecast::Thought)
   grove_view::Wet lying = grove_view::Wet::None;     // --puddle puddle|pile
   int weather = -1;                                  // --weather rain|wind|snow: the day's weather (a today::Weather)
   const char *hudName = nullptr, *hudAge = nullptr, *hudBadge = nullptr, *sayText = nullptr, *banners[5];
@@ -400,6 +401,11 @@ int main(int argc, char** argv) {
       cover = !strcmp(v, "clear") ? 0 : !strcmp(v, "few") ? 1 : !strcmp(v, "overcast") ? 2 : -1;
       if (cover < 0) return usage(a);
     }
+    else if (!strcmp(a, "--thought")) {   // a weather thought (real-weather D11)
+      if (!(v = next())) return usage(a);
+      thought = !strcmp(v, "beanie") ? 1 : !strcmp(v, "sunhat") ? 2 : !strcmp(v, "snow") ? 3 : 0;
+      if (!thought) return usage(a);
+    }
     else if (!strcmp(a, "--rainbow")) { rainbow = true; scene = true; }
     else if (!strcmp(a, "--puddle")) {
       if (!(v = next())) return usage(a);
@@ -501,6 +507,7 @@ int main(int argc, char** argv) {
   if (wish > 0) app::playWish(0, (Wish)wish);
   if (plug) app::playPlug(0);
   if (idea > 0) app::playIdea(0, (today::Idea)idea);
+  if (thought > 0) app::playWeather(0, (forecast::Thought)thought);
   if (morning >= 0) app::playMorningDream(0, (today::DreamKind)morning, (uint8_t)morningWhat, dreamIdx);
   if (idle) app::playIdle(idle);
   if (trick >= 0) app::playTrick(trick, s_fakeMs);

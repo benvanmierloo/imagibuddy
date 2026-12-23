@@ -57,3 +57,9 @@ Averages of the 3 s `[rig]` lines, the pet at school in both:
 | overcast | | 10 ms |
 
 The lowest free heap in these runs: 73.8 KB before, 73.4 KB now.
+
+## 5.2 Weather thoughts (2026-12-23): PASS
+
+A cold evening (`WEATHER_FAKE_TEMP=2`, snow the next day, bedtime 100 minutes away) and a panda that owns the beanie
+(`09-weather-thoughts.log`), with a picture of both thoughts: the snow cloud comes first and once, then the beanie and the
+day's idea take turns, and after a morning appetite the food wish comes ahead of them.

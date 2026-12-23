@@ -230,6 +230,11 @@ too. While there is a forecast, every day has a visitor beside the real weather 
 seen days), and the random weather days above don't come. The forecast reaches about two days ahead. If a night's check
 fails, the pet goes on with what it has; when that runs out, or without a home town, the random weather days are back.
 
+**Weather thoughts.** On a daydream's turn (so after any wish and the plug) the pet can think of the weather: of its beanie
+when today gets no warmer than 5 °C, of its sun hat when it gets 25 °C or more. Only if it has that piece and isn't
+wearing it, and at most every second turn, so today's idea keeps showing. In the last two hours before bedtime it dreams
+once of a snow cloud, with the purple "z", when snow is forecast for the next day. A tap on these does nothing special.
+
 **The moon.** At night the Grove's moon has the shape it really has that night (lit on the right while it grows, on the
 left while it shrinks), at one fixed place at the top right; the bedroom window shows the same shape. It comes from the
 date alone, without network. The sun moves along its arc between the real sunrise and sunset of the home town (without one:

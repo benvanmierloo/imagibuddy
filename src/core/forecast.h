@@ -64,6 +64,18 @@ bool dayMax(Forecast& f, int64_t utc, int tzMin, uint16_t groveDay, int& maxC, b
 // Snow on the next local day between wake time and bedtime (minutes of the day).
 bool snowTomorrow(const Forecast& f, int64_t utc, int tzMin, int wakeMin, int bedMin);
 
+// What the weather puts in the thought bubble on a daydream's turn (real-weather D11).
+enum class Thought : uint8_t { None, Beanie, SunHat, Snow };
+struct ThoughtIn {
+  bool hasMax; int maxC;       // dayMax
+  bool beanie, sunHat;         // owned and not worn now
+  bool snowTomorrow, snowTold; // told = already this evening
+  bool hatTurn;                // hats take every second turn, so the day's idea keeps showing
+  int  nowMin, bedMin;         // minutes of the day
+};
+constexpr int EVENING_MIN = 120;     // the snow cloud: the last two hours before bedtime
+Thought thought(const ThoughtIn& in);
+
 // Developer: one letter per hour from utc's, repeated to the end: C clear, F few clouds, O overcast, R rain, S snow,
 // W windy (some clouds). False on another letter.
 bool fromLetters(const char* letters, int64_t utc, int8_t tempC, int16_t lat10, int16_t lon10, Forecast& out);

@@ -54,7 +54,7 @@ ICONS = [
     ("idea_bathtub", "idea_bathtub", 40, 40), ("idea_hug", "idea_hug", 40, 40),
     ("idea_mark", "idea_mark", 16, 16),
     # fresh-days-and-wardrobe D6: the morning dream's mark (16 px), in the same corner as the idea mark
-    ("dream_mark", "dream_mark", 16, 16),
+    ("dream_mark", "dream_mark", 16, 16), ("snow_cloud", "snow_cloud", 40, 40),
     # fresh-days-and-wardrobe D7: the day's visitor in the Grove, about 32 px, drawn at its own size. The side-view
     # critters face left; a fifth field "flip" mirrors the source, their facing-right frame (no transform at run
     # time). The butterfly's second frame is its wings up.

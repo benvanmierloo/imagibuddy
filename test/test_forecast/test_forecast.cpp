@@ -204,8 +204,37 @@ void test_records_and_letters(void) {
   TEST_ASSERT_FALSE(fromLetters("", T0, 0, 0, 0, f));
 }
 
+void test_weather_thoughts(void) {
+  const ThoughtIn none = {true, 12, true, true, false, false, true, 12 * 60, 20 * 60};
+  ThoughtIn t = none;
+  TEST_ASSERT_EQUAL((int)Thought::None, (int)thought(t));
+  t.maxC = 5; TEST_ASSERT_EQUAL((int)Thought::Beanie, (int)thought(t));
+  t.beanie = false; TEST_ASSERT_EQUAL((int)Thought::None, (int)thought(t));     // not owned, or worn now
+  t = none; t.maxC = 6; TEST_ASSERT_EQUAL((int)Thought::None, (int)thought(t));
+  t.maxC = 24; TEST_ASSERT_EQUAL((int)Thought::None, (int)thought(t));
+  t.maxC = 25; TEST_ASSERT_EQUAL((int)Thought::SunHat, (int)thought(t));
+  t.hatTurn = false; TEST_ASSERT_EQUAL((int)Thought::None, (int)thought(t));    // the idea's turn
+  t.hatTurn = true; t.sunHat = false; TEST_ASSERT_EQUAL((int)Thought::None, (int)thought(t));
+  t = none; t.maxC = -3; t.hasMax = false; TEST_ASSERT_EQUAL((int)Thought::None, (int)thought(t));
+}
+
+void test_the_snow_cloud_once_before_bedtime(void) {
+  ThoughtIn t = {true, 2, true, false, true, false, false, 18 * 60, 20 * 60};
+  TEST_ASSERT_EQUAL((int)Thought::Snow, (int)thought(t));                       // ahead of the hat's turn
+  t.nowMin = 18 * 60 - 1; TEST_ASSERT_EQUAL((int)Thought::None, (int)thought(t));
+  t.nowMin = 20 * 60 - 1; TEST_ASSERT_EQUAL((int)Thought::Snow, (int)thought(t));
+  t.nowMin = 20 * 60; TEST_ASSERT_EQUAL((int)Thought::None, (int)thought(t));
+  t.nowMin = 19 * 60; t.snowTold = true; t.hatTurn = true;
+  TEST_ASSERT_EQUAL((int)Thought::Beanie, (int)thought(t));                     // told: the hat again
+  t.snowTold = false; t.snowTomorrow = false; TEST_ASSERT_EQUAL((int)Thought::Beanie, (int)thought(t));
+  t.snowTomorrow = true; t.nowMin = 23 * 60 + 30; t.bedMin = 30;                 // bedtime after midnight
+  TEST_ASSERT_EQUAL((int)Thought::Snow, (int)thought(t));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
+  RUN_TEST(test_weather_thoughts);
+  RUN_TEST(test_the_snow_cloud_once_before_bedtime);
   RUN_TEST(test_reads_an_answer);
   RUN_TEST(test_the_end_of_the_answer);
   RUN_TEST(test_strange_answers_are_refused);

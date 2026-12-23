@@ -138,6 +138,15 @@ bool snowTomorrow(const Forecast& f, int64_t utc, int tzMin, int wakeMin, int be
   return false;
 }
 
+Thought thought(const ThoughtIn& in) {
+  const int toBed = (in.bedMin - in.nowMin + 1440) % 1440;
+  if (in.snowTomorrow && !in.snowTold && toBed > 0 && toBed <= EVENING_MIN) return Thought::Snow;
+  if (!in.hatTurn || !in.hasMax) return Thought::None;
+  if (in.maxC <= COLD_C && in.beanie) return Thought::Beanie;
+  if (in.maxC >= HOT_C && in.sunHat) return Thought::SunHat;
+  return Thought::None;
+}
+
 bool fromLetters(const char* s, int64_t utc, int8_t tempC, int16_t lat10, int16_t lon10, Forecast& out) {
   static const char L[] = "CFORS";
   const size_t n = strlen(s);

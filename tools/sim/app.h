@@ -7,6 +7,7 @@
 #include "rig/pet_rig.h"
 #include "pet.h"   // Wish
 #include "core/today.h"   // today::Idea
+#include "core/forecast.h"   // forecast::Thought
 #include "ui.h"          // ui::Cover
 #include "ui/grove.h"    // grove_view::Wet
 #include "core/life.h"   // Piece
@@ -111,6 +112,7 @@ void showVisitor(today::Scene kind);
 // (visitor_view::startMoment with the pet's box and head), both from the same clock. False when it can't start.
 bool startMeet(today::Scene kind, uint32_t now);
 void meetReport(const char* name, int meetT);   // after the last frame: prints the visitor's middle and the pet's head (the numbers behind the PNG)
+void playWeather(uint32_t now_ms, forecast::Thought t);   // --thought: a weather thought, as bubbleTick shows it
 // --cover, --rainbow, --puddle: a forecast's sky and ground (real-weather D8), as main.cpp's weatherTick sets them
 void showSky(ui::Cover cover, bool rainbow, grove_view::Wet lying);
 // --scene: the day's weather (fresh-days-and-wardrobe D7), main.cpp's ui::setWeather: rain (drops, the puddle), wind

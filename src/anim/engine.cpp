@@ -2,6 +2,7 @@
 #include "pet_view.h"          // the one pose-write seam (the rig)
 #include "../ui.h"                 // art primitives + geometry accessors
 #include "../ui/drink.h"            // the drink glass
+#include "../ui/gift.h"             // an accessory in the thought cloud
 #include "../ui/icons.h"            // the 40 px wish pictures
 #include "../ui/rooms.h"            // the arrow tabs' size: the thought bubble keeps clear of them
 #include "../species/registry.h"   // activeSpecies() — specs + anchors from the descriptor
@@ -122,6 +123,7 @@ void zDraw(lv_event_t* e) {
   DrawCtx dc = draw::ctx(e); const lv_area_t a = coords(e);
   for (int i = 0; i < SLEEP_ZS; i++) drawZ(dc, a.x1 + s_zX[i], a.y1 + s_zY[i], s_zSize[i], 0x000F);
 }
+life::Piece s_thoughtPiece = life::Piece::None;
 void thoughtDraw(lv_event_t* e) {
   DrawCtx dc = draw::ctx(e); const lv_area_t a = coords(e);
   const int x = a.x1 + 56, y = a.y1 + 35;
@@ -132,6 +134,12 @@ void thoughtDraw(lv_event_t* e) {
   const int side = s_thoughtLeft ? 1 : -1;             // the connector dots lead down to the head: left of the cloud, or right of it when mirrored
   draw::fillCircle(dc, x + side * 42, y + 42,  6, 0xFFFF);
   draw::fillCircle(dc, x + side * 52, y + 52,  3, 0xFFFF);
+  if (s_thoughtPiece != life::Piece::None) {           // an accessory, in the middle of the cloud
+    constexpr int HW = 26;
+    int x0, y0, x1, y1;
+    gift::pieceBox(s_thoughtPiece, HW, x0, y0, x1, y1);
+    gift::drawPiece(dc, s_thoughtPiece, x - (x0 + x1) / 2, y - (y0 + y1) / 2, HW);
+  }
 }
 void flyDraw(lv_event_t* e) { DrawCtx dc = draw::ctx(e); const lv_area_t a = coords(e); drawButterfly(dc, a.x1 + 15, a.y1 + 9, s_flyFlap); }
 void bubDraw(lv_event_t* e) {
@@ -290,18 +298,21 @@ void showSleepZ(bool active, uint32_t sinceStart) {
 // The picture (a wish icon, the species' food or a daydream) draws straight from
 // flash (a const image), so the bubble allocates and decodes nothing. It is centred
 // on the cloud's middle from its own size: 40 px wishes and 64 px dreams alike.
-bool showThought(bool show, const void* img, bool tappable, const void* mark) {
-  if (!show || !img) {   // hidden, or no art -> no bubble (and no touch target)
+bool showThought(bool show, const void* img, bool tappable, const void* mark, life::Piece piece) {
+  if (!show || (!img && piece == life::Piece::None)) {   // hidden, or no art -> no bubble (and no touch target)
     draw::show(s_thought, false);
     placeThoughtTap(false);
     s_thoughtOn = false;
     s_thoughtLeft = false;   // the next bubble starts from the preferred side
     return false;
   }
+  if (piece != s_thoughtPiece) { s_thoughtPiece = piece; lv_obj_invalidate(s_thought); }
   if (img != s_thoughtSrc) {
     setSrc(s_thoughtImg, s_thoughtSrc, img);
-    const lv_image_header_t& h = static_cast<const lv_image_dsc_t*>(img)->header;
-    moveTo(s_thoughtImg, 56 - (int)h.w / 2, 35 - (int)h.h / 2);
+    if (img) {
+      const lv_image_header_t& h = static_cast<const lv_image_dsc_t*>(img)->header;
+      moveTo(s_thoughtImg, 56 - (int)h.w / 2, 35 - (int)h.h / 2);
+    }
   }
   if (mark != s_markSrc) {
     if (mark) {

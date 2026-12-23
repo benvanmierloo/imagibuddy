@@ -140,9 +140,10 @@ lv_obj_t* s_prop = nullptr;   // stand-in for the kick ball
 lv_obj_t* s_eatImg = nullptr;   // the meal / snack image (anim::showEat)
 lv_obj_t* s_glass = nullptr;    // the drink glass
 int s_eatKind = 0, s_glassFill = 100;   // 0 meal, 1 snack, 2 drink
-enum Anim { A_NONE, A_EAT, A_KICK, A_DREAM, A_WISH, A_PLUG, A_IDEA, A_MORNING };
+enum Anim { A_NONE, A_EAT, A_KICK, A_DREAM, A_WISH, A_PLUG, A_IDEA, A_MORNING, A_WEATHER };
 int s_dreamIdx = 0;               // the daydream picture (Species::dreams index)
 Wish s_wish = Wish::None;         // the wish picture (A_WISH)
+forecast::Thought s_wThought = forecast::Thought::None;   // --thought (A_WEATHER)
 today::Idea s_idea = today::Idea::None;   // today's idea (A_IDEA): its picture with the idea mark
 today::DreamKind s_mKind = today::DreamKind::Daydream; uint8_t s_mWhat = 0;   // the morning dream (A_MORNING)
 Anim s_anim = A_NONE;
@@ -378,7 +379,8 @@ void tick(const RigInput& in0) {
   }
   const void* thought = nullptr;
   const void* mark = nullptr;
-  if ((s_anim == A_DREAM || s_anim == A_WISH || s_anim == A_PLUG || s_anim == A_IDEA || s_anim == A_MORNING) && live) {
+  life::Piece hat = life::Piece::None;
+  if ((s_anim == A_WEATHER || s_anim == A_DREAM || s_anim == A_WISH || s_anim == A_PLUG || s_anim == A_IDEA || s_anim == A_MORNING) && live) {
     if (t >= (s_anim == A_MORNING ? MORNING_MS : DREAM_MS)) s_anim = A_NONE;
     else if (s_anim == A_MORNING) {   // as bubbleTick's morning dream (main.cpp morningDreamPicture)
       mark = anim::dreamMark();
@@ -386,12 +388,16 @@ void tick(const RigInput& in0) {
       else if (s_mKind == today::DreamKind::Visitor) thought = visitor_view::icon((today::Scene)s_mWhat, 0);
       else if (activeSpecies().dreamN > 0) thought = activeSpecies().dreams[s_dreamIdx % activeSpecies().dreamN];
     }
+    else if (s_anim == A_WEATHER) {
+      if (s_wThought == forecast::Thought::Snow) { thought = &icon_snow_cloud; mark = anim::dreamMark(); }
+      else hat = s_wThought == forecast::Thought::Beanie ? life::Piece::Beanie : life::Piece::SunHat;
+    }
     else if (s_anim == A_PLUG) thought = &icon_wish_plug;   // as bubbleTick's plug (main.cpp)
     else if (s_anim == A_IDEA) { thought = anim::ideaPicture(s_idea); mark = anim::ideaMark(); }   // as bubbleTick's idea
     else if (s_anim == A_WISH) thought = anim::wishPicture(s_wish);
     else if (activeSpecies().dreamN > 0) thought = activeSpecies().dreams[s_dreamIdx % activeSpecies().dreamN];
   }
-  anim::showThought(thought != nullptr, thought, false, mark);
+  anim::showThought(thought != nullptr || hat != life::Piece::None, thought, false, mark, hat);
   if (s_trickOn && s_isVisit) {   // main's visitTick: the pet's eyes on the visitor's middle while the moment plays (750..2250 ms)
     const uint32_t vt = in.now_ms - s_trickT0;
     int vx, vy;
@@ -975,6 +981,7 @@ void playMorningDream(uint32_t now_ms, today::DreamKind kind, uint8_t what, int 
                    : kind == today::DreamKind::Visitor ? today::sceneName(what) : "daydream";
   printf("[sim] morning dream %s\n", name);
 }
+void playWeather(uint32_t now_ms, forecast::Thought t) { s_anim = A_WEATHER; s_animT0 = now_ms; s_wThought = t; }
 void playPlug(uint32_t now_ms) {
   s_anim = A_PLUG; s_animT0 = now_ms;
   printf("[sim] plug\n");

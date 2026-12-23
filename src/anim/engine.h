@@ -4,6 +4,7 @@
 #include "../pet.h"               // Emotion
 #include "../species/species.h"   // AnimSpec / AnimSet (played from the active descriptor)
 #include "../core/today.h"        // today::Idea (the idea pictures)
+#include "../core/life.h"         // life::Piece
 
 // --- Foreground animation state (owned by orchestration; the engine shows it) ---
 // Foreground effects are LVGL objects created AFTER the pet rig, so they sit in
@@ -25,10 +26,11 @@ struct SleepAnim    { bool active = false; uint32_t start = 0; };
 // battery's plug when `plug`, battery-awareness D3, or today's idea when `idea` != 0, fresh-days-and-wardrobe
 // D5). `morning` != 0 is the morning dream (D6: 1 + today::DreamKind, `morningWhat` its Idea / Scene; a daydream
 // uses `dream`). `next` is when the next wish may show; a daydream, an idea or a plug waits a little longer.
-// `wishRun` counts the wishes shown since the last plug (main.cpp).
+// `wishRun` counts the wishes shown since the last plug (main.cpp). `weather` != 0 is a weather thought (a
+// forecast::Thought); `hatTurn`: the next free turn may be a hat's.
 struct BubbleAnim   { bool active = false; uint32_t start = 0; uint32_t next = 8000; Wish what = Wish::None; int dream = 0;
                       bool plug = false; uint8_t wishRun = 0; uint8_t idea = 0; uint8_t morning = 0;
-                      uint8_t morningWhat = 0; };
+                      uint8_t morningWhat = 0; uint8_t weather = 0; bool hatTurn = false; };
 
 namespace anim {
 // Create the foreground object pool (once, at boot) under `parent`, after the pet.
@@ -43,8 +45,9 @@ void showSleepZ(bool active, uint32_t sinceStart);        // rising Z's beside t
 // when the right side would reach the right tab. `tappable` (a wish, never a daydream) also shows the
 // bubble's touch target (buildThoughtTap); a hidden bubble hides it too. `mark` (a const image, nullptr =
 // none) is a small picture in the cloud's top-right corner beside the main one: today's idea carries the
-// idea mark (ideaMark()), the morning dream the dream mark (dreamMark()).
-bool showThought(bool show, const void* img, bool tappable = false, const void* mark = nullptr);
+// idea mark (ideaMark()), the morning dream the dream mark (dreamMark()). `piece` = an accessory drawn in the cloud
+// instead of an image (a weather thought, real-weather D11).
+bool showThought(bool show, const void* img, bool tappable = false, const void* mark = nullptr, life::Piece piece = life::Piece::None);
 // The wish bubble's touch target (D7): one transparent clickable object over the cloud's body, built once
 // AFTER the pet hit object (same parent) so it sits above it and a wish tap never reaches the pet. A press
 // calls `cb`; showThought places it, shows it only for a wish, and hides it with the cloud.

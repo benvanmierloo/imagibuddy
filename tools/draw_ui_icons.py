@@ -599,6 +599,24 @@ def idea_mark():
     save(im, "idea_mark")
 
 
+def snow_cloud():
+    """Snow tomorrow (real-weather D11): a grey-blue cloud with three snowflakes under it. Never a wish's picture."""
+    im, d = canvas(40, 40)
+    edge, body, low = (0x5E, 0x78, 0x9C, 255), (0xD4, 0xE2, 0xF2, 255), (0xB4, 0xC8, 0xE0, 255)
+    puffs = ((12, 16.5, 7.2), (20.5, 11.5, 9.0), (29, 16.5, 6.8))
+    for grow, col in ((1.3, edge), (0, body)):
+        for x, y, r in puffs:
+            circle(d, x, y, r + grow, col)
+        d.rounded_rectangle(box(5.4 - grow, 15 - grow, 35.2 + grow, 23.4 + grow), radius=4.2 * K, fill=col)
+    d.rounded_rectangle(box(7.4, 19.8, 33.2, 22.4), radius=1.3 * K, fill=low)
+    for x, y in ((10.5, 30.5), (20.2, 34.0), (30, 30.5)):
+        for w, c in ((2.6, edge), (1.2, WHITE)):
+            for a in (0, 60, 120):
+                dx, dy = 3.7 * math.cos(math.radians(a + 30)), 3.7 * math.sin(math.radians(a + 30))
+                d.line(S((x - dx, y - dy), (x + dx, y + dy)), fill=c, width=int(w * K))
+    save(im, "snow_cloud")
+
+
 def dream_mark():
     """The dream mark (16 px, fresh-days-and-wardrobe D6): a lavender "z" with a small one, in the thought cloud's
     corner where the idea mark sits, so the morning dream reads as a dream. Dark lavender edge so it reads on the
@@ -790,7 +808,7 @@ def visitor_frog():
 
 def main():
     for f in (bowl, drop, ball, soap, glass, book, house, medicine, moon, gear, treat, catch, memory, sun, hanger, particles, cake, pumpkin,
-              idea_pond, idea_swing, idea_treehouse, idea_bathtub, idea_hug, idea_mark, dream_mark,
+              idea_pond, idea_swing, idea_treehouse, idea_bathtub, idea_hug, idea_mark, dream_mark, snow_cloud,
               visitor_butterfly, visitor_ladybug, visitor_snail, visitor_bird, visitor_hedgehog, visitor_frog):
         f()
     plug(40, "wish_plug")      # drawn at its own size (wish_* are 40 px; the others are the 20 px sources shown at 40)

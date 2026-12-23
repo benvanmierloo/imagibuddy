@@ -3369,11 +3369,39 @@ static void morningDreamTold(uint16_t day, const char* why) {
   today_save::log(slot, why);
 }
 
+// What the home town's weather puts in the bubble now (real-weather D11). The snow cloud comes once an evening, which is
+// kept in RAM: after a restart it may show once more.
+static uint16_t s_snowToldDay = 0;
+static forecast::Thought weatherThought(bool hatTurn) {
+  const forecast::Forecast* f = forecastNow();
+  if (!f) return forecast::Thought::None;
+  const time_t now = time(nullptr);
+  struct tm lt;
+  localtime_r(&now, &lt);
+  const uint32_t owned = life::ownedMask(activeLife().gifts, activeWardrobe());
+  const life::Piece worn = activeWornPiece();
+  const auto free = [owned, worn](life::Piece p) { return (owned >> (int)p & 1) && worn != p; };
+  forecast::ThoughtIn in;
+  in.hasMax = weather::dayMax(now, tzOffsetMinutes(), groveToday(), in.maxC);
+  in.beanie = free(life::Piece::Beanie);
+  in.sunHat = free(life::Piece::SunHat);
+  in.snowTomorrow = forecast::snowTomorrow(*f, now, tzOffsetMinutes(), s_schedule.wakeMin, s_schedule.bedtimeMin);
+  in.snowTold = s_snowToldDay == groveToday();
+  in.hatTurn = hatTurn;
+  in.nowMin = lt.tm_hour * 60 + lt.tm_min;
+  in.bedMin = s_schedule.bedtimeMin;
+  return forecast::thought(in);
+}
+static life::Piece thoughtPiece(uint8_t t) {
+  return t == (uint8_t)forecast::Thought::Beanie ? life::Piece::Beanie : t == (uint8_t)forecast::Thought::SunHat ? life::Piece::SunHat : life::Piece::None;
+}
+
 static const char* const WISH_NAME[] = {"none", "food", "drink", "play", "clean", "medicine"};   // indexed by Wish
 
 // Once per frame (D8): once a day the morning dream before all else (fresh-days-and-wardrobe D6, above: 5 s, any
 // mood, only a pause hides it), then a wish (3.8 s on, the next wish 12 s after it hides), else while Happy today's
-// idea until it is done (fresh-days-and-wardrobe D5: it takes the daydream's turn, with the idea mark), else
+// idea until it is done (fresh-days-and-wardrobe D5: it takes the daydream's turn, with the idea mark; a weather
+// thought comes ahead of it, at most every second turn: weatherThought()), else
 // the next daydream (the next one 20 s after). Only on the plain home screen with a hatched, awake pet and
 // nothing else going on; a pause, a changed or granted wish, or a mood change hides it at once.
 // While the cell is Low / VeryLow (battery-awareness D3) the plug is a third kind under the same gate: with
@@ -3442,8 +3470,10 @@ static const void* bubbleTick(uint32_t now) {
       morningDreamTold(s_dreamDay, "dream (no picture)");
     }
   }
+  if (!b.active) b.weather = 0;
   if (!b.active && allowed && !dreamHolds && (int32_t)(now - b.next) >= 0) {
     const bool dreamTurn = (int32_t)(now - b.next) >= (int32_t)(DREAM_GAP_MS - WISH_GAP_MS);
+    const forecast::Thought wt = !lowBatt && w == Wish::None && e == Emotion::Happy && dreamTurn ? weatherThought(b.hatTurn) : forecast::Thought::None;
     if (lowBatt && (w != Wish::None ? b.wishRun >= 2 : dreamTurn)) {
       b.active = true; b.start = now; b.what = Wish::None; b.plug = true; b.wishRun = 0; b.idea = 0; b.morning = 0;
       b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
@@ -3454,11 +3484,18 @@ static const void* bubbleTick(uint32_t now) {
         if (lowBatt) b.wishRun++;
         Serial.printf("[bubble] wish %s\n", WISH_NAME[(int)w]);
       }
+    } else if (wt != forecast::Thought::None) {      // the weather (real-weather D11), the hats every second turn at most
+      b.weather = (uint8_t)wt;
+      if (wt == forecast::Thought::Snow) s_snowToldDay = groveToday(); else b.hatTurn = false;
+      b.active = true; b.start = now; b.what = Wish::None; b.plug = false; b.idea = 0; b.morning = 0; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
+      Serial.printf("[bubble] weather %s\n", wt == forecast::Thought::Snow ? "snow cloud" : wt == forecast::Thought::Beanie ? "beanie" : "sun hat");
     } else if (e == Emotion::Happy && dreamTurn && ideaDue() != today::Idea::None) {   // today's idea first (D5)
+      b.hatTurn = true;
       b.idea = (uint8_t)ideaDue();
       b.active = true; b.start = now; b.what = Wish::None; b.plug = false; b.morning = 0; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
       Serial.printf("[bubble] idea %s\n", today::ideaName(b.idea));
     } else if (e == Emotion::Happy && sp.dreamN > 0 && dreamTurn) {
+      b.hatTurn = true;
       b.dream = (b.dream + 1) % sp.dreamN;
       b.active = true; b.start = now; b.what = Wish::None; b.plug = false; b.idea = 0; b.morning = 0; b.next = now + BUBBLE_ON_MS + WISH_GAP_MS;
       Serial.printf("[bubble] dream %d\n", b.dream);
@@ -3468,6 +3505,7 @@ static const void* bubbleTick(uint32_t now) {
   if (b.morning) return morningDreamPicture(b);
   if (b.plug) return &icon_wish_plug;
   if (b.what != Wish::None) return anim::wishPicture(b.what);
+  if (b.weather) return b.weather == (uint8_t)forecast::Thought::Snow ? &icon_snow_cloud : nullptr;   // a hat is drawn, not a picture
   if (b.idea) return anim::ideaPicture((today::Idea)b.idea);
   return b.dream < sp.dreamN ? sp.dreams[b.dream] : nullptr;
 }
@@ -4981,11 +5019,11 @@ void loop() {
         if (k == today::Scene::None || !visitorBye(now, slot, k, today_save::rec(slot).day, "debug"))
           Serial.printf("[today] DEBUG: no visitor to say goodbye (%s)\n", k == today::Scene::None ? "none due today (or it already said goodbye)" : "it is not on screen in the Grove, or already leaving");
       }
-      else if (c == ')') {                    // the active animal's ideas come true -> 6 (the next one brings the sun hat)
+      else if (c == ')') {                    // the active animal's ideas come true -> 6 (the next one brings the sun hat); again -> 14 (it has the beanie too)
         life::WardrobeRec& w = activeWardrobe();
-        w.ideasDone = 6;
+        w.ideasDone = w.ideasDone == 6 ? 14 : 6;
         wardrobe_save::commit();
-        Serial.println("[today] DEBUG: ideasDone -> 6");
+        Serial.printf("[today] DEBUG: ideasDone -> %u\n", (unsigned)w.ideasDone);
         wardrobe_save::log(activeSpeciesIndex(), activeLife().gifts, "debug ideas");
       }
       else if (c == '}') {                    // the next other style's count -> one short of its need (D10)
@@ -5301,7 +5339,8 @@ void loop() {
   // press reaches the pet); the plug and a daydream have what == None and no idea, so a press falls through to the pet.
   const bool thoughtTap = s_bubble.what != Wish::None || (s_bubble.idea && s_bubble.idea != (uint8_t)today::Idea::Cuddle);
   anim::showThought(s_bubble.active && !fx::speaking(), thought, thoughtTap,
-                    s_bubble.morning ? anim::dreamMark() : s_bubble.idea ? anim::ideaMark() : nullptr);
+                    s_bubble.morning || (s_bubble.weather && thought) ? anim::dreamMark() : s_bubble.idea ? anim::ideaMark() : nullptr,
+                    thoughtPiece(s_bubble.weather));
   anim::showButterfly(playing && play_.kind == PLAY_BUTTERFLY, now - play_.start, PLAY_MS[PLAY_BUTTERFLY]);
   anim::showBubbles(playing && play_.kind == PLAY_BUBBLES, now - play_.start);
   showKite(playing && play_.kind == PLAY_KITE, now - play_.start);
