@@ -32,3 +32,20 @@ version was still read except in the last case.
 | nothing, and neither do the other two | given up after 6, 8 and 8 s; Wi-Fi off 27 s after the restart |
 
 An address that never answers (`05-holidays-address-dead.log`): given up after 5.0 s, the version is still read, the six dates stay.
+
+## 3.3 Saves (2026-12-23): PASS
+
+Through the page's own address (`01-region-saves.log`):
+
+| Save | Result |
+|---|---|
+| three bad regions | refused on the region field, nothing written |
+| Flemish Community with its dates | stored, 6 holidays; the page gets them back when it is opened again |
+| no region field (what the own network's form sends) | kept |
+| the same region with 31 February | the kept dates stay |
+| German-speaking Community, one date | stored; the service has none, so it stays |
+| Kärnten, no dates | the old dates are gone; the request at the next boot brings 9 |
+| an empty region | removed |
+
+The seventh round didn't happen in that log: the board could not join the home Wi-Fi within 15 s, once, and showed its
+"failed" screen as it should. It was done at the start of `03`.

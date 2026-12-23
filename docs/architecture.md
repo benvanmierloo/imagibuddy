@@ -873,6 +873,10 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
     position) and `fc` (the CSV as received) and trusts neither: `core/place` checks the one, `core/forecast`'s parser the
     other. No `place` field = unchanged, an empty one = removed; a bad place is an error on the field, a bad `fc` is
     dropped. Another town drops the kept forecast.
+    The school holidays (school-holidays D4-D6) work the same way: the phone asks OpenHolidays for the regions of the country
+    and the holidays of the chosen region, and shows them with their names. `/save` gets `hreg` (country, kind, code) and
+    `hols` (the dates), both checked by `core/holidays`. No `hreg` = unchanged, which is what the full form on the own
+    network sends; it shows the known dates as text. "Aanpassen" makes a found holiday a typed one (`b0f`..`b5t`).
     `/wifi` (`parseWifi`) is the only one that takes a network, `/save` (`parseForm`) ignores one. `cfg.json` never holds
     the password; at home it also leaves out the network list and whether a password is stored.
   - **Schedule section:** seven rows, Mon..Sun, each a tick (school day) plus a start and an end time; an

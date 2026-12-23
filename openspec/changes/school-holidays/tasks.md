@@ -20,10 +20,11 @@ Apply `two-step-setup` and `real-weather` first. Each numbered group is one stor
 
 ## 3. The setup page
 
-- [ ] 3.1 Add the region list to `src/setup/portal.html` (D4, D5), in NL and EN. Verify: in a desktop browser with the real service: België, Nederland, Duitsland, Frankrijk and Zwitserland list their regions with none selected; Luxemburg shows its holidays at once; Kenia says there are none; a stored region stays when the town changes and goes when the country changes.
-- [ ] 3.2 Show, correct and add holidays (D6), with the credit line. Verify: found, none, service blocked, the French Community's missing summer end, a changed row and back, six typed rows, both languages.
-- [ ] 3.3 Let `/save` take the region and the found dates, checked as in D3; the full form keeps them and shows the dates as text. Verify: native tests of the form rules (absent, empty, bad, new region), and `curl` against the board.
-- [ ] 3.4 Update the setup part of `docs/architecture.md`. Verify: it says what the phone asks and what it hands over.
+- [x] 3.1 Add the region list to `src/setup/portal.html` (D4, D5), in NL and EN. Verify: in a desktop browser with the real service: België, Nederland, Duitsland, Frankrijk and Zwitserland list their regions with none selected; Luxemburg shows its holidays at once; Kenia says there are none; a stored region stays when the town changes and goes when the country changes.
+  - A device with a town but no stored region asks the service nothing when the page opens: it shows a button, "Schoolvakanties zoeken" (the spec allows a request only for a chosen country or a stored region).
+- [x] 3.2 Show, correct and add holidays (D6), with the credit line. Verify: found, none, service blocked, the French Community's missing summer end, a changed row and back, six typed rows, both languages.
+- [x] 3.3 Let `/save` take the region and the found dates, checked as in D3; the full form keeps them and shows the dates as text. Verify: native tests of the form rules (absent, empty, bad, new region), and `curl` against the board.
+- [x] 3.4 Update the setup part of `docs/architecture.md`. Verify: it says what the phone asks and what it hands over.
 
 ## 4. The whole thing
 
