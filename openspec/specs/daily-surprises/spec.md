@@ -12,14 +12,14 @@ Defines the small surprise each animal has every day. Covers:
 ## Requirements
 
 ### Requirement: A surprise day
-Each hatched, named animal SHALL have its own surprise for each day. Its day SHALL be the grove day (03:00 to 03:00, as `grove-progression` defines it), including the grove's day count when there is no clock. The surprise SHALL be chosen the first time the day is seen, and SHALL then stay the same through restarts and power loss on that day. The surprise SHALL be one scene surprise, either a visitor or weather, together with that day's idea. A scene surprise SHALL never be the same as the one the animal had on the last day it was seen, and the same visitor SHALL NOT come back within the animal's last three seen days. An egg, or a pet that has not been named yet, SHALL have no surprise.
+Each hatched, named animal SHALL have its own surprise for each day. Its day SHALL be the grove day (03:00 to 03:00, as `grove-progression` defines it), including the grove's day count when there is no clock. The surprise SHALL be chosen the first time the day is seen, and SHALL then stay the same through restarts and power loss on that day. The surprise SHALL be one scene surprise, either a visitor or weather, together with that day's idea. When a forecast covers the moment of choosing (`real-weather`), the scene surprise SHALL always be a visitor. A scene surprise SHALL never be the same as the one the animal had on the last day it was seen, and the same visitor SHALL NOT come back within the animal's last three seen days, or its last two when a forecast covers the moment of choosing. An egg, or a pet that has not been named yet, SHALL have no surprise.
 
 #### Scenario: Different every day
 - **WHEN** the panda's Monday surprise was a ladybug visitor
 - **THEN** its Tuesday surprise is not a ladybug, and it is something different from Monday's
 
 #### Scenario: Same day after a restart
-- **WHEN** the device restarts at 14:00 on a rain day
+- **WHEN** there is no forecast and the device restarts at 14:00 on a rain day
 - **THEN** it is still a rain day after the restart
 
 #### Scenario: Each animal its own
@@ -29,6 +29,10 @@ Each hatched, named animal SHALL have its own surprise for each day. Its day SHA
 #### Scenario: Late evening counts as the same day
 - **WHEN** today's idea was done at 21:00 and the device is used again at 01:30
 - **THEN** it is still the same grove day: the idea stays done and no new surprise is chosen
+
+#### Scenario: A visitor in the rain
+- **WHEN** the forecast covers today and it rains this afternoon
+- **THEN** today still has a visitor, and it is in the Grove while the rain falls
 
 ### Requirement: The visitor
 On a visitor day, a small critter SHALL be in the Grove whenever the pet is home and awake, outside the night window, for the whole day, however often it is tapped. It SHALL be one of that animal's world's visitors, moving slowly near the ground or in the air, on screen and clear of the action bar. The first tap of the day SHALL count as meeting it. Meeting it SHALL change no need, star or level on its own. At night, and while the pet is away or at school, no visitor SHALL be shown.
@@ -50,7 +54,7 @@ On a visitor day, a small critter SHALL be in the Grove whenever the pet is home
 - **THEN** no bird is shown
 
 ### Requirement: Weather
-On a weather day, the Grove SHALL show one kind of weather for the whole day, outside the care night window, while the Grove is shown:
+While a forecast covers the current hour, the Grove's weather SHALL come from `real-weather`, and the random weather of this requirement SHALL NOT show, also not on a day whose surprise is weather. Otherwise, on a weather day, the Grove SHALL show one kind of weather for the whole day, outside the care night window, while the Grove is shown:
 - rain: drops fall, and a puddle lies on the grass;
 - wind: leaves blow sideways across the scene, and the grass bends further than usual;
 - a snow day instead of rain, when the date is in the snow season (`visual-feedback`): snow falls, and a snow pile lies on the grass.
@@ -58,20 +62,24 @@ On a weather day, the Grove SHALL show one kind of weather for the whole day, ou
 A tap on the puddle or the snow pile while the pet is awake, well, home and idle SHALL start a short visit. The pet SHALL go there, jump in with a splash (drops or snow), and come back. This SHALL count as a quick play, like visiting the unlocks. When the pet cannot visit, the tap SHALL only make the puddle ripple or the pile puff. Weather SHALL NOT change any need on its own.
 
 #### Scenario: Puddle jump
-- **WHEN** it is a rain day, the panda is awake and idle in the Grove, and the child taps the puddle
+- **WHEN** a puddle lies in the Grove, the panda is awake and idle, and the child taps the puddle
 - **THEN** the panda goes to the puddle, jumps in with a splash, comes back, and its Fun rises as for a quick play
 
 #### Scenario: Snow day in December
-- **WHEN** the day's weather would be rain and the date is 19 December
+- **WHEN** there is no forecast, the day's weather would be rain and the date is 19 December
 - **THEN** it is a snow day: snow falls, and a snow pile is on the grass instead of a puddle
 
 #### Scenario: Windy
-- **WHEN** it is a wind day and the Grove is shown
+- **WHEN** there is no forecast, it is a wind day and the Grove is shown
 - **THEN** leaves blow sideways and the grass sways further than on other days
 
 #### Scenario: Indoors
 - **WHEN** it is a rain day and the Kitchen is shown
 - **THEN** no rain is drawn in the Kitchen
+
+#### Scenario: The forecast wins
+- **WHEN** the day's surprise is rain and a forecast that says "clear" arrives at 14:00 because a parent set the home town
+- **THEN** the Grove is sunny from then on
 
 ### Requirement: The morning dream
 On the first touch of a day, once the pet is awake, home and not busy, the pet SHALL tell its dream. Its thought bubble SHALL show one dream picture for about 5 seconds, marked as a dream, ahead of any need wish. The dream SHALL be the previous day's highlight: the idea it got to do if it did one, else the visitor it met, else one of its own daydream pictures. A pending growing-up party, milestone party, grove reveal and birthday greeting SHALL play first, and the dream SHALL follow them. The dream SHALL show in any mood, but not while the pet is asleep or busy. A dream SHALL be told at most once per day, and on the hatch day there is none.

@@ -29,14 +29,14 @@ The first setup screen SHALL ask for the language, with two choices: Nederlands 
 - **THEN** the instructions on the screen and the setup page are in English
 
 ### Requirement: Protected setup access point
-In setup mode, the device SHALL open its own Wi-Fi access point named "ImagiBuddy-" plus a 4-character device code, protected by a random password made for this setup session. The screen, titled ImagiBuddy, SHALL show the network name, the password, and a QR code that joins it, with short numbered instructions.
+When setup mode needs its own network (step one, or the full form without the home network), the device SHALL open its own Wi-Fi access point named "ImagiBuddy-" plus a 4-character device code, protected by a random password made for this setup session. The screen, titled ImagiBuddy, SHALL show the network name, the password, and a QR code that joins it, with short numbered instructions.
 
 #### Scenario: Join by camera
 - **WHEN** the grown-up scans the screen's QR code with a phone camera and accepts
 - **THEN** the phone joins the device's network without typing the password
 
 #### Scenario: Network name
-- **WHEN** a phone lists nearby Wi-Fi networks while the device is in setup mode
+- **WHEN** a phone lists nearby Wi-Fi networks while the device's own network is open
 - **THEN** it shows a network such as "ImagiBuddy-1A2B", matching the name on the screen
 
 #### Scenario: New password each session
@@ -62,7 +62,7 @@ The setup page SHALL be served entirely by the device. It SHALL need no internet
 - **THEN** the whole page loads and works
 
 ### Requirement: Setup page fields
-The setup page SHALL ask for the child's name and birthdate, the home Wi-Fi network and password, the timezone and the language. An optional section SHALL hold the school schedule, bedtime, wake time and school-holiday dates, pre-filled with the current values or the compiled defaults.
+The setup page SHALL ask in two steps. Step one SHALL ask only for the home Wi-Fi network and password, and SHALL offer to go on without Wi-Fi. Step two SHALL ask for the child's name and birthdate, the timezone and the language, and SHALL show the joined network with a way to choose another. An optional section SHALL hold the school schedule, bedtime, wake time and school-holiday dates, pre-filled with the current values or the compiled defaults. The full form on the device's own network SHALL have all the fields of step two.
 
 #### Scenario: Optional section untouched
 - **WHEN** the grown-up fills in only the required fields and saves
@@ -71,6 +71,10 @@ The setup page SHALL ask for the child's name and birthdate, the home Wi-Fi netw
 #### Scenario: Schedule changed
 - **WHEN** the grown-up sets school to 08:15–15:45 on every school day and bedtime to 20:30, and saves
 - **THEN** after the restart, school mode and bedtime follow the new times
+
+#### Scenario: No Wi-Fi at home
+- **WHEN** the grown-up chooses to go on without Wi-Fi in step one, fills in the form and saves
+- **THEN** the pet starts without a clock, and it knows the child's name and birthday
 
 ### Requirement: School schedule per weekday on the setup page
 The setup page's school schedule SHALL show one row per weekday, Monday to Sunday. Each row SHALL have a choice of whether that day is a school day, plus that day's school start and end time. The times of a day that is not a school day SHALL be shown as not in use.
@@ -113,15 +117,15 @@ The device SHALL check every value it receives. A missing or invalid required fi
 - **THEN** the compiled school times are used on Tuesday, and Wednesday keeps 08:30–12:00
 
 ### Requirement: Home Wi-Fi from a scan list
-The setup page SHALL list the Wi-Fi networks the device found, strongest first. It SHALL also allow typing a network name for a hidden network. For a new or changed network, an empty password SHALL be accepted only for an open network.
+Step one of the setup page SHALL list the Wi-Fi networks the device found, strongest first. It SHALL also allow typing a network name for a hidden network. For a new or changed network, an empty password SHALL be accepted only for an open network.
 
 #### Scenario: Pick from the list
 - **WHEN** the grown-up picks their network from the list and types its password
-- **THEN** that network and password are saved
+- **THEN** that network and password are tried, and saved once they work
 
 #### Scenario: Hidden network
 - **WHEN** the home network is hidden and the grown-up types its name
-- **THEN** the typed name is saved and used to join
+- **THEN** the typed name is used to join, and saved once it works
 
 ### Requirement: Timezone taken from the phone
 The timezone, including its summer-time rule, SHALL be taken automatically from the phone's browser for any zone, with no list to choose from. When detection fails, Europe/Brussels SHALL be used. A small advanced field SHALL let a grown-up see and override the detected rule.
@@ -139,30 +143,19 @@ The timezone, including its summer-time rule, SHALL be taken automatically from 
 - **THEN** Europe/Brussels is used, and the advanced field shows it
 
 ### Requirement: Sky follows the home region
-The sky's sunrise and sunset SHALL be computed for a city matching the detected timezone when it is a common European zone. Otherwise they SHALL use Brussels. No location permission SHALL be asked from the phone.
+The sky's sunrise and sunset SHALL be computed for the home town when one was found. Without one, they SHALL be computed for a city matching the detected timezone when it is a common European zone, and otherwise for Brussels. No location permission SHALL be asked from the phone.
+
+#### Scenario: Home town
+- **WHEN** the home town is Oostende
+- **THEN** sunrise and sunset follow Oostende
 
 #### Scenario: Amsterdam phone
-- **WHEN** the phone's timezone is Europe/Amsterdam
+- **WHEN** no home town is set and the phone's timezone is Europe/Amsterdam
 - **THEN** sunrise and sunset follow Amsterdam
 
 #### Scenario: Zone without a city
-- **WHEN** the phone's timezone has no city in the device's list
+- **WHEN** no home town is set and the phone's timezone has no city in the device's list
 - **THEN** the local time follows that zone, and sunrise and sunset follow Brussels
-
-### Requirement: Wi-Fi is checked on the device after saving
-After a first-time Save, or any Save that changes the network or password, the page SHALL tell the grown-up to look at the device. The device SHALL then close its access point, join the home Wi-Fi and sync the time. On success it SHALL restart into the pet. On failure it SHALL offer "Fix Wi-Fi" and "Continue without Wi-Fi". Other saves SHALL restart at once.
-
-#### Scenario: Right password
-- **WHEN** the saved network and password are correct
-- **THEN** the screen confirms the connection and the local time, and the device restarts into the pet
-
-#### Scenario: Wrong password, fix it
-- **WHEN** the join fails and the grown-up taps "Fix Wi-Fi"
-- **THEN** setup mode reopens with a new access point password, and every field except the Wi-Fi password is pre-filled
-
-#### Scenario: Continue without Wi-Fi
-- **WHEN** the join fails and the grown-up taps "Continue without Wi-Fi"
-- **THEN** the settings are completed as saved, and the pet starts with no clock
 
 ### Requirement: The egg appears right after setup
 When first-time setup completes, the first normal boot SHALL be the pet's first start. On a device with no pet save, the active animal SHALL be shown as its egg.
@@ -172,29 +165,33 @@ When first-time setup completes, the first normal boot SHALL be the pet's first 
 - **THEN** the device restarts and the egg appears, with the clock set
 
 ### Requirement: Setup can be postponed
-The setup screen SHALL offer a "Later" choice. After a confirm, setup SHALL be marked complete with compiled defaults and no Wi-Fi. The grown-ups' settings SHALL remain available to finish later.
+The setup screen SHALL offer a "Later" choice in first-time setup, in both steps. After a confirm, setup SHALL be marked complete with compiled defaults, the chosen language, and the Wi-Fi if it was joined in this setup. The grown-ups' settings SHALL remain available to finish later.
 
 #### Scenario: No phone at hand
-- **WHEN** the grown-up taps Later and confirms
+- **WHEN** the grown-up taps Later before a Wi-Fi was joined, and confirms
 - **THEN** the pet starts without a clock, and on the next boot setup mode does not open by itself
 
+#### Scenario: Later in step two
+- **WHEN** the Wi-Fi was joined and the grown-up taps Later on the step-two screen
+- **THEN** the pet starts with a clock and the default schedule
+
 ### Requirement: Abandoned setup harms nothing
-Settings SHALL be saved only by a complete Save on the setup page. Leaving the page, losing the phone connection, deep sleep or a power cut before Save SHALL leave the stored settings as they were. A power cut after Save but before the Wi-Fi check SHALL reopen setup with the saved values pre-filled.
+The settings on the page SHALL be saved only by a complete Save. The home Wi-Fi SHALL be saved on its own as soon as the device has joined it. Leaving the page, losing the phone connection, deep sleep or a power cut SHALL leave everything else as it was. First-time setup that is opened again with a joined Wi-Fi SHALL go straight from the language screen to step two.
 
 #### Scenario: Phone walks away
-- **WHEN** the grown-up fills half the page and closes the browser
-- **THEN** nothing is saved, and setup mode keeps waiting; once no phone is joined, it sleeps after 5 min idle
+- **WHEN** the grown-up fills half of step two and closes the browser
+- **THEN** nothing but the Wi-Fi is saved, and setup mode keeps waiting; it sleeps once nothing was heard from the page for 10 min
 
 #### Scenario: Woken after sleeping
 - **WHEN** first-time setup slept and is woken by a tap
-- **THEN** it starts again from the language screen and nothing was saved
+- **THEN** it starts again from the language screen, and only a Wi-Fi that was joined is remembered
 
 #### Scenario: Power cut during the Wi-Fi check
-- **WHEN** the battery runs flat after Save, during the Wi-Fi check, on a first-time setup
-- **THEN** the next boot opens setup mode with the saved name, birthdate and network pre-filled
+- **WHEN** the battery runs flat during the Wi-Fi check of a first-time setup
+- **THEN** the next boot opens setup mode from the language screen, with no broken settings
 
 ### Requirement: One-shot Wi-Fi from stored settings
-Outside setup mode, the device SHALL use Wi-Fi only once at each boot: it joins the stored network, syncs the time with the stored timezone, then turns Wi-Fi off. The nightly time-check restart is such a boot (it also makes the version request, see `update-notice`, before Wi-Fi goes off), and so is the clock retry: when a boot could not get the time, has no kept clock and a network is stored, a quiet restart tries again after 1 h, 2 h, 4 h and then every 8 h. Wi-Fi SHALL be used only at a power-up, the nightly time check and these retries. A failed sync after a restart SHALL keep the clock the device already had (see "Pet works when Wi-Fi fails later"). The setup access point, web server and DNS server SHALL never run outside setup mode.
+Outside setup mode, the device SHALL use Wi-Fi only once at each boot: it joins the stored network, syncs the time with the stored timezone, then turns Wi-Fi off. The nightly time-check restart is such a boot (it also makes the weather request, see `real-weather`, the holiday request, see `school-holidays`, and the version request, see `update-notice`, before Wi-Fi goes off), and so is the clock retry: when a boot could not get the time, has no kept clock and a network is stored, a quiet restart tries again after 1 h, 2 h, 4 h and then every 8 h. Wi-Fi SHALL be used only at a power-up, the nightly time check and these retries. A failed sync after a restart SHALL keep the clock the device already had (see "Pet works when Wi-Fi fails later"). The setup access point, web server and DNS server SHALL never run outside setup mode.
 
 #### Scenario: Normal boot
 - **WHEN** the device boots with completed settings
@@ -202,7 +199,7 @@ Outside setup mode, the device SHALL use Wi-Fi only once at each boot: it joins 
 
 #### Scenario: Nightly time check
 - **WHEN** the device restarts for its nightly time check
-- **THEN** it joins the stored network, syncs the time, makes the version request and turns Wi-Fi off, with the screen dark throughout
+- **THEN** it joins the stored network, syncs the time, makes the weather request when a home town is known, the holiday request when a school region is known and the version request, and turns Wi-Fi off, with the screen dark throughout
 
 #### Scenario: Nightly check without network
 - **WHEN** the nightly time check cannot join the network
@@ -265,14 +262,18 @@ While the firmware runs, holding BOOT for 10 s SHALL open an "Alles wissen?" / "
 - **THEN** nothing is erased
 
 ### Requirement: Changing the home Wi-Fi
-In settings mode, the grown-up SHALL be able to change only the home network and password and save. The Wi-Fi check SHALL then run as in first-time setup. "Continue without Wi-Fi" SHALL keep the new network for later boots.
+The settings page SHALL offer to choose another Wi-Fi, before any other field. Choosing it SHALL take the device back to step one on its own network. The new network SHALL replace the old one once it was joined, or when the grown-up continues without Wi-Fi and saves. When settings mode cannot join the stored network, the screen SHALL offer the same two choices as a failed check.
 
 #### Scenario: New router
-- **WHEN** the family's network changes and a grown-up enters the new one in settings
-- **THEN** the device confirms the connection, and every later boot syncs the time on the new network
+- **WHEN** the family's network changes and a grown-up opens settings
+- **THEN** the screen says the old network can't be reached, "Fix Wi-Fi" leads to step one, and after the new one is joined every later boot syncs the time on it
+
+#### Scenario: Changed their mind
+- **WHEN** a grown-up chooses another Wi-Fi and then taps "Back to my pet" in step one
+- **THEN** the old network is kept
 
 ### Requirement: Settings mode times out
-Settings mode opened from the pet SHALL return to the pet without changes after 10 min with no activity: no setup page open and no touch. It SHALL also return at once when "Back to my pet" is tapped on the device. First-time setup SHALL NOT time out.
+Settings mode opened from the pet SHALL return to the pet without changes after 10 min with no activity: no setup page open and no touch. It SHALL also return at once when "Back to my pet" is tapped on the device. First-time setup SHALL NOT time out. This SHALL be the same on the home network and on the device's own network.
 
 #### Scenario: Forgotten settings mode
 - **WHEN** settings mode is opened and nobody opens the page or touches the screen for 10 min
@@ -290,7 +291,7 @@ Leaving settings mode SHALL always be a restart into the pet. The pet's care sta
 - **THEN** the same animal is shown with the needs it had before settings opened
 
 ### Requirement: School holidays
-The grown-up SHALL be able to enter school-holiday date ranges. On a date inside a range, school mode SHALL be off all day. Outside all ranges, the school days and times apply.
+The grown-up SHALL be able to enter school-holiday date ranges, and the device SHALL also use the holidays found for the school region (`school-holidays`). On a date inside a typed range, or inside a found holiday that no typed range replaces, school mode SHALL be off all day. On all other dates, the school days and times apply.
 
 #### Scenario: Christmas break
 - **WHEN** a holiday range is 20 December to 4 January, and it is Monday 22 December at 10:00
@@ -299,6 +300,10 @@ The grown-up SHALL be able to enter school-holiday date ranges. On a date inside
 #### Scenario: Back to school
 - **WHEN** it is Monday 5 January at 10:00 in the same setup
 - **THEN** school mode applies
+
+#### Scenario: Found holiday
+- **WHEN** nothing was typed, the Flemish Community is chosen, and it is Wednesday 10 February 2027 at 10:00
+- **THEN** the pet is at home, not at school
 
 ### Requirement: Holiday mode sends the pet to grandma's
 In settings mode, a one-shot "holiday mode" option SHALL be offered. When saved with it ticked, every hatched animal SHALL be at grandma's on the next boot, exactly as if each had gone there by itself, and the option SHALL clear. The child SHALL bring each animal home with the house action, after swapping to it.
@@ -382,21 +387,29 @@ A factory reset SHALL be offered on the setup page in settings mode, behind a ty
 - **THEN** nothing is erased
 
 ### Requirement: Settings stay on the device
-The child's name, birthdate and the Wi-Fi password SHALL be stored only on the device. They SHALL NOT be sent to any outside service. The only outside traffic SHALL be the time request at boot and the nightly version request (`update-notice`), which carry none of them.
+The child's name, birthdate and the Wi-Fi password SHALL be stored only on the device. They SHALL NOT be sent to any outside service. The device's only outside traffic SHALL be the time request at boot and in setup, the nightly version request (`update-notice`), the nightly weather request when a home town is set (`real-weather`), and the nightly holiday request when a school region is set (`school-holidays`). The setup page SHALL make outside requests only for the town field (the search, with the typed text, the country and the language, and the first forecast, with the rounded position) and for the school holidays (the regions of the chosen country, and the holidays of the chosen region). None of these SHALL carry a person's name, a birthdate, a password or a device identifier, or the address of the setup page.
 
 #### Scenario: Normal day
-- **WHEN** the device boots, syncs the time and runs
+- **WHEN** no home town and no school region are set and the device boots, syncs the time and runs
 - **THEN** no request other than the time sync and the nightly version request leaves the device, and neither contains a name, birthdate or password
 
+#### Scenario: Normal day with a home town
+- **WHEN** a home town and a school region are set
+- **THEN** the only extra requests are the weather request, with a rounded position, and the holiday request, with the region, and neither says anything about the child
+
+#### Scenario: Town field untouched
+- **WHEN** a grown-up opens the setup page and chooses no country
+- **THEN** the phone sends nothing to an outside service because of the page, unless a school region was already stored: then the page asks the holiday service for that country's regions and the holidays of the stored region
+
 ### Requirement: Stored Wi-Fi password is never shown
-The stored Wi-Fi password SHALL never be sent to the setup page or shown on the screen. When the network name is unchanged, an empty password field on a save SHALL keep the stored password.
+The stored Wi-Fi password SHALL never be sent to the setup page or shown on the screen. A page on the home network SHALL have no password field. In step one, when the network name is unchanged, an empty password field SHALL keep the stored password.
 
 #### Scenario: Reopening settings
 - **WHEN** settings mode opens for a device with a stored password
-- **THEN** the password field is empty with an "unchanged" hint, and the page source does not contain the password
+- **THEN** step two shows only the network's name; if step one opens, the password field is empty with an "unchanged" hint; and no page source contains the password
 
 #### Scenario: Save without retyping
-- **WHEN** the grown-up changes only the bedtime and leaves the password empty
+- **WHEN** the grown-up changes only the bedtime and saves
 - **THEN** the stored network and password are kept
 
 ### Requirement: Settings are separate from the pet save
@@ -414,8 +427,131 @@ A developer build MAY pre-fill or skip setup from developer-only values. The gif
 - **THEN** the device opens first-time setup with empty fields and the default language
 
 ### Requirement: Setup mode fits device memory
-In setup mode, with the access point, the setup page and the setup screen all active, the device SHALL keep at least 40 KB of free heap at every point. No setup step SHALL fail for lack of memory.
+In setup mode the device SHALL keep at least 40 KB of free heap at every point: with the access point, the setup page and the setup screen all active, with the page served on the home network, and after switching between the two. No setup step SHALL fail for lack of memory.
 
 #### Scenario: Busy phone
 - **WHEN** a phone joins, opens the setup page, rescans networks and saves
 - **THEN** the serial heap log stays at or above 40 KB free throughout
+
+#### Scenario: Back and forth
+- **WHEN** a grown-up goes from step one to step two, to "Lukt het niet?", back to the device's own network and saves there
+- **THEN** every page opens, and the heap log stays at or above 40 KB free
+
+### Requirement: The home Wi-Fi is checked before the rest
+In setup mode, a network and password sent from the page SHALL be tried at once, before anything else is asked. The page SHALL tell the grown-up to look at the device. The device SHALL then close its access point, join the home Wi-Fi within 15 s and sync the time.
+- On success the network SHALL be stored, and setup SHALL go on with step two.
+- On failure the screen SHALL name the network and offer "Fix Wi-Fi" and "Continue without Wi-Fi". "Fix Wi-Fi" SHALL reopen step one with the network filled in. "Continue without Wi-Fi" SHALL open the full form on the device's own network, and a Save there SHALL keep the typed network for later boots.
+
+#### Scenario: Right password
+- **WHEN** the grown-up picks the home network and types the right password
+- **THEN** the screen says "Verbonden!" and shows the code for step two
+
+#### Scenario: Wrong password
+- **WHEN** the password is wrong
+- **THEN** the screen says so before the name, birthdate or anything else was asked, and "Fix Wi-Fi" reopens step one with the network filled in
+
+#### Scenario: Router off
+- **WHEN** the home router is off during setup and the grown-up taps "Continue without Wi-Fi" and fills in the form
+- **THEN** the pet starts with no clock, and a later boot joins the typed network once the router is back
+
+### Requirement: Step two on the home network
+Once the device has joined the home Wi-Fi, it SHALL serve the rest of the setup page there. The screen SHALL name the home network, ask the grown-up to put the phone on it, and show the page's address as text and as a QR code. When the page is opened, the screen SHALL change to a short message that the rest is filled in on the phone. The setup access point SHALL be off during this step.
+
+#### Scenario: Phone goes back by itself
+- **WHEN** the device has joined "Thuis", the phone has gone back to "Thuis" and the grown-up scans the second code
+- **THEN** the page opens with the other fields, and the phone has internet
+
+#### Scenario: Typed address
+- **WHEN** the camera does not read codes and the grown-up types the shown address
+- **THEN** the same page opens
+
+### Requirement: Saving ends setup
+After a complete Save, on either network, the screen SHALL confirm it, with the local time when the clock is known, and the device SHALL restart into the pet. No Wi-Fi check SHALL follow a Save.
+
+#### Scenario: Saved with a clock
+- **WHEN** the grown-up saves step two at 17:42
+- **THEN** the screen shows that it is done and that it is 17:42, and the device restarts into the pet
+
+#### Scenario: Saved without a clock
+- **WHEN** the full form is saved after "Continue without Wi-Fi"
+- **THEN** the screen shows that it is done, without a time, and the device restarts into the pet
+
+### Requirement: The page on the home network is private
+The page on the home network SHALL open only at an address with a random code of at least 6 characters, made new for each setup session and shown only on the device's screen. Every other address SHALL get an empty refusal that does not mention the device. On the home network the device SHALL NOT accept or send a Wi-Fi password, and SHALL NOT send the list of nearby networks. The page and its code SHALL stop working when setup mode ends.
+
+#### Scenario: Someone else at home
+- **WHEN** another device on the home network opens the pet's address without the code
+- **THEN** it gets a refusal, and sees no name, birthdate or setting
+
+#### Scenario: Old address
+- **WHEN** a grown-up opens yesterday's setup address from the phone's history
+- **THEN** nothing opens, also when settings mode is open again
+
+### Requirement: A way on when the phone can't reach the pet
+The step-two screen SHALL offer "Lukt het niet?" ("Not working?"). It SHALL explain that phone and pet must be on the same Wi-Fi and that a guest network or a VPN can keep them apart, and SHALL offer to try again or to go on without internet. Going on SHALL open the full form on the device's own network. The Wi-Fi that was joined SHALL be kept.
+
+#### Scenario: Guest network
+- **WHEN** the home network keeps its devices apart, so the page does not open, and the grown-up taps "Lukt het niet?" and goes on without internet
+- **THEN** the device opens its own network again, the full form is filled in there, and the pet starts with a clock
+
+#### Scenario: Phone was still on mobile data
+- **WHEN** the grown-up reads the hint, puts the phone on the home Wi-Fi and taps "Nog eens proberen"
+- **THEN** the same code is shown again and the page opens
+
+### Requirement: Optional home town
+Step two of the setup page on the home network SHALL offer an optional home town: a country and a town name or postcode. The country SHALL be chosen first, from a list of every country, named in the page's language. It SHALL start empty: the page SHALL NOT guess it. The town field SHALL be usable once a country is chosen, and choosing another country SHALL clear the town. The page SHALL say what the town is for (weather and sun times). An empty town SHALL be accepted, and SHALL leave weather and sun times as they are without this feature. No location permission SHALL be asked from the phone. The town in use SHALL be shown when settings are opened again.
+
+#### Scenario: Left empty
+- **WHEN** the grown-up leaves the town empty and saves
+- **THEN** setup finishes, no weather request is ever made, and the random weather shows
+
+#### Scenario: Country first
+- **WHEN** the page opens on a device without a home town
+- **THEN** no country is selected, and the town field can't be used until one is
+
+#### Scenario: Far away
+- **WHEN** a family in Kenya picks Kenia and Nairobi
+- **THEN** the grove follows the weather in Nairobi
+
+#### Scenario: Town removed later
+- **WHEN** a grown-up clears the town in settings and saves
+- **THEN** the stored position and forecast are erased, and the random weather is back
+
+### Requirement: The page searches the town
+The page SHALL search while the grown-up types, and SHALL show up to 5 matches with their postcode, when known, and their province or region. Only a match that was tapped SHALL count as the home town. It SHALL then show the town with today's sunrise and sunset. The search SHALL run from the phone: the device SHALL make no town search itself, in or outside setup mode.
+- Nothing found: the page SHALL say so with the text as typed. For a postcode it SHALL suggest the town's name instead.
+- Search not reachable: the page SHALL say so and offer to try again.
+- Save with typed text but no match picked: the page SHALL ask to pick one or to clear the field, and SHALL NOT save.
+
+A Dutch postcode with its letters SHALL be searched by its digits.
+
+#### Scenario: Postcode
+- **WHEN** the country is België and the grown-up types 9000 and taps "Gent 9000, Oost-Vlaanderen"
+- **THEN** the page shows Gent with today's sun times, and a Save stores Gent
+
+#### Scenario: Two towns with one name
+- **WHEN** the country is België and the grown-up types Halle
+- **THEN** Halle in Vlaams-Brabant and Halle in Antwerpen are both offered
+
+#### Scenario: Typing mistake
+- **WHEN** the grown-up types Gnet
+- **THEN** the page says that no place was found for "Gnet", before anything is saved
+
+#### Scenario: Postcode the service doesn't know
+- **WHEN** the country is Duitsland and the grown-up types 10115
+- **THEN** the page says nothing was found and suggests typing the town's name
+
+#### Scenario: Search is down
+- **WHEN** the search does not answer
+- **THEN** the grown-up can try again or clear the field, and the rest of the page still saves
+
+### Requirement: No town choice without internet
+On the device's own network the full form SHALL NOT offer the town search. It SHALL say that the town can be added later in the settings, and a Save there SHALL keep a town that was already set.
+
+#### Scenario: Setup without internet
+- **WHEN** a grown-up fills in the full form on the device's own network
+- **THEN** there is no town field, and a short text says where to add it later
+
+#### Scenario: Town already known
+- **WHEN** a device with Gent as home town is changed through the full form on its own network
+- **THEN** Gent and its forecast are kept

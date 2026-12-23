@@ -208,14 +208,18 @@ When no meter is below 60 and it is not bedtime, the tap SHALL do nothing. The w
 ### Requirement: Indoor room look
 Each indoor room SHALL show:
 - a wall and a floor in the candy palette;
-- a window showing the current sky colour, and the sun or moon by phase;
+- a window showing the current sky colour, and the sun or moon by phase, or only the grey sky when it is overcast;
 - a few furniture shapes that fit the room.
 
 Furniture SHALL stay clear of the pet's area and the arrow tabs, except low pieces drawn behind the pet. Indoor rooms SHALL use no picture files.
 
 #### Scenario: Night in the kitchen
-- **WHEN** it is night and the Kitchen is shown
+- **WHEN** it is night, not overcast, and the Kitchen is shown
 - **THEN** the window shows the night sky colour with the moon, and the room uses the theme's night chrome
+
+#### Scenario: Grey day in the kitchen
+- **WHEN** it is an overcast day and the Kitchen is shown
+- **THEN** the window shows the grey sky without the sun, and no rain or snow is drawn
 
 ### Requirement: Grove is the animal's own world
 The Grove room SHALL be the active animal's biome scene exactly as the scene-rendering requirements define it, including its day/night palette, scenery, motion and the season's decor. Swapping species SHALL change the Grove to the new animal's biome and leave the indoor rooms the same.

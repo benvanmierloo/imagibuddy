@@ -150,7 +150,7 @@ When network time is known, a sleeping device SHALL apply the start of the schoo
 - **THEN** the screen stays dark, and from 08:30 the pet's needs drop at school speed
 
 ### Requirement: Nightly time check
-When network time was set at boot, the device SHALL check the time once a night while the pet sleeps, by restarting with the screen dark. It SHALL join the stored network, sync the time, make the version request (`update-notice`), turn Wi-Fi off and go back to sleep. The backlight SHALL stay off from the restart until the device sleeps again, not even a brief flash. The restart SHALL NOT count as a new bedtime, show "I napped" or change any need. If the check fails, the device SHALL keep its current clock.
+When network time was set at boot, the device SHALL check the time once a night while the pet sleeps, by restarting with the screen dark. It SHALL join the stored network, sync the time, make the weather request when a home town is known (`real-weather`), the holiday request when a school region is known (`school-holidays`) and the version request (`update-notice`), one after another, turn Wi-Fi off and go back to sleep. A failed request SHALL NOT stop the next one while time is left. Wi-Fi SHALL be off within 60 s of the restart, whatever the servers do. The backlight SHALL stay off from the restart until the device sleeps again, not even a brief flash. The restart SHALL NOT count as a new bedtime, show "I napped" or change any need. If the check fails, the device SHALL keep its current clock.
 
 #### Scenario: Clock corrected overnight
 - **WHEN** the device has slept through two days and its clock has drifted by a minute
@@ -162,7 +162,15 @@ When network time was set at boot, the device SHALL check the time once a night 
 
 #### Scenario: Version request fails
 - **WHEN** the time is synced at night but the version request fails
-- **THEN** the corrected clock is kept, the screen stays dark and the device goes back to sleep
+- **THEN** the corrected clock, the new forecast and the new holidays are kept, the screen stays dark and the device goes back to sleep
+
+#### Scenario: Weather request fails
+- **WHEN** the time is synced at night but the weather service does not answer
+- **THEN** the holiday and version requests are still made, and the corrected clock and the kept forecast stay
+
+#### Scenario: Everything hangs
+- **WHEN** all three services accept the connection but never answer
+- **THEN** Wi-Fi is off within 60 s, everything known before is kept, and the device goes back to sleep
 
 ### Requirement: The screen never lights by itself at night
 During the night window, the screen SHALL light only for a tap or a BOOT press. An unexpected restart during the night window, such as a crash, a watchdog reset or a low-battery reset, SHALL start with the screen dark and go back to sleep, as the nightly check does. A power-up by switching the device on, and a restart a grown-up asked for (settings), SHALL light the screen as usual.
@@ -180,7 +188,7 @@ During the night window, the screen SHALL light only for a tap or a BOOT press. 
 - **THEN** the screen lights and shows the sleeping pet
 
 ### Requirement: First-time setup sleeps when left alone
-First-time setup SHALL dim the screen after 2 min idle, as today, and SHALL go into deep sleep after 5 min idle. Idle SHALL mean no touch, no BOOT press and no phone joined to the setup network. A touch SHALL count as activity when it starts; pressure that stays on the screen SHALL NOT keep setup mode awake. Before sleeping it SHALL stop the setup network and turn Wi-Fi off, and the screen, backlight and LED SHALL be off. It SHALL NOT sleep while a saved setup is being checked.
+First-time setup SHALL dim the screen after 2 min idle, as today, and SHALL go into deep sleep after 5 min idle. Idle SHALL mean no touch, no BOOT press, no phone joined to the setup network and no setup page open on the home network. That page SHALL count as open until 5 min after the device last heard from it. A touch SHALL count as activity when it starts; pressure that stays on the screen SHALL NOT keep setup mode awake. Before sleeping it SHALL stop the setup page and the setup network and turn Wi-Fi off, and the screen, backlight and LED SHALL be off. It SHALL NOT sleep while a Wi-Fi network is being tried or a setup is being saved.
 
 #### Scenario: Wrapped in setup mode
 - **WHEN** first-time setup shows the language screen and nobody touches it for 5 min
@@ -197,6 +205,18 @@ First-time setup SHALL dim the screen after 2 min idle, as today, and SHALL go i
 #### Scenario: Dim first
 - **WHEN** first-time setup is left alone for 3 min
 - **THEN** the screen is dimmed but still visible, and the setup network is still up
+
+#### Scenario: Page open on the home network
+- **WHEN** the setup page is open on a phone on the home network and the grown-up takes 8 min to fill it in
+- **THEN** setup mode stays awake and the Save works
+
+#### Scenario: Parent looks something up
+- **WHEN** the grown-up leaves the page for another app for 7 min and comes back
+- **THEN** the device is still awake, and the typed fields can be saved
+
+#### Scenario: Second code never scanned
+- **WHEN** the device shows the code for step two and nobody scans it or touches the screen for 5 min
+- **THEN** the device sleeps, and a tap brings it back to the language screen with the Wi-Fi remembered
 
 ### Requirement: Setup mode wakes as a fresh start
 A tap on the screen or a BOOT press SHALL wake setup mode from deep sleep. The wake SHALL be a fresh boot under the normal boot rules: first-time setup again from the language screen when setup is not complete, otherwise the pet. Pressure resting on the screen when the device goes to sleep SHALL NOT keep waking it: it SHALL sleep until BOOT is pressed or the pressure goes, and a wake when the pressure goes SHALL sleep again after the usual 5 min, ready for a tap.

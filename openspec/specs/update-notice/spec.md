@@ -62,7 +62,7 @@ While a newer version is known, the grown-ups button in the species picker SHALL
 - **THEN** the grown-ups button shows the dot, and a 3 s hold on it opens the settings confirm as before
 
 ### Requirement: The settings page names the new version
-While a newer version is known, the setup page in settings mode SHALL show the new version number and the address of the update page, in the page's language. The address SHALL be readable as text and SHALL come from the firmware, never from the server's answer, because a phone on the device's own network has no internet.
+While a newer version is known, the setup page in settings mode SHALL show the new version number and the address of the update page, in the page's language. The address SHALL be readable as text and SHALL come from the firmware, never from the server's answer. On the home network it SHALL also be a link; on the device's own network it SHALL NOT, because the phone has no internet there.
 
 #### Scenario: Newer version known
 - **WHEN** a grown-up opens settings while version 1.2.0 is known
@@ -71,6 +71,10 @@ While a newer version is known, the setup page in settings mode SHALL show the n
 #### Scenario: First-time setup
 - **WHEN** the setup page is opened in first-time setup
 - **THEN** no update line is shown
+
+#### Scenario: Phone on the home network
+- **WHEN** the settings page is open on the home network while version 1.2.0 is known
+- **THEN** a tap on the address opens the update page
 
 ### Requirement: The child is not bothered
 The notice SHALL appear only on the grown-ups button and on the setup page. It SHALL NOT open a screen, light the display, or change the pet, its needs or its mood. A failed check SHALL NOT be shown anywhere.
