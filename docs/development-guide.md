@@ -430,8 +430,10 @@ Build flags (add to `PLATFORMIO_BUILD_FLAGS`, e.g. `"-DDEBUG_KEYS -DPOWER_NO_SLE
 | `-DPOWER_TEST_CLOCK_RETRY_MS=N` | the first clock retry N ms after boot (then doubling, cap 8 h) |
 | `-DUPDATE_CHECK_ANY_BOOT` | the version request runs at every boot that synced the time, not only at the nightly check: its `[update]` lines (heap, stack left, duration) in a minute instead of a night |
 | `-DWEATHER_FETCH_ANY_BOOT` | the same for the weather request (`[weather]` lines) |
+| `-DHOLIDAYS_FETCH_ANY_BOOT` | the same for the holiday request, once a school region is chosen (`[holidays]` lines) |
 | `-DWEATHER_TEST_PLACE=511,37` | this position (tenths of a degree) is the home town while none is stored |
 | `-DWEATHER_URL=\"https://host:port/path\"` | the weather request goes there, for a local test server |
+| `-DHOLIDAYS_URL=\"https://host:port/path\"` | the same for the holiday request |
 | `-DWEATHER_FAKE=\"CFORSW\"` | a made-up forecast, one letter per hour from now, repeated: clear, few clouds, overcast, rain, snow, windy; `-DWEATHER_FAKE_TEMP=N` its temperature |
 | `-DUPDATE_URL=\"https://host:port/path\"` | the version request goes there (a name or an IP address, HTTPS only; any certificate is accepted), for a local test server. `UPDATE_PAGE` is the address shown to the grown-up |
 | `-DUPDATE_FAKE_LATEST=\"9.9.9\"` | that version counts as the newest known one, without network: the dot on the picker's gear and the line on the settings page |

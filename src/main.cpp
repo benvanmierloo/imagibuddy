@@ -15,6 +15,7 @@
 #include "io/wardrobe_save.h"
 #include "io/today_save.h"
 #include "io/update_check.h"   // the nightly look for a newer version, and the picker gear's dot (update-notice)
+#include "io/holidays.h"
 #include "io/weather.h"
 #include "core/today.h"
 #include "core/grove.h"
@@ -344,24 +345,48 @@ static void takePowerRec() {
                 : s_darkBoot == DarkBoot::ClockRetry ? ", clock retry" : "");
 }
 
+// The stored school, bed and holiday values over the compiled defaults: at boot, and again when the night brought
+// new holidays.
+static void loadSchedule() {
+  s_schedule = settings::schedule();
+#ifdef SCHEDULE_FROM_BUILD
+  {   // developer only: the -DCARE_* times win over the stored ones (shift the schedule without the portal)
+    const care::Schedule d = care::defaultSchedule();
+    s_schedule.schoolDays = d.schoolDays;
+    for (int w = 0; w < 7; w++) {
+      s_schedule.schoolStartMin[w] = d.schoolStartMin[w];
+      s_schedule.schoolEndMin[w] = d.schoolEndMin[w];
+    }
+    s_schedule.bedtimeMin = d.bedtimeMin;
+    s_schedule.wakeMin = d.wakeMin;
+    Serial.println("[care] SCHEDULE_FROM_BUILD: the build's CARE_* times override the settings");
+  }
+#endif
+}
+
 // The requests of the nightly check (update-notice D1, real-weather D3), one after another while Wi-Fi is on: the
-// weather first, because a child sees it. Never on a lit boot, which shows a black screen meanwhile. They share
-// ONLINE_MS, so that join (10 s) + NTP (8 s) + these stay under the 60 s of the power-saving spec, whatever the servers
-// do: each gets an equal part of what is left.
+// weather first, because a child sees it, then the school holidays (school-holidays D3). Never on a lit boot, which
+// shows a black screen meanwhile. They share ONLINE_MS, so that join (10 s) + NTP (8 s) + these stay under the 60 s of
+// the power-saving spec, whatever the servers do: each gets an equal part of what is left.
 static constexpr uint32_t ONLINE_MS = 35000;
 static void nightlyRequests() {
-  bool weatherNow = s_darkBoot == DarkBoot::TimeCheck, version = weatherNow;
+  bool weatherNow = s_darkBoot == DarkBoot::TimeCheck, holidaysNow = weatherNow, version = weatherNow;
 #ifdef WEATHER_FETCH_ANY_BOOT   // developer only: at every boot that synced, to measure them without waiting for the night
   weatherNow = true;
+#endif
+#ifdef HOLIDAYS_FETCH_ANY_BOOT
+  holidaysNow = true;
 #endif
 #ifdef UPDATE_CHECK_ANY_BOOT
   version = true;
 #endif
   int16_t lat10, lon10;
   weatherNow = weatherNow && settings::home(lat10, lon10);
+  holidaysNow = holidaysNow && settings::school().country[0];
   const uint32_t t0 = millis();
   const auto share = [t0](int toCome) { const uint32_t used = millis() - t0; return used < ONLINE_MS ? (ONLINE_MS - used) / toCome : 0; };
-  if (weatherNow) weather::fetch(share(1 + version));
+  if (weatherNow) weather::fetch(share(1 + holidaysNow + version));
+  if (holidaysNow && school_holidays::fetch(share(1 + version))) loadSchedule();
   if (version) update_check::fetch(share(1));
 }
 
@@ -4513,20 +4538,7 @@ void setup() {
   devSeed();
   setLanguage(settings::language() == UI_LANG_EN ? Lang::EN : Lang::NL);   // before any label is built (D12)
   Serial.printf("[setup] language %s\n", language() == Lang::EN ? "EN" : "NL");
-  s_schedule = settings::schedule();   // stored school/bed/holiday values over the compiled defaults
-#ifdef SCHEDULE_FROM_BUILD
-  {   // developer only: the -DCARE_* times win over the stored ones (shift the schedule without the portal)
-    const care::Schedule d = care::defaultSchedule();
-    s_schedule.schoolDays = d.schoolDays;
-    for (int w = 0; w < 7; w++) {
-      s_schedule.schoolStartMin[w] = d.schoolStartMin[w];
-      s_schedule.schoolEndMin[w] = d.schoolEndMin[w];
-    }
-    s_schedule.bedtimeMin = d.bedtimeMin;
-    s_schedule.wakeMin = d.wakeMin;
-    Serial.println("[care] SCHEDULE_FROM_BUILD: the build's CARE_* times override the settings");
-  }
-#endif
+  loadSchedule();
   const setupmode::Intent intent = setupmode::takeBootIntent();
   if (!settings::complete() || intent != setupmode::Intent::None) {
     static const setupmode::Hooks hw = {displayBegin, touchBegin, touchPoint, backlight, display::sleep};

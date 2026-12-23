@@ -12,10 +12,11 @@ Apply `two-step-setup` and `real-weather` first. Each numbered group is one stor
 
 ## 2. The nightly request
 
-- [ ] 2.1 Add the record and the request in `src/io/holidays.{h,cpp}` (D2, D3), the `Accept` header in `io/https_get`, and the shared-out time budget. Call it from `syncTime()` between weather and version. Verify: by reading, no lit boot reaches it without the test flag.
-- [ ] 2.2 Board: three requests in a row, five boots, with the Netherlands (the largest answer). Verify: free heap, largest block, lowest free heap, stack left and time are logged; none is skipped; at least 20 KB stays free.
-- [ ] 2.3 Board, failures: the address dead, a 404, HTML, a header only, a server that never answers for all three requests. Verify: the known dates stay each time, and Wi-Fi is off within 60 s.
-- [ ] 2.4 Describe the record, the order and the budget in `docs/architecture.md` (§3 "Power", §5) and the flag in `docs/development-guide.md`. Verify: the record table lists `hols`.
+- [x] 2.1 Add the record and the request in `src/io/holidays.{h,cpp}` (D2, D3), the `Accept` header in `io/https_get`, and the shared-out time budget. Call it from `syncTime()` between weather and version. Verify: by reading, no lit boot reaches it without the test flag.
+  - The schedule is read before the requests, so a changed list reads it once more (`loadSchedule()`); the design counted on the restart for that.
+- [x] 2.2 Board: three requests in a row, five boots, with the Netherlands (the largest answer). Verify: free heap, largest block, lowest free heap, stack left and time are logged; none is skipped; at least 20 KB stays free.
+- [x] 2.3 Board, failures: the address dead, a 404, HTML, a header only, a server that never answers for all three requests. Verify: the known dates stay each time, and Wi-Fi is off within 60 s.
+- [x] 2.4 Describe the record, the order and the budget in `docs/architecture.md` (§3 "Power", §5) and the flag in `docs/development-guide.md`. Verify: the record table lists `hols`.
 
 ## 3. The setup page
 

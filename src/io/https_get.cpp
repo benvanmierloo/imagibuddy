@@ -105,7 +105,7 @@ struct Reply {
 uint32_t least(uint32_t a, uint32_t b) { return a < b ? a : b; }
 
 // The whole request. Returns what happened, for the log: "ok" or a reason. Everything is local.
-const char* request(const char* address, uint32_t totalMs, Reply& r) {
+const char* request(const char* address, const char* accept, uint32_t totalMs, Reply& r) {
   const uint32_t t0 = millis();
   Url url;
   if (!splitUrl(address, url)) return "bad address";
@@ -124,8 +124,8 @@ const char* request(const char* address, uint32_t totalMs, Reply& r) {
 
   // The same bytes from every device: no version, no identifier. HTTP/1.0 = no chunked answer.
   char req[400];
-  const int n = snprintf(req, sizeof(req), "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: esp32\r\nConnection: close\r\n\r\n",
-                         url.path, url.host);
+  const int n = snprintf(req, sizeof(req), "GET %s HTTP/1.0\r\nHost: %s\r\n%s%s%sUser-Agent: esp32\r\nConnection: close\r\n\r\n",
+                         url.path, url.host, accept ? "Accept: " : "", accept ? accept : "", accept ? "\r\n" : "");
   if (n >= (int)sizeof(req) || client.write((const uint8_t*)req, n) != (size_t)n) return "request not sent";
 
   const uint32_t t1 = millis();
@@ -150,7 +150,8 @@ void logState(const char* tag, const char* when) {
 
 }  // namespace
 
-bool https_get::get(const char* tag, const char* url, int bodyMax, uint32_t budgetMs, bool (*feed)(void*, char), void* ctx) {
+bool https_get::get(const char* tag, const char* url, int bodyMax, uint32_t budgetMs, bool (*feed)(void*, char), void* ctx,
+                    const char* accept) {
   logState(tag, "before");
   if (ESP.getFreeHeap() < MIN_FREE || heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < MIN_BLOCK) {
     Serial.printf("[%s] check skipped: not enough heap\n", tag);
@@ -158,7 +159,7 @@ bool https_get::get(const char* tag, const char* url, int bodyMax, uint32_t budg
   }
   const uint32_t t0 = millis();
   Reply r = {bodyMax, feed, ctx};
-  const char* what = request(url, least(budgetMs, REQUEST_MS), r);
+  const char* what = request(url, accept, least(budgetMs, REQUEST_MS), r);
   Serial.printf("[%s] check: %s (%lu ms, %d B)\n", tag, what, (unsigned long)(millis() - t0), r.bodyLen);
   logState(tag, "after");            // minfree = the lowest during the request; the client is gone here
   return strcmp(what, "ok") == 0;

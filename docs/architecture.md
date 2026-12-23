@@ -17,7 +17,7 @@ main  →  { render, anim, rig, species, core }  →  hardware libs
 
 | Layer | Files | Role |
 |---|---|---|
-| **core** | `pet.{h,cpp}`, `core/{sky,moon,forecast,place,care,life,herd,play,season,setup_rules,text,battery,version}.{h,cpp}`, `core/{meter,rest,font_range}.h` | Pure logic, no hardware. `pet` (left at `src/pet.*`) = meters, emotions and the kind care rules (sick, away, weight, bedtime, grumpy). `sky` = solar/phase math. `moon` = the moon's shape from the date. `forecast` = the CSV parser and what the grove shows at an hour. `place` = the checks on a home town. `care` = schedule + boot catch-up. `life` = stages, egg warmth, naming, gifts. `herd` = one live `Pet` per off-screen hatched animal, the picker badge and the animals-button marker rule (§12). `play` = touch metering, tricks, best score. `season` = decor dates. `setup_rules` = the settings POD + validation. `text` = the NL/EN table (`tr()`). `version` = the firmware's own number (`FW_VERSION`) and the rule for a newer one. `meter` = a care value as a bar length and colour level; `rest` = the FEED/DRINK button cooldown timer. All compile + unit-test under `env:native`. |
+| **core** | `pet.{h,cpp}`, `core/{sky,moon,forecast,place,holidays,care,life,herd,play,season,setup_rules,text,battery,version}.{h,cpp}`, `core/{meter,rest,font_range}.h` | Pure logic, no hardware. `pet` (left at `src/pet.*`) = meters, emotions and the kind care rules (sick, away, weight, bedtime, grumpy). `sky` = solar/phase math. `moon` = the moon's shape from the date. `forecast` = the CSV parser and what the grove shows at an hour. `place` = the checks on a home town. `holidays` = found and typed school holidays, the holiday CSV and the checks on a region. `care` = schedule + boot catch-up. `life` = stages, egg warmth, naming, gifts. `herd` = one live `Pet` per off-screen hatched animal, the picker badge and the animals-button marker rule (§12). `play` = touch metering, tricks, best score. `season` = decor dates. `setup_rules` = the settings POD + validation. `text` = the NL/EN table (`tr()`). `version` = the firmware's own number (`FW_VERSION`) and the rule for a newer one. `meter` = a care value as a bar length and colour level; `rest` = the FEED/DRINK button cooldown timer. All compile + unit-test under `env:native`. |
 | **species** | `species/species.h`, `species/registry.{h,cpp}`, `species/<animal>.cpp` | The `Species`/`AnimSpec`/`Biome`/`FoodItem` **data types** + the registry + each animal as a data file. Hardware-free (a `struct DrawCtx` forward-decl only, for the biome tree-hook pointer). |
 | **anim** | `anim/engine.{h,cpp}`, `anim/pet_view.{h,cpp}` | Species-agnostic animation engine: the emotion-base pose floor, idle rotation/tics, the foreground effect pool (eat/sleep Z's/thought bubble/bubbles/butterfly), per-species food (a const image in flash). Reads the active descriptor; shows/hides/moves pooled LVGL objects; never touches the panel. **`pet_view`** is the one seam every pet write goes through: it attaches the active species' part set to the pet rig and owns the parts arena. |
 | **rig** | `rig/part_set.h`, `rig/pet_rig.{h,cpp}`, `rig/face_icon.{h,cpp}`, generated `art/<species>_{parts,props}.{c,h}` | The pet rig: every animal is drawn from separate parts (body, head, eyes, mouths, extras, appendages) as one transparent container + slot `lv_image`s created once; breathing, blink, eye-follow, mouth-on-touch, proportions. LVGL + libc only (no Arduino), so the Mac simulator (`tools/sim/`) builds the same files. The generated art is const flash data; the RAM-tier parts are copied into the **parts arena** (one 72,000 B block). `face_icon` builds the picker tile from a part set. |
@@ -25,7 +25,7 @@ main  →  { render, anim, rig, species, core }  →  hardware libs
 | **ui** | `ui/*` (`theme`, `hud`, `actionbar`, `fx`, `decor`, `egg`, `namepad`, `gift`, `pethit`, `bath`, `bedtime`, `rooms`, `interiors`, `gameshell`, `catchgame`, `memorygame`, `pickerbadge`, `pickerbattery`, `icons`, `fonts/`) | The candy chrome and the screens built on it. LVGL only (the simulator builds the same files); objects created once, no runtime allocation. See §10–§13. |
 | **play** | `play/tricks.{h,cpp}`, `play/tuning.h` | Trick keyframes (seven: flip, dance, wink, bow, peekaboo, wiggle, big jump) played as a rig overlay through `pet_view`, and every play/books tuning number. Pure data. |
 | **setup** | `setup/{setup_mode,portal,grownups,sky_cities}.{h,cpp}`, `setup/portal.html` | Setup mode: the bilingual page, on the pet's own network and then on the home Wi-Fi; a separate boot path. |
-| **io** | `io/{save,play_save,settings,https_get,weather,update_check}.{h,cpp}` | NVS persistence (§5): care + active species, life, play, grown-up settings. `https_get` = one small HTTPS request; `weather` and `update_check` = the nightly requests and what they remember (§3 "Power"). |
+| **io** | `io/{save,play_save,settings,https_get,weather,holidays,update_check}.{h,cpp}` | NVS persistence (§5): care + active species, life, play, grown-up settings. `https_get` = one small HTTPS request; `weather`, `holidays` and `update_check` = the nightly requests and what they remember (§3 "Power"). |
 | **orchestration** | `main.cpp` | `setup`/`loop`, timing, LVGL touch indev, WiFi/NTP driver, the **active-species pointer + atomic swap**, backlight, the picker UI. |
 
 ## 2. The species descriptor (single source of animal truth — AD-11)
@@ -171,7 +171,7 @@ screen
   mid-hold), not `LV_EVENT_LONG_PRESSED`.
 - **Boot order**: GPIO21 (backlight) driven low and the RGB LED off as the first statements, the parts
   arena allocated first (largest block), then WiFi/NTP (`syncTime`, driver needs the heap; a lit boot waits
-  at most 8 s for Wi-Fi + 4 s for NTP, a quiet boot 10 + 8; the nightly check adds the weather and version requests, 35 s together), then LVGL init + object tree, then the first
+  at most 8 s for Wi-Fi + 4 s for NTP, a quiet boot 10 + 8; the nightly check adds the weather, holiday and version requests, 35 s together), then LVGL init + object tree, then the first
   frame (`lv_refr_now`) and only then the backlight. There is no `TFT_BACKLIGHT_ON`: TFT_eSPI never touches
   GPIO21.
 - **Power (power-saving)**: `core/power` (`power::Idle`, pure) decides Awake → Dozing → Dimmed → Dark;
@@ -274,18 +274,24 @@ screen
     `syncTime` waits for a real SNTP answer (`sntp_get_sync_status`), since `getLocalTime` returns at once on a
     kept clock. The **clock retry** (no NTP, a network stored) is the same quiet restart on `care::clockRetryDelayMs`
     (count in the record; only while Dark and in Normal mode);
-  - **nightly requests** (update-notice D1, real-weather D3): on that nightly boot only, right after a real NTP answer
+  - **nightly requests** (update-notice D1, real-weather D3, school-holidays D3): on that nightly boot only, right after a real NTP answer
     and before Wi-Fi goes off, `syncTime` calls `nightlyRequests()`: the weather for the home town (when there is one),
-    then the version. Never at a power-up, a clock retry or in setup mode. Both go through `io/https_get`: one HTTPS GET
+    the holidays of the school region (when one is chosen), then the version. Never at a power-up, a clock retry or in
+    setup mode. All go through `io/https_get`: one HTTPS GET
     whose body is handed over byte by byte, with a size limit. It must stay before LVGL is built (TLS needs two 16 KB
-    buffers next to the Wi-Fi driver), it is skipped below a heap guard, and everything it uses is freed on return. One
-    request ends within 18 s, the two together within 35 s, so Wi-Fi is off within 60 s of the restart: DNS, connect,
+    buffers next to the Wi-Fi driver), it is skipped below a heap guard, and everything it uses is freed on return. Each
+    request gets an equal part of the time left (`ONLINE_MS`, 35 s together) and never more than 18 s, so Wi-Fi is off within 60 s of the restart: DNS, connect,
     handshake and read each have a limit (DNS is resolved apart, because the client's own lookup has none). A failed
     request changes nothing and does not stop the next one;
   - **the weather request** (real-weather D1-D5): `io/weather` asks Open-Meteo for 54 hours of weather code, temperature
     and gusts at the town's position, rounded to a tenth of a degree: that and nothing else is in the request. The CSV
     goes through `core/forecast`'s parser as it arrives, which refuses the whole answer at the first strange line; no
     text from it is ever shown. Log lines: `[weather]`;
+  - **the holiday request** (school-holidays D3): `io/holidays` asks OpenHolidays for 400 days of school holidays, with only
+    the country, the region's code and the dates in the request. `core/holidays`'s parser reads two columns of the CSV as
+    it arrives. The service sends no length and no last line break, so a cut-off line shows by its missing columns. An
+    answer without holidays leaves the known list. A changed one is saved, and `loadSchedule()` reads the schedule again,
+    so it counts the same morning. Log lines: `[holidays]`;
   - **the version request** (update-notice D1-D7): `update_check::fetch()` reads `UPDATE_URL`, a static file with the
     newest version number. Only an exact version number counts (`core/version`);
     it is kept in NVS, and any failure changes nothing. `setInsecure()`, so no certificate check, is on purpose: the
@@ -355,6 +361,7 @@ read or write each other); grown-up settings live in a sixth place:
 | `"today"` | `io/today_save` | `0x54` (`'T'`), v1 (100 B: 4 B header + one 12 B `today::TodayRec` per slot, the record's layout is the format, `static_assert`ed): the grove day it belongs to, the day's scene (a visitor, wet or wind) and idea fixed at that day's first lit look, the last three seen days' scenes, the flags (visitor met, idea done, dream told) and the day before's highlight with its day (`prevHighlight` / `prevDay`, for the morning dream; fresh-days-and-wardrobe D1, D6). Loaded right after the wardrobe and sanitized (`today::sanitize`); absent or unknown → fresh (all zero: no day seen), written at once (`[today] fresh ...`, then `[today] load v1`). A fresh `"life"` record (new lives) and the `E` debug reset clear every slot. Otherwise written only by `today_save::commit()` on rare events (a day's first look or roll-over, a met visitor, a done idea, a told dream, the `&` `(` `{` debug keys); never throttled, never per frame. `[today] <species> day=D scene=S idea=I flags=... prev=0xHH@P (boot)` per animal at boot. |
 | namespace `"setup"`, key `"cfg"` | `io/settings` | `MAGIC = 0x53`, v2, 308 B (4 B header + the 304 B `setup_rules::SetupValues`): Wi-Fi, child name, birthday, language, sky city, time zone, school days, each weekday's own school start and end (two arrays of seven minutes, Sun = 0, `UNSET_MIN` = compiled default), bedtime, wake time and breaks. A v1 blob (284 B, one school window for every day) is still read: `settings::begin()` converts it in RAM (`setup_rules::upgradeV1`: the single start/end goes to all seven days, every other field and the complete / holiday / seeded flags are kept; log `[setup] settings: v1 upgraded`). Nothing is written at boot: the blob is written as v2 at the next save or flag change. **Downgrade caveat:** firmware from before v2 ignores a v2 blob (its length and version differ) and opens first-time setup, so reflash forward only. Read once at boot; written only by setup mode and the dev seed. |
 | namespace `"setup"`, key `"place"` | `io/settings` | The home town (real-weather D5): `MAGIC = 0x50`, v1, 152 B (2 B header + the 150 B `place::Place`, `static_assert`ed): country, name, region, postcode and position. Absent = none, then the sun times come from the time zone's city. Written only by a Save on the setup page; never logged by name. |
+| namespace `"setup"`, key `"hols"` | `io/settings` | The school region and the holidays found for it (school-holidays D2): `MAGIC = 0x48`, v1, 152 B (4 B header + the 148 B `holidays::Record`, `static_assert`ed): country, kind, code and up to 16 ranges. Absent = no region. Written by a Save on the setup page and by the nightly request, only when something changed. The typed ranges stay in `"cfg"`; `settings::schedule()` puts both together (`holidays::merge`, typed ones win). |
 | namespace `"weather"`, key `"fc"` | `io/weather` | A forecast (real-weather D4): 120 B `forecast::Forecast` as it is (`static_assert`ed), checked at load: its first hour, the position it is for, up to 54 hours of sky and temperature, and the highest temperature of the open grove day. Written by the nightly request and once a day for that highest temperature. A forecast for another position than the home town's is never used. |
 | namespace `"update"`, key `"latest"` | `io/update_check` | The newest published version seen (update-notice D6), three 16-bit parts in one `uint64_t`; absent = none. Written by the nightly request, only when it changes. |
 
@@ -722,7 +729,7 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   hours it goes to grandma's (`away`, world paused, rig hidden through `pet_view::setVisible(false)`),
   and HOME returns it with every need at 50 or more. Needs, poop, sick timers and weight drift run on world
   time: paused at night and at grandma's, 1/4 speed at school. `care::Schedule` (bedtime, wake, school days, a school
-  start and end per weekday, holiday ranges) comes from `core/care` defaults overridden by `settings`.
+  start and end per weekday, typed and found holiday ranges) comes from `core/care` defaults overridden by `settings`.
 - **Need decay** (need-pacing D1): each timed need loses 1 point per its own interval (`Pet::DECAY_MS`,
   one runtime accumulator each, not saved): Hunger 4.0 min (empty in ~6 h 40), Thirst 2.7 min (~4 h 30),
   Fun 4.8 min (~8 h). Hygiene has no timer; it drops 15 per poop tick (every 70 min). The stage factor
