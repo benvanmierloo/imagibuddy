@@ -606,7 +606,10 @@ void startMemory(uint32_t now_ms, int solvePairs, int flipTo) {
 void showGame(const char* title) { sceneBusy(true, false); actionbar::setVisible(false); hud::setVisible(false); gameshell::show(true); gameshell::setTitle(title); }
 void setDate(int month, int day) { decor::setDate(month, day); }
 void setBirthday(int month, int day, const char* name) { decor::setBirthday(month, day, name); }
-void setLanguageEn(bool en) { setLanguage(en ? Lang::EN : Lang::NL); }
+void setLanguageEn(bool en) {
+  setLanguage(en ? Lang::EN : Lang::NL);
+  egg::relabel();   // --egg --lang en: the hint was written before the language was set
+}
 void fxSay(const char* text) { fx::say(&icon_drop, text); }
 void fxBanner(const char* text) { fx::banner(text, fx::Burst::Hearts); }
 
