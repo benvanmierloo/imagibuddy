@@ -8,7 +8,7 @@
 <img src="docs/screens/catch.png" width="32%" alt="The Catch game">
 </p>
 
-A kind, Tamagotchi-style digital pet for a child, on a 2.8" ESP32 touchscreen board that costs about €20. It hatches from an egg, grows up over a week, goes to school while the child does, and **never dies**. Good care makes its garden grow. Seven animals ship, each with its own world, and the child can switch between them.
+A kind, Tamagotchi-style digital pet for a child, on a 2.8" ESP32 touchscreen board that costs about €20. Feed it, bathe it, play together and tuck it in at night. It hatches from an egg, grows up over a week and goes to school while the child does. Good care makes its garden grow. Seven animals ship, each with its own world, and the child can switch between them.
 
 Everything on screen is in Dutch (the default) and English. A grown-up sets it up from a phone. It started as a fork of Elliot Boney's [Giraffegotchi](https://github.com/elliotboney/giraffegotchi) ([what changed](#credits)).
 
@@ -59,11 +59,11 @@ Tap the egg to hatch it, then name the baby. Over a week it grows up, with a par
 
 ### Kind rules
 
-Neglect makes the pet sick, never dead. A sick pet that's left alone goes to stay at grandma's, and comes back with one tap. There are no coins, shops or currency.
+A pet that gets too little care feels sick, and some extra care makes it better. Going away, or just a busy few days? Then it has a little holiday of its own at grandma's, and one tap brings it home with everything it earned. There are no coins, shops or currency.
 
 <table>
 <tr>
-<td align="center"><img src="docs/screens/sick.png" width="240"><br>Sick, never dead</td>
+<td align="center"><img src="docs/screens/sick.png" width="240"><br>Feeling sick</td>
 <td align="center"><img src="docs/screens/bedtime.png" width="240"><br>Tucked in at bedtime</td>
 <td align="center"><img src="docs/screens/plug.png" width="240"><br>Battery low: it asks for the plug</td>
 </tr>
