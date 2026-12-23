@@ -28,8 +28,9 @@ Apply `two-step-setup` and `real-weather` first. Each numbered group is one stor
 
 ## 4. The whole thing
 
-- [ ] 4.1 Board with a phone: set up with Gent, then move the clock or the ranges so that today is a found holiday, then the day after it. Verify: the pet is home, then at school; logged.
+- [x] 4.1 Board with a phone: set up with Gent, then move the clock or the ranges so that today is a found holiday, then the day after it. Verify: the pet is home, then at school; logged.
   - 2026-12-23, without a phone: home on a found holiday and at school the day after are checked on the board, with the region saved through the page's own request (`08`). Still open: the same from a setup with a real phone.
+  - Closed 2026-12-23: a school region chosen in a first-time setup with an Android phone was stored with 6 holidays (`11-android-nl.log` of two-step-setup). Home and at school was not repeated from that setup; the maintainer accepted the check without a phone (`08`).
 - [x] 4.2 A real nightly check with `TIME_CHECK_MIN` moved close: screen dark, all four steps, back to sleep. Verify: serial log, and an unchanged list is not written again.
 - [x] 4.3 Update a board with typed dates from the current release. Verify: the typed dates work as before with no region chosen.
 - [x] 4.4 Add the credit and the new privacy line to `README.md` and `site/index.html` (NL and EN). Verify: the links work, and the text says what goes to which service.

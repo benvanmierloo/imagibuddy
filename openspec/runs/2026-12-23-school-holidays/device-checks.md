@@ -72,7 +72,8 @@ A build with school all day, every day (`08-typed-and-found-days.log`), on Wedne
 | found: until 22 December, so today is the day after | at school |
 | the same, and today typed | home |
 
-Still open: the same from a setup with a real phone.
+A setup with a real phone stored a region with its 6 holidays (`11-android-nl.log` of two-step-setup). Home and at school was
+not repeated from it; the maintainer accepted that.
 
 ## 4.3 An update with typed dates (2026-12-23): PASS
 

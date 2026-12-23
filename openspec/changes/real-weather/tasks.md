@@ -30,8 +30,9 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
   - Done 2026-12-23 in a headless Chrome against the real service. The two outside requests come from an empty sandboxed frame: the service sees no referrer and `Origin: null`, so not even the page's address on the home network, as the spec asks.
 - [x] 3.4 Show the town and sun times on the "Klaar!" screen. Verify: pictures in NL and EN with a 40-character town, and one with a name the font can't draw.
   - Done 2026-12-23 from pictures the board sent (`05-closing-screen.log`). The closing screen now also follows a language that was just changed on the page.
-- [ ] 3.5 Board with a phone: set Gent and see the real weather that same boot; change only the town; clear it; save through the full form on the pet's own network. Verify: each ends as the specs say; logged, with the free heap at Save.
+- [x] 3.5 Board with a phone: set Gent and see the real weather that same boot; change only the town; clear it; save through the full form on the pet's own network. Verify: each ends as the specs say; logged, with the free heap at Save.
   - 2026-12-23, without a phone: a new town, only another town, clearing it, the free heap at Save (≥ 168 KB) and a Save without the field (what the own network's form sends) are checked on the board through the same requests (`04`). Still open: the same with a real phone, and seeing Gent's weather that same boot by eye.
+  - Closed 2026-12-23: a town chosen in a first-time setup with an Android phone was stored with 54 hours of weather (`11-android-nl.log` of two-step-setup). Seeing it in the grove, changing and clearing the town, and the own network's form were not done with a phone; the maintainer accepted the checks without one.
 - [x] 3.6 Update the setup part of `docs/architecture.md`. Verify: it names the `place` record and what the phone hands over.
 
 ## 4. The sky and the weather

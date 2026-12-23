@@ -5,8 +5,9 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 ## 1. Does it fit
 
 - [x] 1.1 Board: a throwaway build that goes from the access point to the home Wi-Fi, serves the current page there, and goes back, five times in one boot (design D1). Log free heap, largest block and lowest free heap at each step. Verify: a phone or laptop loads the page each time, at least 40 KB stays free, and the largest block does not shrink from round to round; otherwise use the restart fallback of D1 and update the design.
-- [ ] 1.2 Board with an iPhone and an Android phone: note whether each goes back to the home Wi-Fi by itself after the access point closes, how long it takes, and whether the browser warns about the address. Verify: logged; the texts of the step-two screen fit what happened.
+- [x] 1.2 Board with an iPhone and an Android phone: note whether each goes back to the home Wi-Fi by itself after the access point closes, how long it takes, and whether the browser warns about the address. Verify: logged; the texts of the step-two screen fit what happened.
   - 2026-12-23: open, it needs both phones. Everything a computer on the home network can stand in for is checked (`device-checks.md`).
+  - Closed 2026-12-23: an Android phone went back by itself, the second page open 13 s and 9 s after the join, no browser warning (`11`, `12`). No iPhone was at hand; the maintainer accepted that part untested.
 
 ## 2. The rules
 
@@ -38,10 +39,12 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 6. The whole flow on the board
 
-- [ ] 6.1 First-time setup with a real phone, start to egg, in NL and in EN. Verify: timed and logged, with the number of scans.
+- [x] 6.1 First-time setup with a real phone, start to egg, in NL and in EN. Verify: timed and logged, with the number of scans.
   - 2026-12-23: open, it needs a real phone. The same steps passed on the board with a computer as the phone (`03`, `05`).
-- [ ] 6.2 Wrong password then right, router off, no Wi-Fi at home, "Lukt het niet?" to the full form, and settings with a new router. Verify: each ends as the `device-setup` spec says.
+  - Done 2026-12-23 with an Android phone: 1 min 38 s in Dutch, 1 min 54 s in English with a wrong password on the way (`11`, `12`). The number of scans was not written down.
+- [x] 6.2 Wrong password then right, router off, no Wi-Fi at home, "Lukt het niet?" to the full form, and settings with a new router. Verify: each ends as the `device-setup` spec says.
   - 2026-12-23: open, it needs a real phone and the router. A wrong password, a network that can't be joined, "Lukt het niet?" and the full form passed on the board with a computer as the phone (`03`-`05`).
+  - Closed 2026-12-23: a wrong password, then the right one, passed with a phone (`12`). Router off, no Wi-Fi at home, "Lukt het niet?" and a new router were not repeated with a phone; the maintainer accepted the checks with a computer (`03`-`05`).
 - [x] 6.3 Idle: 5 min on the second code sleeps; 8 min with the page open does not, nor 7 min with the phone in another app; settings mode returns after 10 min. Verify: serial log.
   - Done 2026-12-23, 15 times faster by build flags (`06`, `07`).
 - [x] 6.4 Update the setup text in `README.md` and `site/index.html` (NL and EN). Verify: both describe two scans.

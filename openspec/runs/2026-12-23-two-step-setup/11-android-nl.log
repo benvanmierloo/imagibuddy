@@ -1,0 +1,187 @@
+17:24:05 ets Jul 29 2019 12:21:46
+17:24:05
+17:24:05 rst:0x5 (DEEPSLEEP_RESET),boot:0x17 (SPI_FAST_FLASH_BOOT)
+17:24:05 configsip: 0, SPIWP:0xee
+17:24:05 clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+17:24:05 mode:DIO, clock div:2
+17:24:05 load:0x3fff0040,len:4632
+17:24:05 load:0x40078000,len:15612
+17:24:05 ho 0 tail 12 room 4
+17:24:05 load:0x40080400,len:3248
+17:24:05 entry 0x4008059c
+17:24:06 [heap] boot: free=270884 largest8bit=110580 minfree=238828
+17:24:06 [power] boot: reset reason 8, record kept
+17:24:06 [setup] settings: none
+17:24:06 [setup] language NL
+17:24:06 [setup] mode: first-time setup
+17:24:06 [setup] woke from deep sleep (boot)
+17:24:06 [heap] setup boot: free=270304 largest8bit=110580 minfree=238828
+17:24:06 [heap] setup wifi sta: free=218856 largest8bit=110580 minfree=218724
+17:24:06 [power] backlight 0
+17:24:06 [boot] BOOT button (GPIO0) level at start: high
+17:24:06 [heap] setup screen: free=195388 largest8bit=110580 minfree=195340
+17:24:06 [power] backlight 255
+17:24:07 [setup] language NL
+17:24:11 [setup] language chosen: NL
+17:24:11 [setup] phase: step one
+17:24:11 [setup] scan: 10 networks (16 raw)
+17:24:11 [heap] setup scan: free=197744 largest8bit=110580 minfree=192140
+17:24:11 [setup] AP ImagiBuddy-XXXX pw <redacted>: up
+17:24:11 [setup] DHCP captive portal URI: on
+17:24:11 [heap] setup ap: free=192072 largest8bit=110580 minfree=191320
+17:24:11 [heap] setup server: free=184844 largest8bit=110580 minfree=184388
+17:24:11 [setup] QR 29 modules
+17:24:11 [setup] screen: join
+17:24:11 [heap] setup phase: free=181648 largest8bit=110580 minfree=181452
+17:24:22 [setup] phone joined (1)
+17:24:22 [setup] QR 25 modules
+17:24:22 [setup] screen: open page
+17:24:22 [heap] setup phone joined: free=180052 largest8bit=110580 minfree=175760
+17:24:23 [setup] page served to 0.0.0.0: 8616/16860 B in 182 ms
+17:24:24 [setup] probe connectivitycheck.gstatic.com/generate_204 from 192.168.4.2 -> page
+17:24:24 [setup] page served to 192.168.4.2: 16860/16860 B in 122 ms
+17:24:30 [setup] page served to 192.168.4.2: 16860/16860 B in 52 ms
+17:24:31 [setup] cfg.json served (696 B)
+17:24:31 [setup] probe 192.168.4.1/favicon.ico from 192.168.4.2 -> page
+17:24:31 [setup] page served to 192.168.4.2: 16860/16860 B in 36 ms
+17:24:40 [setup] wifi form: network changed
+17:24:41 [setup] phase: trying
+17:24:41 E (52963) wifi_init_default: netstack cb reg failed with 12308
+17:24:41 [heap] setup network off: free=220908 largest8bit=110580 minfree=156072
+17:24:41 [setup] joining ...
+17:24:42 [setup] joined after 1301 ms
+17:24:42 [setup] settings: write ok (308 B, flags 0x00)
+17:24:42 [heap] setup joined: free=186932 largest8bit=110580 minfree=156072
+17:24:42 [setup] phase: step two
+17:24:42 [heap] setup server: free=186108 largest8bit=110580 minfree=156072
+17:24:42 [setup] QR 29 modules
+17:24:42 [setup] screen: step two, page at <lan-ip>/<code>
+17:24:42 [heap] setup phase: free=182728 largest8bit=110580 minfree=156072
+17:24:55 [setup] page served to <lan-ip>: 16860/16860 B in 81 ms
+17:24:55 [setup] screen: the rest on the phone
+17:24:55 [setup] home town: none
+17:24:55 [setup] cfg.json served (307 B)
+17:25:33 [setup] home town: stored
+17:25:33 [setup] town new, forecast: 54 hours (1410 B)
+17:25:33 [holidays] stored, 6 holidays
+17:25:33 [setup] settings: write ok (308 B, flags 0x00)
+17:25:33 [setup] settings: write ok (308 B, flags 0x01)
+17:25:33 [setup] saved name=<child> birth=<date> lang=NL network=set tz=XST-1XDT,M3.5.0/2,M10.5.0/3 zone=Europe/Brussels schedule=default holiday=0
+17:25:34 [heap] setup network off: free=216372 largest8bit=110580 minfree=156072
+17:25:34 [setup] done, time Het is 17:25, Zon op 08:41, onder 16:34
+17:25:34 [heap] setup done: free=216324 largest8bit=110580 minfree=156072
+17:25:37 [setup] restart into the pet
+17:25:37 ets Jul 29 2019 12:21:46
+17:25:37
+17:25:37 rst:0xc (SW_CPU_RESET),boot:0x17 (SPI_FAST_FLASH_BOOT)
+17:25:37 configsip: 0, SPIWP:0xee
+17:25:37 clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+17:25:37 mode:DIO, clock div:2
+17:25:37 load:0x3fff0040,len:4632
+17:25:37 load:0x40078000,len:15612
+17:25:37 ho 0 tail 12 room 4
+17:25:37 load:0x40080400,len:3248
+17:25:37 entry 0x4008059c
+17:25:39 [heap] boot: free=270648 largest8bit=110580 minfree=238672
+17:25:39 [power] boot: reset reason 3, record kept
+17:25:39 [setup] settings: complete=1 seeded=0 lang=NL network=set
+17:25:39 [setup] language NL
+17:25:39 [holidays] school region: set, 6 holidays known
+17:25:39 [heap] arena + ball: free=177456 largest8bit=40948 minfree=151004
+17:25:39 [daynight] connecting to WiFi '<home-wifi>' (tz XST-1XDT,M3.5.0/2,M10.5.0/3) ...
+17:25:41 [daynight] WiFi connected (<lan-ip>), syncing NTP ...
+17:25:41 [heap] wifi connected: free=123648 largest8bit=38900 minfree=118404
+17:25:44 [daynight] time = 2026-12-23 17:25:44 local
+17:25:44 [heap] wifi off: free=157176 largest8bit=38900 minfree=118308
+17:25:44 [battery] 4136 mV (8) --% Unknown
+17:25:44 [battery] 4137 mV (8) --% Unknown
+17:25:44 [battery] 4135 mV (6) 94% Ok
+17:25:44 [power] backlight 0
+17:25:44 [heap] lvgl display: free=137680 largest8bit=38900 minfree=118308
+17:25:44 [save] no valid save (len 0) -> fresh
+17:25:44 [save] v2 0 giraffe H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+17:25:44 [save] v2 1 groundhog H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+17:25:44 [save] v2 2 flamingo H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+17:25:44 [save] v2 3 cheetah H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+17:25:44 [save] v2 4 duck H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+17:25:44 [save] v2 5 panda H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+17:25:44 [save] v2 6 dragon H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+17:25:44 [save] active=panda H100 T100 F100 C100 poop0 w20
+17:25:44 [life] no valid record (len 0) -> fresh
+17:25:44 [save] write panda last-seen 1798043144
+17:25:44 [life] fresh: panda=egg, others=unstarted
+17:25:44 [life] 0 giraffe kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+17:25:44 [life] 1 groundhog kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+17:25:44 [life] 2 flamingo kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+17:25:44 [life] 3 cheetah kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+17:25:44 [life] 4 duck kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+17:25:44 [life] 5 panda kind1 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+17:25:44 [life] 6 dragon kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+17:25:44 [wardrobe] fresh (no record)
+17:25:44 [wardrobe] new lives -> every animal fresh
+17:25:44 [wardrobe] giraffe ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+17:25:44 [wardrobe] groundhog ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+17:25:44 [wardrobe] flamingo ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+17:25:44 [wardrobe] cheetah ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+17:25:44 [wardrobe] duck ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+17:25:44 [wardrobe] panda ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+17:25:44 [wardrobe] dragon ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+17:25:44 [today] fresh (no record)
+17:25:44 [today] new lives -> every animal fresh
+17:25:44 [today] giraffe day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+17:25:44 [today] groundhog day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+17:25:44 [today] flamingo day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+17:25:44 [today] cheetah day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+17:25:44 [today] duck day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+17:25:44 [today] panda day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+17:25:44 [today] dragon day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+17:25:44 [play] giraffe pts=0 tricks=0 best=0 books=0
+17:25:44 [play] groundhog pts=0 tricks=0 best=0 books=0
+17:25:44 [play] flamingo pts=0 tricks=0 best=0 books=0
+17:25:44 [play] cheetah pts=0 tricks=0 best=0 books=0
+17:25:44 [play] duck pts=0 tricks=0 best=0 books=0
+17:25:44 [play] panda pts=0 tricks=0 best=0 books=0
+17:25:44 [play] dragon pts=0 tricks=0 best=0 books=0
+17:25:44 [grove] no record -> fresh
+17:25:44 [grove] record v1: powered-on 0 min, clock anchor day 0 (+0 min at 0), last day 0
+17:25:44 [grove] giraffe day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+17:25:44 [grove] groundhog day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+17:25:44 [grove] flamingo day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+17:25:44 [grove] cheetah day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+17:25:44 [grove] duck day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+17:25:44 [grove] dragon day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+17:25:44 [grove] panda day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+17:25:44 [play] tr: %d gevangen! Goed gedaan! | %s kan nu een salto!
+17:25:44 [life] active panda kind1 stage0 rate256
+17:25:44 [grove] unlocks lvl=0 flowers=0 (good=0)
+17:25:44 [grove] ball shown for this animal at 73,183
+17:25:44 [grove] ball shown for this animal at 73,183
+17:25:44 [heap] scene objects: free=118856 largest8bit=38900 minfree=118308
+17:25:44 [rig] panda attached: 62220 B of parts in the 72000 B arena (9102 us)
+17:25:44 [heap] rig attached: free=116180 largest8bit=38900 minfree=115992
+17:25:45 [rooms] boot room 2, tileview scroll_x 640
+17:25:45 [heap] foreground objects: free=103660 largest8bit=38900 minfree=103460
+17:25:45 [heap] controls: free=98156 largest8bit=38900 minfree=98080
+17:25:45 [actionbar] page 0: id 5 0-105 (106x44) id 6 106-212 (107x44) id 12 213-319 (107x44)
+17:25:45 [actionbar] page 1: id 3 0-159 (160x44) id 4 160-319 (160x44)
+17:25:45 [actionbar] page 2: widget 0-223 id 11 224-319 (96x44)
+17:25:45 [actionbar] page 3: id 0 0-105 (106x44) id 1 106-212 (107x44) id 2 213-319 (107x44)
+17:25:45 [actionbar] page 4: id 7 0-105 (106x44) id 8 106-212 (107x44) id 9 213-319 (107x44)
+17:25:45 [actionbar] page 5: id 10 0-159 (160x44) id 11 160-319 (160x44)
+17:25:45 [heap] action bar: free=85880 largest8bit=34804 minfree=85816
+17:25:45 [heap] star widget: free=85544 largest8bit=34804 minfree=85480
+17:25:45 [heap] animals face: free=84544 largest8bit=32756 minfree=84476
+17:25:45 [heap] objects built: free=81628 largest8bit=31732 minfree=81564
+17:25:45 [boot] BOOT button (GPIO0) level at start: high
+17:25:45 [setup] home town: set
+17:25:45 [daynight] now=17:25  sunrise=08:41 sunset=16:34  phase=DUSK
+17:25:45 [care] catch-up boot: skipped for the active animal (still an egg: needs are frozen)
+17:25:45 [save] write panda last-seen 1798043145
+17:25:45 [life] egg screen: panda warmth 0 cracks 0
+17:25:45 [actionbar] page 2
+17:25:45 [rooms] nav off (mode 0, egg 1, presence 0)
+17:25:45 [care] school days=0x3E Mon 08:30-15:30 Tue 08:30-15:30 Wed 08:30-15:30 Thu 08:30-15:30 Fri 08:30-15:30  night 1200-420 (min)
+17:25:45 [setup] child name '<child>', birthday set <dd/mm>, language NL
+17:25:45 [heap] setup done: free=80536 largest8bit=29684 minfree=80280
+17:25:45 [power] backlight 255
+17:25:45 [heap] first frame: free=80748 largest8bit=29684 minfree=79620

@@ -87,3 +87,9 @@ The board's saves from before this work, first with the published 1.1.1 update f
 this firmware (`14-updated-from-1.1.1.log`; the school region and holidays of the next change are already in it). The
 settings, the panda with its needs, name, age, wardrobe and today's plan, and the grove are all the same. There is no home
 town, so the day has made-up weather (wind). The board's settings came from a developer build, not from the 1.1.1 setup page.
+
+## 3.5 With a phone (2026-12-23): partly done, the rest accepted
+
+A first-time setup with an Android phone stored a town with 54 hours of weather (`11-android-nl.log` of two-step-setup).
+Not done with a phone: seeing that weather in the grove, changing or clearing the town, and the own network's form. The
+maintainer accepted the checks without a phone (`04`).

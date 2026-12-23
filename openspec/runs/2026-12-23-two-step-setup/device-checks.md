@@ -65,3 +65,39 @@ Built with `-DSETUP_SLEEP_MS=20000 -DSETUP_PAGE_OPEN_MS=20000 -DSETTINGS_IDLE_MS
 - `08`: the page served by the board, opened in a headless Chrome on the home network: step two without Wi-Fi fields, the update address is a link, nothing is asked from any other address, no script errors.
 - `09`: the gift build with an erased NVS: `settings: none`, first-time setup, Later, then the egg without a clock.
 - `10`: the order in which the 17 pictures of the English screens were taken (the pictures show the home network's name, so they are not kept here). The Dutch ones were checked the same way.
+
+## 1.2 and 6.1 An Android phone, in Dutch (2026-12-23): PASS
+
+The gift build with empty saves and a real phone, done by the maintainer (`11-android-nl.log`, with the time of each line).
+
+| | Result |
+|---|---|
+| Language screen to egg | 1 min 38 s |
+| Joining the home Wi-Fi | first try, 1.3 s |
+| The phone after the access point closed | back on the home Wi-Fi by itself; the second page was open 13 s after the join |
+| Browser warning about the address | none |
+| Save | a town with 54 hours of weather, a school region with 6 holidays; the right time on the closing screen |
+
+Before it, nobody touched the board for 5 min: it slept, and a tap brought the language screen back.
+
+## 6.1 and part of 6.2 The same phone, in English, with a wrong password first (2026-12-23): PASS
+
+`12-android-en-wrong-password.log`, after a factory reset by hand (BOOT 10 s, then the red button).
+
+| | Result |
+|---|---|
+| Too short a password | refused on the page itself |
+| A wrong password | the failed screen after 15 s, before a name or birthday was asked |
+| "Fix Wi-Fi" | step one again, with the network filled in |
+| The right password | joined in 1.4 s; the second page open 9 s later |
+| A Save without a name and birthday | refused on those two fields |
+| Restart after the reset to the egg | 1 min 54 s, the wrong password included |
+| The English texts | nothing odd, cut off or still in Dutch |
+
+Lowest free heap 153.9 KB. 
+## Accepted without a phone test (2026-12-23)
+
+The maintainer closed these on the strength of the checks above. They have not been seen with a real phone:
+
+- 1.2: an iPhone. Not known: whether it goes back to the home Wi-Fi by itself, and whether its browser warns.
+- 6.2: the router off, no Wi-Fi at home, "Lukt het niet?" to the full form, and a new router.
