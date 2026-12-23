@@ -4232,6 +4232,20 @@ static Rest* restFor(int b) {
   return nullptr;
 }
 
+// Call the pet home (the house button and the debug key H). From school every animal comes home (the child is
+// home); from grandma's only this one (D4), with a welcome (welcome-home D3). The presence is read again after
+// the call: in school hours a pet from grandma's goes straight on to school, and gets no welcome (D4).
+static void callPetHome() {
+  const Presence from = pet.presence();
+  pet.callHome();
+  logCare("home");
+  if (from == Presence::School) { s_herd.callHomeFromSchool(); logHerd("home from school"); }
+  if (from == Presence::Grandma && pet.presence() == Presence::Home) {
+    fx::banner(tr(TextId::HomeFromGrandma), fx::Burst::Hearts);
+    Serial.println("[care] welcome home from grandma's: banner");
+  }
+}
+
 // One handler for every room button (LV_EVENT_PRESSED = the press edge): care actions, the games, the
 // BOOK read, call-home and the animals. While away only the Grove's away page is shown (call-home, animals).
 static void onButton(lv_event_t* e) {
@@ -4269,11 +4283,7 @@ static void onButton(lv_event_t* e) {
   }
   if (b != ui::BTN_CLEAN) setMode(Mode::Normal);      // any other button ends a bath first, then acts (D2)
   if (b == ui::BTN_HOME) {                            // the one care button that works while away
-    // From school every animal comes home (the child is home); from grandma's only this one (D4).
-    const bool fromSchool = pet.presence() == Presence::School;
-    pet.callHome();
-    logCare("home");
-    if (fromSchool) { s_herd.callHomeFromSchool(); logHerd("home from school"); }
+    callPetHome();
     return;
   }
   if (pet.presence() != Presence::Home) return;
@@ -4812,12 +4822,7 @@ void loop() {
         { const play_save::Rec& pr = play_save::rec(activeSpeciesIndex());
           Serial.printf("[play] %s pts=%u books=%u tricks=0x%02X\n", activeSpecies().name, (unsigned)pr.points, (unsigned)pr.books, (unsigned)pr.tricks); }
       }
-      else if (c == 'H') {                    // as BTN_HOME: from school every animal comes home, from grandma's only this one
-        const bool fromSchool = pet.presence() == Presence::School;
-        pet.callHome();
-        logCare("home");
-        if (fromSchool) { s_herd.callHomeFromSchool(); logHerd("home from school"); }
-      }
+      else if (c == 'H') callPetHome();       // as BTN_HOME
       else if (c == 'A') {                    // off to grandma's now (as after a day sick); 'H' calls home
         CareState st = pet.state();
         st.sick = true;

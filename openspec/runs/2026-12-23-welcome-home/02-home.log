@@ -1,0 +1,193 @@
+[rig] head anchor: 1 x=156 y=108 halfW=32
+[heap] minute: free=73612 largest8bit=19444 minfree=68012
+[rig] panda rig: 80 frames, 14.7 ms avg, 35.7 ms max (pet parts 3.2 avg, 14.0 max), free=73620 largest8bit=19444
+[rig] head anchor: 1 x=156 y=108 halfW=32
+[care] to grandma's H100 T100 F100 C100 poop0 weight20 w1.00 sick1 away1 cares0 zero0m sick0m night0 tucked0 missed0 at=grandma emo=sick
+[actionbar] page 5
+[rooms] nav off (mode 0, egg 0, presence 2)
+[actionbar] id 4 look normal
+[care] change H100 T100 F100 C100 poop0 weight20 w1.00 sick1 away1 cares0 zero0m sick0m night0 tucked0 missed0 at=grandma emo=sick
+[grove] ball hidden
+[save] write panda last-seen 0
+[rig] head anchor: 0 (hidden)
+[rig] head anchor: 0 (hidden)
+[rig] panda rig: 81 frames, 14.2 ms avg, 103.0 ms max (pet parts 0.0 avg, 0.3 max), free=73592 largest8bit=19444
+[rig] head anchor: 0 (hidden)
+[rig] head anchor: 0 (hidden)
+[bar] debug tap 1: id 10, box 0,196 160x44
+[rooms] synthetic tap at 80,218
+[bar] press 10 (page 5)
+[care] home H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[care] welcome home from grandma's: banner
+[actionbar] page 2
+[rooms] nav on (mode 0, egg 0, presence 0)
+[today] first touch of day 1: the dream may come
+[actionbar] id 4 look not-now
+[care] change H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[grove] ball resting in the grass
+[battery] 4132 mV (±8) 93% Ok
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[save] write panda last-seen 0
+[rig] panda rig: 70 frames, 23.2 ms avg, 184.3 ms max (pet parts 1.4 avg, 22.6 max), free=73592 largest8bit=19444
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[bubble] morning dream daydream (a daydream; prev 0x00@0, day 1)
+[bubble] cloud centre 208,109, right of the head
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[rig] panda rig: 75 frames, 17.0 ms avg, 51.0 ms max (pet parts 1.9 avg, 16.3 max), free=73592 largest8bit=19444
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[rig] head anchor: 1 x=156 y=108 halfW=32
+[rig] idle happy2
+[rig] idle tail_left
+[rig] idle happy2
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[lang] EN: HOME / choose animal
+[bubble] morning dream daydream told
+[today] panda day=1 scene=snail idea=book flags=0x4 (met 0 done 0 told 1) recent=none/none/none prev=0x00@0 (dream told)
+[rig] panda rig: 79 frames, 15.3 ms avg, 52.5 ms max (pet parts 3.9 avg, 17.6 max), free=73592 largest8bit=19444
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[care] to grandma's H100 T100 F100 C100 poop0 weight20 w1.00 sick1 away1 cares0 zero0m sick0m night0 tucked0 missed0 at=grandma emo=sick
+[actionbar] page 5
+[rooms] nav off (mode 0, egg 0, presence 2)
+[actionbar] id 4 look normal
+[care] change H100 T100 F100 C100 poop0 weight20 w1.00 sick1 away1 cares0 zero0m sick0m night0 tucked0 missed0 at=grandma emo=sick
+[grove] ball hidden
+[save] write panda last-seen 0
+[rig] head anchor: 0 (hidden)
+[rig] head anchor: 0 (hidden)
+[rig] panda rig: 81 frames, 14.2 ms avg, 103.6 ms max (pet parts 0.3 avg, 5.4 max), free=73584 largest8bit=19444
+[rig] head anchor: 0 (hidden)
+[care] home H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[care] welcome home from grandma's: banner
+[actionbar] page 2
+[rooms] nav on (mode 0, egg 0, presence 0)
+[actionbar] id 4 look not-now
+[care] change H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[grove] ball resting in the grass
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[save] write panda last-seen 0
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] panda rig: 68 frames, 25.0 ms avg, 171.1 ms max (pet parts 1.6 avg, 22.6 max), free=73588 largest8bit=19444
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] panda rig: 79 frames, 14.4 ms avg, 45.3 ms max (pet parts 1.1 avg, 13.7 max), free=73588 largest8bit=19444
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] idle happy2
+[rig] head anchor: 1 x=153 y=108 halfW=32
+[rig] idle blink
+[rig] idle happy2
+[care] forced school H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=school emo=happy
+[herd] forced school 5 panda (active) H100 T100 F100 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=school badge=none
+[actionbar] page 5
+[rooms] nav off (mode 0, egg 0, presence 1)
+[grove] ball hidden
+[rig] head anchor: 0 (hidden)
+[rig] panda rig: 78 frames, 17.0 ms avg, 100.9 ms max (pet parts 2.2 avg, 14.2 max), free=73596 largest8bit=19444
+[rig] head anchor: 0 (hidden)
+[care] to grandma's H100 T100 F100 C100 poop0 weight20 w1.00 sick1 away1 cares0 zero0m sick0m night0 tucked0 missed0 at=grandma emo=sick
+[actionbar] id 4 look normal
+[care] change H100 T100 F100 C100 poop0 weight20 w1.00 sick1 away1 cares0 zero0m sick0m night0 tucked0 missed0 at=grandma emo=sick
+[save] write panda last-seen 0
+[rig] head anchor: 0 (hidden)
+[rig] head anchor: 0 (hidden)
+[rig] panda rig: 79 frames, 12.6 ms avg, 31.2 ms max (pet parts 0.0 avg, 0.0 max), free=73596 largest8bit=19444
+[rig] head anchor: 0 (hidden)
+[bar] debug tap 1: id 10, box 0,196 160x44
+[rooms] synthetic tap at 80,218
+[bar] press 10 (page 5)
+[care] home H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=school emo=excited
+[actionbar] id 4 look not-now
+[care] change H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=school emo=excited
+[rig] head anchor: 0 (hidden)
+[rig] head anchor: 0 (hidden)
+[rig] panda rig: 81 frames, 11.4 ms avg, 26.5 ms max (pet parts 0.0 avg, 0.0 max), free=73596 largest8bit=19444
+[save] write panda last-seen 0
+[rig] head anchor: 0 (hidden)
+[care] home H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[herd] home from school 5 panda (active) H100 T100 F100 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=none
+[actionbar] page 2
+[rooms] nav on (mode 0, egg 0, presence 0)
+[grove] ball resting in the grass
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] panda rig: 75 frames, 13.6 ms avg, 176.1 ms max (pet parts 1.1 avg, 22.5 max), free=73596 largest8bit=19444
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[bubble] idea book
+[bubble] cloud centre 208,109, right of the head
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[battery] 4130 mV (±8) 93% Ok
+[care] forced no school H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=happy
+[herd] forced no school 5 panda (active) H100 T100 F100 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=none
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[rig] panda rig: 80 frames, 15.5 ms avg, 51.8 ms max (pet parts 1.4 avg, 15.7 max), free=73596 largest8bit=19444
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[rig] idle happy2
+[rig] head anchor: 1 x=154 y=108 halfW=32
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] idle happy2
+[life] stage g panda: 1 -> 2 (day 3, party pending)
+[life] need rate x320/256
+[life] DEBUG: +1 day -> day 3 stage 2 celebrated 1
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[rig] panda rig: 79 frames, 16.5 ms avg, 38.9 ms max (pet parts 2.5 avg, 15.8 max), free=73448 largest8bit=19444
+[care] to grandma's H100 T100 F100 C100 poop0 weight20 w1.00 sick1 away1 cares0 zero0m sick0m night0 tucked0 missed0 at=grandma emo=sick
+[actionbar] page 5
+[rooms] nav off (mode 0, egg 0, presence 2)
+[actionbar] id 4 look normal
+[care] change H100 T100 F100 C100 poop0 weight20 w1.00 sick1 away1 cares0 zero0m sick0m night0 tucked0 missed0 at=grandma emo=sick
+[grove] ball hidden
+[save] write panda last-seen 0
+[rig] head anchor: 0 (hidden)
+[rig] head anchor: 0 (hidden)
+[rig] head anchor: 0 (hidden)
+[rig] panda rig: 78 frames, 11.2 ms avg, 103.2 ms max (pet parts 0.0 avg, 0.4 max), free=73296 largest8bit=19444
+[rig] head anchor: 0 (hidden)
+[bar] debug tap 1: id 10, box 0,196 160x44
+[rooms] synthetic tap at 80,218
+[bar] press 10 (page 5)
+[care] home H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[care] welcome home from grandma's: banner
+[actionbar] page 2
+[rooms] nav on (mode 0, egg 0, presence 0)
+[actionbar] id 4 look not-now
+[care] change H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=excited
+[grove] ball resting in the grass
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[save] write panda last-seen 0
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] panda rig: 69 frames, 24.0 ms avg, 180.5 ms max (pet parts 3.6 avg, 23.9 max), free=73296 largest8bit=19444
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] panda rig: 77 frames, 15.7 ms avg, 44.5 ms max (pet parts 3.5 avg, 15.1 max), free=73296 largest8bit=19444
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] idle happy2
+[rig] idle tail_left
+[rig] head anchor: 1 x=153 y=108 halfW=32
+[rig] idle happy2
+[life] party start: panda stage 1 -> 2 style 0
+[rig] head anchor: 1 x=156 y=108 halfW=32
+[rig] head anchor: 1 x=156 y=106 halfW=33
+[rig] head anchor: 1 x=156 y=97 halfW=34
+[rig] panda rig: 70 frames, 20.5 ms avg, 70.8 ms max (pet parts 3.4 avg, 15.0 max), free=73296 largest8bit=19444
+[rig] head anchor: 1 x=157 y=91 halfW=36
+[rig] head anchor: 1 x=157 y=85 halfW=37
+[life] party done: panda celebrated 2, gifts 0x01 (+0x01)
+[rig] head anchor: 1 x=157 y=85 halfW=37
+[actionbar] id 12 look normal
+[rig] head anchor: 1 x=157 y=85 halfW=37
+[rig] idle happy3
+[rig] head anchor: 1 x=156 y=85 halfW=37
+[rig] panda rig: 71 frames, 21.6 ms avg, 74.0 ms max (pet parts 2.8 avg, 16.6 max), free=73448 largest8bit=19444
+[rig] idle blink
+[rig] idle happy3
+[rig] head anchor: 1 x=156 y=86 halfW=37
+[rig] head anchor: 1 x=156 y=85 halfW=37
+[rig] idle happy
+[rig] head anchor: 1 x=156 y=85 halfW=37
+[rig] panda rig: 81 frames, 14.5 ms avg, 39.2 ms max (pet parts 2.2 avg, 16.3 max), free=73448 largest8bit=19444
+[rig] head anchor: 1 x=156 y=86 halfW=37
+[bubble] idea book
+[bubble] cloud centre 214,87, right of the head

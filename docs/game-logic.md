@@ -84,8 +84,8 @@ sparkles. Days with fewer stars simply don't count, and nothing is ever taken aw
 |---|---|
 | Hunger or Hygiene at 0 for 2 hours (world time) | sick |
 | Medicine, or any two care actions while sick | better |
-| Sick for 24 hours | goes to grandma's: hidden, clock paused, a house in the Grove |
-| Tap the house | home, every need at least 50, nothing lost |
+| Sick for 24 hours, or holiday mode in the settings (every animal) | on holiday at grandma's, and the screen says so: hidden, clock paused, a house in the Grove |
+| Tap the house | home, every need at least 50, nothing lost, and a welcome banner with hearts (none in school hours: it goes on to school) |
 
 Thirst and Fun at 0 never make it sick. Spec: [care-rules](../openspec/specs/care-rules/spec.md).
 
