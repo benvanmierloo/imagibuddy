@@ -33,6 +33,12 @@ version was still read except in the last case.
 
 An address that never answers (`05-holidays-address-dead.log`): given up after 5.0 s, the version is still read, the six dates stay.
 
+## 2.1 New holidays count in the same boot (2026-12-23): PASS
+
+A build with school all day, and the Flemish Community saved without its dates (`09-new-holidays-count-at-once.log`). The
+panda is at school; at the next boot the request brings six holidays, with today in one of them, and in that same boot the
+panda is home.
+
 ## 3.3 Saves (2026-12-23): PASS
 
 Through the page's own address (`01-region-saves.log`):

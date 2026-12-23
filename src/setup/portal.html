@@ -126,7 +126,8 @@ button{font:inherit}
 <div id="hols"></div>
 <button type="button" id="hadd" class="link" data-t="holAdd"></button>
 <small data-t="holHint"></small>
-<div id="hcredit" hidden><small data-t="holPriv"></small><small><span data-t="holCredit"></span> <a href="https://www.openholidaysapi.org/" target="_blank" rel="noreferrer">OpenHolidays</a> (ODbL).</small></div>
+<small id="hpriv" data-t="holPriv" hidden></small>
+<small id="hcredit" hidden><span data-t="holCredit"></span> <a href="https://www.openholidaysapi.org/" target="_blank" rel="noreferrer">OpenHolidays</a> (ODbL).</small>
 <div class="err" id="e_hreg"></div>
 </section>
 <label id="holrow" class="chk" hidden><input type="checkbox" id="holiday"> <span data-t="holiday"></span></label>
@@ -546,7 +547,7 @@ function holMsg(){                                                           // 
 }
 function showHols(){
   const h=$("hols"),s=holState,el=(t,p)=>Object.assign(document.createElement(t),p);
-  $("hcredit").hidden=!home||!cc;
+  $("hpriv").hidden=!home||!cc;$("hcredit").hidden=$("hpriv").hidden&&!found.length;   // found dates are never shown without their source
   $("hagain").hidden=!(home&&(s==="start"||s==="holErr"));$("hagain").textContent=tr(s==="start"?"holFind":"again");
   if(!typed.length&&!found.length&&["holNone","holNoCc","holErr","known"].includes(s))typed=[{f:"",t:""}];   // the date fields, ready to fill in
   const rows=[...found.map((x,i)=>({at:x.f,x,i})),...typed.map((x,i)=>({at:x.f||"9",x,i,own:1}))].sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0);

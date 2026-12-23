@@ -1,0 +1,350 @@
+   0.08 ets Jul 29 2019 12:21:46
+   0.08 
+   0.08 rst:0x1 (POWERON_RESET),boot:0x17 (SPI_FAST_FLASH_BOOT)
+   0.08 configsip: 0, SPIWP:0xee
+   0.08 clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+   0.08 mode:DIO, clock div:2
+   0.08 load:0x3fff0040,len:4632
+   0.08 load:0x40078000,len:15612
+   0.08 ho 0 tail 12 room 4
+   0.08 load:0x40080400,len:3248
+   0.08 entry 0x4008059c
+   1.34 [heap] boot: free=264656 largest8bit=110580 minfree=232568
+   1.34 [power] boot: reset reason 1, record new
+   1.34 [setup] settings: complete=1 seeded=1 lang=NL network=set
+   1.34 [setup] language NL
+   1.34 [holidays] school region: none, 0 holidays known
+   1.34 [care] SCHEDULE_FROM_BUILD: the build's CARE_* times override the settings
+   1.34 [heap] arena + ball: free=171464 largest8bit=38900 minfree=145012
+   1.40 [daynight] connecting to WiFi '<home-wifi>' (tz CET-1CEST,M3.5.0,M10.5.0/3) ...
+   2.76 [daynight] WiFi connected (<lan-ip>), syncing NTP ...
+   2.76 [heap] wifi connected: free=117660 largest8bit=38900 minfree=112384
+   5.33 [daynight] time = 2026-12-23 15:34:54 local
+   5.33 [heap] wifi off: free=151184 largest8bit=38900 minfree=112320
+   5.39 [battery] 4135 mV (4) --% Unknown
+   5.39 [battery] 4133 mV (8) --% Unknown
+   5.39 [battery] 4134 mV (8) 93% Ok
+   5.62 [power] backlight 0
+   5.67 [heap] lvgl display: free=131688 largest8bit=38900 minfree=112320
+   5.67 [save] v2 load (last-seen 1798036440)
+   5.67 [save] v2 0 giraffe H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+   5.67 [save] v2 1 groundhog H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+   5.67 [save] v2 2 flamingo H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+   5.67 [save] v2 3 cheetah H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+   5.67 [save] v2 4 duck H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+   5.72 [save] v2 5 panda H84 T76 F87 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+   5.72 [save] v2 6 dragon H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+   5.72 [save] active=panda H84 T76 F87 C100 poop0 w20
+   5.72 [life] load v1
+   5.72 [life] 0 giraffe kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+   5.72 [life] 1 groundhog kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+   5.72 [life] 2 flamingo kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+   5.72 [life] 3 cheetah kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+   5.77 [life] 4 duck kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+   5.77 [life] 5 panda kind2 stage2 cel2 warm100 awake2939 epoch1797860094 name'Oreo' style0 gifts1
+   5.77 [life] 6 dragon kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+   5.77 [wardrobe] load v1
+   5.77 [wardrobe] giraffe ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+   5.77 [wardrobe] groundhog ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+   5.77 [wardrobe] flamingo ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+   5.77 [wardrobe] cheetah ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+   5.82 [wardrobe] duck ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+   5.82 [wardrobe] panda ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=1 owned=0x00002 (boot)
+   5.82 [wardrobe] dragon ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+   5.82 [today] load v1
+   5.82 [today] giraffe day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+   5.82 [today] groundhog day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+   5.87 [today] flamingo day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+   5.87 [today] cheetah day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+   5.87 [today] duck day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+   5.87 [today] panda day=20810 scene=wind idea=cuddle flags=0x0 (met 0 done 0 told 0) recent=snail/none/none prev=0x00@1 (boot)
+   5.87 [today] dragon day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+   5.87 [life] need rate x320/256
+   5.92 [play] giraffe pts=0 tricks=0 best=0 books=0
+   5.92 [play] groundhog pts=0 tricks=0 best=0 books=0
+   5.92 [play] flamingo pts=0 tricks=0 best=0 books=0
+   5.92 [play] cheetah pts=0 tricks=0 best=0 books=0
+   5.92 [play] duck pts=0 tricks=0 best=0 books=0
+   5.92 [play] panda pts=0 tricks=0 best=0 books=0
+   5.92 [play] dragon pts=0 tricks=0 best=0 books=0
+   5.92 [grove] record v1: powered-on 45 min, clock anchor day 0 (+0 min at 0), last day 1
+   5.92 [grove] giraffe day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+   5.92 [grove] groundhog day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+   5.97 [grove] flamingo day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+   5.97 [grove] cheetah day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+   5.97 [grove] duck day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+   5.97 [grove] dragon day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+   5.97 [grove] panda day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+   5.97 [play] tr: %d gevangen! Goed gedaan! | %s kan nu een salto!
+   5.97 [life] active panda kind2 stage2 rate320
+   5.97 [grove] unlocks lvl=0 flowers=0 (good=0)
+   6.02 [Warn]	(4.682, +4682)	 lv_obj_set_flag: Deprecated: use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, en). lv_obj.c:495
+   6.02 [Warn]	(4.690, +8)	 lv_obj_remove_flag: Deprecated: use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). lv_obj.c:447
+   6.02 [Warn]	(4.720, +30)	 lv_obj_add_flag: Deprecated: use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). lv_obj.c:395
+   6.08 [Warn]	(4.723, +3)	 lv_obj_has_flag: Deprecated: use the dedicated lv_obj_is_<flag>() getters instead, e.g. lv_obj_is_hidden(obj). lv_obj.c:861
+   6.08 [grove] ball shown for this animal at 73,183
+   6.08 [grove] ball shown for this animal at 73,183
+   6.13 [heap] scene objects: free=112912 largest8bit=38900 minfree=112320
+   6.13 [rig] panda attached: 62220 B of parts in the 72000 B arena (9118 us)
+   6.13 [heap] rig attached: free=110236 largest8bit=38900 minfree=110048
+   6.18 [rooms] boot room 2, tileview scroll_x 640
+   6.18 [heap] foreground objects: free=97084 largest8bit=38900 minfree=96988
+   6.24 [heap] controls: free=91592 largest8bit=38900 minfree=91516
+   6.24 [actionbar] id 0 look normal
+   6.24 [actionbar] id 1 look normal
+   6.24 [actionbar] id 2 look normal
+   6.24 [actionbar] id 3 look normal
+   6.24 [actionbar] id 4 look normal
+   6.24 [actionbar] id 5 look normal
+   6.24 [actionbar] id 6 look normal
+   6.24 [actionbar] id 12 look normal
+   6.24 [actionbar] id 7 look normal
+   6.29 [actionbar] id 8 look normal
+   6.29 [actionbar] id 9 look normal
+   6.29 [actionbar] id 10 look normal
+   6.29 [actionbar] id 11 look normal
+   6.29 [actionbar] page 0: id 5 0-105 (106x44) id 6 106-212 (107x44) id 12 213-319 (107x44)
+   6.29 [actionbar] page 1: id 3 0-159 (160x44) id 4 160-319 (160x44)
+   6.29 [actionbar] page 2: widget 0-223 id 11 224-319 (96x44)
+   6.29 [actionbar] page 3: id 0 0-105 (106x44) id 1 106-212 (107x44) id 2 213-319 (107x44)
+   6.29 [actionbar] page 4: id 7 0-105 (106x44) id 8 106-212 (107x44) id 9 213-319 (107x44)
+   6.34 [actionbar] page 5: id 10 0-159 (160x44) id 11 160-319 (160x44)
+   6.34 [heap] action bar: free=79484 largest8bit=28660 minfree=79420
+   6.34 [heap] star widget: free=79148 largest8bit=28660 minfree=79084
+   6.34 [heap] animals face: free=78144 largest8bit=27636 minfree=78080
+   6.39 [actionbar] id 4 look not-now
+   6.39 [actionbar] id 5 look not-now
+   6.39 [heap] objects built: free=75216 largest8bit=24564 minfree=75152
+   6.39 [boot] BOOT button (GPIO0) level at start: high
+   6.39 [setup] home town: none
+   6.39 [decor] 12-23: ambient 1, special 2
+   6.39 [daynight] now=15:34  sunrise=08:41 sunset=16:34  phase=AFTERNOON
+   6.39 [herd] boot 5 panda (active) H84 T76 F87 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=school badge=none
+   6.39 [care] catch-up boot: last-seen 1798036440 gap 55s -> world 13s
+   6.44 [care] caught up H84 T76 F87 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=school emo=happy
+   6.44 [herd] caught up 5 panda (active) H84 T76 F87 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=school badge=none
+   6.44 [save] write panda last-seen 1798036495
+   6.44 [actionbar] id 12 look not-now
+   6.44 [actionbar] page 5
+   6.44 [rooms] nav off (mode 0, egg 0, presence 1)
+   6.44 [care] school days=0x7F Mon 00:01-23:59 Tue 00:01-23:59 Wed 00:01-23:59 Thu 00:01-23:59 Fri 00:01-23:59 Sat 00:01-23:59 Sun 00:01-23:59  night 1200-420 (min)
+   6.44 [setup] child name '', birthday none 0/0, language NL
+   6.44 [heap] setup done: free=73852 largest8bit=23540 minfree=73560
+   6.55 [power] backlight 255
+   6.61 [heap] first frame: free=74024 largest8bit=23540 minfree=71908
+   6.61 [grove] grass sway x2 (wind)
+   6.61 [today] weather wind
+   6.67 [rig] head anchor: 0 (hidden)
+   7.65 [rig] head anchor: 0 (hidden)
+   8.62 >>> sent 'I'
+   8.66 [rig] head anchor: 0 (hidden)
+   8.66 [herd] state 5 panda (active) H84 T76 F87 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=school badge=none
+   9.61 [rig] panda rig: 79 frames, 19.5 ms avg, 43.2 ms max (pet parts 0.0 avg, 0.0 max), free=73104 largest8bit=22516
+   9.67 [rig] head anchor: 0 (hidden)
+  10.13 >>> sent 'G'
+  10.18 [save] write panda last-seen 1798036498
+  10.18 [setup] restart into settings
+  10.18 ets Jul 29 2019 12:21:46
+  10.18 
+  10.18 rst:0xc (SW_CPU_RESET),boot:0x17 (SPI_FAST_FLASH_BOOT)
+  10.23 configsip: 0, SPIWP:0xee
+  10.23 clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+  10.23 mode:DIO, clock div:2
+  10.23 load:0x3fff0040,len:4632
+  10.23 load:0x40078000,len:15612
+  10.23 ho 0 tail 12 room 4
+  10.23 load:0x40080400,len:3248
+  10.23 entry 0x4008059c
+  11.53 [heap] boot: free=264656 largest8bit=110580 minfree=232568
+  11.53 [power] boot: reset reason 3, record kept
+  11.53 [setup] settings: complete=1 seeded=1 lang=NL network=set
+  11.53 [setup] language NL
+  11.53 [holidays] school region: none, 0 holidays known
+  11.53 [care] SCHEDULE_FROM_BUILD: the build's CARE_* times override the settings
+  11.53 [setup] mode: settings
+  11.53 [heap] setup boot: free=264076 largest8bit=110580 minfree=232568
+  11.64 [heap] setup wifi sta: free=212932 largest8bit=110580 minfree=212560
+  11.87 [power] backlight 0
+  11.92 [boot] BOOT button (GPIO0) level at start: high
+  11.92 [heap] setup screen: free=192564 largest8bit=110580 minfree=192516
+  11.92 [setup] phase: trying
+  11.92 [Warn]	(0.427, +427)	 lv_obj_set_flag: Deprecated: use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, en). lv_obj.c:495
+  11.92 [Warn]	(0.439, +12)	 lv_obj_remove_flag: Deprecated: use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). lv_obj.c:447
+  11.98 [power] backlight 255
+  12.03 [heap] setup network off: free=223456 largest8bit=110580 minfree=190124
+  12.03 [setup] joining ...
+  13.32 [setup] joined after 1302 ms
+  13.32 [heap] setup joined: free=188572 largest8bit=110580 minfree=185000
+  13.32 [setup] phase: step two
+  13.37 [heap] setup server: free=187596 largest8bit=110580 minfree=185000
+  13.37 [setup] QR 29 modules
+  13.37 [Warn]	(1.906, +1467)	 lv_obj_add_flag: Deprecated: use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). lv_obj.c:395
+  13.43 [Warn]	(1.909, +3)	 lv_obj_has_flag: Deprecated: use the dedicated lv_obj_is_<flag>() getters instead, e.g. lv_obj_is_hidden(obj). lv_obj.c:861
+  13.43 [setup] screen: step two, page at <lan-ip>/<code>
+  13.43 [heap] setup phase: free=184272 largest8bit=110580 minfree=184100
+  13.58 [mac] stored: typed [] found null
+  13.61 [setup] home town: none
+  13.61 [setup] cfg.json served (337 B)
+  13.66 [mac] save, a region without its dates: {"ok":true}
+  13.66 [holidays] stored, 0 holidays
+  13.66 [setup] settings: write ok (308 B, flags 0x05)
+  13.66 [setup] saved name=<child> birth=<date> lang=NL network=set tz=CET-1CEST,M3.5.0,M10.5.0/3 zone=Europe/Brussels schedule=default holiday=0
+  14.69 [heap] setup network off: free=217936 largest8bit=110580 minfree=173264
+  14.69 [setup] done, time Het is 15:35
+  14.69 [heap] setup done: free=217936 largest8bit=110580 minfree=173264
+  17.70 [setup] restart into the pet
+  17.76 ets Jul 29 2019 12:21:46
+  17.76 
+  17.76 rst:0xc (SW_CPU_RESET),boot:0x17 (SPI_FAST_FLASH_BOOT)
+  17.76 configsip: 0, SPIWP:0xee
+  17.76 clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+  17.76 mode:DIO, clock div:2
+  17.76 load:0x3fff0040,len:4632
+  17.76 load:0x40078000,len:15612
+  17.76 ho 0 tail 12 room 4
+  17.76 load:0x40080400,len:3248
+  17.76 entry 0x4008059c
+  19.04 [heap] boot: free=264656 largest8bit=110580 minfree=232512
+  19.04 [power] boot: reset reason 3, record kept
+  19.04 [setup] settings: complete=1 seeded=1 lang=NL network=set
+  19.04 [setup] language NL
+  19.04 [holidays] school region: set, 0 holidays known
+  19.04 [care] SCHEDULE_FROM_BUILD: the build's CARE_* times override the settings
+  19.04 [heap] arena + ball: free=171464 largest8bit=38900 minfree=145012
+  19.09 [daynight] connecting to WiFi '<home-wifi>' (tz CET-1CEST,M3.5.0,M10.5.0/3) ...
+  20.97 [daynight] WiFi connected (<lan-ip>), syncing NTP ...
+  20.97 [heap] wifi connected: free=117656 largest8bit=38900 minfree=109900
+  21.24 [holidays] before: free=117356 largest8bit=38900 minfree=109900 stack left=5472
+  22.13 [holidays] check: ok (875 ms, 882 B)
+  22.13 [holidays] after: free=116464 largest8bit=38900 minfree=63084 stack left=2320
+  22.13 [holidays] stored, 6 holidays
+  22.13 [care] SCHEDULE_FROM_BUILD: the build's CARE_* times override the settings
+  22.13 [daynight] time = 2026-12-23 15:35:10 local
+  22.13 [power] clock drift +0.0 s over 0.0 h
+  22.13 [heap] wifi off: free=150284 largest8bit=38900 minfree=63084
+  22.19 [battery] 4136 mV (8) --% Unknown
+  22.19 [battery] 4134 mV (10) --% Unknown
+  22.19 [battery] 4133 mV (8) 93% Ok
+  22.41 [power] backlight 0
+  22.46 [heap] lvgl display: free=130828 largest8bit=38900 minfree=63084
+  22.46 [save] v2 load (last-seen 1798036498)
+  22.46 [save] v2 0 giraffe H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+  22.46 [save] v2 1 groundhog H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+  22.46 [save] v2 2 flamingo H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+  22.46 [save] v2 3 cheetah H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+  22.51 [save] v2 4 duck H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+  22.51 [save] v2 5 panda H84 T76 F87 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+  22.51 [save] v2 6 dragon H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+  22.51 [save] active=panda H84 T76 F87 C100 poop0 w20
+  22.51 [life] load v1
+  22.51 [life] 0 giraffe kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+  22.51 [life] 1 groundhog kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+  22.51 [life] 2 flamingo kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+  22.56 [life] 3 cheetah kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+  22.56 [life] 4 duck kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+  22.56 [life] 5 panda kind2 stage2 cel2 warm100 awake2939 epoch1797860094 name'Oreo' style0 gifts1
+  22.56 [life] 6 dragon kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+  22.56 [wardrobe] load v1
+  22.56 [wardrobe] giraffe ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+  22.56 [wardrobe] groundhog ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+  22.56 [wardrobe] flamingo ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+  22.61 [wardrobe] cheetah ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+  22.61 [wardrobe] duck ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+  22.61 [wardrobe] panda ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=1 owned=0x00002 (boot)
+  22.61 [wardrobe] dragon ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+  22.61 [today] load v1
+  22.61 [today] giraffe day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+  22.66 [today] groundhog day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+  22.66 [today] flamingo day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+  22.66 [today] cheetah day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+  22.66 [today] duck day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+  22.66 [today] panda day=20810 scene=wind idea=cuddle flags=0x0 (met 0 done 0 told 0) recent=snail/none/none prev=0x00@1 (boot)
+  22.71 [today] dragon day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+  22.71 [life] need rate x320/256
+  22.71 [play] giraffe pts=0 tricks=0 best=0 books=0
+  22.71 [play] groundhog pts=0 tricks=0 best=0 books=0
+  22.71 [play] flamingo pts=0 tricks=0 best=0 books=0
+  22.71 [play] cheetah pts=0 tricks=0 best=0 books=0
+  22.71 [play] duck pts=0 tricks=0 best=0 books=0
+  22.71 [play] panda pts=0 tricks=0 best=0 books=0
+  22.71 [play] dragon pts=0 tricks=0 best=0 books=0
+  22.71 [grove] record v1: powered-on 45 min, clock anchor day 0 (+0 min at 0), last day 1
+  22.71 [grove] giraffe day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+  22.77 [grove] groundhog day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+  22.77 [grove] flamingo day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+  22.77 [grove] cheetah day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+  22.77 [grove] duck day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+  22.77 [grove] dragon day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+  22.77 [grove] panda day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+  22.77 [play] tr: %d gevangen! Goed gedaan! | %s kan nu een salto!
+  22.77 [life] active panda kind2 stage2 rate320
+  22.82 [grove] unlocks lvl=0 flowers=0 (good=0)
+  22.82 [Warn]	(3.789, +3789)	 lv_obj_set_flag: Deprecated: use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, en). lv_obj.c:495
+  22.82 [Warn]	(3.796, +7)	 lv_obj_remove_flag: Deprecated: use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). lv_obj.c:447
+  22.82 [Warn]	(3.827, +31)	 lv_obj_add_flag: Deprecated: use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). lv_obj.c:395
+  22.87 [Warn]	(3.830, +3)	 lv_obj_has_flag: Deprecated: use the dedicated lv_obj_is_<flag>() getters instead, e.g. lv_obj_is_hidden(obj). lv_obj.c:861
+  22.87 [grove] ball shown for this animal at 73,183
+  22.92 [grove] ball shown for this animal at 73,183
+  22.92 [heap] scene objects: free=112032 largest8bit=38900 minfree=63084
+  22.92 [rig] panda attached: 62220 B of parts in the 72000 B arena (9125 us)
+  22.92 [heap] rig attached: free=109388 largest8bit=38900 minfree=63084
+  22.97 [rooms] boot room 2, tileview scroll_x 640
+  22.97 [heap] foreground objects: free=96224 largest8bit=38900 minfree=61312
+  23.02 [heap] controls: free=90732 largest8bit=38900 minfree=55840
+  23.02 [actionbar] id 0 look normal
+  23.02 [actionbar] id 1 look normal
+  23.02 [actionbar] id 2 look normal
+  23.02 [actionbar] id 3 look normal
+  23.02 [actionbar] id 4 look normal
+  23.02 [actionbar] id 5 look normal
+  23.02 [actionbar] id 6 look normal
+  23.02 [actionbar] id 12 look normal
+  23.08 [actionbar] id 7 look normal
+  23.08 [actionbar] id 8 look normal
+  23.08 [actionbar] id 9 look normal
+  23.08 [actionbar] id 10 look normal
+  23.08 [actionbar] id 11 look normal
+  23.08 [actionbar] page 0: id 5 0-105 (106x44) id 6 106-212 (107x44) id 12 213-319 (107x44)
+  23.08 [actionbar] page 1: id 3 0-159 (160x44) id 4 160-319 (160x44)
+  23.08 [actionbar] page 2: widget 0-223 id 11 224-319 (96x44)
+  23.08 [actionbar] page 3: id 0 0-105 (106x44) id 1 106-212 (107x44) id 2 213-319 (107x44)
+  23.13 [actionbar] page 4: id 7 0-105 (106x44) id 8 106-212 (107x44) id 9 213-319 (107x44)
+  23.13 [actionbar] page 5: id 10 0-159 (160x44) id 11 160-319 (160x44)
+  23.13 [heap] action bar: free=78628 largest8bit=28660 minfree=53868
+  23.13 [heap] star widget: free=78292 largest8bit=27636 minfree=53868
+  23.13 [heap] animals face: free=77288 largest8bit=26612 minfree=53868
+  23.18 [actionbar] id 4 look not-now
+  23.18 [actionbar] id 5 look not-now
+  23.18 [heap] objects built: free=74360 largest8bit=24564 minfree=53868
+  23.18 [boot] BOOT button (GPIO0) level at start: high
+  23.18 [setup] home town: none
+  23.18 [decor] 12-23: ambient 1, special 2
+  23.18 [daynight] now=15:35  sunrise=08:43 sunset=16:40  phase=AFTERNOON
+  23.18 [herd] boot 5 panda (active) H84 T76 F87 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=none
+  23.23 [care] catch-up boot: last-seen 1798036498 gap 13s -> world 13s
+  23.23 [care] caught up H84 T76 F87 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=happy
+  23.23 [herd] caught up 5 panda (active) H84 T76 F87 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=none
+  23.23 [save] write panda last-seen 1798036512
+  23.23 [actionbar] page 2
+  23.23 [rooms] nav on (mode 0, egg 0, presence 0)
+  23.23 [care] school days=0x7F Mon 00:01-23:59 Tue 00:01-23:59 Wed 00:01-23:59 Thu 00:01-23:59 Fri 00:01-23:59 Sat 00:01-23:59 Sun 00:01-23:59  night 1200-420 (min)
+  23.23 [setup] child name '<child>', birthday set <dd/mm>, language NL
+  23.28 [heap] setup done: free=73328 largest8bit=22516 minfree=53868
+  23.40 [power] backlight 255
+  23.46 [heap] first frame: free=73456 largest8bit=22516 minfree=53868
+  23.46 [rig] idle happy2
+  23.46 [grove] ball resting in the grass
+  23.46 [grove] grass sway x2 (wind)
+  23.46 [today] weather wind
+  23.56 [rig] head anchor: 1 x=154 y=85 halfW=37
+  24.03 [rig] idle ears_up
+  24.20 [rig] idle ears_down
+  24.38 [rig] idle happy2
+  24.61 [rig] head anchor: 1 x=157 y=85 halfW=37
+  25.47 >>> sent 'I'
+  25.52 [herd] state 5 panda (active) H84 T76 F87 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=none
+  25.63 [rig] head anchor: 1 x=157 y=85 halfW=37
+  26.50 [rig] panda rig: 67 frames, 31.1 ms avg, 111.7 ms max (pet parts 6.2 avg, 29.4 max), free=72528 largest8bit=22516
+  26.67 [rig] head anchor: 1 x=157 y=86 halfW=37
+  26.96 [rig] idle happy3
+  26.98 === scenario complete
