@@ -19,11 +19,11 @@
 
 <!-- UPDATE NOTE. The device shows this page's address to a grown-up when a newer version is out (UPDATE_PAGE in
      src/io/update_check.h). It is compiled into gifted devices, so this page must stay at this address and this note
-     must stay first, written in both languages: the EN/NL switch picks one, and without scripts both show. Announcing a
-     version: docs/development-guide.md "Releasing a version". -->
+     must stay first, written in both languages: the EN/NL switch picks one, and without scripts both show. The version
+     is filled in when the site is published (tools/site/build.py): docs/development-guide.md "Releasing a version". -->
 <aside class="update tr" aria-label="Updates">
-  <p lang="en">Current version: <b>1.1.1</b> · <a href="#install">Install or update here</a></p>
-  <p lang="nl">Huidige versie: <b>1.1.1</b> · <a href="#install">Installeer of update hier</a></p>
+  <p lang="en">Current version: <b>{{version}}</b> · <a href="#install">Install or update here</a></p>
+  <p lang="nl">Huidige versie: <b>{{version}}</b> · <a href="#install">Installeer of update hier</a></p>
 </aside>
 <!-- END UPDATE NOTE -->
 

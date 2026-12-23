@@ -25,6 +25,9 @@ One-time: `bun setup` creates `.venv/` and installs Pillow (Python 3.14 has no P
 | `bun run cutparts <name>` | `.venv/bin/python tools/cut_parts.py <name>` (rig parts, see [Cut parts](#cut-parts-rig-species)) |
 | `bun run sim [-- args]` | `sh tools/sim/run.sh [args]` (build + run the [desktop simulator](#desktop-simulator)) |
 | `bun run sim:shots` | `sh tools/sim/shots.sh` (headless look-check PNGs → `tools/sim/shots/`) |
+| `bun run site` | `python3 tools/site/serve.py` (look at [the website](#the-website) on this computer) |
+| `bun run site:build` | `python3 tools/site/build.py` (the website with the latest release → `tools/site/build/`) |
+| `bun run release:files` | `pio run -e gift && python3 tools/release.py` (the two [release](#releasing-a-version) files → `.pio/release/`) |
 
 - **Partitions:** `board_build.partitions = max_app_4MB.csv` (stock table): app 3.875 MB (0x3E0000) at `0x10000`, **no filesystem, no OTA**; NVS unchanged at `0x9000`/`0x5000`, so saves survive a partition change. The first `bun upload` after a partition change writes the new table.
 - **Optimization:** built `-O2` (`build_unflags = -Os`) — LVGL's software renderer is ~25% faster than at Arduino's `-Os`.
@@ -283,46 +286,67 @@ Data + art only — no engine changes. Full human steps: the **Adding an animal*
 
 ## Releasing a version
 
-The version number lives in one place: `FW_VERSION` in `src/core/version.h` (three parts, each at most 3 digits).
-Bump it there for each release, before the release files are built. The setup page shows it, and the device compares
-the published version with it. `bun native` fails if it does not parse.
+The version number lives in one place: `FW_VERSION` in `src/core/version.h` (three parts, each at most 3 digits). The
+setup page shows it, and the device compares the published version with it. A published GitHub release is what the
+website and the devices follow; nothing else has to be edited.
 
-Publishing a release and announcing it are separate steps, because devices only look at `site/version.txt`
-(once a night). To announce one, in this order:
+1. Raise `FW_VERSION`, commit, push, and push the tag:
+   `git tag vX.Y.Z && git push origin vX.Y.Z`. Only such a tag starts a release build.
+2. `.github/workflows/release.yml` checks that the tag is `FW_VERSION`, runs the host tests, makes the gift build and
+   creates a **draft** release with both files, their SHA-256s and a start for the notes
+   (`tools/release-notes.md`). If something fails there is no draft.
+3. Download the draft's files and test them on a real board, both ways: the full image, and the update over the previous
+   version with pets on it. Replace every TODO in the notes.
+4. Press **Publish**, as a normal release (not a pre-release) and with "Set as the latest release" on. This starts
+   `pages.yml`, which puts the new version, installer files and `version.txt` online together. After a few minutes, check
+   the top line of <https://benvanmierloo.github.io/imagibuddy/>. From the next night on, devices with a lower version show
+   the dot on the picker's gear and the line on the settings page.
 
-1. Publish the GitHub release with its files.
-2. `bun run site:firmware X.Y.Z` points the website's installer at that release (it rewrites `site/firmware.json`).
-   Do the same when a release's files are replaced, or the next deploy stops at the checksum.
-3. Put the new version number in the line between `UPDATE NOTE` and `END UPDATE NOTE` at the top of `site/index.html`
-   (EN and NL). It links to the page's own installer (`#install`) and stays the first thing on the page. Push to `main` and check <https://benvanmierloo.github.io/imagibuddy/>.
-4. Only then raise `site/version.txt` to the same number as `FW_VERSION` (one line, only the number) and push.
-   From the next night on, devices with a lower version show the dot on the picker's gear and the line on the
-   settings page. Lowering the file again takes the notice back.
+**Something wrong before publishing?** Delete the draft and the tag (`git push --delete origin vX.Y.Z`,
+`git tag -d vX.Y.Z`), fix it, and tag again. The workflow never replaces a draft or a published release by itself.
 
-`.github/workflows/pages.yml` publishes `site/` on a push to `main` that touches it (repo settings: Pages, source
-"GitHub Actions"). Both addresses are compiled into gifted devices: never rename the repo or move these files.
+**Taking back a published release:**
+
+1. On GitHub, edit the release and tick "Set as a pre-release". The release before it becomes the latest again, the
+   site is published with that one, and devices that hadn't updated yet lose the notice at their next nightly check.
+2. Check the top line of the page. If it still shows the bad version, tick "Set as the latest release" on the release
+   before it, and run `pages.yml` by hand (Actions, pages, Run workflow).
+3. A device that already has the bad version stays on it until a higher number is out. So fix the problem and release it under a new,
+   higher number. Never use a number twice.
+
+**What stops a release or a deploy:** a tag that isn't `FW_VERSION`, a failed test, a file that is missing or not the one
+GitHub has, an update that isn't the firmware in the full image, firmware that names another version, and another partition table
+(the installer's update refuses a board with a different table, so no existing device could be updated). A stopped
+deploy leaves the site as it was. The checks are in `tools/release.py` and `tools/site/build.py`.
+
+**Try it locally:** `bun run release:files` makes the same files in `.pio/release/`. The platform and libraries are pinned to exact
+versions in `platformio.ini`, and PlatformIO itself in `release.yml`: raise those together with what you have installed.
+
+Both addresses (the page and `version.txt`) are compiled into gifted devices: never rename the repo or move these files.
 
 ## The website
 
-`site/` is the public page at <https://benvanmierloo.github.io/imagibuddy/>: plain HTML, CSS and JavaScript, published
-as it is, with nothing loaded from other sites. `bun run site` serves it locally; a push to `main` that touches `site/`
-makes it live.
+`site/` is the public page at <https://benvanmierloo.github.io/imagibuddy/>: plain HTML, CSS and JavaScript, with
+nothing loaded from other sites. A push to `main` that touches `site/` makes it live (`.github/workflows/pages.yml`; repo
+settings: Pages, source "GitHub Actions"), always with the latest published release.
 
+- **Locally:** `bun run site` serves `site/` as it is now. `bun run site:build` makes the site as it is published in
+  `tools/site/build/` (not committed): it fills in `{{version}}` in the page and adds `version.txt`, `firmware.json` and
+  the release's files. After that, the local page has that version and a working installer; without it, the version is `FW_VERSION`.
 - **Pictures** (`site/img/`, `site/pets.js`) are generated by `tools/site/build_assets.py` from the simulator, never drawn
   by hand: `bun run site:assets` for all of them, or name steps (`bun run site:assets screens`). Re-run it after a UI or
   art change and look at the page.
 - **Installer** (`site/install.js`): puts the latest release on a board over USB from Chrome or Edge on a computer, with
   esptool-js (`site/vendor/esptool.js`, the npm package's `bundle.js`, 0.7.1). "New board" erases everything and writes the
   full image at `0x0`. "Update" writes only the app at `0x10000`, never erases, and refuses a board without ImagiBuddy's
-  partition table. A browser can't fetch a GitHub release from another site, so `pages.yml` copies the two files into
-  `site/firmware/` (not committed) with `tools/site/firmware.py`, checked against `site/firmware.json`. To try it
-  locally: `bun run site:firmware`, then `bun run site`.
+  partition table. A browser can't fetch a GitHub release from another site, so the site gets its own copy of the
+  two files. To try it locally: `bun run site:build`, then `bun run site`.
 - **Language:** English unless the visitor picks NL, which the browser remembers.
 - **Texts** are in `site/index.html` in both languages, side by side; the animals' and the grove's are in `site/site.js`.
   They repeat rules and numbers from the README, so a rule change may need a line here too.
 - **Font:** `sh tools/site/font.sh` rebuilds `site/fonts/fredoka.woff2` (needs network and `uv`; only when the page needs
   a character it doesn't have yet).
-- The update note and `site/version.txt` serve gifted devices: see "Releasing a version".
+- The update note at the top of the page and `version.txt` serve gifted devices: see "Releasing a version".
 
 ## Conventions
 

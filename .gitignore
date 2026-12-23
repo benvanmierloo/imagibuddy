@@ -12,8 +12,8 @@ img/*/.parts/
 tools/sim/build/
 tools/sim/shots/
 
-# The release files the website installs (bun run site:firmware)
-site/firmware/
+# The website as it is published, with the release files (bun run site:build)
+tools/site/build/
 
 # Local reference art, not for version control
 docs/other_giraffes/

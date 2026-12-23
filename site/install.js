@@ -1,6 +1,6 @@
 // Puts ImagiBuddy on a board over USB, from the page (Web Serial: Chrome and Edge on a computer). Two ways, and only
 // "new" can erase: "update" writes the app partition alone, after checking that the board already has ImagiBuddy's
-// partition table, so the saved pets stay. Files and checksums: firmware.json (tools/site/firmware.py).
+// partition table, so the saved pets stay. Files and checksums: firmware.json (tools/site/build.py).
 const box = document.querySelector("#install"), $ = s => box.querySelector(s), $$ = s => [...box.querySelectorAll(s)];
 const say = (en, nl) => { $(".status").innerHTML = `<span lang="en">${en}</span><span lang="nl">${nl}</span>`; };
 const bar = $("progress"), ask = $(".ask"), choices = $(".choices");

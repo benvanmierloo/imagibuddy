@@ -1,0 +1,70 @@
+# A version tag (vX.Y.Z) becomes a DRAFT release with the two firmware files. The maintainer tests those on a board,
+# finishes the notes and presses Publish: docs/development-guide.md "Releasing a version".
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: The tag must be FW_VERSION
+        run: python3 tools/release.py tag "$TAG"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # The platform, the libraries and esptool are pinned in platformio.ini.
+      - run: pip install platformio==6.2.0
+      - run: pio test -e native
+      - run: pio run -e gift
+      - name: Make and check the two files
+        run: |
+          since=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          python3 tools/release.py pack --since "${since#v}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: .pio/release/
+          include-hidden-files: true    # .pio starts with a dot
+          if-no-files-found: error
+
+  # Apart from the build, so that only this job may write to the repo.
+  draft:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: files
+      - name: Create the draft, unless this version has a release already
+        run: |
+          have=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | select(.tag_name == env.TAG) | if .draft then "draft" else "published release" end')
+          if [ -n "$have" ]; then
+            echo "::error::$TAG already has a $have. A published one is never replaced: use a new version number. Delete a draft first to build it again."
+            exit 1
+          fi
+          gh release create "$TAG" files/*.bin --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "ImagiBuddy ${TAG#v}" --notes-file files/notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}

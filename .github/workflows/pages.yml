@@ -1,11 +1,13 @@
-# Publishes site/ (the update page and version.txt, which every device reads at night) to GitHub Pages.
+# Publishes the website with the latest published release: the page, the installer's files and version.txt, which every
+# device reads at night. Runs on a push that touches the site and when a release changes (release-to-site.yml). By hand:
+# Actions > pages > Run workflow. If a check fails, the site that is online stays.
 # Needs Settings > Pages > Source: GitHub Actions.
 name: pages
 
 on:
   push:
     branches: [main]
-    paths: ["site/**", "tools/site/firmware.py"]
+    paths: ["site/**", "tools/site/build.py", "tools/release.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -22,14 +24,30 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.first.outputs.page_url || steps.second.outputs.page_url || steps.third.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - name: Fetch the firmware the page installs, checked against site/firmware.json
-        run: python3 tools/site/firmware.py
+      - name: Build the site with the latest release
+        run: python3 tools/site/build.py
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
-      - id: deploy
+          path: tools/site/build
+      # Right after the upload GitHub sometimes can't find it yet ("No artifacts named github-pages were found"), so
+      # try again after a pause. Only the third failure fails the run.
+      - id: first
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.first.outcome == 'failure'
+        run: sleep 30
+      - id: second
+        if: steps.first.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.second.outcome == 'failure'
+        run: sleep 120
+      - id: third
+        if: steps.second.outcome == 'failure'
         uses: actions/deploy-pages@v5
