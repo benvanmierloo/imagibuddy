@@ -26,12 +26,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 html[lang=nl] .tr [lang=en],html[lang=en] .tr [lang=nl]{display:none}
 
 /* ---- the note for a device that sent someone here: first on the page; without scripts there is no switch, so both languages show ---- */
-.update{background:var(--cream);padding:.8rem var(--pad);font-size:1rem;line-height:1.4}
-.update>div{max-width:76rem;margin:auto}
-html.no-js .update [lang=nl]{display:block;margin-top:.6rem}
-.update p{max-width:none}
-.update summary{cursor:pointer;text-decoration:underline;text-underline-offset:.18em;width:max-content;padding:.15rem 0}
-.update details p{margin:.3rem 0;max-width:40em}
+.update{background:var(--cream);padding:.3rem var(--pad);font-size:.95rem;line-height:1.4}
+.update p{max-width:76rem;margin:auto}
+.update a{display:inline-block;padding:.3rem 0;font-weight:600}
+html.no-js .update [lang=nl]{display:block}
 
 /* ---- scenes ---- */
 .scene{position:relative;background:var(--sky);padding:clamp(4rem,9vw,7.5rem) var(--pad)}
@@ -164,7 +162,7 @@ input[type=range]::-moz-range-thumb{width:1.9rem;height:1.9rem;border-radius:50%
 .steps li{counter-increment:s;border-top:4px solid var(--pink-deep);padding-top:1rem}
 .steps h3::before{content:counter(s) ". "}
 .steps h3,.facts h3{margin-bottom:.4rem}
-.install{margin-top:2.5rem;padding:1.5rem clamp(1.25rem,3vw,2rem) 1.75rem;background:var(--cream);color:var(--ink);border-radius:1.25rem;max-width:44rem}
+.install{scroll-margin-top:1.5rem;margin-top:2.5rem;padding:1.5rem clamp(1.25rem,3vw,2rem) 1.75rem;background:var(--cream);color:var(--ink);border-radius:1.25rem;max-width:44rem}
 .install p{margin-top:.5rem}
 .install .row{margin-top:1.25rem}
 .install .btn.pale{background:var(--pink);--rim:#d98ab3}

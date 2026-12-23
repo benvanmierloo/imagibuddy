@@ -293,9 +293,8 @@ Publishing a release and announcing it are separate steps, because devices only 
 1. Publish the GitHub release with its files.
 2. `bun run site:firmware X.Y.Z` points the website's installer at that release (it rewrites `site/firmware.json`).
    Do the same when a release's files are replaced, or the next deploy stops at the checksum.
-3. Update the block between `UPDATE NOTE` and `END UPDATE NOTE` at the top of `site/index.html` (EN and NL): the new
-   version, and how to install it (the page's own installer is at `#install`, on a computer). It stays the first thing
-   on the page. Push to `main` and check <https://benvanmierloo.github.io/imagibuddy/>.
+3. Put the new version number in the line between `UPDATE NOTE` and `END UPDATE NOTE` at the top of `site/index.html`
+   (EN and NL). It links to the page's own installer (`#install`) and stays the first thing on the page. Push to `main` and check <https://benvanmierloo.github.io/imagibuddy/>.
 4. Only then raise `site/version.txt` to the same number as `FW_VERSION` (one line, only the number) and push.
    From the next night on, devices with a lower version show the dot on the picker's gear and the line on the
    settings page. Lowering the file again takes the notice back.
