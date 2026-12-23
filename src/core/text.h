@@ -18,7 +18,10 @@ enum class TextId : uint16_t {
   SetupNext, SetupWait, SetupJoin1, SetupJoin2, SetupPassword, SetupJoin3, SetupOpenPage, SetupDataHint,
   // the Wi-Fi check, Later, settings mode (first-time-setup groups 4-5)
   SetupJoining, SetupConnected, SetupTimeIs, SetupFailed, SetupFailHint, SetupFix, SetupOffline,
-  SetupLater, SetupLaterAsk, SetupYes, SetupCancel, SetupBack, SetupSaved,
+  SetupLater, SetupLaterAsk, SetupYes, SetupCancel, SetupBack,
+  // step two on the home network, the way out without it, and the end (two-step-setup D6)
+  SetupSettings, SetupHomeWifi, SetupScanStep2, SetupScanThen, SetupOrType, SetupNotWorking, SetupHelpWhy, SetupHelpOwn,
+  SetupTryAgain, SetupNoInternet, SetupStep2, SetupRest, SetupDone, SetupRestarting, SetupLaterAskClock,
   // grown-ups' settings confirm + the BOOT button (D13)
   GrownupsAsk, GrownupsOpen, BootHintSettings, BootHintErase, EraseTitle, EraseInfo, EraseHold,
   // seasons / special days (candy-redesign D11): BdayNamed takes the child's name (%s)

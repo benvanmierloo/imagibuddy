@@ -18,4 +18,7 @@ void wake();
 // then DISPON (0x29). Only then may the backlight come on.
 void on();
 bool asleep();
+#ifdef DEBUG_KEYS
+void dump();                 // redraw the whole screen and send it over serial too (tools/screen_png.py makes a PNG)
+#endif
 }

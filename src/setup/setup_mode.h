@@ -2,8 +2,8 @@
 #include <stdint.h>
 
 // Setup mode (first-time-setup D2): a separate boot path that never builds the
-// pet scene. It brings up the display + LVGL with its own small screens, opens the
-// ImagiBuddy access point and the setup page, and always leaves by esp_restart() or by
+// pet scene. It brings up the display + LVGL with its own small screens, serves the setup
+// page on its own access point or on the home Wi-Fi (two-step-setup D1), and always leaves by esp_restart() or by
 // deep sleep, whose wake is a fresh boot (setup-deep-sleep D1).
 namespace setupmode {
 
@@ -28,9 +28,7 @@ enum class Intent : uint8_t {
 Intent takeBootIntent();                  // read + clear (call once, early in setup())
 [[noreturn]] void restartInto(Intent i);  // set the intent and esp_restart()
 
-// Run setup mode; never returns. firstTime = no timeout, "Later" offered, a Save
-// is always Wi-Fi checked; askLanguage = the language screen first (first time
-// with nothing saved yet: after a Save the language is known).
-[[noreturn]] void run(const Hooks& hw, bool firstTime, bool askLanguage);
+// Run setup mode; never returns. firstTime = the language screen first, no timeout but deep sleep, and "Later" offered.
+[[noreturn]] void run(const Hooks& hw, bool firstTime);
 
 }  // namespace setupmode

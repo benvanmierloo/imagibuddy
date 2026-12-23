@@ -11,10 +11,32 @@ bool      s_asleep = false;
 uint32_t  s_slpInAt = 0, s_slpOutAt = 0;   // millis() of the last SLPIN / SLPOUT
 const uint32_t PANEL_SETTLE_MS = 120;      // ILI9341: SLPIN <-> SLPOUT spacing and the sleep-out settle
 
+#ifdef DEBUG_KEYS
+// display::dump(): each flushed area also goes out over serial, run-length coded (tools/screen_png.py reads it):
+// "[px] x1 y1 x2 y2 " + base64 of (run length - 1, colour low byte, colour high byte) triples.
+bool s_dump = false;
+void dumpArea(const lv_area_t* a, const uint16_t* px, uint32_t n) {
+  static const char B64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  Serial.printf("[px] %d %d %d %d ", (int)a->x1, (int)a->y1, (int)a->x2, (int)a->y2);
+  for (uint32_t i = 0; i < n;) {
+    uint32_t run = 1;
+    while (i + run < n && run < 256 && px[i + run] == px[i]) run++;
+    const uint32_t v = (run - 1) << 16 | (px[i] & 0xFF) << 8 | px[i] >> 8;
+    const char q[4] = {B64[v >> 18], B64[v >> 12 & 63], B64[v >> 6 & 63], B64[v & 63]};
+    Serial.write((const uint8_t*)q, 4);
+    i += run;
+  }
+  Serial.println();
+}
+#endif
+
 // LVGL renders little-endian RGB565; TFT_eSPI's swapBytes turns it into the
 // panel's big-endian order during pushPixels (verified with RGB bars, spike 2.2).
 void flush(lv_display_t* d, const lv_area_t* a, uint8_t* px) {
   const uint32_t w = lv_area_get_width(a), h = lv_area_get_height(a);
+#ifdef DEBUG_KEYS
+  if (s_dump) dumpArea(a, reinterpret_cast<const uint16_t*>(px), w * h);   // before pushPixels swaps the bytes
+#endif
   s_tft->startWrite();
   s_tft->setAddrWindow(a->x1, a->y1, w, h);
   s_tft->pushPixels(reinterpret_cast<uint16_t*>(px), w * h);
@@ -107,5 +129,16 @@ void on() {
 }
 
 bool asleep() { return s_asleep; }
+
+#ifdef DEBUG_KEYS
+void dump() {
+  s_dump = true;
+  Serial.println("[px] begin");
+  lv_obj_invalidate(lv_screen_active());
+  lv_refr_now(nullptr);
+  s_dump = false;
+  Serial.println("[px] end");
+}
+#endif
 
 }  // namespace display

@@ -4444,7 +4444,7 @@ void setup() {
   if (!settings::complete() || intent != setupmode::Intent::None) {
     static const setupmode::Hooks hw = {displayBegin, touchBegin, touchPoint, backlight, display::sleep};
     const bool firstTime = !settings::complete() || intent == setupmode::Intent::FirstTime;
-    setupmode::run(hw, firstTime, !settings::present() || intent == setupmode::Intent::FirstTime);
+    setupmode::run(hw, firstTime);
   }
 
   // Parts arena FIRST, while the heap is least fragmented: one 72,000 B block.
@@ -4710,6 +4710,7 @@ void loop() {
       if (c >= '0' && c <= '5') { dbgShortcutTap(c - '0'); continue; }
     }
     if (c == '*') { s_dbgShortKey = true; continue; }
+    if (c == '"') { display::dump(); continue; }   // a picture of the screen, over serial (tools/screen_png.py)
     if (c == '@') { dbgStarTap(); continue; }   // tap the Grove's star bar (one target)
     if (s_dbgGroveKey) {                  // '~' + a digit: tap the grove's ball / flower / pond / swing / treehouse / pet / visitor / puddle; 8 / 9 star debug
       s_dbgGroveKey = false;

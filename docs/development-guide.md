@@ -395,11 +395,18 @@ change (`change`), after `F` / `N` / `D` / `S` and a call-home from school, and 
 | Profiling | `0` frame profiler on/off · `9` object-tree dump · `6` invalidation probe · `1` decor off · `2` / `3` / `4` toggle scenery / HUD / action bar · `h` heap line |
 
 Setup mode has its own keys (`src/setup/setup_mode.cpp`): `E` / `N` language, `n` next, `r` rescan,
-`z` portal dry run, `c` / `x` Wi-Fi check with the right / a wrong password, `f` fix Wi-Fi, `o` continue offline, `h` heap,
+`z` form dry run, `V` a Save of a made-up child, `h` heap, `p` a picture of the screen (below), `P` one of every new screen, `8` a 32-character network name, `l` then `y` / `C` Later and its confirm,
+`1`..`6` go to a phase (step one, join the stored network, step two, help, failed, offline; step two and help need the home
+network, so from elsewhere they join first: press again), `7` the "Vul de rest in" screen, `x` step one sent with a wrong password
+(RAM only), `w` "another Wi-Fi", `f` fix Wi-Fi, `o` continue without internet,
 `i` shortens settings mode's 10 min return to the pet **and** first-time setup's deep-sleep limit to 60 s each
 (`[setup] DEBUG_KEYS i: settings timeout 60 s, setup sleep 60 s`; the dim stays at 2 min, so the sleep comes first),
 `S` deep sleep now, on any setup screen, the language one too (logs `[setup] deep sleep (debug): touch armed|on release`;
 hold a finger on the screen first for the "on release" pressure case). A tap or BOOT wakes it as a fresh boot.
+
+**Pictures of the screen** (DEBUG_KEYS): `p` in setup mode, `"` in the pet, redraws the whole screen and sends it over
+serial too (`[px]` lines, 1-6 s). `.venv/bin/python tools/screen_png.py LOG OUT_PREFIX` makes the PNGs. They show what is on the
+screen, the home network's name included: don't commit those.
 
 Serial lines worth watching: `[rig]` (frame time every 3 s, the pet's own draw ms, `[rig] head anchor`,
 `[rig] idle <pose>`), `[power]`, `[care]` (the boot line lists each school day's own window, then bedtime and wake time in minutes:
@@ -410,6 +417,7 @@ Build flags (add to `PLATFORMIO_BUILD_FLAGS`, e.g. `"-DDEBUG_KEYS -DPOWER_NO_SLE
 | Flag | Effect |
 |---|---|
 | `-DPOWER_NO_SLEEP` | the power chain stops at Dimmed (never dark), and a short BOOT press in the pet does not go dark (`[boot] short press: sleep skipped (POWER_NO_SLEEP)`). Serial input cannot wake light sleep, so use it with `DEBUG_KEYS` for long serial sessions. (Not `NO_SLEEP`: ESP-IDF's `rtc.h` has an enum of that name.) |
+| `-DSETUP_PAGE_OPEN_MS=N` | on the home network, how long after its last request the setup page still counts as open (default 300000) |
 | `-DSETUP_SLEEP_MS=N` | first-time setup deep-sleeps after N ms with no touch, BOOT press or joined phone (default 300000, 5 min). Works without `DEBUG_KEYS`; with it, serial `i` in setup mode sets 60 s at run time |
 | `-DPOWER_TEST_TIMER_MS=N` | a silent timer wake at least every N ms while dark (unattended checks of the dark path) |
 | `-DSCHEDULE_FROM_BUILD` | the `-DCARE_*` times (bedtime, wake, school days/start/end, the same start/end on every school day) win over the stored settings, to shift the schedule a few minutes ahead without the portal (`[power] edge ...`, `[power] timer Ns (edge)`) |

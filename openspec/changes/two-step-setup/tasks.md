@@ -15,13 +15,16 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 3. The two networks
 
-- [ ] 3.1 Give `src/setup/portal.*` its two modes, `/wifi`, `/rewifi`, the code in the path and the new `cfg.json` fields (D3, D4). Verify: with `curl` on the home network: no code gives an empty 404, `cfg.json` has no network list or password, `/wifi` and `/scan` do not exist.
-- [ ] 3.2 Rework `src/setup/setup_mode.cpp` into the phases (D1, D2, D7), with the network saved after the join. Verify: serial log of first-time setup, settings mode with and without a reachable network, and a power cut in step two.
-- [ ] 3.3 Describe the phases, the address code and the endpoints in `docs/architecture.md` (§12, and the setup lines in §3). Verify: no doc still says that the Wi-Fi check comes after Save.
+- [x] 3.1 Give `src/setup/portal.*` its two modes, `/wifi`, `/rewifi`, the code in the path and the new `cfg.json` fields (D3, D4). Verify: with `curl` on the home network: no code gives an empty 404, `cfg.json` has no network list or password, `/wifi` and `/scan` do not exist.
+  - Done 2026-12-23 (`02-home-page-curl.log`). One small addition: the right code without its last slash is redirected to the page, for an address typed by hand.
+- [x] 3.2 Rework `src/setup/setup_mode.cpp` into the phases (D1, D2, D7), with the network saved after the join. Verify: serial log of first-time setup, settings mode with and without a reachable network, and a power cut in step two.
+  - Done 2026-12-23: first-time setup with a power cut in step two (`03`), settings mode with a reachable (`02`) and an unreachable network (`04`).
+- [x] 3.3 Describe the phases, the address code and the endpoints in `docs/architecture.md` (§12, and the setup lines in §3). Verify: no doc still says that the Wi-Fi check comes after Save.
 
 ## 4. The page
 
-- [ ] 4.1 Split `src/setup/portal.html` into the two steps and the full form (D5), in NL and EN, with the no-referrer line. Verify: in a desktop browser against stub `cfg.json` files: step one, step two first-time and settings, the full form, both languages; the typed fields survive the language switch.
+- [x] 4.1 Split `src/setup/portal.html` into the two steps and the full form (D5), in NL and EN, with the no-referrer line. Verify: in a desktop browser against stub `cfg.json` files: step one, step two first-time and settings, the full form, both languages; the typed fields survive the language switch.
+  - Done 2026-12-23 in a headless Chrome at 390 px, 24 checks: step one, step two first-time and settings, the full form in both modes, both languages.
 - [ ] 4.2 Make the update address a link on the home network. Verify: with `UPDATE_FAKE_LATEST`, a link in step two and plain text on the pet's own network.
 
 ## 5. The screens
@@ -33,8 +36,9 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 - [ ] 6.1 First-time setup with a real phone, start to egg, in NL and in EN. Verify: timed and logged, with the number of scans.
 - [ ] 6.2 Wrong password then right, router off, no Wi-Fi at home, "Lukt het niet?" to the full form, and settings with a new router. Verify: each ends as the `device-setup` spec says.
-- [ ] 6.3 Idle: 5 min on the second code sleeps; 8 min with the page open does not, nor 7 min with the phone in another app; settings mode returns after 10 min. Verify: serial log.
-- [ ] 6.4 Update the setup text in `README.md` and `site/index.html` (NL and EN). Verify: both describe two scans.
+- [x] 6.3 Idle: 5 min on the second code sleeps; 8 min with the page open does not, nor 7 min with the phone in another app; settings mode returns after 10 min. Verify: serial log.
+  - Done 2026-12-23, 15 times faster by build flags (`06`, `07`).
+- [x] 6.4 Update the setup text in `README.md` and `site/index.html` (NL and EN). Verify: both describe two scans.
 
 ## Workflow follow-up
 

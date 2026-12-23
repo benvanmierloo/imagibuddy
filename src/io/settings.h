@@ -5,7 +5,7 @@
 
 // Grown-up settings (first-time-setup D8/D11): NVS namespace "setup", key "cfg",
 // one versioned blob, kept apart from every pet save. begin() reads it once into
-// RAM and closes the handle; writers are setup mode (Save, the Wi-Fi check, Later)
+// RAM and closes the handle; writers are setup mode (Save, a joined Wi-Fi, Later)
 // and the dev seed. The pet's save::tick never touches it.
 namespace settings {
 
@@ -19,6 +19,9 @@ const setup_rules::SetupValues& values();   // stored values, or emptyValues() w
 
 // Write the values (flags kept; a first write starts with every flag clear).
 bool save(const setup_rules::SetupValues& v);
+// The network alone, as soon as it was joined (two-step-setup D2): everything else and the flags stay, and nothing
+// is written when it is the stored one. Without settings yet, the rest stays unset and setup not complete.
+bool saveNetwork(const char* ssid, const char* pass);
 bool setComplete(bool on);
 bool setHolidayPending(bool on);
 bool setSeeded(bool on);

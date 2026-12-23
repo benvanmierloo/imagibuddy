@@ -24,7 +24,7 @@ main  →  { render, anim, rig, species, core }  →  hardware libs
 | **render** | `ui.{h,cpp}`, `render/{display,draw}.{h,cpp}`, `include/lv_conf.h` | **LVGL 9.6 is the only renderer.** `ui` builds the scene object tree (biome sky/ground/stars/trees/grass layers, sun/moon, clouds, birds, critters, poop) + the meters/buttons, and holds the procedural art; sole writer of `SKY_COLOR`/`GROUND_COLOR` + the sky-phase id. `render/display` = LVGL display over TFT_eSPI (the only code that writes pixels to the panel). `render/draw` = `DrawCtx` + clip-culling primitives + `obj`/`show` helpers. |
 | **ui** | `ui/*` (`theme`, `hud`, `actionbar`, `fx`, `decor`, `egg`, `namepad`, `gift`, `pethit`, `bath`, `bedtime`, `rooms`, `interiors`, `gameshell`, `catchgame`, `memorygame`, `pickerbadge`, `pickerbattery`, `icons`, `fonts/`) | The candy chrome and the screens built on it. LVGL only (the simulator builds the same files); objects created once, no runtime allocation. See §10–§13. |
 | **play** | `play/tricks.{h,cpp}`, `play/tuning.h` | Trick keyframes (seven: flip, dance, wink, bow, peekaboo, wiggle, big jump) played as a rig overlay through `pet_view`, and every play/books tuning number. Pure data. |
-| **setup** | `setup/{setup_mode,portal,grownups,sky_cities}.{h,cpp}`, `setup/portal.html` | Setup mode: AP + captive portal + the bilingual page; a separate boot path. |
+| **setup** | `setup/{setup_mode,portal,grownups,sky_cities}.{h,cpp}`, `setup/portal.html` | Setup mode: the bilingual page, on the pet's own network and then on the home Wi-Fi; a separate boot path. |
 | **io** | `io/{save,play_save,settings,update_check}.{h,cpp}` | NVS persistence (§5): care + active species, life, play, grown-up settings. `update_check` = the nightly version request and the newest version it remembers (§3 "Power"). |
 | **orchestration** | `main.cpp` | `setup`/`loop`, timing, LVGL touch indev, WiFi/NTP driver, the **active-species pointer + atomic swap**, backlight, the picker UI. |
 
@@ -294,10 +294,10 @@ screen
   - **developer**: `-DPOWER_NO_SLEEP` caps the chain at Dimmed (see the development guide's "Debug builds" for it
     and the other test flags). Every backlight write logs `[power] backlight N`.
 - **Setup mode deep sleep (setup-deep-sleep D1-D3, D7)**: the exception to "light sleep only" above. Setup mode keeps
-  no state worth keeping (nothing is stored before Save), so it deep-sleeps and the wake is a fresh boot (when
+  no state worth keeping (a joined network is stored at once, the rest at Save), so it deep-sleeps and the wake is a fresh boot (when
   it sleeps: §12). One function, `deepSleep(why)` in `setup/setup_mode`, never returns:
-  - **shutdown order** (D2): the web server and DNS server stop, the AP goes down (`softAPdisconnect(true)`) and
-    `WiFi.mode(WIFI_OFF)`; backlight 0, then the panel's DISPOFF + SLPIN through a `setupmode::Hooks` entry (main
+  - **shutdown order** (D2): `stopNetwork()` stops the web server and DNS server, drops the AP or the home Wi-Fi and
+    sets `WiFi.mode(WIFI_OFF)`; backlight 0, then the panel's DISPOFF + SLPIN through a `setupmode::Hooks` entry (main
     passes `display::sleep`, so invariant 4 holds); the outputs are held at their off level (GPIO21 low; 22/16/17 and 4
     high) with `gpio_hold_en` on each plus `gpio_deep_sleep_hold_en()`, because the pads would otherwise float and
     light the backlight or LED faintly; the wake sources are armed (§7); one log line
@@ -820,11 +820,37 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   - `herd.update` returns true only when an off-screen pet's sick, away, tucked or missed-bedtime flag
     changed; off-screen meter changes do not mark the save dirty.
 - **Setup mode** (`setup/setup_mode`): the boot gate in `setup()` sends a board without complete settings, or
-  with a settings request (`Intent`), into a path that never builds the pet scene: AP + captive portal,
-  the gzipped bilingual page (`portal.html`), a Wi-Fi check, a "Later" option; it leaves by restart, or by deep
-  sleep (below). Settings come back via the picker's gear (3 s hold) or BOOT (3 s). Factory
+  with a settings request (`Intent`), into a path that never builds the pet scene: the gzipped bilingual page
+  (`portal.html`), first on the pet's own network and then on the home Wi-Fi, with a "Later" option; it leaves by
+  restart, or by deep sleep (below). Settings come back via the picker's gear (3 s hold) or BOOT (3 s). Factory
   reset = `settings::factoryReset()` (`nvs_flash_erase()` + restart), from BOOT held 10 s or the page's reset
   form. `[env:gift]` injects no credentials; the developer `.env` only seeds `SEED_*` values.
+  - **Phases** (two-step-setup D1): `SetupPhase` with its table `setupNext(phase, event)` in `core/setup_rules`;
+    `enter(phase)` in setup mode brings up that phase's network, page and screen, all in one boot. Buttons and web
+    handlers only latch an event (`fire`); the loop applies it, after the reply has left and outside LVGL's callbacks.
+
+    | Phase | Network | Page and screen | Leads to |
+    |---|---|---|---|
+    | `Step1` | own (AP + captive DNS) | only the Wi-Fi | a sent network: `Trying` |
+    | `Trying` | joining, 15 s, no server | "Even verbinden" | joined: `Step2`; not: `Failed` |
+    | `Step2` | home | the rest; the code screen, then "Vul de rest in" once the page is open | "Lukt het niet?": `Help`; another Wi-Fi: `Step1` |
+    | `Help` | home (the page stays up) | why the phone can't reach it | `Step2`, or `Offline` |
+    | `Failed` | off | wrong password or router off | `Step1`, or `Offline` |
+    | `Offline` | own | the full form without the Wi-Fi | |
+
+    First-time setup asks the language first, always. A stored network skips `Step1` (`setupStart`), in settings mode too.
+  - **What is stored when** (D2): a joined network at once (`settings::saveNetwork`: only those two fields, only when
+    they changed, "complete" untouched), so a power cut in step two comes back in step two. Everything else, and
+    "complete", at Save; no Wi-Fi check follows a Save, because the network was joined before the page asked for the rest. A
+    network that could not be joined stays in RAM and is stored with a Save in `Offline` (`Context::fillNetwork`).
+    The time sync starts at the join, so "Klaar!" can show the local time.
+  - **The page's address at home** (D3): `http://<ip>/<code>/`, a fresh 6-character code from `esp_random()` each boot
+    (`matchCode`). Anything without it gets an empty 404 and is not activity; the code without its slash is
+    redirected (for a typed address). The page uses relative addresses only and sends no referrer.
+  - **Endpoints** (D4, `setup/portal`): own network `/`, `/cfg.json`, `/wifi`, `/save`, `/scan`, `/ping`, `/reset` and the
+    captive 302 for the rest; home network, below the code, `/`, `/cfg.json`, `/save`, `/rewifi`, `/ping`, `/reset`.
+    `/wifi` (`parseWifi`) is the only one that takes a network, `/save` (`parseForm`) ignores one. `cfg.json` never holds
+    the password; at home it also leaves out the network list and whether a password is stored.
   - **Schedule section:** seven rows, Mon..Sun, each a tick (school day) plus a start and an end time; an
     unticked row greys its times out but keeps them. It posts `days` plus `s0..s6` / `e0..e6` (`HH:MM`, index =
     weekday, Sun = 0) only when it was touched (`parseForm` then takes the whole section; an empty or bad time is
@@ -835,9 +861,11 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
     and the portal loop alike. A touch counts when it starts, not while it is held (`touchRead`), so pressure resting
     on the screen in a box doesn't keep setup awake. Dim at 2 min with no touch or BOOT press (backlight 28; settings mode dims too). Deep
     sleep (`deepSleep("idle")`, §3) 5 min after the later of the last touch or BOOT press and the last time a phone
-    was joined: `pollStations()` stamps `s_lastPhone` every 500 ms while `softAPgetStationNum() > 0`. A joined phone
+    was joined: `pollStations()` stamps `s_lastPhone` every 500 ms while `softAPgetStationNum() > 0`. On the home network
+    there is no station to count: the page counts as open until `SETUP_PAGE_OPEN_MS` (5 min) after its last request
+    (`pageOpenStamp`; the page pings while it is visible). A joined phone
     only defers the sleep: it does not undim the screen and does not feed settings mode's 10 min return. Never while
-    busy (a save is pending, `s_saveAt`, or the Wi-Fi check runs, `Phase::Checking`); the Failed screen is not busy.
+    busy (a save or a phase change is pending, or a network is being tried); the Failed and Help screens are not busy.
     Settings mode never sleeps by idle; its 10 min return to the pet is unchanged.
   - **BOOT short press = deep sleep now** (D5): `grownups::poll` turns a release before the 3 s hint
     (`BootAct::Sleep`) into `Hooks::sleep`; setup mode's hook calls `deepSleep("boot")` unless busy (`[setup] BOOT: busy,

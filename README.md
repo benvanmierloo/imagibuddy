@@ -121,7 +121,7 @@ Each animal has its own world, food, egg and grove. They all stay alive off scre
 
 ## For grown-ups
 
-**Setup.** On first boot the board makes its own Wi-Fi network (`ImagiBuddy-XXXX`) and shows a QR code. Scan it with a phone to set the home Wi-Fi, the child's name and birthday, the language, the city, school hours for each weekday, bedtime and holidays.
+**Setup.** On first boot the board makes its own Wi-Fi network (`ImagiBuddy-XXXX`) and shows a QR code. Setup takes two scans. Scan the first code with a phone and choose the home Wi-Fi. The board joins it and shows a second code; with the phone back on the home Wi-Fi, scan that one to set the child's name and birthday, the language, the time zone, school hours for each weekday, bedtime and holidays. No Wi-Fi at home, or a phone that can't reach the board there? Then everything can be filled in on the board's own network.
 
 **Privacy.** Everything you fill in stays on the device. It uses the internet only to ask for the time and, once a night, for the newest version number of this firmware; neither request says anything about you or the child. It never updates itself.
 

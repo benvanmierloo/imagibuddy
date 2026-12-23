@@ -17,6 +17,8 @@ const char* PAGE_URL = "http://192.168.4.1/";
 // sending captive probes (answered by onNotFound) and must not hold settings mode open.
 void activity() { if (s_ctx.onActivity) s_ctx.onActivity(); }
 
+void json(int code, const char* body) { s_srv->send(code, "application/json", body); }
+
 // JSON string with ", \ and control characters escaped (UTF-8 passes through).
 void jsonStr(String& out, const char* s) {
   out += '"';
@@ -59,6 +61,7 @@ void handlePage() {
   const size_t n = s_srv->client().write(PORTAL_HTML_GZ, PORTAL_HTML_GZ_LEN);
   Serial.printf("[setup] page served to %s: %u/%u B in %lu ms\n", s_srv->client().remoteIP().toString().c_str(),
                 (unsigned)n, (unsigned)PORTAL_HTML_GZ_LEN, (unsigned long)(millis() - t0));
+  if (s_ctx.onPageOpened) s_ctx.onPageOpened();
 }
 
 // Current values for the page. The stored Wi-Fi password is never included.
@@ -67,6 +70,8 @@ void buildCfg(String& j) {
   const care::Schedule s = settings::schedule();          // the effective schedule: stored or compiled defaults
   j.reserve(1664);                        // worst case ~1.6 KB: 16 scan results of 32-char names + the longest strings + 6 breaks + the update line
   j += "{\"mode\":"; j += s_ctx.firstTime ? "\"first\"" : "\"settings\"";
+  j += ",\"step\":"; j += s_ctx.step == 1 ? '1' : '2';
+  j += ",\"net\":"; j += s_ctx.home ? "\"home\"" : "\"own\"";
   j += ",\"fw\":\"" FW_VERSION "\"";
   version::Version nv;                    // update-notice D9: settings mode only; the address is ours, never the server's
   if (!s_ctx.firstTime && update_check::available(nv)) {
@@ -79,8 +84,10 @@ void buildCfg(String& j) {
   j += ",\"name\":"; jsonStr(j, v.childName);
   j += ",\"birth\":";
   ymd(j, v.birthMonth ? (uint32_t)v.birthYear * 10000 + v.birthMonth * 100 + v.birthDay : 0);
-  j += ",\"ssid\":"; jsonStr(j, v.ssid);
-  j += ",\"hasPassword\":"; j += v.pass[0] ? "true" : "false";
+  j += ",\"ssid\":"; jsonStr(j, s_ctx.ssid);
+  if (!s_ctx.home) {                      // step one: an empty password field keeps the stored one, for the stored network only
+    j += ",\"hasPassword\":"; j += v.pass[0] && strcmp(s_ctx.ssid, v.ssid) == 0 ? "true" : "false";
+  }
   j += ",\"tzIana\":"; jsonStr(j, v.tzIana);
   j += ",\"tz\":"; jsonStr(j, v.tzPosix);
   j += ",\"days\":"; j += String(s.schoolDays);
@@ -96,15 +103,19 @@ void buildCfg(String& j) {
     first = false;
     j += '['; ymd(j, s.breaks[i].from); j += ','; ymd(j, s.breaks[i].to); j += ']';
   }
-  j += "],\"nets\":[";
-  for (int i = 0; i < *s_ctx.netCount; i++) {
-    if (i) j += ',';
-    j += "{\"s\":"; jsonStr(j, s_ctx.nets[i].ssid);
-    j += ",\"r\":"; j += String(s_ctx.nets[i].rssi);
-    j += ",\"o\":"; j += s_ctx.nets[i].open ? '1' : '0';
-    j += '}';
+  j += ']';
+  if (!s_ctx.home) {                      // the neighbours' networks stay off the home network (D4)
+    j += ",\"nets\":[";
+    for (int i = 0; i < *s_ctx.netCount; i++) {
+      if (i) j += ',';
+      j += "{\"s\":"; jsonStr(j, s_ctx.nets[i].ssid);
+      j += ",\"r\":"; j += String(s_ctx.nets[i].rssi);
+      j += ",\"o\":"; j += s_ctx.nets[i].open ? '1' : '0';
+      j += '}';
+    }
+    j += ']';
   }
-  j += "]}";
+  j += '}';
 }
 
 void handleCfg() {
@@ -117,7 +128,7 @@ void handleCfg() {
 }
 
 // Form fields read once per request, so the pointers the parser gets stay valid.
-const char* const KEYS[] = {"lang", "name", "birth", "ssid", "pass", "tz", "tzIana", "days",
+const char* const KEYS[] = {"lang", "name", "birth", "tz", "tzIana", "days",
                             "s0", "s1", "s2", "s3", "s4", "s5", "s6", "e0", "e1", "e2", "e3", "e4", "e5", "e6",   // school times by wday
                             "bed", "wake",
                             "b0f", "b0t", "b1f", "b1t", "b2f", "b2t", "b3f", "b3t", "b4f", "b4t", "b5f", "b5t", "holiday"};
@@ -135,11 +146,9 @@ bool netSecured(const char* ssid) {   // in the scan list and not open
   return false;                       // typed (hidden) network: an empty password means open (D6)
 }
 
-String errorsJson(const setup_rules::FormResult& r, const setup_rules::WifiResult* w = nullptr) {
+String errorsJson(const setup_rules::FormResult& r) {
   String j = "{\"errors\":{";
   bool first = true;
-  if (w && w->errSsid) { j += "\"ssid\":\""; j += w->errSsid; j += '"'; first = false; }
-  if (w && w->errPass) { if (!first) j += ','; j += "\"pass\":\""; j += w->errPass; j += '"'; first = false; }
   for (int i = 0; i < setup_rules::FIELD_COUNT; i++) {
     if (!r.err[i]) continue;
     if (!first) j += ',';
@@ -157,37 +166,103 @@ void logSaved(const char* tag, const setup_rules::FormResult& r) {
                 r.v.tzIana[0] ? r.v.tzIana : "-", r.v.bedMin == setup_rules::UNSET_MIN ? "default" : "set", (int)(r.holiday && !s_ctx.firstTime));
 }
 
+// Step one: only the network. Nothing is stored here; joining it does that (two-step-setup D2).
+const char* wifiGet(void* ctx, const char* key) {
+  const String* v = (const String*)ctx;
+  return strcmp(key, "ssid") == 0 ? v[0].c_str() : strcmp(key, "pass") == 0 ? v[1].c_str() : nullptr;
+}
+
+void handleWifi() {
+  activity();
+  String val[2] = {s_srv->arg("ssid"), s_srv->arg("pass")};
+  const setup_rules::WifiResult w = setup_rules::parseWifi({wifiGet, val}, settings::values(), netSecured(val[0].c_str()));
+  if (!w.ok) {
+    String j = "{\"errors\":{\"";
+    j += w.errSsid ? "ssid" : "pass"; j += "\":\""; j += w.errSsid ? w.errSsid : w.errPass; j += "\"}}";
+    Serial.printf("[setup] wifi refused: %s\n", j.c_str());
+    json(200, j.c_str());
+    return;
+  }
+  Serial.printf("[setup] wifi form: network %s\n", w.changed ? "changed" : "unchanged");
+  json(200, "{\"ok\":true}");
+  if (s_ctx.onWifi) s_ctx.onWifi(w.ssid, w.pass);
+}
+
+void handleRewifi() {
+  activity();
+  Serial.println("[setup] another Wi-Fi asked for");
+  json(200, "{\"ok\":true}");
+  if (s_ctx.onRewifi) s_ctx.onRewifi();
+}
+
+// A valid form: stored, and setup ends (setup mode closes the page once the reply has left).
+bool storeForm(setup_rules::FormResult& r) {
+  if (s_ctx.fillNetwork) s_ctx.fillNetwork(r.v);
+  if (!settings::save(r.v)) return false;
+  // D14: holiday mode is offered in settings mode only; a first-time Save never sets it.
+  settings::setHolidayPending(!s_ctx.firstTime && r.holiday);
+  settings::setComplete(true);        // the network was checked before the page asked for this
+  logSaved("saved", r);
+  if (s_ctx.onSaved) s_ctx.onSaved();
+  return true;
+}
+
 void handleSave() {
   activity();
-  Args* a = new Args();               // ~0.6 KB (37 keys x (16 B String + 1 B flag)), only for this request
+  Args* a = new Args();               // ~0.6 KB (35 keys x (16 B String + 1 B flag)), only for this request
   for (int i = 0; i < NKEYS; i++) {
     a->has[i] = s_srv->hasArg(KEYS[i]);
     if (a->has[i]) a->val[i] = s_srv->arg(KEYS[i]);
   }
-  const char* ssid = argGet(a, "ssid");
   setup_rules::FormResult r = setup_rules::parseForm({argGet, a}, settings::values());
-  const setup_rules::WifiResult w = setup_rules::parseWifi({argGet, a}, settings::values(), ssid && netSecured(ssid));
   delete a;
-  strlcpy(r.v.ssid, w.ssid, sizeof(r.v.ssid));
-  strlcpy(r.v.pass, w.pass, sizeof(r.v.pass));
-  if (!r.ok || !w.ok) {
-    const String j = errorsJson(r, &w);
+  if (!r.ok) {
+    const String j = errorsJson(r);
     Serial.printf("[setup] save refused: %s\n", j.c_str());
-    s_srv->send(200, "application/json", j);
+    json(200, j.c_str());
     return;
   }
-  if (!settings::save(r.v)) {         // first time: complete stays 0 until the Wi-Fi check (D6)
-    s_srv->send(200, "application/json", "{\"errors\":{\"save\":\"nvs\"}}");
+  json(200, storeForm(r) ? "{\"ok\":true}" : "{\"errors\":{\"save\":\"nvs\"}}");
+}
+
+void handleScan() {
+  activity();
+  json(200, "{\"ok\":true}");
+  if (s_ctx.requestRescan) s_ctx.requestRescan();
+}
+
+void handleReset() {                  // D15: typed confirm word, then the same wipe as the BOOT erase screen
+  activity();
+  String w = s_srv->arg("confirm");
+  w.trim();
+  w.toUpperCase();
+  if (s_ctx.firstTime || (w != "WISSEN" && w != "ERASE")) { json(400, "{\"ok\":false}"); return; }
+  json(200, "{\"ok\":true}");
+  delay(400);                          // let the reply leave before the radio goes
+  settings::factoryReset();
+}
+
+void handlePing() { activity(); s_srv->send(204); }
+
+// Everything on the home network goes through here (two-step-setup D3): without the code, an empty 404 that
+// says nothing about the device, and no activity.
+void handleHome() {
+  const char* rest;
+  const String uri = s_srv->uri();
+  const setup_rules::CodePath c = setup_rules::matchCode(uri.c_str(), s_ctx.code, rest);
+  if (c == setup_rules::CodePath::NoSlash) {   // typed by hand: the page's own addresses need the slash
+    s_srv->sendHeader("Location", uri + "/");
+    s_srv->send(302, "text/plain", "");
     return;
   }
-  // D14: holiday mode is offered in settings mode only; a first-time Save never sets it.
-  settings::setHolidayPending(!s_ctx.firstTime && r.holiday);
-  logSaved("saved", r);
-  // D6: a first-time Save, or one that changes the network or password, is checked
-  // on the device; any other Save restarts into the pet at once.
-  const bool check = s_ctx.firstTime || w.changed;
-  s_srv->send(200, "application/json", check ? "{\"ok\":true,\"check\":true}" : "{\"ok\":true,\"check\":false}");
-  if (s_ctx.onSaved) s_ctx.onSaved(check);
+  if (c == setup_rules::CodePath::Ok) {
+    static const struct { HTTPMethod m; const char* path; void (*fn)(); } ROUTES[] = {
+        {HTTP_GET, "/", handlePage},        {HTTP_GET, "/cfg.json", handleCfg}, {HTTP_GET, "/ping", handlePing},
+        {HTTP_POST, "/save", handleSave},   {HTTP_POST, "/rewifi", handleRewifi}, {HTTP_POST, "/reset", handleReset}};
+    for (const auto& r : ROUTES)
+      if (s_srv->method() == r.m && strcmp(rest, r.path) == 0) { r.fn(); return; }
+  }
+  s_srv->send(404, "text/plain", "");
 }
 
 }  // namespace
@@ -195,25 +270,14 @@ void handleSave() {
 void begin(WebServer& server, const Context& ctx) {
   s_srv = &server;
   s_ctx = ctx;
+  if (ctx.home) { server.onNotFound(handleHome); return; }
   server.on("/", HTTP_GET, handlePage);
   server.on("/cfg.json", HTTP_GET, handleCfg);
+  server.on("/wifi", HTTP_POST, handleWifi);
   server.on("/save", HTTP_POST, handleSave);
-  server.on("/scan", HTTP_POST, [] {
-    activity();
-    s_srv->send(200, "application/json", "{\"ok\":true}");
-    if (s_ctx.requestRescan) s_ctx.requestRescan();
-  });
-  server.on("/reset", HTTP_POST, [] {   // D15: typed confirm word, then the same wipe as the BOOT erase screen
-    activity();
-    String w = s_srv->arg("confirm");
-    w.trim();
-    w.toUpperCase();
-    if (s_ctx.firstTime || (w != "WISSEN" && w != "ERASE")) { s_srv->send(400, "application/json", "{\"ok\":false}"); return; }
-    s_srv->send(200, "application/json", "{\"ok\":true}");
-    delay(400);                          // let the reply leave before the radio goes
-    settings::factoryReset();
-  });
-  server.on("/ping", HTTP_GET, [] { activity(); s_srv->send(204); });
+  server.on("/scan", HTTP_POST, handleScan);
+  server.on("/reset", HTTP_POST, handleReset);
+  server.on("/ping", HTTP_GET, handlePing);
   server.onNotFound([] {              // captive portal: any other URL -> the page
     static uint32_t lastLog = 0;       // the phone's connectivity probes, at most one line a second
     if (millis() - lastLog >= 1000) {
@@ -240,14 +304,21 @@ void debugDryRun() {
   buildCfg(cfg);
   Serial.printf("[setup] cfg.json %s\n", cfg.c_str());
   const setup_rules::SetupValues& cur = settings::values();
-  const Kv bad[] = {{"name", "Chlo\xF0\x9F\x98\x80"}, {"birth", "2015-02-31"}, {"ssid", cur.ssid}, {"tz", setup_rules::BRUSSELS_TZ}, {nullptr, nullptr}};
+  const Kv bad[] = {{"name", "Chlo\xF0\x9F\x98\x80"}, {"birth", "2015-02-31"}, {"tz", setup_rules::BRUSSELS_TZ}, {nullptr, nullptr}};
   const setup_rules::FormResult rb = setup_rules::parseForm({kvGet, (void*)bad}, cur);
   Serial.printf("[setup] dry-run bad form: %s\n", errorsJson(rb).c_str());
-  const Kv good[] = {{"lang", "nl"}, {"name", "Chlo\xC3\xAB"}, {"birth", "2015-06-21"}, {"ssid", cur.ssid}, {"pass", ""},
+  const Kv good[] = {{"lang", "nl"}, {"name", "Chlo\xC3\xAB"}, {"birth", "2015-06-21"},
                      {"tz", "XST-1XDT,M3.5.0/2,M10.5.0/3"}, {"tzIana", "Europe/Brussels"}, {nullptr, nullptr}};
   const setup_rules::FormResult rg = setup_rules::parseForm({kvGet, (void*)good}, cur);
   if (rg.ok) logSaved("dry-run (not written)", rg);
   else Serial.printf("[setup] dry-run good form refused: %s\n", errorsJson(rg).c_str());
+}
+
+void debugSave() {
+  const Kv form[] = {{"lang", "nl"}, {"name", "Mila"}, {"birth", "2016-03-14"}, {"tz", setup_rules::BRUSSELS_TZ},
+                     {"tzIana", "Europe/Brussels"}, {nullptr, nullptr}};
+  setup_rules::FormResult r = setup_rules::parseForm({kvGet, (void*)form}, settings::values());
+  storeForm(r);
 }
 #endif
 

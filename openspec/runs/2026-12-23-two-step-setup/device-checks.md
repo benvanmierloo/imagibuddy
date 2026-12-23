@@ -20,3 +20,42 @@ there, and went back.
 
 Free heap goes down by about 1.1 KB a round trip and stays down until the restart that ends setup mode. At that pace
 more than 100 round trips fit, so it is left alone. Design D1 stands: all phases in one boot, no restart between them.
+
+## 3.1 The page on the home network (2026-12-23): PASS
+
+`02-home-page-curl.log`, `curl` from a computer on the same network:
+
+| Asked | Answer |
+|---|---|
+| `/`, `/cfg.json`, `/save`, a wrong code, the code one character short or long | 404, 0 bytes, nothing about the device |
+| the code without its last slash | 302 to the page |
+| `/<code>/` | the page, 8.1 KB in 0.13 s |
+| `/<code>/cfg.json` | `step` 2, `net` home; no network list, no password, not even whether one is stored |
+| `/<code>/wifi`, `/<code>/scan` | 404, 0 bytes |
+| a Save with a bad date and rule | the errors per field; nothing written |
+| a good Save that also sends `ssid=evil` | stored without that network; "Klaar!" with the local time, then the pet, on the home Wi-Fi as before |
+
+Lowest free heap 167.6 KB.
+
+## 3.2 The phases (2026-12-23): PASS
+
+| Case | Log | Result |
+|---|---|---|
+| First-time setup with a stored network | `03` | the language, then straight to step two |
+| Power cut in step two (reset at the second code) | `03` | the language, then step two again: the network was stored at the join |
+| "Another Wi-Fi", then a wrong password | `03` | step one; 15 s; the failed screen; "Fix Wi-Fi" goes to step one |
+| "Continue offline" after the failed join, and a Save there | `04` | stored with the typed network; the pet starts and says the Wi-Fi failed |
+| Settings mode with a network that can't be joined | `04` | the failed screen, step one, and back to the pet |
+| "Not working?", then "Continue without internet" | `05` | the help screen, then the full form on the pet's own network |
+| "Later" in step two | `05` | the pet starts, joins the Wi-Fi and knows the time |
+
+## 6.3 Idle (2026-12-23): PASS, 15 times faster
+
+Built with `-DSETUP_SLEEP_MS=20000 -DSETUP_PAGE_OPEN_MS=20000 -DSETTINGS_IDLE_MS=40000`: 20 s stands for 5 min, 40 s for 10 min.
+
+| Case | Log | Result |
+|---|---|---|
+| The second code, no phone | `06` | asleep after 20 s |
+| The page open and pinging for 33 s (8 min) | `06` | awake |
+| Then silent for 27 s (7 min in another app), and a request without the code | `06` | awake; asleep 40 s after the last ping (5 min "open" + 5 min idle), so the stranger's request didn't count |
+| Settings mode: 24 s of pings, then silent | `07` | back to the pet 40 s after the last ping |

@@ -118,6 +118,14 @@ bool save(const setup_rules::SetupValues& v) {
   return write();
 }
 
+bool saveNetwork(const char* ssid, const char* pass) {
+  if (s_present && strcmp(ssid, s_blob.v.ssid) == 0 && strcmp(pass, s_blob.v.pass) == 0) return true;
+  setup_rules::SetupValues v = s_blob.v;    // (emptyValues() while nothing is stored)
+  strlcpy(v.ssid, ssid, sizeof(v.ssid));
+  strlcpy(v.pass, pass, sizeof(v.pass));
+  return save(v);
+}
+
 bool setComplete(bool on) { return setFlag(F_COMPLETE, on); }
 bool setHolidayPending(bool on) { return setFlag(F_HOLIDAY, on); }
 bool setSeeded(bool on) { return setFlag(F_SEEDED, on); }

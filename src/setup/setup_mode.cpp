@@ -16,7 +16,9 @@
 #include "care_config.h"
 #include "../core/setup_rules.h"
 #include "../core/text.h"
+#include "../core/care.h"
 #include "../io/settings.h"
+#include "../render/display.h"
 #include "../render/draw.h"
 #include "portal.h"
 #include "grownups.h"
@@ -37,6 +39,7 @@ const int SCR_W = 320, SCR_H = 240;
 const uint16_t BG = 0x10A2, BTN = 0x3186, BTN_ON = 0x2B5F, ACCENT = 0xFFE0;
 const IPAddress AP_IP(192, 168, 4, 1);
 const char* PAGE_URL = "http://192.168.4.1/";
+const char ALPHA[] = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";   // no 0/O/1/l/I
 
 using Net = portal::Net;
 const int MAX_NETS = 16;
@@ -51,18 +54,30 @@ WebServer* s_server = nullptr;   // built only in setup mode: a normal boot pays
 DNSServer* s_dns = nullptr;
 uint32_t   s_rescanAt = 0;           // POST /scan: re-scan once the reply has left (0 = none)
 
-enum class Screen : uint8_t { Language, Wait, Join, OpenPage, Message, Failed };
+enum class Screen : uint8_t { Language, Wait, Join, OpenPage, Message, Failed, HomeCode, Rest, Help };
 Screen   s_screen = Screen::Wait;
 bool     s_nextTapped = false;
-bool     s_askLanguage = false;
 lv_obj_t* s_root = nullptr;
-lv_obj_t* s_confirm = nullptr;       // the Later confirm over the join screen (child of s_root)
+lv_obj_t* s_confirm = nullptr;       // the Later confirm over the current screen (child of s_root)
 
-// D6: after a valid Save the reply must leave before the AP goes down.
-enum class Phase : uint8_t { Portal, Checking, Failed };
-Phase    s_phase = Phase::Portal;
-uint32_t s_saveAt = 0;               // tear down + check (or restart) at this millis(); 0 = none
-bool     s_saveCheck = false;
+// two-step-setup D1: the phase, and the one event waiting to move it (core/setup_rules has the table). Buttons and
+// web handlers only latch an event: the loop changes the phase, after a reply has left and outside LVGL's callbacks.
+using setup_rules::SetupPhase;
+using setup_rules::SetupEvent;
+SetupPhase s_phase = SetupPhase::Step1;
+SetupEvent s_event = SetupEvent::WifiSent;
+uint32_t   s_eventAt = 0;            // apply s_event at this millis(); 0 = none
+uint32_t   s_saveAt = 0;             // a Save was stored: close and restart at this millis(); 0 = none
+char       s_ssid[33], s_pass[65];   // the network being tried, or joined, in this setup (RAM until it was joined)
+char       s_code[setup_rules::CODE_LEN + 1];   // the first part of the page's address on the home network (D3)
+
+void fire(SetupEvent e, uint32_t inMs = 0) {
+  s_event = e;
+  s_eventAt = millis() + inMs;
+  if (!s_eventAt) s_eventAt = 1;
+}
+bool ownNetwork() { return s_phase == SetupPhase::Step1 || s_phase == SetupPhase::Offline; }
+bool homeNetwork() { return s_phase == SetupPhase::Step2 || s_phase == SetupPhase::Help; }
 
 // D13: settings mode returns to the pet after 10 min with no touch or BOOT press; first-time
 // setup never times out but deep-sleeps after 5 min with no touch, BOOT press or joined phone
@@ -73,13 +88,20 @@ bool     s_saveCheck = false;
 uint32_t s_idleLimit = SETTINGS_IDLE_MS;
 uint32_t s_sleepLimit = SETUP_SLEEP_MS;   // runtime, so the DEBUG_KEYS `i` key can shorten it
 uint32_t s_lastActivity = 0;               // a touch or a BOOT press: undims, restarts both timeouts
-uint32_t s_lastPhone = 0;                  // a phone was last joined (pollStations): defers sleep only
+uint32_t s_lastPhone = 0;                  // a phone was last joined, or its page open (pollStations): defers sleep only
+uint32_t s_lastRequest = 0;                // the page on the home network was last heard from (D7)
+bool     s_pageHeard = false;              // ... since the server started there
 bool     s_dimmed = false;
 bool     s_touchDown = false;
 
 void activity() {
   s_lastActivity = millis();
   if (s_dimmed) { s_dimmed = false; if (s_hw.backlight) s_hw.backlight(255); }
+}
+void pageActivity() {                      // a request from the page itself, never a stranger's or a captive probe
+  activity();
+  s_lastRequest = s_lastActivity;
+  s_pageHeard = true;
 }
 lv_obj_t* s_btnNl = nullptr;
 lv_obj_t* s_btnEn = nullptr;
@@ -126,14 +148,15 @@ void rescan() {   // D4: re-scan in AP+STA (may briefly drop a phone), then back
   logHeap("rescan");
 }
 
-// --- access point (D4): ImagiBuddy-XXXX, WPA2, fresh random password, 2 clients ---
-void makeApIdentity() {
+// --- access point (D4): ImagiBuddy-XXXX, WPA2, fresh random password, 2 clients; and the home page's code ---
+void makeIdentity() {
   uint8_t mac[6] = {0};
   esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
   snprintf(s_apName, sizeof(s_apName), "ImagiBuddy-%02X%02X", mac[4], mac[5]);
-  static const char ALPHA[] = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";   // no 0/O/1/l/I
   for (int i = 0; i < 8; i++) s_apPass[i] = ALPHA[esp_random() % (sizeof(ALPHA) - 1)];
   s_apPass[8] = 0;
+  for (int i = 0; i < setup_rules::CODE_LEN; i++) s_code[i] = ALPHA[esp_random() % (sizeof(ALPHA) - 1)];
+  s_code[setup_rules::CODE_LEN] = 0;
 }
 
 bool startAp() {
@@ -151,26 +174,53 @@ bool startAp() {
   return ok;
 }
 
-void onSaved(bool check);
+void onSaved();
+void onPageOpened();
 
+void onWifiForm(const char* ssid, const char* pass) {   // step one was accepted: try it once the reply has left
+  strlcpy(s_ssid, ssid, sizeof(s_ssid));
+  strlcpy(s_pass, pass, sizeof(s_pass));
+  fire(SetupEvent::WifiSent, 1000);
+}
+
+// A Save on the own network after a failed join keeps the network that was typed (the router may be off).
+void fillNetwork(setup_rules::SetupValues& v) {
+  if (s_phase != SetupPhase::Offline || !s_ssid[0]) return;
+  strlcpy(v.ssid, s_ssid, sizeof(v.ssid));
+  strlcpy(v.pass, s_pass, sizeof(v.pass));
+}
+
+// The page on this phase's network: the own one with the captive DNS, or the home one behind the code.
 void startServer() {
-  s_dns = new DNSServer();
-  s_dns->setErrorReplyCode(DNSReplyCode::NoError);
-  s_dns->start(53, "*", AP_IP);                           // every name -> the device (captive)
+  const bool home = homeNetwork();
+  if (!home) {
+    s_dns = new DNSServer();
+    s_dns->setErrorReplyCode(DNSReplyCode::NoError);
+    s_dns->start(53, "*", AP_IP);                         // every name -> the device (captive)
+  }
   s_server = new WebServer(80);
-  portal::Context ctx;
+  portal::Context ctx = {};
+  ctx.firstTime = s_firstTime;
+  ctx.home = home;
+  ctx.code = s_code;
+  ctx.step = s_phase == SetupPhase::Step1 ? 1 : 2;
+  ctx.ssid = s_ssid;
   ctx.nets = s_nets;
   ctx.netCount = &s_netCount;
-  ctx.firstTime = s_firstTime;
   ctx.requestRescan = [] { s_rescanAt = millis() + 300; if (!s_rescanAt) s_rescanAt = 1; };
-  ctx.onActivity = activity;
-  ctx.onSaved = onSaved;                                  // D6: the Wi-Fi check
+  ctx.onActivity = pageActivity;
+  ctx.onPageOpened = onPageOpened;
+  ctx.onWifi = onWifiForm;
+  ctx.onRewifi = [] { fire(SetupEvent::ChangeWifi, 1000); };
+  ctx.fillNetwork = fillNetwork;
+  ctx.onSaved = onSaved;
   portal::begin(*s_server, ctx);
   s_server->begin();
+  s_pageHeard = false;
   logHeap("server");
 }
 
-// --- screens ---
+// --- screens ---// --- screens ---
 lv_obj_t* label(lv_obj_t* parent, const char* text, const lv_font_t* font = &fredoka_14,
                 uint16_t color = 0xFFFF) {
   lv_obj_t* l = lv_label_create(parent);
@@ -197,7 +247,13 @@ lv_obj_t* button(lv_obj_t* parent, int x, int y, int w, int h, const char* text,
   return b;
 }
 
+#ifdef DEBUG_KEYS
+bool s_screenNew = false;            // for dumpNewScreen()
+#endif
 lv_obj_t* newScreen(Screen s) {
+#ifdef DEBUG_KEYS
+  s_screenNew = true;
+#endif
   if (s_root) lv_obj_delete(s_root);
   s_confirm = nullptr;
   s_root = draw::obj(lv_screen_active(), 0, 0, SCR_W, SCR_H);
@@ -288,10 +344,10 @@ lv_obj_t* column(lv_obj_t* parent) {
 }
 
 lv_obj_t* wrapped(lv_obj_t* parent, const char* text, const lv_font_t* font = &fredoka_12,
-                  uint16_t color = 0xFFFF) {
+                  uint16_t color = 0xFFFF, int width = 152) {
   lv_obj_t* l = label(parent, text, font, color);
   lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_WRAP);
-  lv_obj_set_width(l, 152);
+  lv_obj_set_width(l, width);
   return l;
 }
 
@@ -300,14 +356,14 @@ void closeConfirm() { if (s_confirm) { lv_obj_delete(s_confirm); s_confirm = nul
 void onLaterYes(lv_event_t*) { later(); }
 void onConfirmCancel(lv_event_t*) { closeConfirm(); }
 
-// D1: "Later" (first-time setup only) asks first, over the current screen.
+// D1: "Later" (first-time setup only) asks first, over the current screen. With a joined Wi-Fi the pet has a clock.
 void openLaterConfirm() {
   if (s_confirm || !s_firstTime) return;
   s_confirm = draw::obj(s_root, 0, 0, SCR_W, SCR_H);
   lv_obj_set_flag(s_confirm, LV_OBJ_FLAG_CLICKABLE, true);   // absorbs taps on the screen below
   lv_obj_set_style_bg_opa(s_confirm, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(s_confirm, draw::col(BG), 0);
-  lv_obj_t* t = label(s_confirm, tr(TextId::SetupLaterAsk));
+  lv_obj_t* t = label(s_confirm, tr(homeNetwork() ? TextId::SetupLaterAskClock : TextId::SetupLaterAsk));
   lv_label_set_long_mode(t, LV_LABEL_LONG_MODE_WRAP);
   lv_obj_set_width(t, 280);
   lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
@@ -355,6 +411,46 @@ void buildOpenPageScreen() {
   Serial.println("[setup] screen: open page");
 }
 
+// Step two (D6): under both of its screens, "Later" / "Back to my pet" and "Not working?".
+void step2Buttons(lv_obj_t* r) {
+  if (s_firstTime) button(r, 10, 190, 140, 44, tr(TextId::SetupLater), onLater, nullptr);
+  else button(r, 10, 190, 140, 44, tr(TextId::SetupBack), onBack, nullptr);
+  button(r, 165, 190, 145, 44, tr(TextId::SetupNotWorking), [](lv_event_t*) { fire(SetupEvent::NotWorking); }, nullptr);
+}
+
+// The home network joined: its name, and the page's address there as a QR code and as text.
+void buildHomeCodeScreen() {
+  lv_obj_t* r = newScreen(Screen::HomeCode);
+  char addr[40], url[48];
+  snprintf(addr, sizeof(addr), "%s/%s", WiFi.localIP().toString().c_str(), s_code);
+  snprintf(url, sizeof(url), "http://%s/", addr);
+  qr(r, url);
+  lv_obj_t* c = column(r);
+  wrapped(c, tr(s_firstTime ? TextId::SetupConnected : TextId::SetupSettings), &fredoka_14);
+  wrapped(c, tr(TextId::SetupHomeWifi));
+  lv_obj_t* net = wrapped(c, s_ssid, &fredoka_14, ACCENT);
+  lv_label_set_long_mode(net, LV_LABEL_LONG_MODE_DOTS);   // one line, cut cleanly: a name has up to 32 characters
+  lv_obj_set_height(net, lv_font_get_line_height(&fredoka_14));
+  wrapped(c, tr(s_firstTime ? TextId::SetupScanStep2 : TextId::SetupScanThen));
+  wrapped(c, tr(TextId::SetupOrType));
+  wrapped(c, addr, &fredoka_12, ACCENT);
+  step2Buttons(r);
+  Serial.printf("[setup] screen: step two, page at %s\n", addr);
+}
+
+// The page is open on the phone.
+void buildRestScreen() {
+  lv_obj_t* r = newScreen(Screen::Rest);
+  lv_obj_align(label(r, tr(s_firstTime ? TextId::SetupStep2 : TextId::SetupSettings), &fredoka_14, 0xBDF7), LV_ALIGN_TOP_MID, 0, 74);
+  lv_obj_t* l = label(r, tr(TextId::SetupRest));
+  lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_WRAP);
+  lv_obj_set_width(l, 280);
+  lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_align(l, LV_ALIGN_TOP_MID, 0, 102);
+  step2Buttons(r);
+  Serial.println("[setup] screen: the rest on the phone");
+}
+
 // The backlight comes on once, after the first frame is drawn (power-saving D8): displayBegin()
 // leaves it at 0 and TFT_eSPI no longer touches it. Called after every lv_timer_handler().
 bool s_lit = false;
@@ -367,9 +463,20 @@ void lightAfterFirstFrame() {
 
 // Pump LVGL (and the servers once they exist) for a while: keeps screens drawn
 // during blocking steps.
+#ifdef DEBUG_KEYS
+bool s_dumpEach = false;             // `P`: a picture of every new screen, also of those no key can reach in time
+void dumpNewScreen() {
+  if (!s_screenNew) return;
+  s_screenNew = false;
+  if (s_dumpEach) display::dump();
+}
+#else
+void dumpNewScreen() {}
+#endif
+
 void pump(uint32_t ms) {
   const uint32_t t0 = millis();
-  do { lv_timer_handler(); lightAfterFirstFrame(); delay(5); } while (millis() - t0 < ms);
+  do { lv_timer_handler(); lightAfterFirstFrame(); dumpNewScreen(); delay(5); } while (millis() - t0 < ms);
 }
 
 // A centred message: line, accent line (e.g. the network), optional small line.
@@ -391,21 +498,21 @@ lv_obj_t* buildMessage(const char* l1, const char* accent = nullptr, const char*
   return r;
 }
 
-void stopPortal() {
+// The servers and the radio off, whichever network they were on.
+void stopNetwork() {
   if (s_dns) { s_dns->stop(); delete s_dns; s_dns = nullptr; }
   if (s_server) { s_server->stop(); delete s_server; s_server = nullptr; }
-  WiFi.softAPdisconnect(true);
-  logHeap("portal stopped");
+  if (WiFi.getMode() & WIFI_MODE_AP) WiFi.softAPdisconnect(true);   // (it would bring an AP up just to drop it)
+  if (WiFi.getMode() & WIFI_MODE_STA) WiFi.disconnect(true);
+  WiFi.mode(WIFI_OFF);
+  logHeap("network off");
 }
 
 // setup-deep-sleep D1-D3: deep sleep; the wake is a fresh boot (the boot gate decides again).
-// Also safe before openPortal(): the language screen has no server, DNS or AP, only STA for the scan.
+// Also safe on the language screen: it has no server, DNS or AP, only STA for the scan.
 [[noreturn]] void deepSleep(const char* why) {
-  // D2 step 1: the portal and the radio. softAPdisconnect would bring an AP up just to drop it.
-  if (s_dns) { s_dns->stop(); delete s_dns; s_dns = nullptr; }
-  if (s_server) { s_server->stop(); delete s_server; s_server = nullptr; }
-  if (WiFi.getMode() & WIFI_MODE_AP) WiFi.softAPdisconnect(true);
-  WiFi.mode(WIFI_OFF);
+  // D2 step 1: the portal and the radio.
+  stopNetwork();
   // Step 2: backlight, then the panel (invariant: panel commands stay in render/display).
   if (s_hw.backlight) s_hw.backlight(0);
   if (s_hw.panelSleep) s_hw.panelSleep();
@@ -449,79 +556,131 @@ void logWake() {
                 : s_ext1Armed == EXT1_RELEASE ? "touch released" : "touch");
 }
 
-// D6 step 5: "Fix Wi-Fi" reopens setup (first time: the NVS flag does it; settings:
-// the boot intent). "Continue without Wi-Fi" completes the settings as saved.
-[[noreturn]] void fixWifi() {
-  Serial.println("[setup] fix Wi-Fi");
-  restartInto(settings::complete() ? Intent::Settings : Intent::None);
+bool clockKnown(struct tm& lt) {   // just synced, or kept through a restart
+  const time_t t = time(nullptr);
+  localtime_r(&t, &lt);
+  return t >= care::CATCHUP_MIN_VALID_UTC;
 }
-[[noreturn]] void continueOffline() {
-  settings::setComplete(true);
-  Serial.println("[setup] continue without Wi-Fi");
-  restartInto(Intent::None);
-}
-void onFix(lv_event_t*) { fixWifi(); }
-void onOffline(lv_event_t*) { continueOffline(); }
 
-// D6 steps 2-5: the AP is gone; join the home Wi-Fi in STA mode (15 s), sync the
-// time with the saved rule (8 s), then restart into the pet or offer the choices.
-// Takes the credentials as arguments, so a debug key can check a wrong password
-// without storing it.
-void runCheck(const char* ssid, const char* pass, const char* tz) {
-  s_phase = Phase::Checking;
-  buildMessage(tr(TextId::SetupJoining), ssid);
+void setZone() {
+  const char* tz = settings::values().tzPosix;
+  setenv("TZ", *tz ? tz : setup_rules::BRUSSELS_TZ, 1);
+  tzset();
+}
+
+// D1 `Trying`: the servers are gone; join s_ssid in STA mode (15 s). A network that works is stored at once (D2),
+// and the time sync starts: it answers while the page is being filled in.
+bool joinHome() {
+  buildMessage(tr(TextId::SetupJoining), s_ssid);
   pump(50);
-  stopPortal();
+  stopNetwork();
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
-  WiFi.begin(ssid, pass);
-  Serial.println("[setup] check: joining ...");
+  WiFi.begin(s_ssid, s_pass);
+  Serial.println("[setup] joining ...");
   const uint32_t t0 = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) pump(100);
-  const bool joined = WiFi.status() == WL_CONNECTED;
-  bool synced = false;
-  struct tm ti = {};
-  if (joined) {
-    Serial.printf("[setup] check: joined after %u ms, syncing NTP\n", (unsigned)(millis() - t0));
-    logHeap("check joined");
-    configTzTime(tz && *tz ? tz : setup_rules::BRUSSELS_TZ, "pool.ntp.org", "time.nist.gov");
-    const uint32_t t1 = millis();
-    while (!(synced = getLocalTime(&ti, 10)) && millis() - t1 < 8000) pump(200);
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.printf("[setup] join FAILED (status %d)\n", (int)WiFi.status());
+    stopNetwork();
+    return false;
   }
-  WiFi.disconnect(true);
-  WiFi.mode(WIFI_OFF);
-  if (joined) {
-    // The network works: that is what the check is for. The time is shown when NTP answered.
-    char when[24] = "";
-    if (synced) snprintf(when, sizeof(when), "%s %02d:%02d", tr(TextId::SetupTimeIs), ti.tm_hour, ti.tm_min);
-    Serial.printf("[setup] check: OK, time %s\n", synced ? when : "unknown");
-    buildMessage(tr(TextId::SetupConnected), synced ? when : nullptr);
-    settings::setComplete(true);
-    pump(3000);
-    restartInto(Intent::None);
+  Serial.printf("[setup] joined after %u ms\n", (unsigned)(millis() - t0));
+  settings::saveNetwork(s_ssid, s_pass);
+  const char* tz = settings::values().tzPosix;
+  configTzTime(*tz ? tz : setup_rules::BRUSSELS_TZ, "pool.ntp.org", "time.nist.gov");
+  logHeap("joined");
+  return true;
+}
+
+void buildFailedScreen() {
+  lv_obj_t* r = buildMessage(tr(TextId::SetupFailed), s_ssid, tr(TextId::SetupFailHint), Screen::Failed);
+  button(r, 10, 178, 145, 52, tr(TextId::SetupFix), [](lv_event_t*) { fire(SetupEvent::FixWifi); }, nullptr);
+  button(r, 165, 178, 145, 52, tr(TextId::SetupOffline), [](lv_event_t*) { fire(SetupEvent::GoOffline); }, nullptr);
+  Serial.println("[setup] screen: failed");
+}
+
+void buildHelpScreen() {
+  lv_obj_t* r = buildMessage(tr(TextId::SetupNotWorking), nullptr, nullptr, Screen::Help);
+  lv_obj_t* c = lv_obj_get_child(r, 1);        // buildMessage's column, after the title
+  const struct { TextId t; uint16_t col; } lines[] = {{TextId::SetupHelpWhy, 0xFFFF}, {TextId::SetupHelpOwn, 0xBDF7}};
+  for (const auto& x : lines) lv_obj_set_style_text_align(wrapped(c, tr(x.t), &fredoka_12, x.col, SCR_W - 40), LV_TEXT_ALIGN_CENTER, 0);
+  button(r, 10, 178, 145, 52, tr(TextId::SetupTryAgain), [](lv_event_t*) { fire(SetupEvent::TryAgain); }, nullptr);
+  button(r, 165, 178, 145, 52, tr(TextId::SetupNoInternet), [](lv_event_t*) { fire(SetupEvent::GoOffline); }, nullptr);
+  Serial.println("[setup] screen: help");
+}
+
+// The networks nearby for step one: the scan started at boot, or a new one (the radio must be in STA mode for it).
+void scanNow() {
+  buildWaitScreen();
+  pump(30);
+  if (WiFi.scanComplete() == WIFI_SCAN_FAILED) { WiFi.mode(WIFI_STA); WiFi.scanNetworks(true); }
+  int n;
+  while ((n = WiFi.scanComplete()) == WIFI_SCAN_RUNNING) pump(50);
+  collectScan(n > 0 ? n : 0);
+  logHeap("scan");
+}
+
+const char* const PHASE_NAMES[] = {"step one", "trying", "step two", "help", "failed", "offline"};   // SetupPhase order
+
+// Change to a phase: its network, its page and its screen. `Trying` passes straight on to what the join gave.
+void enter(SetupPhase p) {
+  const bool wasHome = homeNetwork() && s_server;
+  s_phase = p;
+  Serial.printf("[setup] phase: %s\n", PHASE_NAMES[(int)p]);
+  if (p == SetupPhase::Trying) {
+    const bool ok = joinHome();
+    p = s_phase = setup_rules::setupNext(p, ok ? SetupEvent::Joined : SetupEvent::JoinFailed);
+    Serial.printf("[setup] phase: %s\n", PHASE_NAMES[(int)p]);
+    s_lastPhone = millis();                // the wait was not idle time
+    activity();
   }
-  Serial.printf("[setup] check: FAILED (status %d)\n", (int)WiFi.status());
-  lv_obj_t* r = buildMessage(tr(TextId::SetupFailed), ssid, tr(TextId::SetupFailHint), Screen::Failed);
-  button(r, 10, 178, 145, 52, tr(TextId::SetupFix), onFix, nullptr);
-  button(r, 165, 178, 145, 52, tr(TextId::SetupOffline), onOffline, nullptr);
-  s_phase = Phase::Failed;
-  logHeap("check failed");
+  switch (p) {
+    case SetupPhase::Step1:
+    case SetupPhase::Offline:
+      if (s_server) stopNetwork();
+      if (p == SetupPhase::Step1) scanNow();
+      if (!startAp()) { pump(500); esp_restart(); }   // nothing to offer without the AP: try again
+      startServer();
+      buildJoinScreen();
+      break;
+    case SetupPhase::Step2:
+      if (!wasHome) startServer();         // coming back from the help screen, the page never stopped
+      buildHomeCodeScreen();
+      break;
+    case SetupPhase::Help:   buildHelpScreen(); break;
+    case SetupPhase::Failed: buildFailedScreen(); break;
+    case SetupPhase::Trying: break;        // never: it passed on above
+  }
+  logHeap("phase");
+}
+
+// portal::Context::onPageOpened: the phone made it (D6). The code comes back through "Not working?".
+void onPageOpened() {
+  if (!homeNetwork() || s_eventAt) return;
+  s_phase = SetupPhase::Step2;             // (also from the help screen)
+  if (s_screen != Screen::Rest) buildRestScreen();
 }
 
 // portal::Context::onSaved: runs inside handleClient(), so only latch it; the loop
-// tears the portal down once the reply has left (~1 s).
-void onSaved(bool check) {
-  s_saveCheck = check;
+// closes the page once the reply has left (~1 s).
+void onSaved() {
+  s_eventAt = 0;
   s_saveAt = millis() + 1000;
   if (!s_saveAt) s_saveAt = 1;
 }
 
+// Everything is stored and the Wi-Fi was checked before the page asked for it: say so, with the time as a check
+// of the time zone (D6), and go to the pet.
 void finishSave() {
-  const setup_rules::SetupValues& v = settings::values();
-  if (s_saveCheck) { runCheck(v.ssid, v.pass, v.tzPosix); return; }
-  stopPortal();
-  buildMessage(tr(TextId::SetupSaved));
-  pump(1500);
+  stopNetwork();
+  setZone();
+  struct tm lt;
+  char when[24] = "";
+  if (clockKnown(lt)) snprintf(when, sizeof(when), "%s %02d:%02d", tr(TextId::SetupTimeIs), lt.tm_hour, lt.tm_min);
+  Serial.printf("[setup] done, time %s\n", *when ? when : "unknown");
+  buildMessage(tr(TextId::SetupDone), *when ? when : nullptr, tr(TextId::SetupRestarting));
+  pump(3000);
   restartInto(Intent::None);
 }
 
@@ -542,42 +701,66 @@ void pollStations() {
   const uint32_t now = millis();
   if ((int32_t)(now - next) < 0) return;
   next = now + 500;
+  if (homeNetwork()) {   // D7: no station to count there, so the page's own requests say that it is open
+    if (s_pageHeard) s_lastPhone = setup_rules::pageOpenStamp(now, s_lastRequest);
+    return;
+  }
+  if (!ownNetwork()) return;
   const int n = WiFi.softAPgetStationNum();
   if (n > 0) s_lastPhone = now;   // not activity(): a joined phone neither undims nor feeds settings mode's timeout
-  if (s_phase != Phase::Portal) return;
   if (s_screen == Screen::Join && n > 0) { Serial.printf("[setup] phone joined (%d)\n", n); buildOpenPageScreen(); logHeap("phone joined"); }
   else if (s_screen == Screen::OpenPage && n == 0) { Serial.println("[setup] no phone"); buildJoinScreen(); }
 }
+
+// A network is being tried, or a save or a change of phase is about to happen: nothing may cut it short (D4).
+bool busy() { return s_phase == SetupPhase::Trying || s_saveAt != 0 || s_eventAt != 0; }
 
 void serialKeys() {
 #ifdef DEBUG_KEYS
   while (Serial.available()) {
     const int c = Serial.read();
     if (c == 'h') logHeap("probe");
+    else if (c == 'P') { s_dumpEach = !s_dumpEach; Serial.printf("[setup] DEBUG_KEYS P: pictures %s\n", s_dumpEach ? "on" : "off"); }
+    else if (c == '8' && (s_phase == SetupPhase::Step1 || homeNetwork()) && s_server) {   // the longest network name there is
+      static const char LONG_SSID[] = "Familie Vandenbroucke-Wijnants 5";
+      static_assert(sizeof(LONG_SSID) == 33, "32 characters");
+      if (homeNetwork()) { strlcpy(s_ssid, LONG_SSID, sizeof(s_ssid)); enter(s_phase); }
+      else onWifiForm(LONG_SSID, "not-the-password-0");
+    }
+    else if (c == 'p') { lv_timer_handler(); display::dump(); }   // a picture of the screen, over serial
     else if (c == 'S') deepSleep("debug");    // deep sleep now, on any screen (the language one too): pressure checks
     else if (c == 'E' && s_screen == Screen::Language) chooseLang(Lang::EN);
     else if (c == 'N' && s_screen == Screen::Language) chooseLang(Lang::NL);
     else if (c == 'n' && s_screen == Screen::Language) s_nextTapped = true;
-    else if (c == 'r' && s_server) rescan();
+    else if (c == 'r' && s_server && ownNetwork()) rescan();
     else if (c == 'z' && s_server) portal::debugDryRun();
-    // D6 check without a phone: c = the stored network (as after a Save), x = a wrong
-    // password (RAM only, nothing stored); then f = Fix Wi-Fi, o = Continue without Wi-Fi.
-    else if (c == 'c' && s_phase == Phase::Portal && s_server) { const auto& v = settings::values(); runCheck(v.ssid, v.pass, v.tzPosix); }
-    else if (c == 'x' && s_phase == Phase::Portal && s_server) { const auto& v = settings::values(); runCheck(v.ssid, "not-the-password-0", v.tzPosix); }
-    else if (c == 'f' && s_phase == Phase::Failed) fixWifi();
-    else if (c == 'o' && s_phase == Phase::Failed) continueOffline();
-    else if (c == 'l' && s_phase == Phase::Portal && s_server) openLaterConfirm();
+    // Without a phone: 1-6 = a phase (step one, join the stored network, step two, help, failed, offline), 7 = the
+    // screen of an open page, x = step one sent with a wrong password (RAM only), w = the page asks for another Wi-Fi.
+    else if (s_server && s_phase == SetupPhase::Step1 && c == 'x') onWifiForm(settings::values().ssid, "not-the-password-0");
+    else if (s_server && c == 'V') portal::debugSave();         // V = a Save of a made-up child
+    else if (homeNetwork() && c == 'w') fire(SetupEvent::ChangeWifi);
+    else if (c >= '1' && c <= '6' && s_screen != Screen::Language && !busy()) {
+      SetupPhase p = (SetupPhase)(c - '1');
+      const bool needsHome = p == SetupPhase::Step2 || p == SetupPhase::Help;
+      if (needsHome && !homeNetwork()) p = SetupPhase::Trying;    // only a join leads there
+      if (p == SetupPhase::Trying) { strlcpy(s_ssid, settings::values().ssid, sizeof(s_ssid)); strlcpy(s_pass, settings::values().pass, sizeof(s_pass)); }
+      enter(p);
+    }
+    else if (c == '7' && homeNetwork()) onPageOpened();
+    else if (c == 'f' && s_phase == SetupPhase::Failed) fire(SetupEvent::FixWifi);
+    else if (c == 'o' && (s_phase == SetupPhase::Failed || s_phase == SetupPhase::Help)) fire(SetupEvent::GoOffline);
+    else if (c == 'l' && s_server) openLaterConfirm();
     else if (c == 'y' && s_confirm) later();
     else if (c == 'C' && s_confirm) closeConfirm();
     else if (grownups::debugKey(c)) {}        // T virtual BOOT, C cancel the erase screen
     else if (c == 'b' && !s_firstTime) { Serial.println("[setup] DEBUG_KEYS b: back to my pet"); restartInto(Intent::None); }
     else if (c == 'i') { s_idleLimit = s_sleepLimit = 60000; Serial.println("[setup] DEBUG_KEYS i: settings timeout 60 s, setup sleep 60 s"); }
     // D14 without a phone: as a settings-mode Save of the unchanged values with holiday
-    // mode ticked (flag set, no Wi-Fi check, restart into the pet).
-    else if (c == 'Z' && !s_firstTime && s_phase == Phase::Portal && s_server) {
+    // mode ticked (flag set, restart into the pet).
+    else if (c == 'Z' && !s_firstTime && s_server) {
       settings::setHolidayPending(true);
       Serial.println("[setup] DEBUG_KEYS Z: saved with holiday mode");
-      onSaved(false);
+      onSaved();
     }
     else if (c == 'u') { settings::setComplete(false); Serial.println("[setup] DEBUG_KEYS u: complete cleared"); Serial.flush(); esp_restart(); }
     else if (c == 'X') { settings::forget(); Serial.flush(); esp_restart(); }
@@ -585,9 +768,6 @@ void serialKeys() {
   }
 #endif
 }
-
-// A saved setup is being checked or is about to be: nothing may cut it short (D4).
-bool busy() { return s_phase == Phase::Checking || s_saveAt != 0; }
 
 // grownups::Hooks::sleep: a BOOT release before 3 s (D5). Runs inside grownups::poll, called from
 // housekeeping() between lv_timer_handler() passes, so no flush is in progress when it never returns.
@@ -613,33 +793,22 @@ void housekeeping() {
     if (s_hw.backlight) s_hw.backlight(28);
     Serial.println("[setup] idle 2 min: backlight dimmed");
   }
-  if (!s_firstTime && s_phase == Phase::Portal && !s_saveAt && now - s_lastActivity >= s_idleLimit) {
+  if (!s_firstTime && !busy() && now - s_lastActivity >= s_idleLimit) {
     Serial.printf("[setup] settings mode idle %lu s: back to the pet, nothing changed\n", (unsigned long)(s_idleLimit / 1000));
     restartInto(Intent::None);
   }
 }
 
-// AP + DNS + web server, then the join screen.
-void openPortal() {
-  buildWaitScreen();
-  pump(30);
-  int n;
-  while ((n = WiFi.scanComplete()) == WIFI_SCAN_RUNNING) pump(50);
-  collectScan(n > 0 ? n : 0);
-  logHeap("scan");
-  if (!startAp()) { pump(500); esp_restart(); }   // nothing to offer without the AP: try again
-  startServer();
-  buildJoinScreen();
-  logHeap("join screen");
-}
-
-// D1/4.2: Later = complete with the compiled defaults, no Wi-Fi, the chosen language.
+// D1/4.2: Later = complete with the compiled defaults, the chosen language, and the Wi-Fi if one was joined
+// (only a joined network is ever stored while setup is not complete).
 void later() {
   setup_rules::SetupValues v = setup_rules::emptyValues();
   v.lang = language() == Lang::EN ? UI_LANG_EN : UI_LANG_NL;
+  strlcpy(v.ssid, settings::values().ssid, sizeof(v.ssid));
+  strlcpy(v.pass, settings::values().pass, sizeof(v.pass));
   settings::save(v);
   settings::setComplete(true);
-  Serial.println("[setup] later: completed with the defaults, no Wi-Fi");
+  Serial.printf("[setup] later: completed with the defaults, %s\n", v.ssid[0] ? "Wi-Fi kept" : "no Wi-Fi");
   restartInto(Intent::None);
 }
 
@@ -661,9 +830,8 @@ void restartInto(Intent i) {
   esp_restart();
 }
 
-void run(const Hooks& hw, bool firstTime, bool askLanguage) {
+void run(const Hooks& hw, bool firstTime) {
   s_hw = hw;
-  s_askLanguage = firstTime && askLanguage;
   s_nets = new Net[MAX_NETS];
   s_firstTime = firstTime;
   Serial.printf("[setup] mode: %s\n", firstTime ? "first-time setup" : "settings");
@@ -671,12 +839,16 @@ void run(const Hooks& hw, bool firstTime, bool askLanguage) {
   setLanguage(settings::language() == UI_LANG_EN ? Lang::EN : Lang::NL);
   logHeap("boot");
 
-  // Wi-Fi before LVGL (as in the normal boot): the scan runs in STA mode, before
-  // the AP (D4), asynchronously so the first screen shows at once.
+  // Wi-Fi before LVGL (as in the normal boot). Without a stored network step one comes first, and it needs the
+  // scan: in STA mode, before the AP (D4), asynchronously so the first screen shows at once.
+  const setup_rules::SetupValues& stored = settings::values();
+  strlcpy(s_ssid, stored.ssid, sizeof(s_ssid));
+  strlcpy(s_pass, stored.pass, sizeof(s_pass));
+  setZone();
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
-  makeApIdentity();                       // after the radio is on: esp_random() is then truly random
-  WiFi.scanNetworks(true);
+  makeIdentity();                         // after the radio is on: esp_random() is then truly random
+  if (!s_ssid[0]) WiFi.scanNetworks(true);
   logHeap("wifi sta");
 
   s_hw.displayBegin();
@@ -689,7 +861,7 @@ void run(const Hooks& hw, bool firstTime, bool askLanguage) {
   grownups::begin({nullptr, settings::factoryReset, onBootSleep});   // BOOT: hint + erase screen + short press = deep sleep; settings release = nothing here
   activity();
   s_lastPhone = s_lastActivity;           // no phone yet: never defers the sleep
-  if (s_askLanguage) {
+  if (s_firstTime) {
     buildLanguageScreen();
     logHeap("screen");
     while (!s_nextTapped) { serialKeys(); housekeeping(); pump(5); }
@@ -697,18 +869,24 @@ void run(const Hooks& hw, bool firstTime, bool askLanguage) {
   } else {
     logHeap("screen");
   }
-  openPortal();
+  enter(setup_rules::setupStart(s_ssid[0] != 0));
 
   for (;;) {
     if (s_dns) s_dns->processNextRequest();
     if (s_server) s_server->handleClient();
     pollStations();
-    if (s_rescanAt && (int32_t)(millis() - s_rescanAt) >= 0) { s_rescanAt = 0; if (s_phase == Phase::Portal) rescan(); }
+    if (s_rescanAt && (int32_t)(millis() - s_rescanAt) >= 0) { s_rescanAt = 0; if (ownNetwork()) rescan(); }
     if (s_saveAt && (int32_t)(millis() - s_saveAt) >= 0) { s_saveAt = 0; finishSave(); }
+    if (s_eventAt && (int32_t)(millis() - s_eventAt) >= 0) {
+      s_eventAt = 0;
+      const SetupPhase to = setup_rules::setupNext(s_phase, s_event);
+      if (to != s_phase) enter(to);
+    }
     serialKeys();
     housekeeping();
     lv_timer_handler();
     lightAfterFirstFrame();
+    dumpNewScreen();
     delay(5);
   }
 }
