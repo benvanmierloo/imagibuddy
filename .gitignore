@@ -12,9 +12,6 @@ img/*/.parts/
 tools/sim/build/
 tools/sim/shots/
 
-# Social media clips (tools/social/make_clips.py)
-tools/social/build/
-
 # The website as it is published, with the release files (bun run site:build)
 tools/site/build/
 
