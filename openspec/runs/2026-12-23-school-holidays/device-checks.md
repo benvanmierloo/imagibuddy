@@ -49,3 +49,28 @@ Through the page's own address (`01-region-saves.log`):
 
 The seventh round didn't happen in that log: the board could not join the home Wi-Fi within 15 s, once, and showed its
 "failed" screen as it should. It was done at the start of `03`.
+
+## 4.2 A real night (2026-12-23): PASS
+
+`TIME_CHECK_MIN` a few minutes ahead, the Netherlands chosen (`04-nightly-check.log`). The dark board restarted, synced the
+time, read the weather (608 ms), the holidays (1,056 ms) and the version (643 ms), and had Wi-Fi off 9.3 s after the restart.
+The backlight stayed at 0, the unchanged list was not written again, and the board went back to sleep. Lowest free heap 69.4 KB.
+
+## 4.1 Home and at school, without a phone (2026-12-23): the clock part passes
+
+A build with school all day, every day (`08-typed-and-found-days.log`), on Wednesday 23 December:
+
+| Known holidays | The panda |
+|---|---|
+| found: 21 December to 3 January | home |
+| found: until 22 December, so today is the day after | at school |
+| the same, and today typed | home |
+
+Still open: the same from a setup with a real phone.
+
+## 4.3 An update with typed dates (2026-12-23): PASS
+
+Two typed ranges, one with today in it, written by the code of 1.1.1 (its source with one extra line that saves them,
+`06`), as the 1.1.1 setup page can only be reached on the pet's own network. The published 1.1.1 file keeps the panda home on
+that school day (`07`), and so does this firmware on top of it (`08`, first boot), with no region chosen. The setup page then
+shows both typed ranges.
