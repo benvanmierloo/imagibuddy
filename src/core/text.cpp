@@ -19,7 +19,7 @@ const Entry kText[] = {
   /* CtxBed       */ {"BED",   "BEDJE"},
   /* CtxSnack     */ {"SNACK", "SNOEP"},
   /* MsgSchool    */ {"See you after school!", "Tot na school!"},
-  /* MsgGrandma   */ {"At grandma's! Tap HOME", "Bij oma! Tik op THUIS"},
+  /* MsgGrandma   */ {"On holiday at grandma's! Tap HOME", "Op vakantie bij oma! Tik op THUIS"},
   /* MsgNapped    */ {"I napped while you were gone!", "Ik heb een dutje gedaan!"},
   /* PickChoose   */ {"choose animal", "kies een dier"},
   /* PickBack     */ {"back", "terug"},
@@ -111,6 +111,7 @@ const Entry kText[] = {
   /* Milestone100 */ {"%s is 100 days old!", "%s is 100 dagen!"},
   /* IdeaHappy    */ {"%s is so happy!", "%s is zo blij!"},
   /* IdeaPresent  */ {"A present for %s!", "Een cadeautje voor %s!"},
+  /* HomeFromGrandma */ {"It was fun at grandma's!", "Het was leuk bij oma!"},
 };
 static_assert(sizeof(kText) / sizeof(kText[0]) == (unsigned)TextId::Count,
               "kText must have exactly one row per TextId");

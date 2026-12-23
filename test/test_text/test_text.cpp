@@ -199,6 +199,18 @@ void test_idea_banners_fit(void) {
   }
 }
 
+// welcome-home: the message while the pet is at grandma's and the banner when it is called home, exact in both
+// languages; the banner stays within its 48-byte buffer.
+void test_grandma_texts_in_both_languages(void) {
+  TEST_ASSERT_EQUAL_STRING("Op vakantie bij oma! Tik op THUIS", tr(TextId::MsgGrandma));
+  TEST_ASSERT_EQUAL_STRING("Het was leuk bij oma!", tr(TextId::HomeFromGrandma));
+  TEST_ASSERT_TRUE(strlen(tr(TextId::HomeFromGrandma)) <= 47);
+  setLanguage(Lang::EN);
+  TEST_ASSERT_EQUAL_STRING("On holiday at grandma's! Tap HOME", tr(TextId::MsgGrandma));
+  TEST_ASSERT_EQUAL_STRING("It was fun at grandma's!", tr(TextId::HomeFromGrandma));
+  TEST_ASSERT_TRUE(strlen(tr(TextId::HomeFromGrandma)) <= 47);
+}
+
 int main(int, char**) {
   s_bootLang = language();
   UNITY_BEGIN();
@@ -213,5 +225,6 @@ int main(int, char**) {
   RUN_TEST(test_style_banners_fit);
   RUN_TEST(test_milestone_banners_fit);
   RUN_TEST(test_idea_banners_fit);
+  RUN_TEST(test_grandma_texts_in_both_languages);
   return UNITY_END();
 }

@@ -54,6 +54,8 @@ enum class TextId : uint16_t {
   Milestone14, Milestone30, Milestone50, Milestone100,
   // fresh-days-and-wardrobe D5, D9: today's idea came true, and every 7th one's present (%s = the pet's name)
   IdeaHappy, IdeaPresent,
+  // welcome-home D5: the banner when the child calls the pet home from grandma's (the pet speaks: no name)
+  HomeFromGrandma,
   Count
 };
 
