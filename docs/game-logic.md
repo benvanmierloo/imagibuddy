@@ -102,7 +102,9 @@ Thirst and Fun at 0 never make it sick. Spec: [care-rules](../openspec/specs/car
 | HOME during school | every animal comes home for the rest of that day's school time |
 | School end | home again; the screen lights up |
 
-There is no school on the hatch day, on school holidays, or without a network clock.
+There is no school on the hatch day, on school holidays, or without a network clock. School holidays are the ones typed on
+the setup page and the ones found for the chosen school region, which the pet reads again every night. A typed holiday
+replaces every found one it overlaps; the rest of the found ones keep counting. A failed night keeps the known dates.
 
 ## Growing up
 

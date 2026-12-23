@@ -3,6 +3,7 @@
 #include "../core/care.h"
 #include "../core/setup_rules.h"
 #include "../core/place.h"
+#include "../core/holidays.h"
 
 // Grown-up settings (first-time-setup D8/D11): NVS namespace "setup", key "cfg",
 // one versioned blob, kept apart from every pet save. begin() reads it once into
@@ -40,6 +41,9 @@ bool home(int16_t& lat10, int16_t& lon10);        // the home town's position in
 // The home town (real-weather D5): its own record ("setup"/"place"), read once on the first call.
 const place::Place& town();                       // country "" = none
 bool saveTown(const place::Place& p);             // country "" removes it
-care::Schedule schedule();                        // settings over care::defaultSchedule()
+// The school region and the holidays found for it (school-holidays D2): its own record ("setup"/"hols"), as the town's.
+const holidays::Record& school();                 // country "" = no region
+bool saveSchool(const holidays::Record& r);       // country "" removes it; an unchanged one is not written
+care::Schedule schedule();                        // settings over care::defaultSchedule(), typed holidays over found ones
 
 }  // namespace settings

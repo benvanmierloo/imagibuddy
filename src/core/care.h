@@ -16,7 +16,7 @@ static constexpr uint32_t CATCHUP_MSG_SHOW_MS  = 5000;      // how long that mes
 static constexpr uint32_t HEARTBEAT_SAVE_MS    = 300000;    // keep last-seen <= 5 min stale while the clock is known
 static constexpr uint32_t NO_CLOCK_NAP_MS      = 7200000;   // clock unknown: nap after 2 h untouched
 
-static constexpr int MAX_BREAKS = 6;            // school-holiday ranges (first-time-setup D10)
+static constexpr int MAX_BREAKS = 22;           // school-holiday ranges: 6 typed (setup_rules::MAX_BREAKS) + 16 found (core/holidays)
 struct DateRange { uint32_t from, to; };        // local dates yyyymmdd, inclusive; 0 = unused
 
 struct Schedule {

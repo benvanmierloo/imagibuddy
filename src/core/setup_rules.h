@@ -20,7 +20,7 @@
 // includes, so `bun native` can test it.
 namespace setup_rules {
 
-static constexpr int      MAX_BREAKS   = care::MAX_BREAKS;   // school-holiday ranges
+static constexpr int      MAX_BREAKS   = 6;        // typed school-holiday ranges: saved, so not care::MAX_BREAKS
 static constexpr int      NAME_MAX_CP  = 12;       // child's name, code points
 static constexpr uint16_t UNSET_MIN    = 0xFFFF;   // schedule minute: use the compiled default
 static constexpr uint8_t  UNSET_DAYS   = 0xFF;     // school-day mask: use the compiled default

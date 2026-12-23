@@ -4,10 +4,11 @@ Apply `two-step-setup` and `real-weather` first. Each numbered group is one stor
 
 ## 1. The rules
 
-- [ ] 1.1 Add `src/core/holidays.{h,cpp}` with the merge (design D1) and `test/test_holidays`: no typed, no found, a shorter typed one, a typed one over two found ones, a typed one beside a found one, overlapping found ones (also when joined they pass 120 days), neighbours that only touch, more than 16. Verify: `bun native` passes.
-- [ ] 1.2 Add the CSV parser (D3). Verify: native tests with the real answers of the five regions in the design cut into odd pieces, HTML, a header only, a cut-off line, 31 February, a reversed range, a 1,253-character line, over 64 KB.
-- [ ] 1.3 Grow `care::Schedule::breaks`, give the saved record its own constant of 6 (D1), and let `settings::schedule()` merge; `cfg.json` sends the stored typed ranges. Verify: the size of the saved settings record is unchanged, the existing care and setup tests pass, and a new one has the pet home on a found day and at school the day after.
-- [ ] 1.4 Update the school line in `docs/game-logic.md`. Verify: it names found and typed holidays and who wins.
+- [x] 1.1 Add `src/core/holidays.{h,cpp}` with the merge (design D1) and `test/test_holidays`: no typed, no found, a shorter typed one, a typed one over two found ones, a typed one beside a found one, overlapping found ones (also when joined they pass 120 days), neighbours that only touch, more than 16. Verify: `bun native` passes.
+- [x] 1.2 Add the CSV parser (D3). Verify: native tests with the real answers of the five regions in the design cut into odd pieces, HTML, a header only, a cut-off line, 31 February, a reversed range, a 1,253-character line, over 64 KB.
+- [x] 1.3 Grow `care::Schedule::breaks`, give the saved record its own constant of 6 (D1), and let `settings::schedule()` merge; `cfg.json` sends the stored typed ranges. Verify: the size of the saved settings record is unchanged, the existing care and setup tests pass, and a new one has the pet home on a found day and at school the day after.
+  - The record itself sits in `io/settings` beside the town's, as both are written by the setup page's Save; `io/holidays` has the request.
+- [x] 1.4 Update the school line in `docs/game-logic.md`. Verify: it names found and typed holidays and who wins.
 
 ## 2. The nightly request
 

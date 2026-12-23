@@ -196,7 +196,44 @@ bool home(int16_t& lat10, int16_t& lon10) {
   return true;
 }
 
-care::Schedule schedule() { return setup_rules::schedule(s_blob.v); }   // emptyValues() -> the defaults
+// --- the school region and its holidays ---
+static const char* SCHOOL_KEY = "hols";
+struct SchoolBlob { uint8_t magic, version, pad[2]; holidays::Record r; };
+static_assert(sizeof(SchoolBlob) == 152, "a saved layout");
+static const uint8_t SCHOOL_MAGIC = 0x48, SCHOOL_VERSION = 1;   // 'H'
+static holidays::Record s_school = {};
+static bool s_schoolLoaded = false;
+
+const holidays::Record& school() {
+  if (s_schoolLoaded) return s_school;
+  s_schoolLoaded = true;
+  Preferences p;
+  if (!p.begin(NS, true)) return s_school;
+  SchoolBlob b = {};
+  if (p.isKey(SCHOOL_KEY) && p.getBytes(SCHOOL_KEY, &b, sizeof(b)) == sizeof(b) && b.magic == SCHOOL_MAGIC &&
+      b.version == SCHOOL_VERSION && holidays::valid(b.r)) s_school = b.r;
+  p.end();
+  Serial.printf("[holidays] school region: %s, %d holidays known\n", s_school.country[0] ? "set" : "none", s_school.count);   // (never which one)
+  return s_school;
+}
+
+bool saveSchool(const holidays::Record& r) {
+  if (memcmp(&school(), &r, sizeof(r)) == 0) { Serial.println("[holidays] unchanged: not written"); return true; }
+  s_school = r;
+  Preferences p;
+  if (!p.begin(NS, false)) return false;
+  const SchoolBlob b = {SCHOOL_MAGIC, SCHOOL_VERSION, {0, 0}, r};
+  const bool ok = !r.country[0] ? !p.isKey(SCHOOL_KEY) || p.remove(SCHOOL_KEY) : p.putBytes(SCHOOL_KEY, &b, sizeof(b)) == sizeof(b);
+  p.end();
+  Serial.printf("[holidays] %s, %d holidays%s\n", r.country[0] ? "stored" : "region removed", r.count, ok ? "" : " (NVS write FAILED)");
+  return ok;
+}
+
+care::Schedule schedule() {   // emptyValues() -> the defaults
+  care::Schedule s = setup_rules::schedule(s_blob.v);
+  holidays::merge(s, school());
+  return s;
+}
 
 }  // namespace settings
 

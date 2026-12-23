@@ -110,11 +110,11 @@ void buildCfg(String& j) {
   j += ",\"wake\":"; hm(j, s.wakeMin);
   j += ",\"breaks\":[";
   bool first = true;
-  for (int i = 0; i < care::MAX_BREAKS; i++) {
-    if (!s.breaks[i].from) continue;
+  for (const care::DateRange& b : v.breaks) {   // the typed ones only, as stored
+    if (!b.from) continue;
     if (!first) j += ',';
     first = false;
-    j += '['; ymd(j, s.breaks[i].from); j += ','; ymd(j, s.breaks[i].to); j += ']';
+    j += '['; ymd(j, b.from); j += ','; ymd(j, b.to); j += ']';
   }
   j += ']';
   if (!s_ctx.home) {                      // the neighbours' networks stay off the home network (D4)
