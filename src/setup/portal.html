@@ -37,6 +37,8 @@ button{font:inherit}
 #save,#join{width:100%;padding:.8em;border:none;border-radius:.8em;background:#6a3fc1;color:#fff;font-weight:700;font-size:1.1em;margin-top:.4em}
 #save:disabled,#join:disabled{opacity:.6}
 .ok{color:#197a2c;font-weight:600}
+#hits button{display:block;width:100%;text-align:left;background:#f4f1fb;border:none;border-radius:.5em;padding:.6em;margin:.3em 0}
+#town:disabled{background:#eee}
 #msg,#wmsg{margin:.8em 0;font-weight:600;text-align:center}
 #msg.ok,#wmsg.ok{color:#197a2c}#msg.bad,#wmsg.bad{color:#d22}
 #news{border:2px solid #6a3fc1}#news p{margin:.3em 0}#newsurl{display:block;font-weight:600;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
@@ -83,6 +85,20 @@ button{font:inherit}
 <input id="birth" name="birth" type="date" min="1990-01-01" max="2100-12-31">
 <div class="err" id="e_birth"></div>
 </section>
+<section id="home" hidden>
+<h2 data-t="homeT"></h2>
+<small data-t="homeWhy"></small>
+<label for="cc" data-t="country"></label>
+<select id="cc"></select>
+<label for="town" data-t="town"></label>
+<input id="town" maxlength="40" data-ph="townPh" autocomplete="off" autocorrect="off" spellcheck="false" disabled>
+<div id="hits"></div>
+<p id="picked" hidden><span class="ok" id="pname"></span><br><span id="psun"></span><button type="button" id="unpick" class="link" data-t="unpick"></button></p>
+<div class="err" id="e_place"></div>
+<small data-t="homePriv"></small>
+<small>&#8202;<span data-t="credit"></span></small>
+</section>
+<p id="townlater" hidden><small data-t="townLater"></small></p>
 <section>
 <h2 data-t="tz"></h2>
 <p><span id="tzmsg"></span> <b id="tzname"></b></p>
@@ -113,7 +129,8 @@ button{font:inherit}
 <script>
 "use strict";
 const T={
-nl:{intro1:"Stap 1 van 2: verbind het huisdier met je wifi.",intro2:"Stap 2 van 2: bijna klaar. Alles blijft op het toestel.",introSet:"Pas aan wat je wilt. Alles blijft op het toestel.",introOwn:"Stel het huisdier in voor je kind. Alles blijft op het toestel.",
+nl:{intro1:"Stap 1 van 2: verbind het huisdier met je wifi.",intro2:"Stap 2 van 2: bijna klaar.",introSet:"Pas aan wat je wilt.",introOwn:"Stel het huisdier in voor je kind.",stays:"De naam, de geboortedatum en het wifi-wachtwoord blijven op het toestel.",
+homeT:"Waar woon je? (niet verplicht)",homeWhy:"Voor het echte weer en de juiste zonsopgang in de tuin van het huisdier.",country:"Land",pickCc:"Kies een land",town:"Gemeente of postcode",townPh:"bv. Gent of 9000",unpick:"Wissen",searching:"Zoeken...",noHit:"Geen plaats gevonden voor",noCode:"Typ de naam van je gemeente in plaats van de postcode.",searchErr:"Zoeken lukt nu niet.",again:"Nog eens proberen",sun:["Zon op","onder"],homePriv:"Je gsm zoekt de plaats op bij Open-Meteo.com. Daarna vraagt het huisdier daar elke nacht het weer op, met alleen de positie (op 10 km na).",credit:"Weer en plaatsen: Open-Meteo.com (CC BY 4.0). Leeg laten mag.",townLater:"Je kan je gemeente later toevoegen bij de instellingen, op je eigen wifi.",e_pick:"Kies een plaats uit de lijst, of maak het veld leeg.",e_place:"Deze plaats kan niet bewaard worden. Kies een andere.",
 join:"Verbinden",joining:"Kijk nu naar het scherm van het huisdier. Je gsm gaat zo terug naar je eigen wifi.",noWifi:"Geen wifi thuis? Ga verder zonder.",wifiShort:"Wifi",joinedTo:"Verbonden met",rewifi:"Andere wifi kiezen",rewifiDone:"Kijk nu naar het scherm van het huisdier. Scan daar de nieuwe code.",
 ver:"Versie",news:"Er is een nieuwe versie:",newsHome:"Hoe je die installeert, lees je hier. Je hebt er een computer voor nodig:",newsHow:"Hoe je die installeert, lees je op dit adres. Open het later op een computer: je gsm is nu met het huisdier verbonden en heeft even geen internet.",
 name:"Naam van het kind",nameHint:"Letters, spaties, - en ' (hoogstens 12)",
@@ -129,7 +146,8 @@ holiday:"Vakantiemodus: stuur het huisdier naar oma (we gaan op reis)",save:"Ops
 e_letters:"Alleen letters graag (en spaties, - of ').",e_length:"Hoogstens 12 tekens.",e_required:"Vul dit in.",
 e_date:"Geef een geldige datum.",e_pass:"Dit netwerk heeft een wachtwoord nodig.",e_passlen:"Een wifi-wachtwoord heeft 8 tot 63 tekens.",
 e_rule:"Deze regel klopt niet.",e_net:"Geen verbinding met het toestel. Probeer opnieuw."},
-en:{intro1:"Step 1 of 2: connect the pet to your Wi-Fi.",intro2:"Step 2 of 2: nearly done. Everything stays on the device.",introSet:"Change whatever you like. Everything stays on the device.",introOwn:"Set up the pet for your child. Everything stays on the device.",
+en:{intro1:"Step 1 of 2: connect the pet to your Wi-Fi.",intro2:"Step 2 of 2: nearly done.",introSet:"Change whatever you like.",introOwn:"Set up the pet for your child.",stays:"The name, the date of birth and the Wi-Fi password stay on the device.",
+homeT:"Where do you live? (optional)",homeWhy:"For the real weather and the right sunrise in the pet's garden.",country:"Country",pickCc:"Choose a country",town:"Town or postcode",townPh:"e.g. Gent or 9000",unpick:"Clear",searching:"Searching...",noHit:"No place found for",noCode:"Type the name of your town instead of the postcode.",searchErr:"The search isn't working right now.",again:"Try again",sun:["Sun up","down"],homePriv:"Your phone looks the place up at Open-Meteo.com. After that the pet asks there for the weather every night, with only the position (to within 10 km).",credit:"Weather and places: Open-Meteo.com (CC BY 4.0). You can leave this empty.",townLater:"You can add your town later in the settings, on your own Wi-Fi.",e_pick:"Choose a place from the list, or clear the field.",e_place:"This place can't be saved. Choose another one.",
 join:"Connect",joining:"Now look at the pet's screen. Your phone will go back to your own Wi-Fi in a moment.",noWifi:"No Wi-Fi at home? Continue without it.",wifiShort:"Wi-Fi",joinedTo:"Connected to",rewifi:"Choose another Wi-Fi",rewifiDone:"Now look at the pet's screen and scan the new code there.",
 ver:"Version",news:"There is a new version:",newsHome:"This page explains how to install it. You need a computer for it:",newsHow:"This address explains how to install it. Open it later on a computer: your phone is connected to the pet now and has no internet.",
 name:"Child's name",nameHint:"Letters, spaces, - and ' (12 at most)",
@@ -248,11 +266,12 @@ function relabel(){
   if(net.options.length){net.options[0].textContent=tr("pick");net.options[net.options.length-1].textContent=tr("other");}
   $("show").textContent=tr($("pass").type==="password"?"show":"hide");
   $("tzmsg").textContent=tr(tzKind);
-  $("intro").textContent=tr(step===1?"intro1":!home?"introOwn":settingsMode?"introSet":"intro2");
+  $("intro").textContent=tr(step===1?"intro1":!home?"introOwn":settingsMode?"introSet":"intro2")+" "+tr("stays");
   $("newshow").textContent=tr(home?"newsHome":"newsHow");
   $("ver").textContent=tr("ver")+" "+fw;$("newsmsg").textContent=tr("news")+" "+news;
   passHint();
   showErrors();
+  fillCountries();showTown();
   document.querySelectorAll("[data-k]").forEach(e=>{e.textContent=tr(e.dataset.k);});
 }
 function setLang(l){L=(l==="en")?"en":"nl";relabel();}
@@ -278,7 +297,7 @@ function showTz(){
 
 function showStep(){                                                         // which blocks this step has
   $("w").hidden=step!==1;$("f").hidden=step===1;
-  $("joined").hidden=!home;
+  $("joined").hidden=$("home").hidden=!home;$("townlater").hidden=home;
   $("holrow").hidden=!settingsMode;$("rf").hidden=!settingsMode||step===1;
 }
 
@@ -290,6 +309,7 @@ function apply(c){
   $("birth").value=c.birth||"";
   hasPw=!!c.hasPassword;storedSsid=c.ssid||"";
   $("jnet").textContent=storedSsid;
+  if(c.place){cc=c.place.cc;pick={name:c.place.name,post:c.place.post,region:c.place.region};}
   fillNets(c.nets,storedSsid);
   if(c.tz){tzInfo={iana:c.tzIana||"",rule:c.tz};tzKind="tzSaved";}
   else{tzInfo=detectTz(false);tzKind=tzInfo.ok?"tzAuto":"tzFallback";}
@@ -306,9 +326,9 @@ function apply(c){
 }
 
 function showErrors(){
-  ["name","birth","ssid","pass","tz"].forEach(k=>{
+  ["name","birth","ssid","pass","tz","place"].forEach(k=>{
     const e=$("e_"+k);e.textContent=errs[k]?tr("e_"+errs[k]):"";
-    const inp=k==="ssid"?($("net").value==="__other"?$("ssid"):$("net")):$(k);
+    const inp=k==="ssid"?($("net").value==="__other"?$("ssid"):$("net")):$(k==="place"?"town":k);
     if(inp)inp.classList.toggle("bad",!!errs[k]);
   });
   if(errs.tz)$("adv").open=true;
@@ -317,6 +337,7 @@ function showErrors(){
 function formBody(){
   const b=new URLSearchParams();
   b.set("lang",L);b.set("name",$("name").value);b.set("birth",$("birth").value);
+  if(townTouched){b.set("place",pick?[cc,pick.name,pick.region,pick.post,pick.lat,pick.lon].join("|"):"");if(pick&&pick.fc)b.set("fc",pick.fc);}   // untouched: the device keeps its town
   if(settingsMode&&$("holiday").checked)b.set("holiday","1");
   b.set("tz",$("tz").value.trim());b.set("tzIana",tzInfo?tzInfo.iana:"");
   if(schedDirty){
@@ -344,6 +365,7 @@ async function send(url,body,btn,msg,okKey){
 }
 async function save(ev){
   ev.preventDefault();
+  if(home&&!pick&&$("town").value.trim()){errs={place:"pick"};showErrors();say($("msg"),"bad","fix");return;}
   await send("save",formBody(),$("save"),$("msg"),"saved");
 }
 async function join(ev){                                                    // step one: the pet tries this network
@@ -369,6 +391,84 @@ async function rescan(){
     try{const c=await loadCfg();fillNets(c.nets,keep);relabel();$("scannote").hidden=true;return;}catch(e){}
   }
 }
+
+// The home town (real-weather D6, D7): the phone searches, the device only gets the match that was tapped and the first
+// forecast. Text from the service goes into the page as text only.
+const CC="ADAEAFAGAIALAMAOAQARASATAUAWAXAZBABBBDBEBFBGBHBIBJBLBMBNBOBQBRBSBTBVBWBYBZCACCCDCFCGCHCICKCLCMCNCOCRCUCVCWCXCYCZDEDJDKDMDODZECEEEGEHERESETFIFJFKFMFOFRGAGBGDGEGFGGGHGIGLGMGNGPGQGRGSGTGUGWGYHKHMHNHRHTHUIDIEILIMINIOIQIRISITJEJMJOJPKEKGKHKIKMKNKPKRKWKYKZLALBLCLILKLRLSLTLULVLYMAMCMDMEMFMGMHMKMLMMMNMOMPMQMRMSMTMUMVMWMXMYMZNANCNENFNGNINLNONPNRNUNZOMPAPEPFPGPHPKPLPMPNPRPSPTPWPYQARERORSRURWSASBSCSDSESGSHSISJSKSLSMSNSOSRSSSTSVSXSYSZTCTDTFTGTHTJTKTLTMTNTOTRTTTVTWTZUAUGUMUSUYUZVAVCVEVGVIVNVUWFWSYEYTZAZMZW",
+ EU={AT:"Austria",BE:"Belgium",BG:"Bulgaria",CH:"Switzerland",CZ:"Czechia",DE:"Germany",DK:"Denmark",EE:"Estonia",ES:"Spain",FI:"Finland",FR:"France",GB:"United Kingdom",GR:"Greece",HR:"Croatia",HU:"Hungary",IE:"Ireland",IT:"Italy",LT:"Lithuania",LU:"Luxembourg",LV:"Latvia",NL:"Netherlands",NO:"Norway",PL:"Poland",PT:"Portugal",RO:"Romania",SE:"Sweden",SI:"Slovenia",SK:"Slovakia"};
+let cc="",pick=null,townTouched=false,hits=null,hitState="",townTimer=0,townSeq=0;   // hitState: a text key instead of hits
+
+// A request to the weather service from an empty frame, so that it doesn't even carry this page's address.
+function outside(url){
+  return new Promise((ok,no)=>{
+    const f=document.createElement("iframe");let t;
+    const got=e=>{if(e.source===f.contentWindow)end(e.data);},end=x=>{clearTimeout(t);removeEventListener("message",got);f.remove();typeof x==="string"?ok(x):no();};
+    addEventListener("message",got);t=setTimeout(end,8000);
+    f.hidden=true;f.setAttribute("sandbox","allow-scripts");
+    f.srcdoc='<meta name="referrer" content="no-referrer"><script>fetch('+JSON.stringify(url)+').then(r=>r.ok?r.text():0).catch(()=>0).then(x=>parent.postMessage(x,"*"))<\/script>';
+    document.body.append(f);
+  });
+}
+function fillCountries(){
+  let n=null;try{n=new Intl.DisplayNames([L],{type:"region"});}catch(e){}
+  const s=$("cc"),a=CC.match(/../g).map(c=>[c,(n&&n.of(c))||EU[c]||c]).sort((x,y)=>x[1].localeCompare(y[1],L));
+  s.replaceChildren(new Option(tr("pickCc"),""),...a.map(x=>new Option(x[1],x[0])));
+  s.options[0].disabled=true;s.value=cc;
+}
+const where=p=>p.name+(p.post?" "+p.post:"")+(p.region?", "+p.region:"");
+function showTown(){
+  const t=$("town"),h=$("hits");
+  t.disabled=!cc;t.hidden=!!pick;$("picked").hidden=!pick;
+  if(pick){$("pname").textContent=where(pick);$("psun").textContent=pick.sun?tr("sun")[0]+" "+pick.sun[0]+", "+tr("sun")[1]+" "+pick.sun[1]+". ":"";}
+  h.replaceChildren();
+  const p=x=>{const e=document.createElement("small");e.textContent=x;h.append(e);},b=(x,f)=>{const e=document.createElement("button");e.type="button";e.textContent=x;e.onclick=f;h.append(e);};
+  if(pick)return;
+  if(hitState==="noHit")p(tr("noHit")+' "'+t.value.trim()+'". '+(/\d/.test(t.value)?tr("noCode"):""));
+  else if(hitState)p(tr(hitState));
+  if(hitState==="searchErr")b(tr("again"),searchTown);
+  (hits||[]).forEach(x=>b(where(x),()=>pickTown(x)));
+}
+function townTyped(){
+  clearTimeout(townTimer);townSeq++;townTouched=true;hits=null;hitState="";errs.place="";showErrors();showTown();
+  if($("town").value.trim().length>1)townTimer=setTimeout(searchTown,400);
+}
+async function searchTown(){
+  const typed=$("town").value.trim(),me=++townSeq,nl=cc==="NL"&&/^(\d{4})\s*[a-z]{2}$/i.exec(typed),q=nl?nl[1]:typed;
+  clearTimeout(townTimer);hits=null;hitState="searching";showTown();
+  let r=null;
+  try{r=JSON.parse(await outside("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(q)+"&countryCode="+cc+"&count=8&language="+L+"&format=json"));}catch(e){}
+  if(me!==townSeq)return;                                                     // the text or the country changed meanwhile
+  if(!r||r.error){hitState="searchErr";showTown();return;}
+  // Towns only (not airports, dams): the province in Belgium, elsewhere the region, or what tells two of one name apart.
+  const s=(x,n)=>{x=String(x||"").replace(/[|\u0000-\u001f\u007f-\u009f]/g," ").trim();while(new TextEncoder().encode(x).length>n)x=[...x].slice(0,-1).join("");return x;};
+  let a=(r.results||[]).filter(x=>x&&/^PPL/.test(x.feature_code)&&isFinite(x.latitude)&&isFinite(x.longitude)&&x.name).map(x=>{
+    const ps=x.postcodes||[];
+    return {name:s([...x.name].slice(0,40).join(""),80),a1:s(x.admin1,48),a2:s(x.admin2,48),post:s(ps.includes(q)?q:ps[0],12),
+      lat:(Math.round(x.latitude*100)/100).toFixed(2),lon:(Math.round(x.longitude*100)/100).toFixed(2),tz:x.timezone};});
+  a.forEach(x=>{x.region=cc==="BE"||a.some(y=>y.name===x.name&&y.a1===x.a1&&y.a2!==x.a2)?x.a2||x.a1:x.a1||x.a2;});
+  const same=(x,y)=>x.name===y.name&&x.region===y.region;                     // the service lists some hamlets twice
+  a=a.filter((x,i)=>!a.some((y,k)=>k!==i&&same(x,y)&&(x.post?!!y.post&&k<i&&x.post===y.post:!!y.post||k<i)));
+  hits=a.slice(0,5);hitState=hits.length?"":"noHit";showTown();
+}
+// Today's sunrise and sunset there, in that place's own time (the usual sunrise equation, within a few minutes).
+function sunTimes(lat,lon,tz){
+  const R=Math.PI/180,sin=x=>Math.sin(x*R),cos=x=>Math.cos(x*R),j=Math.round(Date.now()/864e5-10957.5)-lon/360,m=(357.5291+.98560028*j)%360,
+    l=(m+1.9148*sin(m)+.02*sin(2*m)+282.9372)%360,noon=j+.0053*sin(m)-.0069*sin(2*l),sd=sin(l)*.39779,h=(sin(-.833)-sin(lat)*sd)/(cos(lat)*Math.sqrt(1-sd*sd));
+  if(Math.abs(h)>=1)return null;                                              // no sunrise there today
+  const w=Math.acos(h)/R/360,o={hour:"2-digit",minute:"2-digit",hour12:false};
+  const f=x=>{const d=new Date((x+10957.5)*864e5);try{return d.toLocaleTimeString("nl",{...o,timeZone:tz});}catch(e){return d.toLocaleTimeString("nl",o);}};
+  return [f(noon-w),f(noon+w)];
+}
+async function pickTown(x){
+  pick=x;townSeq++;townTouched=true;hits=null;hitState="";x.sun=sunTimes(+x.lat,+x.lon,x.tz);errs.place="";showErrors();showTown();
+  // The same request as the device's own: a tenth of a degree, half up. Without an answer the town still counts.
+  const deg=v=>(Math.floor((Math.round(v*100)+5)/10)/10).toFixed(1);
+  try{const t=await outside("https://api.open-meteo.com/v1/forecast?latitude="+deg(x.lat)+"&longitude="+deg(x.lon)+"&hourly=weather_code,temperature_2m,wind_gusts_10m&forecast_hours=54&timeformat=unixtime&format=csv");if(t.length<3072)x.fc=t;}catch(e){}
+}
+$("cc").addEventListener("change",()=>{cc=$("cc").value;pick=null;$("town").value="";townTyped();});
+$("town").addEventListener("input",townTyped);
+$("town").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if($("town").value.trim().length>1)searchTown();}});
+$("unpick").addEventListener("click",()=>{pick=null;$("town").value="";townTyped();});
 
 buildDays();buildHols();
 document.querySelectorAll("#langsw button").forEach(b=>b.addEventListener("click",()=>setLang(b.dataset.l)));

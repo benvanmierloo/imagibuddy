@@ -150,18 +150,50 @@ bool birthday(uint8_t& month, uint8_t& day) {   // no stored birthday = none (se
 
 uint8_t language() { return s_present ? s_blob.v.lang : (uint8_t)UI_DEFAULT_LANG; }
 const char* posixTz() { return s_present ? s_blob.v.tzPosix : ""; }
-float lat() { return s_blob.v.lat100 / 100.0f; }
-float lon() { return s_blob.v.lon100 / 100.0f; }
+// --- the home town ---
+static const char* TOWN_KEY = "place";
+struct TownBlob { uint8_t magic, version; place::Place p; };
+static const uint8_t TOWN_MAGIC = 0x50, TOWN_VERSION = 1;   // 'P'
+static place::Place s_town = {};
+static bool s_townLoaded = false;
+
+const place::Place& town() {
+  if (s_townLoaded) return s_town;
+  s_townLoaded = true;
+  Preferences p;
+  if (!p.begin(NS, true)) return s_town;
+  TownBlob b = {};
+  if (p.isKey(TOWN_KEY) && p.getBytes(TOWN_KEY, &b, sizeof(b)) == sizeof(b) && b.magic == TOWN_MAGIC &&
+      b.version == TOWN_VERSION && place::valid(b.p)) s_town = b.p;
+  p.end();
+  Serial.printf("[setup] home town: %s\n", s_town.country[0] ? "set" : "none");   // (never its name: logs get shared)
+  return s_town;
+}
+
+bool saveTown(const place::Place& t) {
+  s_townLoaded = true;
+  s_town = t;
+  Preferences p;
+  if (!p.begin(NS, false)) return false;
+  const TownBlob b = {TOWN_MAGIC, TOWN_VERSION, t};
+  const bool ok = !t.country[0] ? !p.isKey(TOWN_KEY) || p.remove(TOWN_KEY) : p.putBytes(TOWN_KEY, &b, sizeof(b)) == sizeof(b);
+  p.end();
+  Serial.printf("[setup] home town: %s%s\n", t.country[0] ? "stored" : "removed", ok ? "" : " (NVS write FAILED)");
+  return ok;
+}
+
+float lat() { return (town().country[0] ? town().lat100 : s_blob.v.lat100) / 100.0f; }
+float lon() { return (town().country[0] ? town().lon100 : s_blob.v.lon100) / 100.0f; }
 
 bool home(int16_t& lat10, int16_t& lon10) {
-#ifdef WEATHER_TEST_PLACE   // developer only: -DWEATHER_TEST_PLACE=511,37 = this position (tenths of a degree) is home
+#ifdef WEATHER_TEST_PLACE   // developer only: -DWEATHER_TEST_PLACE=511,37 = this position (tenths of a degree) is home without a town
   static const int16_t P[2] = {WEATHER_TEST_PLACE};
-  lat10 = P[0]; lon10 = P[1];
-  return true;
-#else
-  (void)lat10; (void)lon10;
-  return false;                      // no home town can be set yet
+  if (!town().country[0]) { lat10 = P[0]; lon10 = P[1]; return true; }
 #endif
+  if (!town().country[0]) return false;
+  lat10 = (int16_t)place::tenths(town().lat100);
+  lon10 = (int16_t)place::tenths(town().lon100);
+  return true;
 }
 
 care::Schedule schedule() { return setup_rules::schedule(s_blob.v); }   // emptyValues() -> the defaults

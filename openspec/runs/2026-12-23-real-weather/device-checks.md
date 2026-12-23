@@ -21,3 +21,20 @@ Five boots in a row, weather then version (`01-five-boots.log`): every request a
 | A web page | `03` | "refused" at the first strange byte, 1.2 s |
 
 In both logs the first boot missed its time sync (4 s), so it made no request: as specified.
+
+## 3.2 and 3.4 The home town (2026-12-23): PASS, without a phone
+
+Six Saves through the page's own address (`04-town-saves.log`):
+
+| Save | Result |
+|---|---|
+| latitude 95, missing parts, 200 letters | refused on the `place` field, nothing written |
+| Gent with a forecast | stored, 54 hours kept; the page shows Gent when it is opened again |
+| no `place` field | Gent and its forecast stay |
+| Gent again with a web page as forecast | the kept forecast stays |
+| another town, 40 characters, no forecast | stored, Gent's forecast dropped |
+| a town the font can't write | stored; the closing screen shows only the time and the sun times |
+| an empty field | town and forecast removed |
+
+At least 168 KB stays free during a Save. The closing screens (`05-closing-screen.log`) were looked at in NL and EN: a name of
+40 characters takes two lines.

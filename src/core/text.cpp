@@ -39,7 +39,7 @@ const Entry kText[] = {
   /* SetupFailed  */ {"Could not connect to", "Geen verbinding met"},
   /* SetupFailHint*/ {"Is the password right? Only 2.4 GHz Wi-Fi works.", "Klopt het wachtwoord? Alleen 2,4 GHz-wifi werkt."},
   /* SetupFix     */ {"Fix Wi-Fi", "Wifi aanpassen"},
-  /* SetupOffline */ {"Continue without Wi-Fi", "Verder zonder wifi"},
+  /* SetupOffline */ {"Go on without Wi-Fi", "Verder zonder wifi"},
   /* SetupLater   */ {"Later", "Later"},
   /* SetupLaterAsk*/ {"Set up later? The pet starts without a clock. You can finish in the grown-ups' settings.",
                       "Later instellen? Het huisdier start zonder klok. Je kan het later afmaken bij de instellingen."},
@@ -61,6 +61,7 @@ const Entry kText[] = {
   /* SetupStep2   */ {"Step 2 of 2", "Stap 2 van 2"},
   /* SetupRest    */ {"Fill in the rest on your phone", "Vul de rest in op je gsm"},
   /* SetupDone    */ {"All done!", "Klaar!"},
+  /* SetupSun     */ {"Sun up %02d:%02d, down %02d:%02d", "Zon op %02d:%02d, onder %02d:%02d"},   // (sunrise, sunset)
   /* SetupRestarting*/ {"Restarting...", "Even herstarten..."},
   /* SetupLaterAskClock*/ {"Set up later? The pet starts with the usual school and bed times. You can finish in the grown-ups' settings.",
                       "Later instellen? Het huisdier start met de gewone school- en bedtijden. Je kan het later afmaken bij de instellingen."},

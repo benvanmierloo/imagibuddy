@@ -23,3 +23,4 @@ bool sunPos(int nowMin, int sunriseMin, int sunsetMin, int& cx, int& cy);
 // minutes east of UTC (includes DST). Recompute once per day.
 void solarTimes(int year, int month, int day, float lat, float lon,
                 int tzOffsetMin, int& sunriseMin, int& sunsetMin);
+int tzOffsetMinutes();           // for solarTimes: now, in the zone that is set (TZ)

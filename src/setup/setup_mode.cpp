@@ -15,6 +15,8 @@
 #include <time.h>
 #include "care_config.h"
 #include "../core/setup_rules.h"
+#include "../core/place.h"
+#include "../core/sky.h"
 #include "../core/text.h"
 #include "../core/care.h"
 #include "../io/settings.h"
@@ -675,11 +677,25 @@ void onSaved() {
 void finishSave() {
   stopNetwork();
   setZone();
+  setLanguage(settings::language() == UI_LANG_EN ? Lang::EN : Lang::NL);   // the page may just have changed it
   struct tm lt;
   char when[24] = "";
   if (clockKnown(lt)) snprintf(when, sizeof(when), "%s %02d:%02d", tr(TextId::SetupTimeIs), lt.tm_hour, lt.tm_min);
-  Serial.printf("[setup] done, time %s\n", *when ? when : "unknown");
-  buildMessage(tr(TextId::SetupDone), *when ? when : nullptr, tr(TextId::SetupRestarting));
+  // With a home town: its name (when the font has every letter) and today's sun times (real-weather D7).
+  const place::Place& town = settings::town();
+  const char* accent = *when ? when : nullptr;
+  char rest[96], sun[40] = "";
+  if (town.country[0] && *when) {
+    int rise, set;
+    solarTimes(lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday, settings::lat(), settings::lon(), tzOffsetMinutes(), rise, set);
+    snprintf(sun, sizeof(sun), tr(TextId::SetupSun), rise / 60, rise % 60, set / 60, set % 60);
+  }
+  const bool named = town.country[0] && place::drawable(town.name);
+  if (named) accent = town.name;
+  snprintf(rest, sizeof(rest), "%s%s%s%s%s", named ? when : "", named && *when ? "\n" : "", sun, *sun ? "\n" : "", tr(TextId::SetupRestarting));
+  Serial.printf("[setup] done, time %s%s%s\n", *when ? when : "unknown", *sun ? ", " : "", sun);
+  logHeap("done");
+  buildMessage(tr(TextId::SetupDone), accent, rest);
   pump(3000);
   restartInto(Intent::None);
 }

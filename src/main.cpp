@@ -447,18 +447,6 @@ static void syncTime() {
   }
 }
 
-// UTC offset in minutes (DST included), derived by diffing local vs GMT for
-// the current instant — this core's struct tm has no tm_gmtoff.
-static int tzOffsetMinutes() {
-  time_t now = time(nullptr);
-  struct tm lt, gt;
-  localtime_r(&now, &lt);
-  gmtime_r(&now, &gt);
-  int dayDiff = (lt.tm_year != gt.tm_year) ? (lt.tm_year > gt.tm_year ? 1 : -1)
-                                           : (lt.tm_yday - gt.tm_yday);
-  return dayDiff * 1440 + (lt.tm_hour * 60 + lt.tm_min) - (gt.tm_hour * 60 + gt.tm_min);
-}
-
 static const char* PHASE_NAME[8] = {
   "NIGHT", "DAWN", "SUNRISE", "MORNING", "DAY", "AFTERNOON", "SUNSET", "DUSK"};
 

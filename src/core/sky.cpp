@@ -1,5 +1,6 @@
 #include "sky.h"
 #include <math.h>
+#include <time.h>
 
 // Eight colour bands, warm-cool-warm, keyed off sunrise (R) and sunset (S).
 SkyPhase skyPhaseFor(int t, int R, int S) {
@@ -69,4 +70,15 @@ void solarTimes(int year, int month, int day, float lat, float lon,
     localH = fmodf(localH, 24.0f); if (localH < 0) localH += 24.0f;
     out = (int)lroundf(localH * 60.0f);
   }
+}
+
+// DST included, from local time against GMT: this core's struct tm has no tm_gmtoff.
+int tzOffsetMinutes() {
+  time_t now = time(nullptr);
+  struct tm lt, gt;
+  localtime_r(&now, &lt);
+  gmtime_r(&now, &gt);
+  int dayDiff = (lt.tm_year != gt.tm_year) ? (lt.tm_year > gt.tm_year ? 1 : -1)
+                                           : (lt.tm_yday - gt.tm_yday);
+  return dayDiff * 1440 + (lt.tm_hour * 60 + lt.tm_min) - (gt.tm_hour * 60 + gt.tm_min);
 }

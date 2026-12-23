@@ -23,12 +23,16 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 3. The home town in setup
 
-- [ ] 3.1 Add `src/core/place.{h,cpp}` and `test/test_place`: ranges, lengths, broken UTF-8, the rounding, the font check. Verify: `bun native` passes.
-- [ ] 3.2 Store the place (`src/io/settings.*`, D5) and let `lat()/lon()` use it; `/save` takes `place` and `fc` (D7); a changed or cleared town drops the old forecast. Verify: native tests of the form rules (absent, empty, bad, new, same), and a board log of each with `curl`.
-- [ ] 3.3 Add the section to `src/setup/portal.html` (D6) in NL and EN, with the privacy line and the credit. Change the page's opening line, which says that everything stays on the device: only the name, date of birth and Wi-Fi password do. Verify: in a desktop browser against a stub `cfg.json` with the real service: Gent, 9000, Halle, Gnet, "1012 AB" in Nederland, 10115 in Duitsland, Leeds, Nairobi, a blocked service, and typed text without a pick; no country is selected at first, and another country clears the town; no request is made while the field is untouched.
-- [ ] 3.4 Show the town and sun times on the "Klaar!" screen. Verify: pictures in NL and EN with a 40-character town, and one with a name the font can't draw.
+- [x] 3.1 Add `src/core/place.{h,cpp}` and `test/test_place`: ranges, lengths, broken UTF-8, the rounding, the font check. Verify: `bun native` passes.
+- [x] 3.2 Store the place (`src/io/settings.*`, D5) and let `lat()/lon()` use it; `/save` takes `place` and `fc` (D7); a changed or cleared town drops the old forecast. Verify: native tests of the form rules (absent, empty, bad, new, same), and a board log of each with `curl`.
+  - Done 2026-12-23 on the board with `curl`: new, absent, same, bad and cleared (`04-town-saves.log`).
+- [x] 3.3 Add the section to `src/setup/portal.html` (D6) in NL and EN, with the privacy line and the credit. Change the page's opening line, which says that everything stays on the device: only the name, date of birth and Wi-Fi password do. Verify: in a desktop browser against a stub `cfg.json` with the real service: Gent, 9000, Halle, Gnet, "1012 AB" in Nederland, 10115 in Duitsland, Leeds, Nairobi, a blocked service, and typed text without a pick; no country is selected at first, and another country clears the town; no request is made while the field is untouched.
+  - Done 2026-12-23 in a headless Chrome against the real service. The two outside requests come from an empty sandboxed frame: the service sees no referrer and `Origin: null`, so not even the page's address on the home network, as the spec asks.
+- [x] 3.4 Show the town and sun times on the "Klaar!" screen. Verify: pictures in NL and EN with a 40-character town, and one with a name the font can't draw.
+  - Done 2026-12-23 from pictures the board sent (`05-closing-screen.log`). The closing screen now also follows a language that was just changed on the page.
 - [ ] 3.5 Board with a phone: set Gent and see the real weather that same boot; change only the town; clear it; save through the full form on the pet's own network. Verify: each ends as the specs say; logged, with the free heap at Save.
-- [ ] 3.6 Update the setup part of `docs/architecture.md`. Verify: it names the `place` record and what the phone hands over.
+  - 2026-12-23, without a phone: a new town, only another town, clearing it, the free heap at Save (≥ 168 KB) and a Save without the field (what the own network's form sends) are checked on the board through the same requests (`04`). Still open: the same with a real phone, and seeing Gent's weather that same boot by eye.
+- [x] 3.6 Update the setup part of `docs/architecture.md`. Verify: it names the `place` record and what the phone hands over.
 
 ## 4. The sky and the weather
 

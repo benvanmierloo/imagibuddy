@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include "../core/care.h"
 #include "../core/setup_rules.h"
+#include "../core/place.h"
 
 // Grown-up settings (first-time-setup D8/D11): NVS namespace "setup", key "cfg",
 // one versioned blob, kept apart from every pet save. begin() reads it once into
@@ -33,9 +34,12 @@ const char* childName();                          // "" when unset (UTF-8)
 bool birthday(uint8_t& month, uint8_t& day);      // stored date, else CARE_BIRTHDAY_* (0 = none); false + 0/0 = none
 uint8_t language();                               // UI_LANG_NL / UI_LANG_EN; UI_DEFAULT_LANG with no settings
 const char* posixTz();                            // "" when unset (caller keeps its compiled fallback)
-float lat();
+float lat();                                      // the home town's, else the time zone's city
 float lon();
 bool home(int16_t& lat10, int16_t& lon10);        // the home town's position in tenths of a degree; false = none set
+// The home town (real-weather D5): its own record ("setup"/"place"), read once on the first call.
+const place::Place& town();                       // country "" = none
+bool saveTown(const place::Place& p);             // country "" removes it
 care::Schedule schedule();                        // settings over care::defaultSchedule()
 
 }  // namespace settings
