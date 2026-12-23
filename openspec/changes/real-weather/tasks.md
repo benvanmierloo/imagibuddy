@@ -60,10 +60,10 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 7. The whole thing on the board
 
-- [ ] 7.1 A real nightly check with `TIME_CHECK_MIN` moved close: screen dark, time, weather and version in one go, back to sleep. Verify: the serial log, with Wi-Fi off within 60 s.
-- [ ] 7.2 The weather service unreachable at night: the kept forecast stays, the version is still read. Then a forecast that has run out: the random weather is back. Verify: logged.
-- [ ] 7.3 Free heap in the running pet against the build before this change. Verify: logged, under 2 KB difference.
-- [ ] 7.4 Update a board that was set up with the current release: settings and pets kept, the random weather until a town is added. Verify: logged.
+- [x] 7.1 A real nightly check with `TIME_CHECK_MIN` moved close: screen dark, time, weather and version in one go, back to sleep. Verify: the serial log, with Wi-Fi off within 60 s.
+- [x] 7.2 The weather service unreachable at night: the kept forecast stays, the version is still read. Then a forecast that has run out: the random weather is back. Verify: logged.
+- [x] 7.3 Free heap in the running pet against the build before this change. Verify: logged, under 2 KB difference.
+- [x] 7.4 Update a board that was set up with the current release: settings and pets kept, the random weather until a town is added. Verify: logged.
 
 ## Workflow follow-up
 

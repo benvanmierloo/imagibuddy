@@ -63,3 +63,27 @@ The lowest free heap in these runs: 73.8 KB before, 73.4 KB now.
 A cold evening (`WEATHER_FAKE_TEMP=2`, snow the next day, bedtime 100 minutes away) and a panda that owns the beanie
 (`09-weather-thoughts.log`), with a picture of both thoughts: the snow cloud comes first and once, then the beanie and the
 day's idea take turns, and after a morning appetite the food wish comes ahead of them.
+
+## 7.1 A real night (2026-12-23): PASS
+
+`TIME_CHECK_MIN` a few minutes ahead and bedtime in the afternoon (`10-nightly-check.log`). The dark board woke by its timer,
+restarted, synced the time, read the weather (590 ms, 54 hours) and the version (765 ms), and had Wi-Fi off 7.4 s after the
+restart. The backlight stayed at 0 throughout, and the board went back to sleep until the morning. Lowest free heap 73.0 KB.
+
+## 7.2 The service unreachable, and a forecast that runs out (2026-12-23): PASS
+
+- The weather at an address that never answers (`11-nightly-check-weather-unreachable.log`): given up after 5.0 s, the kept
+  54 hours stay, the version is still read, Wi-Fi off 8.1 s after the restart.
+- The forecast moved on hour by hour to its end (`12-forecast-runs-out.log`): from hour 54 on the made-up weather is back,
+  with a snow day and a windy day among the next six.
+
+## 7.3 Free heap in the running pet (2026-12-23): PASS
+
+Between 73.8 and 74.0 KB before this change and between 73.4 and 73.6 KB now: at most 0.7 KB less.
+
+## 7.4 An update from the current release (2026-12-23): PASS
+
+The board's saves from before this work, first with the published 1.1.1 update file (`13-the-1.1.1-release.log`), then with
+this firmware (`14-updated-from-1.1.1.log`; the school region and holidays of the next change are already in it). The
+settings, the panda with its needs, name, age, wardrobe and today's plan, and the grove are all the same. There is no home
+town, so the day has made-up weather (wind). The board's settings came from a developer build, not from the 1.1.1 setup page.
