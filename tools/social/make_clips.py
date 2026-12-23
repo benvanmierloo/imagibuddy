@@ -3,7 +3,7 @@
     .venv/bin/python tools/social/make_clips.py [clip ...]     -> tools/social/build/<clip>.<nl|en>.mp4 (+ a .png cover)
 
 Needs ffmpeg and a built simulator (bun run sim). Everything on the little screen is the firmware's own drawing; the
-text around it comes from CLIPS below. No sound: the device is silent, and music has to be licensed anyway.
+text around it comes from CLIPS below. The music is our own (music.py); the device itself is silent.
 Keep names out of the clips: the pet's name is the only one that shows.
 """
 import math
@@ -15,6 +15,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+
+import music
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SIM = os.path.join(ROOT, "tools/sim/build/pet_sim")
@@ -170,8 +172,12 @@ def egg_frames(still, n):
 def render(name, lang, pool, tmp):
     code = ("nl", "en")[lang]
     out = os.path.join(OUT, f"{name}.{code}.mp4")
+    tune = os.path.join(tmp, f"{name}.wav")
+    index = list(CLIPS).index(name)
+    music.write(tune, sum(round(s["secs"] * FPS) for s in CLIPS[name]) / FPS, CLIPS[name][-1]["secs"], index, 2 * index)
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
-                           "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p",
+                           "-r", str(FPS), "-i", "-", "-i", tune, "-map", "0:v", "-map", "1:a",
+                           "-af", "loudnorm=I=-16:TP=-1.5", "-ar", "44100", "-c:a", "aac", "-b:a", "192k", "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p",
                            "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709",
                            "-color_trc", "bt709", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     total = 0
