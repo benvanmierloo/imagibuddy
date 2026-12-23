@@ -15,6 +15,7 @@
 #include "io/wardrobe_save.h"
 #include "io/today_save.h"
 #include "io/update_check.h"   // the nightly look for a newer version, and the picker gear's dot (update-notice)
+#include "io/weather.h"
 #include "core/today.h"
 #include "core/grove.h"
 #include "core/herd.h"
@@ -343,6 +344,27 @@ static void takePowerRec() {
                 : s_darkBoot == DarkBoot::ClockRetry ? ", clock retry" : "");
 }
 
+// The requests of the nightly check (update-notice D1, real-weather D3), one after another while Wi-Fi is on: the
+// weather first, because a child sees it. Never on a lit boot, which shows a black screen meanwhile. They share
+// ONLINE_MS, so that join (10 s) + NTP (8 s) + these stay under the 60 s of the power-saving spec, whatever the servers
+// do: each gets an equal part of what is left.
+static constexpr uint32_t ONLINE_MS = 35000;
+static void nightlyRequests() {
+  bool weatherNow = s_darkBoot == DarkBoot::TimeCheck, version = weatherNow;
+#ifdef WEATHER_FETCH_ANY_BOOT   // developer only: at every boot that synced, to measure them without waiting for the night
+  weatherNow = true;
+#endif
+#ifdef UPDATE_CHECK_ANY_BOOT
+  version = true;
+#endif
+  int16_t lat10, lon10;
+  weatherNow = weatherNow && settings::home(lat10, lon10);
+  const uint32_t t0 = millis();
+  const auto share = [t0](int toCome) { const uint32_t used = millis() - t0; return used < ONLINE_MS ? (ONLINE_MS - used) / toCome : 0; };
+  if (weatherNow) weather::fetch(share(1 + version));
+  if (version) update_check::fetch(share(1));
+}
+
 // One-shot clock set from the stored settings (first-time-setup 4.3): join the
 // stored network (8 s cap lit, 10 s on a quiet boot), NTP-sync with the stored POSIX TZ, then drop WiFi —
 // the ESP32 RTC keeps time after. Non-fatal; no network or a failure -> the
@@ -390,12 +412,7 @@ static void syncTime() {
       configTzTime(tz, "pool.ntp.org", "time.nist.gov");
       const uint32_t t1 = millis();
       while (!(synced = sntp_get_sync_status() == SNTP_SYNC_STATUS_COMPLETED) && millis() - t1 < ntpMs) delay(20);
-      // The version request (update-notice D1): at the nightly check only, so no lit boot waits for it.
-#ifdef UPDATE_CHECK_ANY_BOOT   // developer only: at every boot that synced, to measure it without waiting for the night
-      if (synced) update_check::fetch();
-#else
-      if (synced && s_darkBoot == DarkBoot::TimeCheck) update_check::fetch();
-#endif
+      if (synced) nightlyRequests();
     } else {
       Serial.println("[daynight] WiFi connect FAILED");
     }

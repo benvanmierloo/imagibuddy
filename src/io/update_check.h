@@ -16,9 +16,9 @@
 
 namespace update_check {
 
-// One request, under 20 s whatever the server does; a valid answer is remembered (NVS "update"/"latest", written
-// only when it changed). Wi-Fi must be connected and LVGL not built yet: TLS needs the heap. Leaves none in use.
-void fetch();
+// One request (io/https_get: its conditions hold here too) within budgetMs; a valid answer is remembered (NVS
+// "update"/"latest", written only when it changed).
+void fetch(uint32_t budgetMs);
 
 // The remembered published version, when it is newer than FW_VERSION. NVS is read once, on the first call.
 bool available(version::Version& v);

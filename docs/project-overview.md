@@ -33,7 +33,7 @@ computed on-device.
 | Display | LVGL 9.6 over TFT_eSPI (ILI9341) | TFT_eSPI forced onto **HSPI** (`-DUSE_HSPI_PORT=1`); LVGL flush is the only panel writer |
 | Touch | XPT2046_Touchscreen | on its **own VSPI bus** |
 | Art | const LVGL images in flash | parts and props cut by `tools/cut_parts.py`, compiled into the app partition (`max_app_4MB.csv`); no filesystem |
-| Time | WiFi + NTP (one-shot at boot) | RTC keeps time after; solar math local. The nightly time check also asks for the newest version number (`io/update_check`) |
+| Time | WiFi + NTP (one-shot at boot) | RTC keeps time after; solar math local. The nightly time check also asks for the home town's weather (`io/weather`) and the newest version number (`io/update_check`) |
 | Persistence | NVS (`Preferences`) | per-species care blocks + active id, versioned |
 | Test framework | Unity (`env:native`) | compiles `pet.cpp`, the pure `core/` files and `rig/expression.cpp` only |
 | Art pipeline | Python + Pillow (`.venv`, run via bun) | `tools/clean_art.py`, then `tools/cut_parts.py` (`img/<sp>/` + `tools/parts/<sp>.toml` → `src/art/`) |

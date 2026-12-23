@@ -35,6 +35,7 @@ uint8_t language();                               // UI_LANG_NL / UI_LANG_EN; UI
 const char* posixTz();                            // "" when unset (caller keeps its compiled fallback)
 float lat();
 float lon();
+bool home(int16_t& lat10, int16_t& lon10);        // the home town's position in tenths of a degree; false = none set
 care::Schedule schedule();                        // settings over care::defaultSchedule()
 
 }  // namespace settings

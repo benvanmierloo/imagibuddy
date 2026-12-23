@@ -59,3 +59,9 @@ Built with `-DSETUP_SLEEP_MS=20000 -DSETUP_PAGE_OPEN_MS=20000 -DSETTINGS_IDLE_MS
 | The page open and pinging for 33 s (8 min) | `06` | awake |
 | Then silent for 27 s (7 min in another app), and a request without the code | `06` | awake; asleep 40 s after the last ping (5 min "open" + 5 min idle), so the stranger's request didn't count |
 | Settings mode: 24 s of pings, then silent | `07` | back to the pet 40 s after the last ping |
+
+## 4.2, 5.1, 5.2 (2026-12-23): PASS
+
+- `08`: the page served by the board, opened in a headless Chrome on the home network: step two without Wi-Fi fields, the update address is a link, nothing is asked from any other address, no script errors.
+- `09`: the gift build with an erased NVS: `settings: none`, first-time setup, Later, then the egg without a clock.
+- `10`: the order in which the 17 pictures of the English screens were taken (the pictures show the home network's name, so they are not kept here). The Dutch ones were checked the same way.

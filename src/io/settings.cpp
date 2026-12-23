@@ -153,6 +153,17 @@ const char* posixTz() { return s_present ? s_blob.v.tzPosix : ""; }
 float lat() { return s_blob.v.lat100 / 100.0f; }
 float lon() { return s_blob.v.lon100 / 100.0f; }
 
+bool home(int16_t& lat10, int16_t& lon10) {
+#ifdef WEATHER_TEST_PLACE   // developer only: -DWEATHER_TEST_PLACE=511,37 = this position (tenths of a degree) is home
+  static const int16_t P[2] = {WEATHER_TEST_PLACE};
+  lat10 = P[0]; lon10 = P[1];
+  return true;
+#else
+  (void)lat10; (void)lon10;
+  return false;                      // no home town can be set yet
+#endif
+}
+
 care::Schedule schedule() { return setup_rules::schedule(s_blob.v); }   // emptyValues() -> the defaults
 
 }  // namespace settings

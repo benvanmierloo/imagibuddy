@@ -12,11 +12,14 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 2. The requests
 
-- [ ] 2.1 Move the request out of `src/io/update_check.cpp` into `src/io/https_get.{h,cpp}` with a time budget and numbered DNS lookups (D2). Verify: board, `UPDATE_CHECK_ANY_BOOT` gives the same version answer as before, and the four failure cases of update-notice 5.3 still end in time.
-- [ ] 2.2 Add `src/core/forecast.{h,cpp}` (D4) and `test/test_forecast`: the parser with a real answer cut into odd pieces, HTML, an empty answer, a gap in the hours, fewer than 24 hours, too long; every WMO code group; the edges of the covered time. Verify: `bun native` passes.
-- [ ] 2.3 Add `src/io/weather.{h,cpp}`: the forecast request with rounded position, and the saved record (D1, D5). Call it from `syncTime()` before the version request (D3), with the shared time budget. Add the flags of D12. Verify: by reading, no lit boot reaches it without `WEATHER_FETCH_ANY_BOOT`.
-- [ ] 2.4 Board: measure free heap, largest block, lowest free heap, stack left and time for weather and version in a row, five boots with a compiled-in position. Verify: logged, no skipped request, at least 20 KB free at the lowest; otherwise stop and revisit D2.
-- [ ] 2.5 Describe the request, the records and the order in `docs/architecture.md` (§3 "Power", §5) and the flags in `docs/development-guide.md`. Verify: no doc still says the version request is the only nightly one.
+- [x] 2.1 Move the request out of `src/io/update_check.cpp` into `src/io/https_get.{h,cpp}` with a time budget and numbered DNS lookups (D2). Verify: board, `UPDATE_CHECK_ANY_BOOT` gives the same version answer as before, and the four failure cases of update-notice 5.3 still end in time.
+  - Done 2026-12-23: the same answer (`01`), and unreachable, 404, a web page and a server that never answers all end in time (`02`, `03`).
+- [x] 2.2 Add `src/core/forecast.{h,cpp}` (D4) and `test/test_forecast`: the parser with a real answer cut into odd pieces, HTML, an empty answer, a gap in the hours, fewer than 24 hours, too long; every WMO code group; the edges of the covered time. Verify: `bun native` passes.
+  - Decision: puddle and pile share one place in the grove, so the pile wins while both would lie there.
+- [x] 2.3 Add `src/io/weather.{h,cpp}`: the forecast request with rounded position, and the saved record (D1, D5). Call it from `syncTime()` before the version request (D3), with the shared time budget. Add the flags of D12. Verify: by reading, no lit boot reaches it without `WEATHER_FETCH_ANY_BOOT`.
+- [x] 2.4 Board: measure free heap, largest block, lowest free heap, stack left and time for weather and version in a row, five boots with a compiled-in position. Verify: logged, no skipped request, at least 20 KB free at the lowest; otherwise stop and revisit D2.
+  - Done 2026-12-23: at least 62 KB free at the lowest, 2.3 KB of stack left, 0.4 to 4.4 s a request (`01`).
+- [x] 2.5 Describe the request, the records and the order in `docs/architecture.md` (§3 "Power", §5) and the flags in `docs/development-guide.md`. Verify: no doc still says the version request is the only nightly one.
 
 ## 3. The home town in setup
 

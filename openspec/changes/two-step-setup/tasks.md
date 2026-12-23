@@ -25,12 +25,15 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 - [x] 4.1 Split `src/setup/portal.html` into the two steps and the full form (D5), in NL and EN, with the no-referrer line. Verify: in a desktop browser against stub `cfg.json` files: step one, step two first-time and settings, the full form, both languages; the typed fields survive the language switch.
   - Done 2026-12-23 in a headless Chrome at 390 px, 24 checks: step one, step two first-time and settings, the full form in both modes, both languages.
-- [ ] 4.2 Make the update address a link on the home network. Verify: with `UPDATE_FAKE_LATEST`, a link in step two and plain text on the pet's own network.
+- [x] 4.2 Make the update address a link on the home network. Verify: with `UPDATE_FAKE_LATEST`, a link in step two and plain text on the pet's own network.
+  - Done 2026-12-23: the board's own page in a headless Chrome (`08`); plain text on the own network against the stub.
 
 ## 5. The screens
 
-- [ ] 5.1 Add the step-two, help, "Vul de rest in" and "Klaar!" screens and their texts in `src/core/text.*` (D6). Verify: simulator or board pictures of each in NL and EN, with a 32-character network name that fits or is cut cleanly.
-- [ ] 5.2 "Later" in both steps, and "Terug naar mijn huisdier" in settings mode. Verify: Later in step two gives a pet with a clock; Later in step one one without.
+- [x] 5.1 Add the step-two, help, "Vul de rest in" and "Klaar!" screens and their texts in `src/core/text.*` (D6). Verify: simulator or board pictures of each in NL and EN, with a 32-character network name that fits or is cut cleanly.
+  - Done 2026-12-23 from pictures the board sent over serial, all in NL and EN. A 32-character name fits everywhere, except beside the code, where it ends in dots. "Continue without Wi-Fi" broke inside "Wi-Fi" on its button and is now "Go on without Wi-Fi".
+- [x] 5.2 "Later" in both steps, and "Terug naar mijn huisdier" in settings mode. Verify: Later in step two gives a pet with a clock; Later in step one one without.
+  - Done 2026-12-23: step one on an empty board, gift build (`09`), step two (`05`), back to the pet (`04`).
 
 ## 6. The whole flow on the board
 
