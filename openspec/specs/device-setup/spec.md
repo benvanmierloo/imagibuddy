@@ -62,7 +62,7 @@ The setup page SHALL be served entirely by the device. It SHALL need no internet
 - **THEN** the whole page loads and works
 
 ### Requirement: Setup page fields
-The setup page SHALL ask in two steps. Step one SHALL ask only for the home Wi-Fi network and password, and SHALL offer to go on without Wi-Fi. Step two SHALL ask for the child's name and birthdate, the timezone and the language, and SHALL show the joined network with a way to choose another. An optional section SHALL hold the school schedule, bedtime, wake time and school-holiday dates, pre-filled with the current values or the compiled defaults. The full form on the device's own network SHALL have all the fields of step two.
+The setup page SHALL ask in two steps. Step one SHALL ask only for the home Wi-Fi network and password, and SHALL offer to go on without Wi-Fi. Step two SHALL ask for the child's name and birthdate, the timezone and the language, and SHALL show the joined network with a way to choose another. An optional section SHALL hold the school schedule, bedtime and wake time, pre-filled with the current values or the compiled defaults. The school holidays SHALL have their own section below it, also optional, with the current dates filled in. The full form on the device's own network SHALL have all the fields of step two.
 
 #### Scenario: Optional section untouched
 - **WHEN** the grown-up fills in only the required fields and saves

@@ -1,6 +1,7 @@
 # A release was published, taken back or edited: publish the website again (pages.yml), which looks up the latest
 # release itself. A run started by a release belongs to its tag, and only main may deploy to Pages, so this starts
-# pages.yml on main. Publishing can send two of these events; the second run changes nothing.
+# pages.yml on main. One click on Publish sends up to three of these events at once: each run waits a moment and a newer
+# one cancels it, so only the last starts pages.yml.
 name: release-to-site
 
 on:
@@ -10,10 +11,15 @@ on:
 permissions:
   actions: write
 
+concurrency:
+  group: release-to-site
+  cancel-in-progress: true
+
 jobs:
   start:
     runs-on: ubuntu-latest
     steps:
+      - run: sleep 20
       - run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
         env:
           GH_TOKEN: ${{ github.token }}
