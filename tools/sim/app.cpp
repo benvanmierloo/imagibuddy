@@ -514,6 +514,14 @@ void meetReport(const char* name, int meetT) {
   printf("[sim] meet %s at t=%d ms: visitor %s at %d,%d (middle); pet head %d,%d half %d\n", name, meetT, shown ? "shown" : "hidden", vx, vy,
          head ? ha.headX : 0, head ? ha.headY : 0, head ? ha.headHalfW : 0);
 }
+void showSky(ui::Cover cover, bool rainbow, grove_view::Wet lying) {
+  if (!s_scene) return;
+  grove_view::onTap(simGroveTap);
+  decor::holdSnow(true);
+  ui::setSky(cover, rainbow);
+  const today::Weather w = ui::weather();      // --weather's drops fall with it
+  if (lying != grove_view::Wet::None) ui::setWeather(w, w == today::Weather::Wind, lying);
+}
 void showWeather(today::Weather w) {
   if (!s_scene) return;
   grove_view::onTap(simGroveTap);

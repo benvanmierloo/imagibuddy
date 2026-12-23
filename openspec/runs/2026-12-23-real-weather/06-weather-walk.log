@@ -1,0 +1,361 @@
+   0.05 ets Jul 29 2019 12:21:46
+   0.05 
+   0.05 rst:0x1 (POWERON_RESET),boot:0x17 (SPI_FAST_FLASH_BOOT)
+   0.05 configsip: 0, SPIWP:0xee
+   0.05 clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+   0.05 mode:DIO, clock div:2
+   0.05 load:0x3fff0040,len:4632
+   0.05 load:0x40078000,len:15612
+   0.05 ho 0 tail 12 room 4
+   0.05 load:0x40080400,len:3248
+   0.05 entry 0x4008059c
+   1.32 [heap] boot: free=264944 largest8bit=110580 minfree=232856
+   1.37 [power] boot: reset reason 1, record new
+   1.37 [setup] settings: complete=1 seeded=1 lang=NL network=set
+   1.37 [setup] language NL
+   1.37 [heap] arena + ball: free=171752 largest8bit=38900 minfree=145300
+   1.37 [daynight] connecting to WiFi '<home-wifi>' (tz CET-1CEST,M3.5.0,M10.5.0/3) ...
+   2.76 [daynight] WiFi connected (<lan-ip>), syncing NTP ...
+   2.76 [heap] wifi connected: free=117948 largest8bit=38900 minfree=112712
+   4.14 [daynight] time = 2026-12-23 14:37:54 local
+   4.14 [heap] wifi off: free=151472 largest8bit=38900 minfree=112520
+   4.14 [battery] 4137 mV (8) --% Unknown
+   4.14 [battery] 4135 mV (6) --% Unknown
+   4.14 [battery] 4134 mV (4) 93% Ok
+   4.40 [power] backlight 0
+   4.40 [heap] lvgl display: free=131976 largest8bit=38900 minfree=112520
+   4.40 [save] v2 load (last-seen 0)
+   4.40 [save] v2 0 giraffe H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+   4.45 [save] v2 1 groundhog H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+   4.45 [save] v2 2 flamingo H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+   4.45 [save] v2 3 cheetah H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+   4.45 [save] v2 4 duck H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+   4.45 [save] v2 5 panda H85 T77 F88 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+   4.45 [save] v2 6 dragon H100 T100 F100 C100 poop0 w20 sick0 away0 tucked0 missed0 cares0 zero0 sickmin0
+   4.50 [save] active=panda H85 T77 F88 C100 poop0 w20
+   4.50 [life] load v1
+   4.50 [life] 0 giraffe kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+   4.50 [life] 1 groundhog kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+   4.50 [life] 2 flamingo kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+   4.50 [life] 3 cheetah kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+   4.50 [life] 4 duck kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+   4.50 [life] 5 panda kind2 stage2 cel2 warm100 awake2933 epoch0 name'Oreo' style0 gifts1
+   4.50 [life] 6 dragon kind0 stage0 cel0 warm0 awake0 epoch0 name'' style0 gifts0
+   4.55 [wardrobe] load v1
+   4.55 [wardrobe] giraffe ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+   4.55 [wardrobe] groundhog ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+   4.55 [wardrobe] flamingo ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+   4.55 [wardrobe] cheetah ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+   4.55 [wardrobe] duck ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+   4.55 [wardrobe] panda ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=1 owned=0x00002 (boot)
+   4.60 [wardrobe] dragon ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=0 owned=0x00000 (boot)
+   4.60 [today] load v1
+   4.60 [today] giraffe day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+   4.60 [today] groundhog day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+   4.60 [today] flamingo day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+   4.65 [today] cheetah day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+   4.65 [today] duck day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+   4.65 [today] panda day=1 scene=snail idea=book flags=0x4 (met 0 done 0 told 1) recent=none/none/none prev=0x00@0 (boot)
+   4.65 [today] dragon day=0 scene=none idea=none flags=0x0 (met 0 done 0 told 0) recent=none/none/none prev=0x00@0 (boot)
+   4.65 [life] need rate x320/256
+   4.65 [play] giraffe pts=0 tricks=0 best=0 books=0
+   4.65 [play] groundhog pts=0 tricks=0 best=0 books=0
+   4.65 [play] flamingo pts=0 tricks=0 best=0 books=0
+   4.65 [play] cheetah pts=0 tricks=0 best=0 books=0
+   4.70 [play] duck pts=0 tricks=0 best=0 books=0
+   4.70 [play] panda pts=0 tricks=0 best=0 books=0
+   4.70 [play] dragon pts=0 tricks=0 best=0 books=0
+   4.70 [grove] record v1: powered-on 45 min, clock anchor day 0 (+0 min at 0), last day 1
+   4.70 [grove] giraffe day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+   4.70 [grove] groundhog day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+   4.70 [grove] flamingo day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+   4.70 [grove] cheetah day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+   4.75 [grove] duck day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+   4.75 [grove] dragon day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+   4.75 [grove] panda day=20810 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (boot)
+   4.75 [play] tr: %d gevangen! Goed gedaan! | %s kan nu een salto!
+   4.75 [life] active panda kind2 stage2 rate320
+   4.75 [grove] unlocks lvl=0 flowers=0 (good=0)
+   4.75 [Warn]	(3.450, +3450)	 lv_obj_set_flag: Deprecated: use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, en). lv_obj.c:495
+   4.80 [Warn]	(3.455, +5)	 lv_obj_remove_flag: Deprecated: use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, false). lv_obj.c:447
+   4.80 [Warn]	(3.486, +31)	 lv_obj_add_flag: Deprecated: use the dedicated lv_obj_set_<flag>() setters instead, e.g. lv_obj_set_hidden(obj, true). lv_obj.c:395
+   4.80 [Warn]	(3.489, +3)	 lv_obj_has_flag: Deprecated: use the dedicated lv_obj_is_<flag>() getters instead, e.g. lv_obj_is_hidden(obj). lv_obj.c:861
+   4.86 [grove] ball shown for this animal at 73,183
+   4.86 [grove] ball shown for this animal at 73,183
+   4.86 [heap] scene objects: free=113232 largest8bit=38900 minfree=112520
+   4.91 [rig] panda attached: 62220 B of parts in the 72000 B arena (9063 us)
+   4.91 [heap] rig attached: free=110556 largest8bit=38900 minfree=110368
+   4.96 [rooms] boot room 2, tileview scroll_x 640
+   4.96 [heap] foreground objects: free=97432 largest8bit=38900 minfree=97336
+   4.96 [heap] controls: free=91940 largest8bit=38900 minfree=91864
+   4.96 [actionbar] id 0 look normal
+   4.96 [actionbar] id 1 look normal
+   4.96 [actionbar] id 2 look normal
+   5.01 [actionbar] id 3 look normal
+   5.01 [actionbar] id 4 look normal
+   5.01 [actionbar] id 5 look normal
+   5.01 [actionbar] id 6 look normal
+   5.01 [actionbar] id 12 look normal
+   5.01 [actionbar] id 7 look normal
+   5.01 [actionbar] id 8 look normal
+   5.01 [actionbar] id 9 look normal
+   5.01 [actionbar] id 10 look normal
+   5.01 [actionbar] id 11 look normal
+   5.01 [actionbar] page 0: id 5 0-105 (106x44) id 6 106-212 (107x44) id 12 213-319 (107x44)
+   5.07 [actionbar] page 1: id 3 0-159 (160x44) id 4 160-319 (160x44)
+   5.07 [actionbar] page 2: widget 0-223 id 11 224-319 (96x44)
+   5.07 [actionbar] page 3: id 0 0-105 (106x44) id 1 106-212 (107x44) id 2 213-319 (107x44)
+   5.07 [actionbar] page 4: id 7 0-105 (106x44) id 8 106-212 (107x44) id 9 213-319 (107x44)
+   5.07 [actionbar] page 5: id 10 0-159 (160x44) id 11 160-319 (160x44)
+   5.07 [heap] action bar: free=79820 largest8bit=29684 minfree=79740
+   5.07 [heap] star widget: free=79484 largest8bit=28660 minfree=79404
+   5.12 [heap] animals face: free=78480 largest8bit=27636 minfree=78400
+   5.12 [actionbar] id 4 look not-now
+   5.12 [actionbar] id 5 look not-now
+   5.12 [heap] objects built: free=75552 largest8bit=25588 minfree=75472
+   5.12 [boot] BOOT button (GPIO0) level at start: high
+   5.12 [setup] home town: none
+   5.12 [decor] 12-23: ambient 1, special 2
+   5.17 [daynight] now=14:37  sunrise=08:41 sunset=16:34  phase=DAY
+   5.17 [herd] boot 5 panda (active) H85 T77 F88 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=school badge=none
+   5.17 [care] catch-up boot: last-seen 0 gap 0s -> world 0s
+   5.17 [care] caught up H85 T77 F88 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=school emo=happy
+   5.17 [herd] caught up 5 panda (active) H85 T77 F88 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=school badge=none
+   5.22 [save] write panda last-seen 1798033075
+   5.22 [actionbar] id 12 look not-now
+   5.22 [actionbar] page 5
+   5.22 [rooms] nav off (mode 0, egg 0, presence 1)
+   5.22 [care] school days=0x3E Mon 08:30-15:30 Tue 08:30-15:30 Wed 08:30-15:30 Thu 08:30-15:30 Fri 08:30-15:30  night 1200-420 (min)
+   5.22 [setup] child name '', birthday none 0/0, language NL
+   5.22 [heap] setup done: free=74188 largest8bit=23540 minfree=73880
+   5.32 [power] backlight 255
+   5.32 [heap] first frame: free=74360 largest8bit=23540 minfree=72228
+   5.38 [today] panda day=20810 scene=bird idea=cuddle flags=0x0 (met 0 done 0 told 0) recent=snail/none/none prev=0x00@1 (roll-over from day 1)
+   5.38 [grove] sky clear
+   5.49 [rig] head anchor: 0 (hidden)
+   6.48 [rig] head anchor: 0 (hidden)
+   7.46 [rig] head anchor: 0 (hidden)
+   7.93 >>> sent 'S'
+   8.00 [care] forced school H85 T77 F88 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=school emo=happy
+   8.00 [herd] forced school 5 panda (active) H85 T77 F88 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=school badge=none
+   8.37 [rig] panda rig: 79 frames, 9.0 ms avg, 100.5 ms max (pet parts 0.0 avg, 0.0 max), free=74080 largest8bit=23540
+   8.48 [rig] head anchor: 0 (hidden)
+   9.51 [rig] head anchor: 0 (hidden)
+   9.94 >>> sent '"'
+   9.95 [px] begin
+  11.66 [px] end
+  11.71 [rig] head anchor: 0 (hidden)
+  11.71 [rig] panda rig: 48 frames, 44.3 ms avg, 1716.4 ms max (pet parts 0.0 avg, 0.0 max), free=74080 largest8bit=23540
+  12.26 >>> sent '`'
+  12.31 [weather] DEBUG: hour 1 of 54
+  12.31 [grove] sky with clouds
+  12.69 [rig] head anchor: 0 (hidden)
+  13.72 [rig] head anchor: 0 (hidden)
+  14.73 [rig] panda rig: 79 frames, 13.3 ms avg, 100.8 ms max (pet parts 0.0 avg, 0.0 max), free=74080 largest8bit=23540
+  14.73 [rig] head anchor: 0 (hidden)
+  15.12 >>> sent '"'
+  15.16 [px] begin
+  16.87 [px] end
+  16.87 [rig] head anchor: 0 (hidden)
+  17.48 >>> sent '`'
+  17.51 [weather] DEBUG: hour 2 of 54
+  17.51 [grove] sky overcast
+  17.73 [rig] panda rig: 34 frames, 62.1 ms avg, 1718.9 ms max (pet parts 0.0 avg, 0.0 max), free=74080 largest8bit=23540
+  17.90 [rig] head anchor: 0 (hidden)
+  18.91 [rig] head anchor: 0 (hidden)
+  19.88 [rig] head anchor: 0 (hidden)
+  20.32 >>> sent '"'
+  20.36 [px] begin
+  22.12 [px] end
+  22.12 [rig] head anchor: 0 (hidden)
+  22.17 [rig] panda rig: 75 frames, 31.2 ms avg, 1753.8 ms max (pet parts 0.0 avg, 0.0 max), free=74080 largest8bit=23540
+  22.72 >>> sent '`'
+  22.75 [weather] DEBUG: hour 3 of 54
+  22.76 [grove] puddle a puddle at 240,171 39x10
+  22.76 [today] weather rain
+  23.13 [rig] head anchor: 0 (hidden)
+  24.15 [rig] head anchor: 0 (hidden)
+  25.17 [rig] panda rig: 81 frames, 17.5 ms avg, 34.0 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  25.17 [rig] head anchor: 0 (hidden)
+  25.56 >>> sent '"'
+  25.59 [px] begin
+  27.45 [px] end
+  27.51 [rig] head anchor: 0 (hidden)
+  28.06 >>> sent '`'
+  28.10 [weather] DEBUG: hour 4 of 54
+  28.16 [rig] panda rig: 32 frames, 74.0 ms avg, 1863.4 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  28.48 [rig] head anchor: 0 (hidden)
+  29.49 [rig] head anchor: 0 (hidden)
+  30.51 [rig] head anchor: 0 (hidden)
+  30.91 >>> sent '"'
+  30.94 [px] begin
+  32.85 [px] end
+  32.85 [rig] head anchor: 0 (hidden)
+  32.85 [rig] panda rig: 78 frames, 42.4 ms avg, 1882.6 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  33.45 >>> sent '`'
+  33.54 [weather] DEBUG: hour 5 of 54
+  33.54 [grove] sky with clouds, rainbow
+  33.54 [today] weather none
+  33.86 [rig] head anchor: 0 (hidden)
+  34.12 [battery] 4129 mV (6) 93% Ok
+  34.86 [rig] head anchor: 0 (hidden)
+  35.89 [rig] panda rig: 79 frames, 15.0 ms avg, 103.0 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  35.89 [rig] head anchor: 0 (hidden)
+  36.35 >>> sent '"'
+  36.36 [px] begin
+  38.58 [px] end
+  38.58 [rig] head anchor: 0 (hidden)
+  38.90 [rig] panda rig: 24 frames, 101.7 ms avg, 2196.3 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  39.19 >>> sent '`'
+  39.22 [weather] DEBUG: hour 6 of 54
+  39.22 [grove] sky overcast
+  39.22 [grove] puddle a snow pile at 240,171 39x10
+  39.22 [today] weather snow
+  39.60 [rig] head anchor: 0 (hidden)
+  40.61 [rig] head anchor: 0 (hidden)
+  41.62 [rig] head anchor: 0 (hidden)
+  41.89 [rig] panda rig: 80 frames, 14.0 ms avg, 105.7 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  42.03 >>> sent '"'
+  42.10 [px] begin
+  43.94 [px] end
+  43.94 [rig] head anchor: 0 (hidden)
+  44.54 >>> sent '`'
+  44.58 [weather] DEBUG: hour 7 of 54
+  44.90 [rig] panda rig: 33 frames, 74.4 ms avg, 1822.6 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  44.95 [rig] head anchor: 0 (hidden)
+  45.96 [rig] head anchor: 0 (hidden)
+  46.93 [rig] head anchor: 0 (hidden)
+  47.39 >>> sent '"'
+  47.41 [px] begin
+  49.33 [px] end
+  49.33 [rig] head anchor: 0 (hidden)
+  49.33 [rig] panda rig: 71 frames, 44.3 ms avg, 1882.2 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  49.93 >>> sent '`'
+  49.98 [weather] DEBUG: hour 8 of 54
+  49.98 [today] weather none
+  50.35 [rig] head anchor: 0 (hidden)
+  51.32 [rig] head anchor: 0 (hidden)
+  52.34 [rig] panda rig: 82 frames, 10.4 ms avg, 41.2 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  52.34 [rig] head anchor: 0 (hidden)
+  52.78 >>> sent '"'
+  52.82 [px] begin
+  54.58 [px] end
+  54.58 [rig] head anchor: 0 (hidden)
+  55.18 >>> sent '`'
+  55.27 [weather] DEBUG: hour 9 of 54
+  55.27 [grove] sky with clouds
+  55.27 [grove] grass sway x2 (wind)
+  55.27 [today] weather wind
+  55.38 [rig] panda rig: 34 frames, 64.8 ms avg, 1755.1 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  55.59 [rig] head anchor: 0 (hidden)
+  56.60 [rig] head anchor: 0 (hidden)
+  57.63 [rig] head anchor: 0 (hidden)
+  58.07 >>> sent '"'
+  58.12 [px] begin
+  59.98 [px] end
+  60.03 [rig] head anchor: 0 (hidden)
+  60.03 [rig] panda rig: 78 frames, 42.8 ms avg, 1868.4 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  60.59 >>> sent '`'
+  60.62 [weather] DEBUG: hour 10 of 54
+  60.62 [grove] sky clear
+  60.62 [grove] grass sway normal
+  60.62 [today] weather none
+  61.05 [rig] head anchor: 0 (hidden)
+  61.32 [heap] minute: free=73576 largest8bit=23540 minfree=71524
+  62.02 [rig] head anchor: 0 (hidden)
+  63.03 [rig] head anchor: 0 (hidden)
+  63.03 [rig] panda rig: 82 frames, 10.9 ms avg, 99.9 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  63.43 >>> sent '"'
+  63.46 [px] begin
+  65.18 [px] end
+  65.23 [battery] 4129 mV (6) 93% Ok
+  65.23 [rig] head anchor: 0 (hidden)
+  65.78 >>> sent '`'
+  65.83 [weather] DEBUG: hour 11 of 54
+  65.83 [grove] sky with clouds
+  65.83 [grove] grass sway x2 (wind)
+  65.83 [today] weather wind
+  66.05 [rig] panda rig: 34 frames, 63.6 ms avg, 1717.0 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  66.21 [rig] head anchor: 0 (hidden)
+  67.23 [rig] head anchor: 0 (hidden)
+  68.24 [rig] head anchor: 0 (hidden)
+  68.64 >>> sent '"'
+  68.71 [px] begin
+  70.57 [px] end
+  70.57 [rig] head anchor: 0 (hidden)
+  70.63 [rig] panda rig: 74 frames, 43.7 ms avg, 1866.9 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  71.17 >>> sent '`'
+  71.21 [weather] DEBUG: hour 12 of 54
+  71.21 [grove] sky overcast
+  71.21 [grove] grass sway normal
+  71.26 [today] weather rain
+  71.58 [rig] head anchor: 0 (hidden)
+  72.66 [rig] head anchor: 0 (hidden)
+  73.63 [rig] panda rig: 79 frames, 17.3 ms avg, 105.4 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  73.63 [rig] head anchor: 0 (hidden)
+  74.02 >>> sent '"'
+  74.06 [px] begin
+  75.98 [px] end
+  75.98 [rig] head anchor: 0 (hidden)
+  76.59 >>> sent '`'
+  76.63 [rig] panda rig: 31 frames, 78.1 ms avg, 1895.0 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  76.68 [weather] DEBUG: hour 13 of 54
+  76.68 [grove] sky clear, rainbow
+  76.68 [today] weather none
+  77.00 [rig] head anchor: 0 (hidden)
+  78.02 [rig] head anchor: 0 (hidden)
+  79.06 [rig] head anchor: 0 (hidden)
+  79.49 >>> sent '"'
+  79.53 [px] begin
+  81.70 [px] end
+  81.70 [rig] head anchor: 0 (hidden)
+  81.70 [rig] panda rig: 77 frames, 40.2 ms avg, 2161.1 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  82.30 >>> sent '>'
+  82.34 [rooms] synthetic tap at 304,114
+  82.72 [rig] head anchor: 0 (hidden)
+  83.69 [rig] head anchor: 0 (hidden)
+  84.71 [rig] head anchor: 0 (hidden)
+  84.71 [rig] panda rig: 86 frames, 7.7 ms avg, 17.5 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  85.72 [rig] head anchor: 0 (hidden)
+  86.73 [rig] head anchor: 0 (hidden)
+  87.74 [rig] panda rig: 80 frames, 10.7 ms avg, 21.1 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  87.74 [rig] head anchor: 0 (hidden)
+  88.76 [rig] head anchor: 0 (hidden)
+  89.73 [rig] head anchor: 0 (hidden)
+  90.73 [rig] panda rig: 81 frames, 10.1 ms avg, 19.8 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  90.79 [rig] head anchor: 0 (hidden)
+  91.75 [rig] head anchor: 0 (hidden)
+  92.77 [rig] head anchor: 0 (hidden)
+  93.73 [rig] panda rig: 84 frames, 8.6 ms avg, 19.4 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  93.79 [rig] head anchor: 0 (hidden)
+  94.77 [rig] head anchor: 0 (hidden)
+  95.19 [battery] 4129 mV (6) 93% Ok
+  95.77 [rig] head anchor: 0 (hidden)
+  96.74 [rig] panda rig: 83 frames, 9.1 ms avg, 18.0 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  96.79 [rig] head anchor: 0 (hidden)
+  97.80 [rig] head anchor: 0 (hidden)
+  98.77 [rig] head anchor: 0 (hidden)
+  99.72 [rig] panda rig: 79 frames, 11.2 ms avg, 20.5 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+  99.77 [rig] head anchor: 0 (hidden)
+ 100.79 [rig] head anchor: 0 (hidden)
+ 101.81 [rig] head anchor: 0 (hidden)
+ 102.76 [rig] panda rig: 85 frames, 8.7 ms avg, 16.9 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+ 102.81 [rig] head anchor: 0 (hidden)
+ 103.84 [rig] head anchor: 0 (hidden)
+ 104.85 [rig] head anchor: 0 (hidden)
+ 105.76 [rig] panda rig: 84 frames, 8.6 ms avg, 17.0 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+ 105.86 [rig] head anchor: 0 (hidden)
+ 106.87 [rig] head anchor: 0 (hidden)
+ 107.85 [rig] head anchor: 0 (hidden)
+ 108.76 [rig] panda rig: 81 frames, 10.7 ms avg, 19.7 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+ 108.87 [rig] head anchor: 0 (hidden)
+ 109.89 [rig] head anchor: 0 (hidden)
+ 110.91 [rig] head anchor: 0 (hidden)
+ 111.77 [rig] panda rig: 81 frames, 10.4 ms avg, 19.7 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+ 111.88 [rig] head anchor: 0 (hidden)
+ 112.88 [rig] head anchor: 0 (hidden)
+ 113.89 [rig] head anchor: 0 (hidden)
+ 114.79 [rig] panda rig: 85 frames, 7.7 ms avg, 15.8 ms max (pet parts 0.0 avg, 0.0 max), free=73576 largest8bit=23540
+ 114.90 [rig] head anchor: 0 (hidden)
+ 115.92 [rig] head anchor: 0 (hidden)
+ 116.85 === STALLED waiting for '[rooms] frame'

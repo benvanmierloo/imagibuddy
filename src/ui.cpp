@@ -118,10 +118,10 @@ void drawMoon(DrawCtx& dc, int cx, int cy, int r) {
   }
 }
 
-static void drawCloud(DrawCtx& dc, int x, int y) {
+static void drawCloud(DrawCtx& dc, int x, int y, uint16_t c) {
   const int dx[4] = {7, 18, 28, 17}, dy[4] = {4, 3, 4, 7};
   const int rx[4] = {8, 10, 7, 20},  ry[4] = {4, 5, 4, 2};
-  for (int k = 0; k < 4; k++) draw::fillEllipse(dc, x + dx[k], y + dy[k], rx[k], ry[k], 0xF79E);
+  for (int k = 0; k < 4; k++) draw::fillEllipse(dc, x + dx[k], y + dy[k], rx[k], ry[k], c);
 }
 
 static void drawBird(DrawCtx& dc, int x, int y, bool up) {
@@ -185,14 +185,37 @@ void drawZ(DrawCtx& dc, int x, int y, int s, uint16_t c) {
   for (int k = 0; k < s; k++) draw::line(dc, x + w - 1 - k, y + s, x + s - 1 - k, y + h - s - 1, c);   // diagonal
 }
 
+// ---------------------------------------------------------------- the grey sky (real-weather D9)
+static ui::Cover s_cover = ui::Cover::Few;
+static bool s_rainbow = false;
+static bool darkSky(SkyPhase p) { return p == PHASE_NIGHT || p == PHASE_DAWN || p == PHASE_DUSK; }
+
+// The cloud bank under the top bar: it stands still, so it is part of the sky and moves nothing.
+static void drawBank(DrawCtx& dc) {
+  const uint16_t c[2] = {mix(SKY_COLOR, 0xFFFF, darkSky(s_phaseId) ? 12 : 45), mix(SKY_COLOR, 0x632D, 18)};
+  static const int8_t E[4][4] = {{14, 9, 16, 8}, {34, 6, 19, 11}, {54, 9, 16, 8}, {34, 14, 34, 5}};
+  for (int i = 0; i < 6; i++) {
+    const int x = -18 + 62 * i, y = 30 + 7 * i % 11;
+    if (draw::visible(dc, x - 2, y - 5, 73, 25)) for (const auto& e : E) draw::fillEllipse(dc, x + e[0], y + e[1], e[2], e[3], c[i & 1]);
+  }
+}
+
+static void drawRainbow(DrawCtx& dc) {
+  static const uint16_t C[6] = {0xF2CB, 0xFCE8, 0xFEE8, 0x5E8C, 0x4D9D, 0x9BBA};   // outside in
+  for (int i = 0; i < 6; i++) draw::archBand(dc, 178, 172, 136 - 5 * i, 6, mix(C[i], SKY_COLOR, 22));
+}
+
 // ---------------------------------------------------------------- layer callbacks
 static void skyDraw(lv_event_t* e) {
   DrawCtx dc = draw::ctx(e);
   const int hz = horizonY();
+  const bool grey = s_cover == ui::Cover::Overcast;
   draw::fillRect(dc, 0, 0, SCR_W, hz, SKY_COLOR);
+  if (s_rainbow) drawRainbow(dc);
   draw::fillRect(dc, 0, hz, SCR_W, SCR_H - hz, GROUND_COLOR);
+  if (grey) drawBank(dc);
   const Biome* bio = biome();
-  if (s_phaseId == PHASE_NIGHT && bio)
+  if (s_phaseId == PHASE_NIGHT && bio && !grey)
     for (int i = 0; i < bio->starN; i++) draw::pixel(dc, bio->stars[i].x, bio->stars[i].y, 0xFFFF);
 }
 
@@ -252,7 +275,7 @@ static void celDraw(lv_event_t* e) {
   DrawCtx dc = draw::ctx(e); const lv_area_t a = coords(e);
   drawCelestialAt(dc, a.x1 + SUN_R, a.y1 + SUN_R, s_celDrawnSun);
 }
-static void cloudDraw(lv_event_t* e) { DrawCtx dc = draw::ctx(e); const lv_area_t a = coords(e); drawCloud(dc, a.x1 + 4, a.y1 + 3); }
+static void cloudDraw(lv_event_t* e) { DrawCtx dc = draw::ctx(e); const lv_area_t a = coords(e); drawCloud(dc, a.x1 + 4, a.y1 + 3, s_cover == ui::Cover::Overcast ? mix(SKY_COLOR, 0xFFFF, 55) : 0xF79E); }
 static void birdDraw(lv_event_t* e) {
   DrawCtx dc = draw::ctx(e); const lv_area_t a = coords(e);
   const int i = (int)(intptr_t)lv_event_get_user_data(e);
@@ -463,7 +486,7 @@ void animateScenery() {
   // Clouds drift slowly; birds fly and flap.
   for (int i = 0; i < 2; i++) {
     moveTo(s_cloud[i], (int)((s_phase / 70 + i * 190) % 400) - 40 - 4, CLOUD_Y[i] - 3);
-    draw::show(s_cloud[i], true);
+    draw::show(s_cloud[i], s_cover != Cover::Clear);
   }
   for (int i = 0; i < 3; i++) {
     const bool up = ((s_phase / 160 + i) & 1);
@@ -480,7 +503,7 @@ void animateScenery() {
   // Critters: fireflies blink at dusk/night; a butterfly wanders low by day,
   // ducking behind the pet (it's below the pet in z-order).
   const bool night = (s_phaseId == PHASE_DUSK || s_phaseId == PHASE_NIGHT);
-  const bool day   = (s_phaseId >= PHASE_DAWN && s_phaseId <= PHASE_AFTERNOON);
+  const bool day   = (s_phaseId >= PHASE_DAWN && s_phaseId <= PHASE_AFTERNOON) && s_cover != Cover::Overcast;
   const int ffn = bio ? (bio->ffN < MAX_FF ? bio->ffN : MAX_FF) : 0;
   for (int i = 0; i < MAX_FF; i++) {
     const bool lit = i < ffn && night && (sinf((s_phase + i * 1700) / 420.0f) > 0.25f);
@@ -516,6 +539,12 @@ void setWind(bool on) {
 // The day's weather (fresh-days-and-wardrobe D7): the drift in place of the season's, the grass, the puddle or pile.
 static today::Weather s_weather = today::Weather::None;
 void setWeather(today::Weather w) {
+  using today::Weather; using grove_view::Wet;
+  setWeather(w, w == Weather::Wind, w == Weather::Rain ? Wet::Puddle : w == Weather::Snow ? Wet::Pile : Wet::None);
+}
+void setWeather(today::Weather w, bool windy, grove_view::Wet lying) {
+  setWind(windy);
+  grove_view::setWet(lying);
   if (w == s_weather) return;
   s_weather = w;
   using today::Weather;
@@ -525,11 +554,19 @@ void setWeather(today::Weather w) {
     case Weather::Wind: fx::setWeather(true, fx::Particle::Leaf, fx::Motion::Blow); break;
     default:            fx::setWeather(false); break;
   }
-  setWind(w == Weather::Wind);
-  grove_view::setWet(w == Weather::Rain ? grove_view::Wet::Puddle : w == Weather::Snow ? grove_view::Wet::Pile : grove_view::Wet::None);
   printf("[today] weather %s\n", today::weatherName(w));
 }
 today::Weather weather() { return s_weather; }
+
+void setSky(Cover c, bool rainbow) {
+  if (c == s_cover && rainbow == s_rainbow) return;
+  s_cover = c;
+  s_rainbow = rainbow;
+  printf("[grove] sky %s%s\n", c == Cover::Clear ? "clear" : c == Cover::Few ? "with clouds" : "overcast", rainbow ? ", rainbow" : "");
+  draw::show(s_cel, c != Cover::Overcast);
+  setSkyPhase(s_phaseId);           // the colours, and the whole scene once
+}
+bool overcast() { return s_cover == Cover::Overcast; }
 
 void setPoops(uint8_t count) {
   for (int i = 0; i < Pet::MAX_POOP; i++) {
@@ -586,6 +623,11 @@ void setSkyPhase(SkyPhase p) {
   s_phaseId = p;
   const Biome* b = biome();   // palette table travels with the species (AD-15)
   if (b) { SKY_COLOR = b->palette[p].sky; GROUND_COLOR = b->palette[p].ground; }
+  if (b && s_cover == ui::Cover::Overcast) {   // one grey for every world, so each keeps its character
+    const bool dark = darkSky(p);
+    SKY_COLOR = dark ? mix(SKY_COLOR, 0x2966, 40) : mix(SKY_COLOR, 0x94D4, 62);
+    GROUND_COLOR = dark ? mix(GROUND_COLOR, 0x1082, 20) : mix(GROUND_COLOR, 0x4A8A, 26);
+  }
   theme::setNight(p == PHASE_DUSK || p == PHASE_NIGHT);   // chrome flips in the same frame as the sky
   // The indoor backdrops (ui/interiors) read SKY_COLOR and the night flag at draw time, and they are
   // children of the scene root, so this invalidation repaints the shown room's window and colours; a

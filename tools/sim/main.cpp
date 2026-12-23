@@ -36,6 +36,7 @@
 //                                                  implies (and --scene). The visitor wanders for 1 s, then the pet's grove visit and the
 //                                                  visitor's moment on the front twin start together, as a tap on a free pet; the shot is MS
 //                                                  after that tap (default 1500, the middle of the play window 750..2250; --frames is ignored))
+//                 [--cover clear|few|overcast] [--rainbow] [--puddle puddle|pile]   (a forecast's sky, ground and thoughts, real-weather)
 //                 [--weather rain|wind|snow]   (the day's weather in the Grove, fresh-days-and-wardrobe D7: drops and the
 //                                                  puddle, blown leaves and the grass x2, flakes and the snow pile; implies
 //                                                  --scene; --pointer X,Y --press on the puddle / pile ripples / puffs it)
@@ -218,6 +219,9 @@ int main(int argc, char** argv) {
   int morning = -1, morningWhat = 0;                 // --dream daydream|idea:NAME|visitor:NAME: the morning dream (1 + DreamKind - 1)
   int visitor = -1;                                  // --visitor NAME: today's visitor (a today::Scene) in the Grove
   int meet = -1, meetT = -1;                         // --meet NAME [--meet-t MS]: the moment with it, MS after the tap (default 1500)
+  int cover = -1;                                    // --cover clear|few|overcast (a ui::Cover)
+  bool rainbow = false;
+  grove_view::Wet lying = grove_view::Wet::None;     // --puddle puddle|pile
   int weather = -1;                                  // --weather rain|wind|snow: the day's weather (a today::Weather)
   const char *hudName = nullptr, *hudAge = nullptr, *hudBadge = nullptr, *sayText = nullptr, *banners[5];
   int eggWarmth = -1, stage = 0, giftBit = -1, piece = -1;
@@ -390,6 +394,19 @@ int main(int argc, char** argv) {
       scene = true;
     }
     else if (!strcmp(a, "--meet-t")) { if (!(v = next()) || (meetT = atoi(v)) < 0) return usage(a); }
+    else if (!strcmp(a, "--cover")) {     // a forecast's sky (real-weather D8)
+      if (!(v = next())) return usage(a);
+      scene = true;
+      cover = !strcmp(v, "clear") ? 0 : !strcmp(v, "few") ? 1 : !strcmp(v, "overcast") ? 2 : -1;
+      if (cover < 0) return usage(a);
+    }
+    else if (!strcmp(a, "--rainbow")) { rainbow = true; scene = true; }
+    else if (!strcmp(a, "--puddle")) {
+      if (!(v = next())) return usage(a);
+      scene = true;
+      lying = !strcmp(v, "puddle") ? grove_view::Wet::Puddle : !strcmp(v, "pile") ? grove_view::Wet::Pile : grove_view::Wet::None;
+      if (lying == grove_view::Wet::None) return usage(a);
+    }
     else if (!strcmp(a, "--weather")) {   // the day's weather in the Grove (fresh-days-and-wardrobe D7)
       if (!(v = next())) return usage(a);
       for (int k = 1; k <= (int)today::Weather::Wind; k++) if (!strcmp(v, today::weatherName((today::Weather)k))) weather = k;
@@ -500,6 +517,7 @@ int main(int argc, char** argv) {
   if (groveBall) app::showGroveBall(true);
   if (visitor > 0) app::showVisitor((today::Scene)visitor);
   if (weather > 0) app::showWeather((today::Weather)weather);
+  if (cover >= 0 || rainbow || lying != grove_view::Wet::None) app::showSky(cover < 0 ? ui::Cover::Few : (ui::Cover)cover, rainbow, lying);
   if (barPage >= 0) app::setBarPage(barPage);
   if (starCount >= 0 || starSparkle) app::setStars(starCount < 0 ? 0 : starCount, starSparkle, s_fakeMs);
   for (int k = 0; k < nNotNow; k++) app::setNotNow(notNow[k]);

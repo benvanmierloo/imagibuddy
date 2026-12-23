@@ -81,6 +81,14 @@ void weather::drop() {
   Serial.println("[weather] forecast dropped");
 }
 
+#ifdef DEBUG_KEYS
+void weather::debugNextHour() {
+  if (!current()) { Serial.println("[weather] DEBUG: no forecast"); return; }
+  s_f.firstHour--;
+  Serial.printf("[weather] DEBUG: hour %ld of %d\n", (long)(time(nullptr) / 3600 - s_f.firstHour), s_f.count);
+}
+#endif
+
 void weather::fetch(uint32_t budgetMs) {
   int16_t lat10, lon10;
   if (!settings::home(lat10, lon10)) return;

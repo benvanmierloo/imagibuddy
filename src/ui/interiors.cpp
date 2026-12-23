@@ -137,14 +137,15 @@ void shell(const Pen& p, int room) {
 }
 
 // A window at frame x: the live sky in the glass, the sun by day or the moon (setMoon's shape) and three stars at night
-// (the same split as the top bar's chrome: dusk and night are "night"), a cross of mullions and a sill.
+// (none of them under an overcast sky; the same split as the top bar's chrome: dusk and night are "night"), a cross of mullions and a sill.
 void window(const Pen& p, int x, bool night) {
   const int y = WIN_Y;
   if (!p.vis({x - 2, y, WIN_W + 4, WIN_H + 4})) return;
   p.box(x, y, WIN_W, WIN_H, s_f[FRAME]);
   p.rect(x + 4, y + 4, WIN_W - 8, WIN_H - 8, SKY_COLOR);
   const int cx = x + 12, cy = y + 15;   // the top-left pane
-  if (night) {
+  if (ui::overcast()) {   // only the grey sky
+  } else if (night) {
     drawMoon(p.dc, p.ox + cx, p.oy + cy, 5);
     p.rect(x + 30, y + 10, 1, 1, 0xFFFF);
     p.rect(x + 11, y + 38, 1, 1, 0xFFFF);

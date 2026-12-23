@@ -27,6 +27,7 @@ void pixel(DrawCtx& dc, int x, int y, uint16_t c);
 void fillCircle(DrawCtx& dc, int cx, int cy, int r, uint16_t c);
 void circle(DrawCtx& dc, int cx, int cy, int r, uint16_t c);              // 1px outline
 void fillEllipse(DrawCtx& dc, int cx, int cy, int rx, int ry, uint16_t c); // rounded-pill approximation
+void archBand(DrawCtx& dc, int cx, int cy, int r, int w, uint16_t c);      // the upper half of a ring: outer radius r, w wide
 void fillTriangle(DrawCtx& dc, int x0, int y0, int x1, int y1, int x2, int y2, uint16_t c);
 void line(DrawCtx& dc, int x0, int y0, int x1, int y1, uint16_t c);
 

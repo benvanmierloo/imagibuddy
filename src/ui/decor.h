@@ -28,6 +28,8 @@ void rearm();                            // forget the greeted date (debug date 
 // (today::weatherOf); without a clock it is never snow.
 bool dateKnown();
 bool snowSeason();
+// While a forecast covers now (real-weather D8), flakes fall only when it says so: the season's rest, its drifts stay.
+void holdSnow(bool on);                  // change-only
 
 // Once per loop(), before lv_timer_handler(). `canGreet`: the screen is bright and
 // the picker is closed; the pending greeting fires on the first such call.

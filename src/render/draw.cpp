@@ -157,6 +157,18 @@ void fillEllipse(DrawCtx& dc, int cx, int cy, int rx, int ry, uint16_t c) {
   rect(dc, cx - rx, cy - ry, 2 * rx + 1, 2 * ry + 1, LV_RADIUS_CIRCLE, c, true);
 }
 
+// Row by row, two runs a row (one where the row lies above the inner edge). Hard edges: the bands of a rainbow touch.
+void archBand(DrawCtx& dc, int cx, int cy, int r, int w, uint16_t c) {
+  if (!visible(dc, cx - r, cy - r, 2 * r + 1, r)) return;
+  const int in = r - w;
+  for (int y = mx(cy - r, dc.clip.y1); y < cy && y <= dc.clip.y2; y++) {
+    const int d = cy - y, o = (int)sqrtf((float)(r * r - d * d)), i = d < in ? (int)sqrtf((float)(in * in - d * d)) : -1;
+    if (i < 0) { fillRect(dc, cx - o, y, 2 * o + 1, 1, c); continue; }
+    fillRect(dc, cx - o, y, o - i, 1, c);
+    fillRect(dc, cx + i + 1, y, o - i, 1, c);
+  }
+}
+
 void fillTriangle(DrawCtx& dc, int x0, int y0, int x1, int y1, int x2, int y2, uint16_t c) {
   const int lx = mn(x0, mn(x1, x2)), ly = mn(y0, mn(y1, y2));
   if (!visible(dc, lx, ly, mx(x0, mx(x1, x2)) - lx + 1, mx(y0, mx(y1, y2)) - ly + 1)) return;

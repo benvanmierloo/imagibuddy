@@ -2787,6 +2787,15 @@ static uint8_t ideasAllowed(int slot) {
 
 static uint32_t s_todayNextAt = 0;
 
+// The kept forecast while it covers this moment (real-weather D8), else nullptr: no home town, run out, or no clock.
+static const forecast::Forecast* forecastNow() {
+#ifndef WEATHER_FAKE
+  if (!s_timeSynced) return nullptr;
+#endif
+  const forecast::Forecast* f = weather::current();
+  return f && forecast::covers(*f, time(nullptr)) ? f : nullptr;
+}
+
 // `force`: now, not at most once a second (the '&' debug key).
 static void todayLook(uint32_t now, bool force) {
   if (!force && (int32_t)(now - s_todayNextAt) < 0) return;
@@ -2804,7 +2813,8 @@ static void todayLook(uint32_t now, bool force) {
   const uint8_t visitors = biomeVisitors() & visitorIconMask();
   const uint8_t ideas = ideasAllowed(slot);
   const uint16_t before = r.day;
-  if (!today::look(r, day, (uint8_t)slot, today::sceneMask(visitors), ideas)) return;
+  const bool real = forecastNow() != nullptr;      // then the weather has its own layer, and the day's surprise is a visitor
+  if (!today::look(r, day, (uint8_t)slot, today::sceneMask(visitors, !real), ideas, real ? 2 : 3)) return;
   today_save::commit();
   char why[32];
   if (before && before != r.day) snprintf(why, sizeof(why), "roll-over from day %u", (unsigned)before);
@@ -3749,6 +3759,40 @@ static today::Weather weatherDue() {
   const today::TodayRec& r = today_save::rec(slot);
   if (!r.scene || groveToday() > r.day || pet.night()) return today::Weather::None;
   return today::weatherOf((today::Scene)r.scene, decor::snowSeason(), decor::dateKnown());
+}
+
+// The home town's weather, hour by hour (real-weather D8): exactly what forecast::look says, once a second. Without a
+// forecast for this moment, the random weather above, with the usual clouds.
+static time_t s_lookAt = 0;
+static void weatherOff() {           // an egg, or a pet without a name yet
+  s_lookAt = 0;
+  ui::setSky(ui::Cover::Few, false);
+  decor::holdSnow(false);
+  ui::setWeather(today::Weather::None);
+}
+static void weatherTick() {
+  using today::Weather; using grove_view::Wet; using forecast::Sky;
+  static bool s_lookNight = false;
+  const forecast::Forecast* f = forecastNow();
+  if (!f) {
+    s_lookAt = 0;
+    ui::setSky(ui::Cover::Few, false);
+    decor::holdSnow(false);
+    ui::setWeather(weatherDue());
+    return;
+  }
+  const time_t now = time(nullptr);
+  if (now == s_lookAt && pet.night() == s_lookNight) return;
+  s_lookAt = now;
+  s_lookNight = pet.night();
+  struct tm lt;
+  localtime_r(&now, &lt);
+  const int minute = lt.tm_hour * 60 + lt.tm_min;
+  const forecast::Look l = forecast::look(*f, now, tzOffsetMinutes(), grove::DAY_START_MIN, s_lookNight, minute >= s_riseMin && minute < s_setMin);
+  ui::setSky(l.sky == Sky::Clear ? ui::Cover::Clear : l.sky == Sky::Few ? ui::Cover::Few : ui::Cover::Overcast, l.rainbow);
+  decor::holdSnow(true);
+  ui::setWeather(l.falling ? (l.sky == Sky::Snow ? Weather::Snow : Weather::Rain) : l.blowing ? Weather::Wind : Weather::None, l.windy,
+                 l.pile ? Wet::Pile : l.puddle ? Wet::Puddle : Wet::None);
 }
 
 // A tap on the puddle or snow pile: an awake, well, idle pet at home goes there on the pond's splash visit, counted
@@ -4715,6 +4759,7 @@ void loop() {
       if (c >= '0' && c <= '5') { dbgShortcutTap(c - '0'); continue; }
     }
     if (c == '*') { s_dbgShortKey = true; continue; }
+    if (c == '`') { weather::debugNextHour(); s_lookAt = 0; continue; }
     if (c == '"') { display::dump(); continue; }   // a picture of the screen, over serial (tools/screen_png.py)
     if (c == '@') { dbgStarTap(); continue; }   // tap the Grove's star bar (one target)
     if (s_dbgGroveKey) {                  // '~' + a digit: tap the grove's ball / flower / pond / swing / treehouse / pet / visitor / puddle; 8 / 9 star debug
@@ -5183,7 +5228,7 @@ void loop() {
 #endif
     eggTick(now);
     visitor_view::want(today::Scene::None);   // an egg has no surprise (a swap from a visitor day to an egg)
-    ui::setWeather(today::Weather::None);
+    weatherOff();
     if (s_eggOn) {                      // (hatching leaves the egg screen this frame; the rest of loop runs next time)
       save::tick(now, pet);
       grove_save::tick(now);
@@ -5420,7 +5465,7 @@ void loop() {
   grove_view::showBall(home && !s_eggOn && !(play_.active && play_.kind == PLAY_KICK));   // the resting ball hides while the kick runs
   showOffTick(now, home); // a show-off trick in the Grove now and then (D11)
   visitorTick(now, home); // the day's visitor: shown or not, the pet's eyes on it, met and leaving (fresh-days-and-wardrobe D7)
-  ui::setWeather(weatherDue());   // the day's weather in the Grove (D7; change-only)
+  weatherTick();                  // the weather in the Grove (change-only)
   save::tick(now, pet);   // persist on change, throttled (≤ once / 5 s)
 
   pet_view::tick(now, s_touchDown, s_tx, s_ty);   // rig: breathe, blink, eyes follow the finger

@@ -51,8 +51,8 @@ uint16_t sceneBit(Scene s) {
   return (v >= 1 && v <= SCENE_MAX) ? (uint16_t)(1u << v) : 0;
 }
 
-uint16_t sceneMask(uint8_t visitors) {
-  return (uint16_t)(((visitors & ALL_VISITORS) << 1) | sceneBit(Scene::Wet) | sceneBit(Scene::Wind));
+uint16_t sceneMask(uint8_t visitors, bool weatherToo) {
+  return (uint16_t)(((visitors & ALL_VISITORS) << 1) | (weatherToo ? sceneBit(Scene::Wet) | sceneBit(Scene::Wind) : 0));
 }
 
 bool wetLooksLikeSnow(bool seasonIsSnow, bool dateKnown) { return seasonIsSnow && dateKnown; }
@@ -85,12 +85,12 @@ uint8_t ideaMask(bool pond, bool swing, bool treehouse) {
   return m;
 }
 
-Scene pickScene(uint16_t day, uint8_t slot, uint16_t candidates, const uint8_t recent[3]) {
+Scene pickScene(uint16_t day, uint8_t slot, uint16_t candidates, const uint8_t recent[3], int visitorGap) {
   uint16_t all = candidates & SCENE_VALID;
   if (!all) return Scene::Wet;                               // no candidate at all: still a scene
   const uint16_t last = sceneBit((Scene)recent[0]);
   uint16_t gap = 0;                                          // visitors seen in the last three seen days
-  for (int i = 0; i < 3; i++)
+  for (int i = 0; i < visitorGap; i++)
     if (isVisitor((Scene)recent[i])) gap |= sceneBit((Scene)recent[i]);
   uint16_t m = all & ~last & ~gap;
   if (!m) m = all & ~last;                                   // missing art: drop the visitor gap first
@@ -154,16 +154,16 @@ bool rollOver(TodayRec& r, uint16_t day) {
   return true;
 }
 
-bool fix(TodayRec& r, uint8_t slot, uint16_t sceneCandidates, uint8_t ideasAllowed) {
+bool fix(TodayRec& r, uint8_t slot, uint16_t sceneCandidates, uint8_t ideasAllowed, int visitorGap) {
   if (r.scene) return false;
-  r.scene = (uint8_t)pickScene(r.day, slot, sceneCandidates, r.recent);
+  r.scene = (uint8_t)pickScene(r.day, slot, sceneCandidates, r.recent, visitorGap);
   r.idea  = (uint8_t)pickIdea(r.day, slot, ideasAllowed, (Idea)r.idea);
   return true;
 }
 
-bool look(TodayRec& r, uint16_t day, uint8_t slot, uint16_t sceneCandidates, uint8_t ideasAllowed) {
+bool look(TodayRec& r, uint16_t day, uint8_t slot, uint16_t sceneCandidates, uint8_t ideasAllowed, int visitorGap) {
   const bool rolled = rollOver(r, day);
-  const bool fixed  = fix(r, slot, sceneCandidates, ideasAllowed);
+  const bool fixed  = fix(r, slot, sceneCandidates, ideasAllowed, visitorGap);
   return rolled || fixed;
 }
 

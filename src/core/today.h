@@ -33,7 +33,7 @@ uint8_t visitorBit(Scene s);                     // 0 for a non-visitor
 
 // Scene candidate masks: bit s for scene s (bit 0 unused). sceneMask(visitors) = those visitors + wet + wind.
 uint16_t sceneBit(Scene s);
-uint16_t sceneMask(uint8_t visitors);
+uint16_t sceneMask(uint8_t visitors, bool weatherToo = true);   // false: the forecast has the weather
 
 // Wet shows as a snow day only in the snow season with a known date (without a clock the season is unknown).
 bool wetLooksLikeSnow(bool seasonIsSnow, bool dateKnown);
@@ -68,7 +68,9 @@ uint8_t ideaMask(bool pond, bool swing, bool treehouse);
 // and every visitor in recent[0..2], then picks hash(day, slot) among what remains. If that empties the set
 // (missing art), the visitor-gap rule is dropped first, then the last-scene rule; an empty candidate mask
 // gives Wet. Always returns a scene (never None). Deterministic.
-Scene pickScene(uint16_t day, uint8_t slot, uint16_t candidates, const uint8_t recent[3]);
+// visitorGap: how many of recent[] a visitor stays away: 3, or 2 while a forecast covers now (real-weather D8: then
+// the candidates are visitors only, and with four of them a gap of three would leave one fixed round for ever).
+Scene pickScene(uint16_t day, uint8_t slot, uint16_t candidates, const uint8_t recent[3], int visitorGap = 3);
 
 // The day's idea (D5): hash(day, slot) among `allowed` (ideaMask & has-an-icon) without the previous idea.
 // When that leaves nothing (a mask of only the previous idea, or empty), None: no idea that day (the spec's
@@ -119,9 +121,9 @@ uint8_t highlightOf(const TodayRec& r);
 // (the "never the previous idea" rule). Returns whether it rolled.
 bool rollOver(TodayRec& r, uint16_t day);
 // Fix the open day's scene and idea if not fixed yet (scene == 0). Returns whether it fixed them.
-bool fix(TodayRec& r, uint8_t slot, uint16_t sceneCandidates, uint8_t ideasAllowed);
+bool fix(TodayRec& r, uint8_t slot, uint16_t sceneCandidates, uint8_t ideasAllowed, int visitorGap = 3);
 // The look at `day`: rollOver then fix. Returns whether the record changed (the caller saves it).
-bool look(TodayRec& r, uint16_t day, uint8_t slot, uint16_t sceneCandidates, uint8_t ideasAllowed);
+bool look(TodayRec& r, uint16_t day, uint8_t slot, uint16_t sceneCandidates, uint8_t ideasAllowed, int visitorGap = 3);
 
 // The morning dream (D6): yesterday's idea if it came true, else the visitor met, else a daydream. A gap
 // (prevDay is not today - 1, or none) gives a daydream. `what` is the Idea or Scene value (0 for a daydream).

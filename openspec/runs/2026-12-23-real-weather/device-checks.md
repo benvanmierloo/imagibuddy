@@ -38,3 +38,22 @@ Six Saves through the page's own address (`04-town-saves.log`):
 
 At least 168 KB stays free during a Save. The closing screens (`05-closing-screen.log`) were looked at in NL and EN: a name of
 40 characters takes two lines.
+
+## 4.2 Through every kind of weather (2026-12-23): PASS
+
+A made-up forecast `CFORRFSSOWCWR`, one hour further at a time (key `` ` ``), with a picture from the board for each
+(`06-weather-walk.log`): blue sky, clouds, grey sky, rain with a puddle for two hours, a rainbow above the puddle, snow with
+a pile for two hours, the pile staying under grey, windy, clear, windy and rainy skies, and a rainbow in the first dry hour.
+Leaves only blow in the dry windy hours. The last tap to the next room did nothing, as the pet was at school.
+
+## 4.4 Frame times (2026-12-23): PASS
+
+Averages of the 3 s `[rig]` lines, the pet at school in both:
+
+| | before this change | now |
+|---|---|---|
+| random rain / rain from the forecast | 18.7 ms | 19.3 ms |
+| rainbow with clouds crossing | | 13.5 ms |
+| overcast | | 10 ms |
+
+The lowest free heap in these runs: 73.8 KB before, 73.4 KB now.

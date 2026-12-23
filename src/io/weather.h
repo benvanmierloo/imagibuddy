@@ -22,4 +22,8 @@ bool dayMax(int64_t utc, int tzMin, uint16_t groveDay, int& maxC);
 bool keep(const forecast::Forecast& f);   // replaces it (the first one comes from the setup page)
 void drop();                              // another home town, or none
 
+#ifdef DEBUG_KEYS
+void debugNextHour();                     // '`': the kept forecast an hour further on (RAM only)
+#endif
+
 }  // namespace weather

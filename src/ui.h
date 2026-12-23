@@ -32,6 +32,7 @@ inline int spriteX()  { return activeSpecies().geom.x; }
 inline int spriteY()  { return activeSpecies().geom.y; }
 inline int horizonY() { return activeSpecies().geom.horizonY; }
 
+namespace grove_view { enum class Wet : uint8_t; }   // ui/grove.h
 namespace ui {
 
 // Where poop sits (grove-and-rooms D5): the same four spots in every room, each in that room's own
@@ -60,10 +61,18 @@ void animateScenery();               // move movers / sway grass (LVGL redraws w
 void setScenery(bool on);            // game mode hides clouds / birds / critters / grass / trees
 void setWind(bool on);               // the wind day (fresh-days-and-wardrobe D7): the grass sways twice as far; change-only
 // The day's weather (fresh-days-and-wardrobe D7; daily-surprises "Weather"), change-only, logs "[today] weather W":
-// rain = fx drops + the puddle, a snow day = flakes + the snow pile, wind = blown leaves + the grass x2, None = the
+// rain = fx drops, snow = flakes, wind = blown leaves, None = the
 // season's drift again. The drift replaces the season's (fx::setWeather), whose horizon props stay; pauseAmbient
-// still holds it indoors. main's gate (weatherTick) and the sim's --weather call it.
-void setWeather(today::Weather w);
+// still holds it indoors. main's gate (weatherTick) and the sim call it. With a forecast the grass and what lies on
+// the ground have their own time: windy = the grass x2 (also in the rain), lying = the puddle or the snow pile.
+void setWeather(today::Weather falling, bool windy, grove_view::Wet lying);
+void setWeather(today::Weather w);   // a whole random weather day: rain + puddle, snow + pile, or wind + leaves
+// The forecast's sky (real-weather D8, D9), change-only, logs "[grove] sky ...". Clear = no drifting clouds; Few = the
+// usual ones, also without a forecast; Overcast = the biome's colours turned grey with a cloud bank, and no sun, moon,
+// stars or butterfly (the indoor windows follow). The rainbow stands behind everything.
+enum class Cover : uint8_t { Clear, Few, Overcast };
+void setSky(Cover c, bool rainbow);
+bool overcast();
 today::Weather weather();
 void setPoops(uint8_t count);        // the same count in every room's tile (D5)
 // The rooms hook (D6, main's onRoomChange): the scenery and the season's drifting particles run only while

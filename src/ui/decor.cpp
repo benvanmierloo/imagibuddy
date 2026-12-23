@@ -98,10 +98,11 @@ void applyProps() {
   draw::show(s_drifts, snow());
 }
 
+bool s_holdSnow = false;
 void applyAmbient() {
   using season::Ambient;
   switch (s_known ? s_now.ambient : Ambient::None) {
-    case Ambient::Snow:   fx::setAmbient(true, fx::Particle::Flake); break;
+    case Ambient::Snow:   fx::setAmbient(!s_holdSnow, fx::Particle::Flake); break;
     case Ambient::Hearts: fx::setAmbient(true, fx::Particle::Heart, fx::Motion::Up); break;
     case Ambient::Petals: fx::setAmbient(true, fx::Particle::Petal); break;
     case Ambient::Leaves: fx::setAmbient(true, fx::Particle::Leaf); break;
@@ -179,6 +180,11 @@ bool birthdayInfo(int& month, int& day, const char*& name) {
 
 bool dateKnown() { return s_known; }
 bool snowSeason() { return snow(); }
+void holdSnow(bool on) {
+  if (on == s_holdSnow) return;
+  s_holdSnow = on;
+  if (snow()) applyAmbient();
+}
 
 void setDate(int month, int day) {
   if (!s_layer) return;

@@ -274,10 +274,31 @@ void test_sanitize_clears_damaged_values(void) {
   TEST_ASSERT_EQUAL_MEMORY(&before, &ok, sizeof(ok));
 }
 
+// While a forecast covers now (real-weather D8): visitors only, away for two days, and still not one fixed round.
+void test_visitors_only_with_a_forecast(void) {
+  const uint8_t four = visitorBit(Scene::Butterfly) | visitorBit(Scene::Ladybug) | visitorBit(Scene::Snail) | visitorBit(Scene::Bird);
+  for (uint8_t slot = 0; slot < 8; slot++) {
+    TodayRec r = {};
+    uint8_t last[2] = {0, 0}, after[SCENE_MAX + 1] = {0};
+    for (uint16_t day = 1; day <= 60; day++) {
+      TEST_ASSERT_TRUE(look(r, day, slot, sceneMask(four, false), 0xFF, 2));
+      TEST_ASSERT_TRUE(isVisitor((Scene)r.scene));
+      TEST_ASSERT_NOT_EQUAL(last[0], r.scene);
+      TEST_ASSERT_NOT_EQUAL(last[1], r.scene);
+      after[last[0]] |= visitorBit((Scene)r.scene);        // who came the day after whom
+      last[1] = last[0]; last[0] = r.scene;
+    }
+    int free = 0;
+    for (int s = 1; s <= SCENE_MAX; s++) free += (after[s] & (after[s] - 1)) != 0;
+    TEST_ASSERT_TRUE_MESSAGE(free > 0, "the visitors come in one fixed order");
+  }
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_1000_seen_days_for_8_slots_all_visitors);
   RUN_TEST(test_1000_seen_days_for_8_slots_four_visitors);
+  RUN_TEST(test_visitors_only_with_a_forecast);
   RUN_TEST(test_the_same_inputs_give_the_same_scene_and_idea);
   RUN_TEST(test_an_emptied_candidate_set_still_returns_a_scene);
   RUN_TEST(test_wet_looks_like_snow_only_in_the_snow_season_with_a_known_date);

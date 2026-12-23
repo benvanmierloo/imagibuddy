@@ -212,9 +212,28 @@ puddle or the snow pile while the pet is awake, well, home and idle: it goes ove
 snow and comes back, a quick play (Fun, and a play star when Fun was low), like visiting the pond. Otherwise the
 puddle only ripples, the pile only puffs. Weather changes no need on its own.
 
+**The real weather.** With a home town (chosen on the setup page), the pet fetches the forecast once a night, right after
+its 03:00 time check, and the Grove follows it hour by hour:
+
+| The hour | What you see |
+|---|---|
+| clear | the blue sky without clouds |
+| a few clouds | the usual sky with its drifting clouds |
+| overcast | a grey sky with a bank of clouds; no sun, moon or stars |
+| rain | the grey sky, drops and the puddle, which stays an hour longer than the rain |
+| snow | the grey sky, flakes and the snow pile, which stays until 03:00 |
+| windy | leaves blow and the grass bends further; when it also rains or snows, only the grass |
+| the first dry, bright hour after rain, by day | a rainbow |
+
+In the night window nothing falls or blows, but the sky stays grey when it is overcast. The windows of the rooms turn grey
+too. While there is a forecast, every day has a visitor beside the real weather (the same one doesn't come back within two
+seen days), and the random weather days above don't come. The forecast reaches about two days ahead. If a night's check
+fails, the pet goes on with what it has; when that runs out, or without a home town, the random weather days are back.
+
 **The moon.** At night the Grove's moon has the shape it really has that night (lit on the right while it grows, on the
 left while it shrinks), at one fixed place at the top right; the bedroom window shows the same shape. It comes from the
-date alone, without network. The sun moves along its arc between the real sunrise and sunset.
+date alone, without network. The sun moves along its arc between the real sunrise and sunset of the home town (without one:
+of the time zone's city).
 
 **The morning dream.** At the first touch of a day with the pet awake and home, it tells its dream: for about 5 s
 its thought bubble shows yesterday's highlight with a small purple "z" in the corner. That is the idea it got to

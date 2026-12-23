@@ -36,11 +36,13 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 4. The sky and the weather
 
-- [ ] 4.1 Add the grey sky, cloud bank and rainbow to `src/ui.cpp` (D9) with `--cover`, `--rainbow` and `--puddle` in the simulator. Verify: shots of all seven animals, overcast by day, at dusk and at night, and with a rainbow, with the values of D9.
-- [ ] 4.2 Let `weatherDue()` and the sky follow `forecast::look` (D8), with the puddle and pile outlasting the drops and `decor::holdSnow`. Verify: native tests of `look` for the puddle hour, the pile's day, rainbow by day and not by night, wind with and without rain; a board run with `WEATHER_FAKE` through every class.
-- [ ] 4.3 Give `today::look` the visitors-only mask and the two-day gap while a forecast covers now. Verify: `test/test_today` with four visitors over 60 days: no visitor within two days, and more than one order occurs; the tests without a forecast are unchanged.
-- [ ] 4.4 Board: frame time with rain, with a rainbow while clouds cross, and overcast, against the build before this change. Verify: logged; none slower than the random rain day by more than 10 %.
-- [ ] 4.5 Update "Every day" in `docs/game-logic.md`. Verify: it covers the hour table, the rainbow and the fallback.
+- [x] 4.1 Add the grey sky, cloud bank and rainbow to `src/ui.cpp` (D9) with `--cover`, `--rainbow` and `--puddle` in the simulator. Verify: shots of all seven animals, overcast by day, at dusk and at night, and with a rainbow, with the values of D9.
+- [x] 4.2 Let `weatherDue()` and the sky follow `forecast::look` (D8), with the puddle and pile outlasting the drops and `decor::holdSnow`. Verify: native tests of `look` for the puddle hour, the pile's day, rainbow by day and not by night, wind with and without rain; a board run with `WEATHER_FAKE` through every class.
+  - Done 2026-12-23 with `WEATHER_FAKE="CFORRFSSOWCWR"`: a picture from the board for each of the 13 hours, looked at (`06-weather-walk.log`). The pet was at school, so its bubble is in the pictures; the pet in front of the sky was looked at in the simulator.
+- [x] 4.3 Give `today::look` the visitors-only mask and the two-day gap while a forecast covers now. Verify: `test/test_today` with four visitors over 60 days: no visitor within two days, and more than one order occurs; the tests without a forecast are unchanged.
+- [x] 4.4 Board: frame time with rain, with a rainbow while clouds cross, and overcast, against the build before this change. Verify: logged; none slower than the random rain day by more than 10 %.
+  - Done 2026-12-23 (`07-frame-times.log`, `08-frame-times-before.log`), both with the pet at school: random rain before 18.7 ms, rain now 19.3 ms (+3 %), rainbow with clouds 13.5 ms, overcast 10 ms.
+- [x] 4.5 Update "Every day" in `docs/game-logic.md`. Verify: it covers the hour table, the rainbow and the fallback.
 
 ## 5. Weather thoughts
 
