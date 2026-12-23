@@ -1,0 +1,167 @@
+   0.07 ets Jul 29 2019 12:21:46
+   0.07 
+   0.07 rst:0x1 (POWERON_RESET),boot:0x17 (SPI_FAST_FLASH_BOOT)
+   0.07 configsip: 0, SPIWP:0xee
+   0.07 clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+   0.07 mode:DIO, clock div:2
+   0.07 load:0x3fff0040,len:4632
+   0.07 load:0x40078000,len:15612
+   0.07 ho 0 tail 12 room 4
+   0.07 load:0x40080400,len:3248
+   0.07 entry 0x4008059c
+   1.23 [heap] boot: free=272168 largest8bit=110580 minfree=240080
+   1.23 [power] boot: reset reason 1, record new
+   1.23 [setup] settings: complete=1 seeded=1 lang=NL network=set
+   1.23 [setup] language NL
+   1.23 [setup] mode: settings
+   1.28 [heap] setup boot: free=271588 largest8bit=110580 minfree=240080
+   1.34 [heap] setup wifi sta: free=220400 largest8bit=110580 minfree=220184
+   1.60 [power] backlight 0
+   1.65 [boot] BOOT button (GPIO0) level at start: high
+   1.65 [heap] setup screen: free=199724 largest8bit=110580 minfree=199676
+   1.71 [power] backlight 255
+   4.58 [setup] scan: 7 networks (11 raw)
+   4.58 [heap] setup scan: free=199136 largest8bit=110580 minfree=195388
+   4.79 [setup] AP ImagiBuddy-XXXX pw <redacted>: up
+   4.79 [setup] DHCP captive portal URI: on
+   4.84 [heap] setup ap: free=193436 largest8bit=110580 minfree=192724
+   4.84 [heap] setup server: free=186368 largest8bit=110580 minfree=185912
+   4.84 [setup] QR 29 modules
+   4.84 [setup] screen: join
+   4.84 [heap] setup join screen: free=183136 largest8bit=110580 minfree=182940
+   4.84 [spike] round 1 ap
+   4.84 [setup] QR 25 modules
+   4.84 [setup] screen: open page
+   5.86 [heap] setup own network, page screen: free=184388 largest8bit=110580 minfree=182848
+   5.96 [heap] setup portal stopped: free=224696 largest8bit=110580 minfree=182848
+   7.40 [spike] join ok after 1404 ms
+   7.40 [heap] setup home joined: free=190884 largest8bit=110580 minfree=182848
+   7.40 [setup] QR 25 modules
+   7.40 [setup] screen: open page
+   7.40 [heap] setup home server up: free=187528 largest8bit=110580 minfree=180260
+   7.40 [spike] round 1 ip <lan-ip>
+   7.56 [setup] page served to <lan-ip>: 8101/8101 B in 21 ms
+   7.60 [mac] round 1 load 1: page 200 8101 B 0.092916s (exit 0), cfg 200 599 B (exit 0)
+   7.61 [setup] cfg.json served (599 B)
+   7.72 [setup] page served to <lan-ip>: 8101/8101 B in 18 ms
+   7.72 [setup] cfg.json served (599 B)
+   7.72 [mac] round 1 load 2: page 200 8101 B 0.039155s (exit 0), cfg 200 599 B (exit 0)
+  12.43 [spike] ntp ok
+  12.43 [heap] setup home served: free=186052 largest8bit=110580 minfree=171152
+  12.43 [heap] setup home off: free=221860 largest8bit=110580 minfree=171152
+  12.65 [setup] AP ImagiBuddy-XXXX pw <redacted>: up
+  12.65 [setup] DHCP captive portal URI: on
+  12.70 [heap] setup ap: free=184800 largest8bit=110580 minfree=171152
+  12.70 [heap] setup server: free=182836 largest8bit=110580 minfree=171152
+  12.70 [setup] QR 29 modules
+  12.70 [setup] screen: join
+  13.23 [heap] setup back on own network: free=181808 largest8bit=110580 minfree=171152
+  13.23 [spike] round 2 ap
+  13.23 [setup] QR 25 modules
+  13.23 [setup] screen: open page
+  14.25 [heap] setup own network, page screen: free=182784 largest8bit=110580 minfree=171152
+  14.35 [heap] setup portal stopped: free=223168 largest8bit=110580 minfree=171152
+  15.63 [spike] join ok after 1303 ms
+  15.68 [heap] setup home joined: free=189372 largest8bit=110580 minfree=171152
+  15.68 [setup] QR 25 modules
+  15.68 [setup] screen: open page
+  15.68 [heap] setup home server up: free=186212 largest8bit=110580 minfree=171152
+  15.68 [spike] round 2 ip <lan-ip>
+  15.84 [setup] page served to <lan-ip>: 8101/8101 B in 22 ms
+  15.87 [mac] round 2 load 1: page 200 8101 B 0.113287s (exit 0), cfg 200 599 B (exit 0)
+  15.89 [setup] cfg.json served (599 B)
+  15.94 [setup] page served to <lan-ip>: 8101/8101 B in 19 ms
+  15.98 [mac] round 2 load 2: page 200 8101 B 0.039813s (exit 0), cfg 200 599 B (exit 0)
+  15.99 [setup] cfg.json served (599 B)
+  20.66 [spike] ntp ok
+  20.71 [heap] setup home served: free=184828 largest8bit=110580 minfree=170752
+  20.71 [heap] setup home off: free=220716 largest8bit=110580 minfree=170752
+  20.93 [setup] AP ImagiBuddy-XXXX pw <redacted>: up
+  20.93 [setup] DHCP captive portal URI: on
+  20.93 [heap] setup ap: free=183648 largest8bit=110580 minfree=170752
+  20.93 [heap] setup server: free=181692 largest8bit=110580 minfree=170752
+  20.98 [setup] QR 29 modules
+  20.98 [setup] screen: join
+  21.51 [heap] setup back on own network: free=180688 largest8bit=110580 minfree=170752
+  21.51 [spike] round 3 ap
+  21.51 [setup] QR 25 modules
+  21.51 [setup] screen: open page
+  22.52 [heap] setup own network, page screen: free=181680 largest8bit=110580 minfree=170752
+  22.63 [heap] setup portal stopped: free=222052 largest8bit=110580 minfree=170752
+  24.00 [spike] join ok after 1404 ms
+  24.05 [heap] setup home joined: free=188276 largest8bit=110580 minfree=170752
+  24.05 [setup] QR 25 modules
+  24.05 [setup] screen: open page
+  24.05 [heap] setup home server up: free=185156 largest8bit=110580 minfree=170752
+  24.05 [spike] round 3 ip <lan-ip>
+  24.32 [setup] page served to <lan-ip>: 8101/8101 B in 20 ms
+  24.37 [setup] cfg.json served (599 B)
+  24.38 [mac] round 3 load 1: page 200 8101 B 0.219484s (exit 0), cfg 200 599 B (exit 0)
+  24.48 [setup] page served to <lan-ip>: 8101/8101 B in 18 ms
+  24.50 [mac] round 3 load 2: page 200 8101 B 0.040363s (exit 0), cfg 200 599 B (exit 0)
+  24.53 [setup] cfg.json served (599 B)
+  29.05 [spike] ntp ok
+  29.05 [heap] setup home served: free=183736 largest8bit=110580 minfree=169084
+  29.10 [heap] setup home off: free=219592 largest8bit=110580 minfree=169084
+  29.31 [setup] AP ImagiBuddy-XXXX pw <redacted>: up
+  29.31 [setup] DHCP captive portal URI: on
+  29.31 [heap] setup ap: free=182564 largest8bit=110580 minfree=169084
+  29.31 [heap] setup server: free=180536 largest8bit=110580 minfree=169084
+  29.37 [setup] QR 29 modules
+  29.37 [setup] screen: join
+  29.85 [heap] setup back on own network: free=179508 largest8bit=110580 minfree=169084
+  29.85 [spike] round 4 ap
+  29.85 [setup] QR 25 modules
+  29.90 [setup] screen: open page
+  30.86 [heap] setup own network, page screen: free=180512 largest8bit=110580 minfree=169084
+  30.97 [heap] setup portal stopped: free=220932 largest8bit=110580 minfree=169084
+  32.41 [spike] join ok after 1403 ms
+  32.41 [heap] setup home joined: free=187116 largest8bit=110580 minfree=169084
+  32.41 [setup] QR 25 modules
+  32.41 [setup] screen: open page
+  32.41 [heap] setup home server up: free=183960 largest8bit=110580 minfree=169084
+  32.41 [spike] round 4 ip <lan-ip>
+  32.57 [setup] page served to <lan-ip>: 8101/8101 B in 20 ms
+  32.58 [mac] round 4 load 1: page 200 8101 B 0.097877s (exit 0), cfg 200 599 B (exit 0)
+  32.62 [setup] cfg.json served (599 B)
+  32.68 [setup] page served to <lan-ip>: 8101/8101 B in 18 ms
+  32.69 [mac] round 4 load 2: page 200 8101 B 0.039248s (exit 0), cfg 200 599 B (exit 0)
+  32.73 [setup] cfg.json served (599 B)
+  37.40 [spike] ntp ok
+  37.45 [heap] setup home served: free=182544 largest8bit=110580 minfree=167416
+  37.45 [heap] setup home off: free=218444 largest8bit=110580 minfree=167416
+  37.67 [setup] AP ImagiBuddy-XXXX pw <redacted>: up
+  37.67 [setup] DHCP captive portal URI: on
+  37.67 [heap] setup ap: free=181432 largest8bit=110580 minfree=167416
+  37.72 [heap] setup server: free=179688 largest8bit=110580 minfree=167416
+  37.72 [setup] QR 29 modules
+  37.72 [setup] screen: join
+  38.25 [heap] setup back on own network: free=178680 largest8bit=110580 minfree=167416
+  38.25 [spike] round 5 ap
+  38.25 [setup] QR 25 modules
+  38.25 [setup] screen: open page
+  39.27 [heap] setup own network, page screen: free=179676 largest8bit=110580 minfree=167416
+  39.32 [heap] setup portal stopped: free=220036 largest8bit=110580 minfree=167416
+  40.68 [spike] join ok after 1305 ms
+  40.68 [heap] setup home joined: free=186176 largest8bit=110580 minfree=167416
+  40.68 [setup] QR 25 modules
+  40.68 [setup] screen: open page
+  40.68 [heap] setup home server up: free=183016 largest8bit=110580 minfree=167416
+  40.68 [spike] round 5 ip <lan-ip>
+  40.84 [setup] page served to <lan-ip>: 8101/8101 B in 20 ms
+  40.87 [mac] round 5 load 1: page 200 8101 B 0.093461s (exit 0), cfg 200 599 B (exit 0)
+  40.90 [setup] cfg.json served (599 B)
+  40.95 [setup] page served to <lan-ip>: 8101/8101 B in 24 ms
+  41.01 [mac] round 5 load 2: page 200 8101 B 0.051047s (exit 0), cfg 200 599 B (exit 0)
+  41.06 [setup] cfg.json served (599 B)
+  45.73 [spike] ntp ok
+  45.73 [heap] setup home served: free=182396 largest8bit=110580 minfree=167416
+  45.73 [heap] setup home off: free=218352 largest8bit=110580 minfree=167416
+  45.94 [setup] AP ImagiBuddy-XXXX pw <redacted>: up
+  45.94 [setup] DHCP captive portal URI: on
+  45.94 [heap] setup ap: free=181240 largest8bit=110580 minfree=167416
+  45.94 [heap] setup server: free=179540 largest8bit=110580 minfree=167416
+  46.00 [setup] QR 29 modules
+  46.00 [setup] screen: join
+  46.47 [heap] setup back on own network: free=178516 largest8bit=110580 minfree=167416
+  46.47 [spike] done

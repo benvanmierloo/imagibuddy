@@ -8,7 +8,7 @@ captures N seconds of output, and can send DEBUG_KEYS characters at given times.
   bun run serial:capture -- --seconds 60 --reset --keys "10:f,12:d,15:h"
   bun run serial:capture -- --seconds 60 --reset --boot "20:0.3,40:3.5"   # BOOT press 0.3 s at 20 s, held 3.5 s at 40 s
 
-The --out file is redacted (home SSID, LAN IP, child name/birthday, setup AP code and password):
+The --out file is redacted (home SSID, LAN IP, child name/birthday, setup AP code and password, setup session code):
 those logs are committed to a public repo. The live terminal output is not.
 
 Exit code 1 if the log shows a crash signature (panic, [lv-assert], abort, boot loop).
@@ -43,6 +43,9 @@ REDACT = [
     (re.compile(r"(\[decor\] )\d+-\d+(: ambient \d+, special 4)"), r"\1<mm-dd>\2"),       # special 4 = Birthday
     (re.compile(r"(Imagi(?:Buddy|Gotchi)-)[0-9A-F]{4}"), r"\1XXXX"),
     (re.compile(r"( pw )\S+(:)"), r"\1<redacted>\2"),
+    (re.compile(r"\b(?!192\.168\.4\.\d)(?:192\.168|10\.\d+|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+\b"), "<lan-ip>"),   # any home address; the pet's own network is not one
+    (re.compile(r"(<lan-ip>/)[A-Za-z0-9]{6}\b"), r"\1<code>"),                            # two-step-setup D3: the session code
+    (re.compile(r"(\[setup\] saved name=).*?( birth=)\S+"), r"\1<child>\2<date>"),
 ]
 
 
