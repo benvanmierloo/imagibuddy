@@ -9,6 +9,11 @@
 #ifndef SETUP_SLEEP_MS
 #define SETUP_SLEEP_MS (5UL * 60 * 1000)
 #endif
+// The setup page on the home network counts as open this long after the device last heard from it
+// (two-step-setup D7): a locked phone, or one in another app, sends nothing.
+#ifndef SETUP_PAGE_OPEN_MS
+#define SETUP_PAGE_OPEN_MS (5UL * 60 * 1000)
+#endif
 
 // Hardware-free setup rules (first-time-setup D9): the POD the setup page fills
 // and the settings blob stores, plus validation and fallbacks. No Arduino or NVS
@@ -118,34 +123,73 @@ static constexpr const char* BRUSSELS_TZ = "CET-1CEST,M3.5.0,M10.5.0/3";
 // IANA zone -> sky city (degrees x100). False (and Brussels) when not listed.
 bool skyCity(const char* iana, int16_t& lat100, int16_t& lon100);
 
-// --- the setup page's POST /save (D5/D6), parsed + validated off-device ---
-enum Field : uint8_t { F_NAME, F_BIRTH, F_SSID, F_PASS, F_TZ, FIELD_COUNT };
-extern const char* const FIELD_KEYS[FIELD_COUNT];     // "name", "birth", "ssid", "pass", "tz"
-
+// --- the setup page's forms, parsed + validated off-device (D5/D6; two-step-setup D4) ---
 struct Form {                                          // form-field lookup; nullptr = field absent
   const char* (*get)(void* ctx, const char* key);
   void* ctx;
 };
 
+// Step one's POST /wifi: only the network. `current` = the stored values.
+struct WifiResult {
+  char ssid[33], pass[65];                             // the network to try (valid only when ok)
+  const char* errSsid;                                 // error code per field, nullptr = fine
+  const char* errPass;
+  bool ok;
+  bool changed;                                        // differs from `current`
+};
+// Fields: ssid, pass. An empty pass keeps current's password for the same network; for another
+// network it means an open one, refused when netSecured (the scan says it has a password).
+WifiResult parseWifi(const Form& f, const SetupValues& current, bool netSecured);
+
+// POST /save: everything but the network.
+enum Field : uint8_t { F_NAME, F_BIRTH, F_TZ, FIELD_COUNT };
+extern const char* const FIELD_KEYS[FIELD_COUNT];     // "name", "birth", "tz"
+
 struct FormResult {
   SetupValues v;                                       // the values to store (valid only when ok)
   const char* err[FIELD_COUNT];                        // error code per field, nullptr = fine
   bool ok;
-  bool netChanged;                                     // network or password differ from `current`
   bool holiday;                                        // "holiday" = 1: send the pet to grandma's (settings mode)
 };
 
-// Fields: lang (nl|en), name, birth (YYYY-MM-DD), ssid, pass, tz (POSIX), tzIana,
+// Fields: lang (nl|en), name, birth (YYYY-MM-DD), tz (POSIX), tzIana,
 // and the optional schedule: days (bitmask 0..127), s0..s6 / e0..e6 (each weekday's
 // school start / end, HH:MM, index = wday, Sun = 0), bed, wake (HH:MM), b0f/b0t .. b5f/b5t
 // (YYYY-MM-DD). When `days` is sent the whole section is taken: an empty or unparseable
 // time becomes UNSET for that one value (schedule() then falls that day back to the
 // compiled times, D4). Without `days` the schedule of `current` (every day's times
-// included) is kept. An empty pass keeps current's password for the same network; for another
-// network it means an open one, refused when netSecured (the scan says it has a
-// password). Invalid optional values fall back to the defaults (UNSET).
+// included) is kept. Invalid optional values fall back to the defaults (UNSET).
+// The network of `current` is always kept: an ssid or pass in this form is ignored.
 // holiday=1 sets FormResult::holiday (the caller ignores it outside settings mode).
-FormResult parseForm(const Form& f, const SetupValues& current, bool netSecured);
+FormResult parseForm(const Form& f, const SetupValues& current);
+
+// --- setup mode's phases (two-step-setup D1), a pure table ---
+enum class SetupPhase : uint8_t {
+  Step1,      // own network, the page asks only for the Wi-Fi
+  Trying,     // joining the home Wi-Fi
+  Step2,      // home network, the rest of the page
+  Help,       // still on the home network: why the phone may not reach the pet
+  Failed,     // the join failed: fix it, or go on without
+  Offline,    // own network, the full form
+};
+enum class SetupEvent : uint8_t {
+  WifiSent,     // step one's form was accepted
+  Joined, JoinFailed,
+  FixWifi,      // Failed: "Fix Wi-Fi"
+  GoOffline,    // Failed: "Continue without Wi-Fi"; Help: go on without internet
+  NotWorking,   // Step2: "Not working?"
+  TryAgain,     // Help: show the code again
+  ChangeWifi,   // Step2: the page asks for another network
+};
+SetupPhase setupStart(bool haveNetwork);                // a stored network is tried first, else step one
+SetupPhase setupNext(SetupPhase p, SetupEvent e);       // an event that means nothing in `p` changes nothing
+
+// --- the page's address on the home network (two-step-setup D3): /<code>/... ---
+static constexpr int CODE_LEN = 6;
+enum class CodePath : uint8_t { Refused, NoSlash, Ok };
+// Ok: `rest` points at the part after the code, "/" or "/cfg.json". NoSlash: exactly "/<code>", as a
+// grown-up types it; the page needs the slash for its relative addresses. Anything else is refused.
+CodePath matchCode(const char* path, const char* code, const char*& rest);
 
 // --- the BOOT button hold (D13), as a pure state machine fed the debounced level ---
 static constexpr uint32_t BOOT_HINT_MS  = 3000;    // hint overlay; a release from here opens settings
@@ -185,5 +229,8 @@ enum class SetupIdle : uint8_t { Awake, Dim, Sleep };
 // Wrap-safe (elapsed = now - t on uint32); a stamp slightly ahead of `now` counts as 0 ms old.
 SetupIdle setupIdle(uint32_t now, uint32_t lastActivity, uint32_t lastPhone, bool busy, bool firstTime,
                     uint32_t sleepMs = SETUP_SLEEP_MS);
+// On the home network the phone is no counted station (two-step-setup D7): its page counts as open until openMs
+// after the last request. The lastPhone stamp for setupIdle: `now` while it is open, then the moment it closed.
+uint32_t pageOpenStamp(uint32_t now, uint32_t lastRequest, uint32_t openMs = SETUP_PAGE_OPEN_MS);
 
 }  // namespace setup_rules

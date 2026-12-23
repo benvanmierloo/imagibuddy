@@ -239,12 +239,36 @@ bool skyCity(const char* iana, int16_t& lat100, int16_t& lon100) {
   return false;
 }
 
-const char* const FIELD_KEYS[FIELD_COUNT] = {"name", "birth", "ssid", "pass", "tz"};
+WifiResult parseWifi(const Form& f, const SetupValues& cur, bool netSecured) {
+  WifiResult r;
+  memset(&r, 0, sizeof(r));
+  const char* ssid = get(f, "ssid");
+  const char* pass = get(f, "pass");
+  const size_t ssidLen = ssid ? strlen(ssid) : 0, passLen = pass ? strlen(pass) : 0;
+  if (ssidLen == 0) r.errSsid = "required";
+  else if (ssidLen >= sizeof(r.ssid)) r.errSsid = "length";
+  else {
+    strlcpy(r.ssid, ssid, sizeof(r.ssid));
+    if (passLen == 0) {
+      if (strcmp(ssid, cur.ssid) == 0 && cur.pass[0]) strlcpy(r.pass, cur.pass, sizeof(r.pass));   // "unchanged"
+      else if (netSecured) r.errPass = "pass";                                                     // else an open network
+    } else if (passLen < 8 || passLen > 63) {
+      r.errPass = "passlen";                                                                       // WPA2: 8..63 characters
+    } else {
+      strlcpy(r.pass, pass, sizeof(r.pass));
+    }
+  }
+  r.ok = !r.errSsid && !r.errPass;
+  r.changed = strcmp(r.ssid, cur.ssid) != 0 || strcmp(r.pass, cur.pass) != 0;
+  return r;
+}
 
-FormResult parseForm(const Form& f, const SetupValues& cur, bool netSecured) {
+const char* const FIELD_KEYS[FIELD_COUNT] = {"name", "birth", "tz"};
+
+FormResult parseForm(const Form& f, const SetupValues& cur) {
   FormResult r;
   memset(&r, 0, sizeof(r));
-  r.v = cur;
+  r.v = cur;                                               // the network included: this form never changes it
   SetupValues& v = r.v;
 
   const char* lang = get(f, "lang");
@@ -256,26 +280,6 @@ FormResult parseForm(const Form& f, const SetupValues& cur, bool netSecured) {
   uint32_t birth = 0;
   if (!parseYmd(get(f, "birth"), birth)) r.err[F_BIRTH] = get(f, "birth") && *get(f, "birth") ? "date" : "required";
   else { v.birthYear = (uint16_t)(birth / 10000); v.birthMonth = (uint8_t)(birth / 100 % 100); v.birthDay = (uint8_t)(birth % 100); }
-
-  const char* ssid = get(f, "ssid");
-  const size_t ssidLen = ssid ? strlen(ssid) : 0;
-  if (ssidLen == 0) r.err[F_SSID] = "required";
-  else if (ssidLen >= sizeof(v.ssid)) r.err[F_SSID] = "length";
-  else {
-    const bool sameNet = strcmp(ssid, cur.ssid) == 0;
-    strlcpy(v.ssid, ssid, sizeof(v.ssid));
-    const char* pass = get(f, "pass");
-    const size_t passLen = pass ? strlen(pass) : 0;
-    if (passLen == 0) {
-      if (sameNet && cur.pass[0]) strlcpy(v.pass, cur.pass, sizeof(v.pass));   // "unchanged"
-      else if (netSecured) r.err[F_PASS] = "pass";
-      else v.pass[0] = 0;                                                       // open network
-    } else if (passLen < 8 || passLen > 63) {
-      r.err[F_PASS] = "passlen";                                                // WPA2: 8..63 characters
-    } else {
-      strlcpy(v.pass, pass, sizeof(v.pass));
-    }
-  }
 
   const char* tz = get(f, "tz");
   if (!tz || !*tz) strlcpy(v.tzPosix, BRUSSELS_TZ, sizeof(v.tzPosix));
@@ -307,7 +311,6 @@ FormResult parseForm(const Form& f, const SetupValues& cur, bool netSecured) {
 
   r.ok = true;
   for (int i = 0; i < FIELD_COUNT; i++) if (r.err[i]) r.ok = false;
-  r.netChanged = strcmp(v.ssid, cur.ssid) != 0 || strcmp(v.pass, cur.pass) != 0;
   const char* hol = get(f, "holiday");
   r.holiday = hol && strcmp(hol, "1") == 0;
   return r;
@@ -350,6 +353,43 @@ SetupIdle setupIdle(uint32_t now, uint32_t lastActivity, uint32_t lastPhone, boo
   const uint32_t idle = sinceAct < sincePhone ? sinceAct : sincePhone;   // since the later of the two
   if (firstTime && !busy && idle >= sleepMs) return SetupIdle::Sleep;
   return sinceAct >= SETUP_DIM_MS ? SetupIdle::Dim : SetupIdle::Awake;
+}
+
+uint32_t pageOpenStamp(uint32_t now, uint32_t lastRequest, uint32_t openMs) {
+  return diff(now, lastRequest) <= (int32_t)openMs ? now : lastRequest + openMs;
+}
+
+SetupPhase setupStart(bool haveNetwork) { return haveNetwork ? SetupPhase::Trying : SetupPhase::Step1; }
+
+SetupPhase setupNext(SetupPhase p, SetupEvent e) {
+  switch (p) {
+    case SetupPhase::Step1:
+      return e == SetupEvent::WifiSent ? SetupPhase::Trying : p;
+    case SetupPhase::Trying:
+      return e == SetupEvent::Joined ? SetupPhase::Step2 : e == SetupEvent::JoinFailed ? SetupPhase::Failed : p;
+    case SetupPhase::Step2:
+      return e == SetupEvent::NotWorking ? SetupPhase::Help : e == SetupEvent::ChangeWifi ? SetupPhase::Step1 : p;
+    case SetupPhase::Help:   // the page may have opened after all, and ask for another network
+      return e == SetupEvent::TryAgain ? SetupPhase::Step2
+             : e == SetupEvent::GoOffline ? SetupPhase::Offline
+             : e == SetupEvent::ChangeWifi ? SetupPhase::Step1 : p;
+    case SetupPhase::Failed:
+      return e == SetupEvent::FixWifi ? SetupPhase::Step1 : e == SetupEvent::GoOffline ? SetupPhase::Offline : p;
+    case SetupPhase::Offline:
+      return p;
+  }
+  return p;
+}
+
+CodePath matchCode(const char* path, const char* code, const char*& rest) {
+  rest = nullptr;
+  if (!path || !code || path[0] != '/' || strlen(code) != (size_t)CODE_LEN) return CodePath::Refused;
+  if (strncmp(path + 1, code, CODE_LEN) != 0) return CodePath::Refused;
+  const char* after = path + 1 + CODE_LEN;
+  if (!*after) return CodePath::NoSlash;
+  if (*after != '/') return CodePath::Refused;
+  rest = after;
+  return CodePath::Ok;
 }
 
 }  // namespace setup_rules

@@ -135,9 +135,11 @@ bool netSecured(const char* ssid) {   // in the scan list and not open
   return false;                       // typed (hidden) network: an empty password means open (D6)
 }
 
-String errorsJson(const setup_rules::FormResult& r) {
+String errorsJson(const setup_rules::FormResult& r, const setup_rules::WifiResult* w = nullptr) {
   String j = "{\"errors\":{";
   bool first = true;
+  if (w && w->errSsid) { j += "\"ssid\":\""; j += w->errSsid; j += '"'; first = false; }
+  if (w && w->errPass) { if (!first) j += ','; j += "\"pass\":\""; j += w->errPass; j += '"'; first = false; }
   for (int i = 0; i < setup_rules::FIELD_COUNT; i++) {
     if (!r.err[i]) continue;
     if (!first) j += ',';
@@ -151,7 +153,7 @@ String errorsJson(const setup_rules::FormResult& r) {
 void logSaved(const char* tag, const setup_rules::FormResult& r) {
   Serial.printf("[setup] %s name=%s birth=%04u-%02u-%02u lang=%s network=%s tz=%s zone=%s schedule=%s holiday=%d\n", tag,
                 r.v.childName, (unsigned)r.v.birthYear, (unsigned)r.v.birthMonth, (unsigned)r.v.birthDay,
-                r.v.lang ? "EN" : "NL", r.netChanged ? "changed" : "unchanged", r.v.tzPosix,
+                r.v.lang ? "EN" : "NL", r.v.ssid[0] ? "set" : "none", r.v.tzPosix,
                 r.v.tzIana[0] ? r.v.tzIana : "-", r.v.bedMin == setup_rules::UNSET_MIN ? "default" : "set", (int)(r.holiday && !s_ctx.firstTime));
 }
 
@@ -163,11 +165,13 @@ void handleSave() {
     if (a->has[i]) a->val[i] = s_srv->arg(KEYS[i]);
   }
   const char* ssid = argGet(a, "ssid");
-  const setup_rules::FormResult r =
-      setup_rules::parseForm({argGet, a}, settings::values(), ssid && netSecured(ssid));
+  setup_rules::FormResult r = setup_rules::parseForm({argGet, a}, settings::values());
+  const setup_rules::WifiResult w = setup_rules::parseWifi({argGet, a}, settings::values(), ssid && netSecured(ssid));
   delete a;
-  if (!r.ok) {
-    const String j = errorsJson(r);
+  strlcpy(r.v.ssid, w.ssid, sizeof(r.v.ssid));
+  strlcpy(r.v.pass, w.pass, sizeof(r.v.pass));
+  if (!r.ok || !w.ok) {
+    const String j = errorsJson(r, &w);
     Serial.printf("[setup] save refused: %s\n", j.c_str());
     s_srv->send(200, "application/json", j);
     return;
@@ -181,7 +185,7 @@ void handleSave() {
   logSaved("saved", r);
   // D6: a first-time Save, or one that changes the network or password, is checked
   // on the device; any other Save restarts into the pet at once.
-  const bool check = s_ctx.firstTime || r.netChanged;
+  const bool check = s_ctx.firstTime || w.changed;
   s_srv->send(200, "application/json", check ? "{\"ok\":true,\"check\":true}" : "{\"ok\":true,\"check\":false}");
   if (s_ctx.onSaved) s_ctx.onSaved(check);
 }
@@ -237,11 +241,11 @@ void debugDryRun() {
   Serial.printf("[setup] cfg.json %s\n", cfg.c_str());
   const setup_rules::SetupValues& cur = settings::values();
   const Kv bad[] = {{"name", "Chlo\xF0\x9F\x98\x80"}, {"birth", "2015-02-31"}, {"ssid", cur.ssid}, {"tz", setup_rules::BRUSSELS_TZ}, {nullptr, nullptr}};
-  const setup_rules::FormResult rb = setup_rules::parseForm({kvGet, (void*)bad}, cur, netSecured(cur.ssid));
+  const setup_rules::FormResult rb = setup_rules::parseForm({kvGet, (void*)bad}, cur);
   Serial.printf("[setup] dry-run bad form: %s\n", errorsJson(rb).c_str());
   const Kv good[] = {{"lang", "nl"}, {"name", "Chlo\xC3\xAB"}, {"birth", "2015-06-21"}, {"ssid", cur.ssid}, {"pass", ""},
                      {"tz", "XST-1XDT,M3.5.0/2,M10.5.0/3"}, {"tzIana", "Europe/Brussels"}, {nullptr, nullptr}};
-  const setup_rules::FormResult rg = setup_rules::parseForm({kvGet, (void*)good}, cur, netSecured(cur.ssid));
+  const setup_rules::FormResult rg = setup_rules::parseForm({kvGet, (void*)good}, cur);
   if (rg.ok) logSaved("dry-run (not written)", rg);
   else Serial.printf("[setup] dry-run good form refused: %s\n", errorsJson(rg).c_str());
 }

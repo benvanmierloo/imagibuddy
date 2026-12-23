@@ -222,20 +222,20 @@ static const char* kvGet(void* ctx, const char* key) {
   return nullptr;
 }
 
-void test_save_form_errors_and_unchanged_password(void) {
+void test_save_form_errors(void) {
   setup_rules::SetupValues cur = setup_rules::emptyValues();
   strcpy(cur.ssid, "home");
   strcpy(cur.pass, "secret123");
   const Kv bad[] = {{"name", "Chlo\xF0\x9F\x98\x80"}, {"birth", "2015-02-31"}, {"ssid", "home"}, {"tz", "XST-1XDT,M3.5.0/2,M10.5.0/3"}, {nullptr, nullptr}};
-  setup_rules::FormResult r = setup_rules::parseForm({kvGet, (void*)bad}, cur, true);
+  setup_rules::FormResult r = setup_rules::parseForm({kvGet, (void*)bad}, cur);
   TEST_ASSERT_FALSE(r.ok);
   TEST_ASSERT_EQUAL_STRING("letters", r.err[setup_rules::F_NAME]);
   TEST_ASSERT_EQUAL_STRING("date", r.err[setup_rules::F_BIRTH]);
   const Kv good[] = {{"name", "Chlo\xC3\xAB"}, {"birth", "2015-06-21"}, {"ssid", "home"}, {"pass", ""}, {"tz", "XST-1XDT,M3.5.0/2,M10.5.0/3"}, {"tzIana", "Europe/Brussels"}, {"holiday", "1"}, {nullptr, nullptr}};
-  r = setup_rules::parseForm({kvGet, (void*)good}, cur, true);
+  r = setup_rules::parseForm({kvGet, (void*)good}, cur);
   TEST_ASSERT_TRUE(r.ok);
-  TEST_ASSERT_EQUAL_STRING("secret123", r.v.pass);                               // empty = unchanged
-  TEST_ASSERT_FALSE(r.netChanged);
+  TEST_ASSERT_EQUAL_STRING("home", r.v.ssid);                                    // the network is not this form's
+  TEST_ASSERT_EQUAL_STRING("secret123", r.v.pass);
   TEST_ASSERT_TRUE(r.holiday);
   TEST_ASSERT_EQUAL_UINT8(6, r.v.birthMonth);
   TEST_ASSERT_EQUAL_UINT16(setup_rules::UNSET_MIN, r.v.bedMin);                 // no schedule sent: kept unset
@@ -260,7 +260,7 @@ void test_form_per_day_times_round_trip(void) {
                      {"s6", "09:00"}, {"e6", "10:30"},                        // Saturday: not a school day, times kept
                      {"s0", ""}, {"e0", ""},                                  // Sunday: empty = unset
                      {nullptr, nullptr}};
-  const setup_rules::FormResult r = setup_rules::parseForm({kvGet, (void*)form}, cur, true);
+  const setup_rules::FormResult r = setup_rules::parseForm({kvGet, (void*)form}, cur);
   TEST_ASSERT_TRUE(r.ok);
   TEST_ASSERT_EQUAL_UINT8(62, r.v.schoolDays);
   TEST_ASSERT_EQUAL_UINT16(8 * 60 + 30, r.v.schoolStartMin[1]);
@@ -289,7 +289,7 @@ void test_form_without_days_keeps_per_day_values(void) {
   // s*/e* alone (no `days`) are not read: the section was not sent.
   const Kv form[] = {{"name", "Chlo\xC3\xAB"}, {"birth", "2015-06-21"}, {"ssid", "home"}, {"pass", ""},
                      {"s3", "09:00"}, {"e3", "10:00"}, {nullptr, nullptr}};
-  const setup_rules::FormResult r = setup_rules::parseForm({kvGet, (void*)form}, cur, true);
+  const setup_rules::FormResult r = setup_rules::parseForm({kvGet, (void*)form}, cur);
   TEST_ASSERT_TRUE(r.ok);
   TEST_ASSERT_EQUAL_UINT8(62, r.v.schoolDays);
   TEST_ASSERT_EQUAL_UINT16(20 * 60 + 30, r.v.bedMin);
@@ -310,7 +310,7 @@ void test_form_one_bad_day_falls_back_alone(void) {
                      {"s4", "08:30"}, {"e4", "12:00"},
                      {"s5", "08:30"}, {"e5", ""},
                      {nullptr, nullptr}};
-  const setup_rules::FormResult r = setup_rules::parseForm({kvGet, (void*)form}, cur, true);
+  const setup_rules::FormResult r = setup_rules::parseForm({kvGet, (void*)form}, cur);
   TEST_ASSERT_TRUE(r.ok);
   TEST_ASSERT_EQUAL_UINT16(setup_rules::UNSET_MIN, r.v.schoolEndMin[3]);     // the bad time itself is unset
   const care::Schedule s = setup_rules::schedule(r.v);
@@ -535,6 +535,126 @@ void test_setup_idle_wraps_with_millis(void) {
   ASSERT_IDLE(SetupIdle::Awake, setup_rules::setupIdle(0xFFFFFFFFu, 3, 3, false, true));
 }
 
+// --- two-step-setup D4: step one's network form, apart from the rest ---
+#define ASSERT_PHASE(want, got) TEST_ASSERT_EQUAL_INT(int(want), int(got))
+
+void test_wifi_form_unchanged_password(void) {
+  const setup_rules::SetupValues cur = curWithNet();
+  const Kv same[] = {{"ssid", "home"}, {"pass", ""}, {nullptr, nullptr}};
+  setup_rules::WifiResult r = setup_rules::parseWifi({kvGet, (void*)same}, cur, true);
+  TEST_ASSERT_TRUE(r.ok);
+  TEST_ASSERT_EQUAL_STRING("secret123", r.pass);
+  TEST_ASSERT_FALSE(r.changed);
+  const Kv typed[] = {{"ssid", "home"}, {"pass", "newsecret"}, {nullptr, nullptr}};
+  r = setup_rules::parseWifi({kvGet, (void*)typed}, cur, true);
+  TEST_ASSERT_TRUE(r.ok);
+  TEST_ASSERT_EQUAL_STRING("newsecret", r.pass);
+  TEST_ASSERT_TRUE(r.changed);
+}
+
+void test_wifi_form_other_network(void) {
+  const setup_rules::SetupValues cur = curWithNet();
+  const Kv other[] = {{"ssid", "cafe"}, {"pass", ""}, {nullptr, nullptr}};
+  setup_rules::WifiResult r = setup_rules::parseWifi({kvGet, (void*)other}, cur, true);     // the scan says: secured
+  TEST_ASSERT_FALSE(r.ok);
+  TEST_ASSERT_EQUAL_STRING("pass", r.errPass);
+  r = setup_rules::parseWifi({kvGet, (void*)other}, cur, false);                            // open
+  TEST_ASSERT_TRUE(r.ok);
+  TEST_ASSERT_EQUAL_STRING("", r.pass);
+  TEST_ASSERT_TRUE(r.changed);
+}
+
+void test_wifi_form_errors(void) {
+  const setup_rules::SetupValues cur = curWithNet();
+  const Kv none[] = {{nullptr, nullptr}};
+  TEST_ASSERT_EQUAL_STRING("required", setup_rules::parseWifi({kvGet, (void*)none}, cur, false).errSsid);
+  const Kv longName[] = {{"ssid", "123456789012345678901234567890123"}, {nullptr, nullptr}};   // 33
+  TEST_ASSERT_EQUAL_STRING("length", setup_rules::parseWifi({kvGet, (void*)longName}, cur, false).errSsid);
+  const Kv maxName[] = {{"ssid", "12345678901234567890123456789012"}, {nullptr, nullptr}};     // 32
+  TEST_ASSERT_TRUE(setup_rules::parseWifi({kvGet, (void*)maxName}, cur, false).ok);
+  const Kv shortPass[] = {{"ssid", "home"}, {"pass", "seven77"}, {nullptr, nullptr}};
+  TEST_ASSERT_EQUAL_STRING("passlen", setup_rules::parseWifi({kvGet, (void*)shortPass}, cur, false).errPass);
+}
+
+void test_save_without_a_network(void) {
+  const Kv form[] = {{"name", "Mila"}, {"birth", "2016-03-14"}, {nullptr, nullptr}};
+  const setup_rules::FormResult r = setup_rules::parseForm({kvGet, (void*)form}, setup_rules::emptyValues());
+  TEST_ASSERT_TRUE(r.ok);
+  TEST_ASSERT_EQUAL_STRING("", r.v.ssid);
+  TEST_ASSERT_EQUAL_STRING("Mila", r.v.childName);
+}
+
+void test_save_ignores_a_network(void) {
+  const setup_rules::SetupValues cur = curWithNet();
+  const Kv form[] = {{"name", "Mila"}, {"birth", "2016-03-14"}, {"ssid", "evil"}, {"pass", "evilevil"}, {nullptr, nullptr}};
+  const setup_rules::FormResult r = setup_rules::parseForm({kvGet, (void*)form}, cur);
+  TEST_ASSERT_TRUE(r.ok);
+  TEST_ASSERT_EQUAL_STRING("home", r.v.ssid);
+  TEST_ASSERT_EQUAL_STRING("secret123", r.v.pass);
+}
+
+// --- two-step-setup D1: every phase with every event ---
+void test_setup_start(void) {
+  ASSERT_PHASE(setup_rules::SetupPhase::Trying, setup_rules::setupStart(true));
+  ASSERT_PHASE(setup_rules::SetupPhase::Step1, setup_rules::setupStart(false));
+}
+
+void test_setup_phase_table(void) {
+  using P = setup_rules::SetupPhase;
+  using E = setup_rules::SetupEvent;
+  const P phases[] = {P::Step1, P::Trying, P::Step2, P::Help, P::Failed, P::Offline};
+  const E events[] = {E::WifiSent, E::Joined, E::JoinFailed, E::FixWifi, E::GoOffline, E::NotWorking, E::TryAgain, E::ChangeWifi};
+  const struct { P from; E on; P to; } moves[] = {
+      {P::Step1, E::WifiSent, P::Trying},
+      {P::Trying, E::Joined, P::Step2},      {P::Trying, E::JoinFailed, P::Failed},
+      {P::Step2, E::NotWorking, P::Help},    {P::Step2, E::ChangeWifi, P::Step1},
+      {P::Help, E::TryAgain, P::Step2},      {P::Help, E::GoOffline, P::Offline}, {P::Help, E::ChangeWifi, P::Step1},
+      {P::Failed, E::FixWifi, P::Step1},     {P::Failed, E::GoOffline, P::Offline}};
+  int moved = 0;
+  for (P p : phases)
+    for (E e : events) {
+      P want = p;                                        // anything not in the list changes nothing
+      for (const auto& m : moves) if (m.from == p && m.on == e) { want = m.to; moved++; }
+      ASSERT_PHASE(want, setup_rules::setupNext(p, e));
+    }
+  TEST_ASSERT_EQUAL_INT(10, moved);
+}
+
+// --- two-step-setup D3: the code in the address ---
+void test_code_path(void) {
+  using setup_rules::CodePath;
+  const char* rest = "x";
+  const auto m = [&](const char* path) { return int(setup_rules::matchCode(path, "aB3xYz", rest)); };
+  TEST_ASSERT_EQUAL_INT(int(CodePath::Ok), m("/aB3xYz/"));
+  TEST_ASSERT_EQUAL_STRING("/", rest);
+  TEST_ASSERT_EQUAL_INT(int(CodePath::Ok), m("/aB3xYz/cfg.json"));
+  TEST_ASSERT_EQUAL_STRING("/cfg.json", rest);
+  TEST_ASSERT_EQUAL_INT(int(CodePath::Ok), m("/aB3xYz/a/b"));          // a longer path: the caller refuses what it doesn't know
+  TEST_ASSERT_EQUAL_STRING("/a/b", rest);
+  TEST_ASSERT_EQUAL_INT(int(CodePath::NoSlash), m("/aB3xYz"));
+  const char* const refused[] = {"", "/", "/aB3xYq/", "/ab3xyz/", "/aB3xY/", "/aB3xYzz/", "/aB3xYzz", "aB3xYz/", "//aB3xYz/", "/cfg.json", "/save"};
+  for (const char* p : refused) {
+    TEST_ASSERT_EQUAL_INT_MESSAGE(int(CodePath::Refused), m(p), p);
+    TEST_ASSERT_NULL(rest);
+  }
+  TEST_ASSERT_EQUAL_INT(int(CodePath::Refused), int(setup_rules::matchCode(nullptr, "aB3xYz", rest)));
+  TEST_ASSERT_EQUAL_INT(int(CodePath::Refused), int(setup_rules::matchCode("//", "", rest)));   // no code made yet: nothing opens
+}
+
+// --- two-step-setup D7: the page counts as open for 5 min after its last request, then 5 idle minutes ---
+void test_page_open_defers_sleep(void) {
+  using setup_rules::pageOpenStamp;
+  const uint32_t OPEN = SETUP_PAGE_OPEN_MS, last = 100000;
+  TEST_ASSERT_EQUAL_UINT32(last + 1000, pageOpenStamp(last + 1000, last));
+  TEST_ASSERT_EQUAL_UINT32(last + OPEN, pageOpenStamp(last + OPEN, last));
+  TEST_ASSERT_EQUAL_UINT32(last + OPEN, pageOpenStamp(last + OPEN + 60000, last));
+  const auto idle = [&](uint32_t now) { return setup_rules::setupIdle(now, last, pageOpenStamp(now, last), false, true); };
+  ASSERT_IDLE(SetupIdle::Dim, idle(last + 7UL * 60000));               // 7 min in another app: still awake
+  ASSERT_IDLE(SetupIdle::Dim, idle(last + OPEN + SETUP_SLEEP_MS - 1));
+  ASSERT_IDLE(SetupIdle::Sleep, idle(last + OPEN + SETUP_SLEEP_MS));   // 10 min after the last sign of life
+  TEST_ASSERT_EQUAL_UINT32(5, pageOpenStamp(5, 0xFFFFFFF0u));          // across the millis() wrap
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_dutch_name_accepted);
@@ -548,7 +668,7 @@ int main(int, char**) {
   RUN_TEST(test_christmas_break_across_new_year);
   RUN_TEST(test_posix_tz_syntax);
   RUN_TEST(test_sky_city_lookup);
-  RUN_TEST(test_save_form_errors_and_unchanged_password);
+  RUN_TEST(test_save_form_errors);
   RUN_TEST(test_form_per_day_times_round_trip);
   RUN_TEST(test_form_without_days_keeps_per_day_values);
   RUN_TEST(test_form_one_bad_day_falls_back_alone);
@@ -569,5 +689,14 @@ int main(int, char**) {
   RUN_TEST(test_setup_idle_phone_defers_sleep);
   RUN_TEST(test_setup_idle_wraps_with_millis);
   RUN_TEST(test_no_stored_birthday_means_none);
+  RUN_TEST(test_wifi_form_unchanged_password);
+  RUN_TEST(test_wifi_form_other_network);
+  RUN_TEST(test_wifi_form_errors);
+  RUN_TEST(test_save_without_a_network);
+  RUN_TEST(test_save_ignores_a_network);
+  RUN_TEST(test_setup_start);
+  RUN_TEST(test_setup_phase_table);
+  RUN_TEST(test_code_path);
+  RUN_TEST(test_page_open_defers_sleep);
   return UNITY_END();
 }

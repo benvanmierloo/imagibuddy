@@ -4,14 +4,14 @@ Each numbered group is one story: build it, check it, then commit. `bun native` 
 
 ## 1. Does it fit
 
-- [ ] 1.1 Board: a throwaway build that goes from the access point to the home Wi-Fi, serves the current page there, and goes back, five times in one boot (design D1). Log free heap, largest block and lowest free heap at each step. Verify: a phone or laptop loads the page each time, at least 40 KB stays free, and the largest block does not shrink from round to round; otherwise use the restart fallback of D1 and update the design.
+- [x] 1.1 Board: a throwaway build that goes from the access point to the home Wi-Fi, serves the current page there, and goes back, five times in one boot (design D1). Log free heap, largest block and lowest free heap at each step. Verify: a phone or laptop loads the page each time, at least 40 KB stays free, and the largest block does not shrink from round to round; otherwise use the restart fallback of D1 and update the design.
 - [ ] 1.2 Board with an iPhone and an Android phone: note whether each goes back to the home Wi-Fi by itself after the access point closes, how long it takes, and whether the browser warns about the address. Verify: logged; the texts of the step-two screen fit what happened.
 
 ## 2. The rules
 
-- [ ] 2.1 Add the phase choice to `src/core/setup_rules` (D1): stored network or not, join result, help, offline, change Wi-Fi. Verify: native tests for every row of the table and every button.
-- [ ] 2.2 Split `parseWifi` from `parseForm` (D4). Verify: the existing form tests pass in their new place; new ones for a Save without a network, an `ssid` sent to the home-network Save (ignored), and an unchanged password.
-- [ ] 2.3 Add the session code and the path match to `src/core/setup_rules`. Verify: native tests for the right code, a wrong one, a missing slash, a longer path and an empty path.
+- [x] 2.1 Add the phase choice to `src/core/setup_rules` (D1): stored network or not, join result, help, offline, change Wi-Fi. Verify: native tests for every row of the table and every button.
+- [x] 2.2 Split `parseWifi` from `parseForm` (D4). Verify: the existing form tests pass in their new place; new ones for a Save without a network, an `ssid` sent to the home-network Save (ignored), and an unchanged password.
+- [x] 2.3 Add the session code and the path match to `src/core/setup_rules`. Verify: native tests for the right code, a wrong one, a missing slash, a longer path and an empty path.
 
 ## 3. The two networks
 
