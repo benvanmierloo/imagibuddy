@@ -21,14 +21,14 @@ was no network clock, so school was forced with `S`.
 
 The party case used `7`, which has the same empty-queue condition as a touch, not a real touch.
 
-## By eye (for the maintainer)
+## By eye (the maintainer, 2026-12-23): PASS
 
-The debug build and the test panda are still on the board. Keys go through `bun monitor`; `L` switches the language.
+Keys go through `bun monitor`; `L` switches the language.
 
-- [ ] `A` in Dutch: "Op vakantie bij oma! Tik op THUIS" on one line.
-- [ ] `A` in English: "On holiday at grandma's! Tap HOME" on one line.
-- [ ] A finger on the house: the pet is back, and the banner shows once, with hearts, in both languages.
-- [ ] `S`, `A`, then the house: the school message shows and no banner. Then the house again: home, no banner.
+- [x] `A` in Dutch: "Op vakantie bij oma! Tik op THUIS" on one line.
+- [x] `A` in English: "On holiday at grandma's! Tap HOME" on one line.
+- [x] A finger on the house: the pet is back, and the banner shows once, with hearts, in both languages.
+- [x] `S`, `A`, then the house: the school message shows and no banner. Then the house again: home, no banner.
 
 Afterwards, clean the board: it now holds a debug build that never goes dark (it drains the cell when unplugged),
 the home Wi-Fi from `.env` and a test panda. `bun erase`, then `bun upload:gift`, gives first-time setup again, as it

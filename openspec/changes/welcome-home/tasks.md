@@ -8,8 +8,8 @@
 
 - [x] 2.1 In `src/main.cpp`, move the shared steps of `BTN_HOME` and the debug key `H` into one helper, and add the welcome banner with hearts when the pet was at grandma's and is `Home` after `callHome()` (design D3, D4); verify that `bun compile` succeeds
 - [x] 2.2 In `docs/game-logic.md`, "Sick and grandma's": the pet is told to be on holiday there, and tapping the house brings it home with a welcome; also name holiday mode as the other way there; verify by reading the table against the spec
-- [ ] 2.3 On the device with `-DDEBUG_KEYS`: `A` (off to grandma's) shows the holiday message on one line in Dutch and in English; the house button brings the pet home with the banner and hearts, once. In school hours, `A` and then the house shows the school message and no banner. Home early from school shows no banner. Check that there is no `[fx] banner queue full`, and save the short capture under `openspec/runs/`
-  - Note (2026-12-23): every case passes on serial, see `openspec/runs/2026-12-23-welcome-home/`. Open: the look on the screen (one line in both languages, the banner and hearts), listed there under "By eye".
+- [x] 2.3 On the device with `-DDEBUG_KEYS`: `A` (off to grandma's) shows the holiday message on one line in Dutch and in English; the house button brings the pet home with the banner and hearts, once. In school hours, `A` and then the house shows the school message and no banner. Home early from school shows no banner. Check that there is no `[fx] banner queue full`, and save the short capture under `openspec/runs/`
+  - Note (2026-12-23): every case passes on serial, see `openspec/runs/2026-12-23-welcome-home/`. The maintainer checked the look on the screen the same day.
 
 ## Workflow follow-up
 
