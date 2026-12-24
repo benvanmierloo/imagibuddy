@@ -9,7 +9,8 @@
 // the clip area) and one label, created once at boot and only shown / hidden /
 // moved afterwards; no lv_anim (the wobble runs from the loop clock).
 // A full-screen transparent overlay owns the touch: a press anywhere is a tap
-// on the egg (it also covers the care buttons, which main hides anyway).
+// on the egg (it also covers the care buttons, which main hides anyway). Only the
+// back arrow (safer-choices D5) is above it, so a tap there never warms the egg.
 // Hardware-free (LVGL only): the desktop simulator builds this file too.
 namespace egg {
 
@@ -28,6 +29,8 @@ lv_obj_t* overlay();                     // the press target: add main's LV_EVEN
 void show(const EggLook& look, uint8_t cracks);
 void hide();
 bool visible();
+void onBack(lv_event_cb_t cb);           // a tap on the back arrow (top left, acts on lift)
+void showBack(bool on);                  // hidden by default: only when there is a pet to go back to
 void setGround(uint16_t c565);           // the ground colour (the shadow is a darker shade of it)
 void setCracks(uint8_t level);           // 0..3 (life::crackLevel)
 void wobble(uint32_t now);               // a tap: a short decaying side-to-side shake

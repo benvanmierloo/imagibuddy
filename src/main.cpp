@@ -1034,6 +1034,7 @@ static const uint32_t NAP_AFTER_MS = care::NO_CLOCK_NAP_MS;
 
 // --- runtime species swap (AD-13) ---
 static int s_pendingSwap = -1;   // latched swap request (registry index); applied atop loop()
+static int s_beforeEgg = -1;     // the hatched animal that was on screen before this egg: the egg's back arrow goes there (safer-choices D5; RAM only)
 
 // Copy the ACTIVE species' const ball into the fixed RAM buffer. No ball art
 // (or one that doesn't fit) -> no ball; the kick still plays.
@@ -1334,6 +1335,22 @@ static void onEggPress(lv_event_t*) {
   egg::wobble(millis());
 }
 
+// The egg's back arrow (safer-choices D5): the pet that was on screen before it, else (after a restart) the first
+// hatched one; -1 = none has hatched yet, so there is no arrow.
+static int eggBackTarget() {
+  auto hatched = [](int i) { return i >= 0 && i < speciesCount() && save::lifeRec(i).kind == (uint8_t)life::Kind::Hatched; };
+  if (hatched(s_beforeEgg)) return s_beforeEgg;
+  for (int i = 0; i < speciesCount(); i++) if (hatched(i)) return i;
+  return -1;
+}
+static void onEggBack(lv_event_t*) {
+  const int i = eggBackTarget();
+  if (!s_eggOn || i < 0) return;
+  Serial.printf("[life] egg back: %s (warmth %u) -> %s\n", activeSpecies().name, activeLife().warmth, speciesAt(i).name);
+  s_pendingSwap = i;                     // the normal swap atop the next loop(): it freezes the egg and saves its warmth
+  holdTouch();
+}
+
 static void enterEggScreen(uint32_t now) {
   s_eggOn = true;
   s_eggTaps = 0;
@@ -1350,7 +1367,9 @@ static void enterEggScreen(uint32_t now) {
   hud::setVisible(false);
   egg::setGround(GROUND_COLOR);
   egg::show(activeSpecies().egg, life::crackLevel(r.warmth));
-  Serial.printf("[life] egg screen: %s warmth %u cracks %u\n", activeSpecies().name, r.warmth, life::crackLevel(r.warmth));
+  egg::showBack(eggBackTarget() >= 0);
+  Serial.printf("[life] egg screen: %s warmth %u cracks %u, back arrow %s\n", activeSpecies().name, r.warmth, life::crackLevel(r.warmth),
+                eggBackTarget() >= 0 ? speciesAt(eggBackTarget()).name : "none");
 }
 
 static void leaveEggScreen() {
@@ -1503,6 +1522,8 @@ static void applySpeciesSwap(int idx) {
   const int oldIdx = activeSpeciesIndex();
   save::captureActive(pet);
   s_herd.store(oldIdx, pet, save::lifeRec(oldIdx).kind == (uint8_t)life::Kind::Hatched);
+  if (save::lifeRec(oldIdx).kind == (uint8_t)life::Kind::Hatched && save::lifeRec(idx).kind != (uint8_t)life::Kind::Hatched)
+    s_beforeEgg = oldIdx;                // the egg's back arrow returns here
   setActiveSpecies(idx);
 
   // 3. the NEW animal's own care state, parts and anim state. A live animal comes back as the whole
@@ -4738,6 +4759,7 @@ void setup() {
   gameshell::build(scr, onGameClose);  // the game close control + placeholder title (hidden)
   egg::build(scr);                     // egg screen overlay (hidden): over the controls, under the banner
   lv_obj_add_event_cb(egg::overlay(), onEggPress, LV_EVENT_PRESSED, nullptr);
+  egg::onBack(onEggBack);
   fx::buildBanner(scr);                // after the action bar: the banner draws over the buttons
   applyStatus();
   logHeap("objects built");
@@ -4879,6 +4901,9 @@ void loop() {
     else if (c == '7' && life::partyPending(activeLife()) && !s_party.active && !fx::bannerBusy()) startParty(now);   // the growing-up party without a touch
     else if (c == '7' && milestoneDue() && !s_party.active && !fx::bannerBusy()) startMilestoneParty(now, milestoneDue());   // ... else a milestone party
     else if (c == '8' && namepad::isOpen()) onNamed(activeSpecies().displayName);   // accept the keypad's default name
+    else if (c == '_') {                  // a finger on the egg's back arrow (whether it shows or not)
+      if (s_eggOn) fingerRun("26 26 150"); else Serial.println("[life] DEBUG: no egg screen");
+    }
     else if (c == 'v' && homeNow && !s_eggOn && !pet.nightSleeping() && s_mode == Mode::Normal && !s_pickerOpen && !namepad::isOpen()) setMode(Mode::Catch);   // catch round; a synthetic finger sweeps it
     else if (c == 'j' && homeNow && !s_eggOn && !pet.nightSleeping() && s_mode == Mode::Normal && !s_pickerOpen && !namepad::isOpen()) { setMode(Mode::Memory); s_dbgMemSolve = true; }   // memory game, auto-solved
     else if (c == '1') { decor::setDate(0, 0); Serial.println("[prof] A/B: decor off (until reboot)"); }

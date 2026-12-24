@@ -4,6 +4,7 @@
 
 #include "core/text.h"
 #include "render/draw.h"
+#include "ui/taps.h"
 #include "ui/theme.h"
 
 namespace egg {
@@ -15,6 +16,7 @@ constexpr int BOX_W = W + 20, BOX_H = H + 16;   // the draw object: the egg plus
 lv_obj_t* s_root = nullptr;
 lv_obj_t* s_egg = nullptr;
 lv_obj_t* s_hint = nullptr;
+lv_obj_t* s_back = nullptr;   // the back arrow, over 50 px from the egg
 EggLook s_look = {0xFFFF, 0x0000, EggPattern::Plain};
 uint8_t s_cracks = 0;
 uint16_t s_ground = 0x4469;   // the world's ground colour: the shadow is a darker shade of it
@@ -150,8 +152,14 @@ void build(lv_obj_t* screen) {
   lv_obj_align(s_hint, LV_ALIGN_TOP_MID, 0, 200);
   lv_obj_set_flag(s_hint, LV_OBJ_FLAG_CLICKABLE, false);
 
+  s_back = taps::backArrow(s_root, 4, 4, nullptr);
+  draw::show(s_back, false);
+
   draw::show(s_root, false);
 }
+
+void onBack(lv_event_cb_t cb) { if (s_back) taps::onTap(s_back, cb); }
+void showBack(bool on) { if (s_back) draw::show(s_back, on); }
 
 lv_obj_t* drawIcon(lv_obj_t* parent, const EggLook* look, int h) {
   lv_obj_t* o = draw::obj(parent, 0, 0, h * W / H + 2, h, iconDraw);
