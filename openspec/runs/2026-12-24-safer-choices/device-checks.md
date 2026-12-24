@@ -25,6 +25,12 @@ one far sample is skipped and a second one in a row counts as a move (a native t
 In `01`, "terug", and in `02`, the second hold on the name did nothing: the script's next touch came within 100 ms of the
 one before, which is held back on purpose (D3).
 
+## Not measured
+
+- That a rename changes only the name was read from the code (`onNamed` writes nothing else); there is no before / after log.
+- The largest free block was at its lowest, 4,084 B, with the settings question over the open picker (`04`). There is no
+  1.2.0 number for that moment.
+
 ## Flash and memory, against 1.2.0
 
 | | 1.2.0 | Now |
@@ -36,6 +42,9 @@ one before, which is held back on purpose (D3).
 
 ## Still open, with real fingers
 
+- Setup mode's buttons. They now act on lift too, but its debug keys call the functions directly and the scripted finger works
+  only in the pet, so no touch has gone through them yet: the language, "Verder", "Later", "Annuleren", "Later", "Ja", and the
+  buttons of the settings screens (serial `G`). To do before 1.2.1.
 - Typing a name, sliding off a letter and holding delete on the real panel.
 - Closing the picker with a resting, wiggling finger.
 - Task 6.2, the whole accident replayed with the maintainer.

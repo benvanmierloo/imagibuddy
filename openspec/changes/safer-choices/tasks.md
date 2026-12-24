@@ -44,8 +44,8 @@ afterwards.
 - [ ] 6.2 With the maintainer on the device, replay the accident: open an egg, go back; open it again, hatch it, press OK by mistake, go back, name it, rename it; verify each step against the specs, then restore the saves
 
 Notes (2026-12-24): checked on a spare board with a scripted finger that goes through the real touch code
-(`openspec/runs/2026-12-24-safer-choices/device-checks.md`). Open for 6.2, with real fingers: typing and holding delete, and
-closing the picker with a resting, wiggling finger.
+(`openspec/runs/2026-12-24-safer-choices/device-checks.md`). Open for 6.2, with real fingers: the buttons of setup
+mode (no touch has gone through them yet), typing and holding delete, and closing the picker with a resting, wiggling finger.
 
 ## Workflow follow-up
 

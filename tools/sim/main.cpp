@@ -571,6 +571,7 @@ int main(int argc, char** argv) {
       s_fakeMs += 33;
       if (meet > 0 && f == WARM && !app::startMeet((today::Scene)meet, meetAt)) return 1;
       if (f == 5 && press && ptrX >= 0) s_fakeDown = true;   // after the first layout pass, or the press misses
+      if (f == 10 && (wardrobePage >= 0 || namepad || eggAsk)) s_fakeDown = false;   // these act on lift (safer-choices)
       if (f == toggleAt) app::setBaby(!app::baby(), s_fakeMs, false);
       if (f == pickerAt) app::pickerRoundTrip();
       if (f == swapAt) app::swapRoundTrip();
