@@ -78,7 +78,7 @@ Each animal SHALL have its own snack image, built into the firmware like its foo
 Each picker tile SHALL show the animal's own face, drawn from its head part and scaled to fit the tile, together with its display name.
 
 #### Scenario: Open the picker
-- **WHEN** the user long-presses BOOK
+- **WHEN** the user taps the animals button in the Grove
 - **THEN** every tile shows that animal's face from its parts and its name, and no tile is blank
 
 ### Requirement: One flash step

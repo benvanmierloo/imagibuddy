@@ -147,8 +147,12 @@ Every BOOK tap SHALL start reading as today. A read SHALL count as one book when
 - **THEN** the book does not count
 
 #### Scenario: Holding BOOK for the picker
-- **WHEN** the child holds BOOK until the species picker opens
-- **THEN** the read that the press started does not count
+- **WHEN** the hatched panda is awake at home, no book counted in the last 20 minutes, and the child holds BOOK for 5 seconds
+- **THEN** the species picker does not open, and the read counts as one book when it ends, as after a tap
+
+#### Scenario: Picker opened during the read
+- **WHEN** the child taps BOOK, goes to the Grove, and has the species picker open when the reading ends
+- **THEN** that read does not count
 
 #### Scenario: Swapped during the read
 - **WHEN** the child taps BOOK on the panda and swaps to the duck before the reading ends

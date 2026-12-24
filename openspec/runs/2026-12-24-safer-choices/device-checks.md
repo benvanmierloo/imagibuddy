@@ -1,8 +1,8 @@
 # safer-choices: checks on the board
 
 A spare development board, esp32dev build with `DEBUG_KEYS` and `POWER_NO_SLEEP`. The finger was scripted (debug keys `\`, `_`,
-`?`): it stands in for the panel and goes through the same touch code, but it has no jitter of its own. Real fingers are still
-to do (see the end). Logs are redacted. Screens were checked with screen dumps, not kept here.
+`?`): it stands in for the panel and goes through the same touch code, but it has no jitter of its own. The maintainer did
+the checks with real fingers afterwards (see the end). Logs are redacted. Screens were checked with screen dumps, not kept here.
 
 | Task | Checked | Log |
 |---|---|---|
@@ -40,11 +40,9 @@ one before, which is held back on purpose (D3).
 | Free heap after setup, debug build | 72.9-74.4 KB (earlier logs) | 73.1-73.5 KB |
 | Free heap with the picker open, debug build | 56.3-59.2 KB (earlier logs) | 56.1-57.3 KB |
 
-## Still open, with real fingers
+## With real fingers, by the maintainer (2026-12-24): done
 
-- Setup mode's buttons. They now act on lift too, but its debug keys call the functions directly and the scripted finger works
-  only in the pet, so no touch has gone through them yet: the language, "Verder", "Later", "Annuleren", "Later", "Ja", and the
-  buttons of the settings screens (serial `G`). To do before 1.2.1.
-- Typing a name, sliding off a letter and holding delete on the real panel.
+- Setup mode's buttons: the language, "Verder", "Later", "Annuleren", "Later", "Ja", and the settings screens.
+- Typing a name, sliding off a letter and holding delete.
 - Closing the picker with a resting, wiggling finger.
-- Task 6.2, the whole accident replayed with the maintainer.
+- Task 6.2: the whole accident replayed.
