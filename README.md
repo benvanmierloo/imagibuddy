@@ -47,7 +47,7 @@ Care that meets a real need earns a star. Six stars make a good day, and good da
 
 ### Growing up
 
-Tap the egg to hatch it, then name the baby. Over a week it grows up, with a party and a gift at each step. How it was cared for decides its grown-up style. After that the parties keep coming, at 2 weeks, 1 month, 50 days and 100 days.
+Tap the egg to hatch it, then name the baby. It asks the name back before it keeps it, and holding the name at the top for 3 seconds changes it later. Over a week it grows up, with a party and a gift at each step. How it was cared for decides its grown-up style. After that the parties keep coming, at 2 weeks, 1 month, 50 days and 100 days.
 
 <table>
 <tr>

@@ -1,0 +1,98 @@
+
+>>> 0.0s settle: ''
+[rig] panda rig: 72 frames, 25.2 ms avg, 61.5 ms max (pet parts 2.8 avg, 14.1 max), free=71840 largest8bit=15860
+[rig] idle happy2
+[rig] head anchor: 1 x=153 y=108 halfW=32
+
+>>> 0.5s picker by the animals button (Grove): '#1'
+[bar] debug tap 1: id 11, box 224,196 96x44
+[rooms] synthetic tap at 272,218
+[bar] press 11 (page 2)
+
+>>> 0.6s which button: '#2'
+[picker] battery 4 steps green
+[heap] picker open: free=56316 largest8bit=6388 minfree=56236
+[bar] debug tap 2: no such button shown (page 2 has 1)
+
+>>> 1.6s picker up?: '$'
+[picker] row x 60..259 (200 px of 320), y 199..232
+[picker] row back: x 60..163 (104 wide) y 199..232
+[picker] row more: x 60..139 (80 wide) y 199..232 (hidden)
+[picker] row gear: x 174..217 (44 wide) y 199..232
+[picker] row battery: x 228..259 (32 wide) y 199..232
+[picker] battery outline: x 229..254 y 209..222 (box centre y 215, clickable 0)
+[picker] battery tip: x 255..257 y 213..218 (box centre y 215, clickable 0)
+[picker] battery fill: x 232..251 y 212..219 (box centre y 215, clickable 0)
+[picker] hit search at 243,215: the picker's 
+>>> 1.7s pause: ''
+panel (it absorbs the tap) (battery box clickable 0)
+[rooms] synthetic tap at 243,215
+
+>>> 2.1s close: 'B'
+[heap] picker closed: free=56280 largest8bit=6132 minfree=53108
+[rig] head anchor: 1 x=153 y=108 halfW=32
+
+>>> 2.7s BOOK: to the Bedroom: '['
+[rooms] 2 -> 1
+[rooms] scenery paused (room 1, particles 0)
+[actionbar] page 1
+[rooms] frame 1 118.7 ms
+[rooms] switch total 127 ms (scroll end at 0 ms), 1 frames, max 118.7 ms, mean 118.7 ms
+[rig] idle ears_up
+[rig] panda rig: 27 frames, 44.7 ms avg, 204.0 ms max (pet parts 5.5 avg, 21.9 max), free=71840 largest8bit=9204
+[rig] idle ears_down
+[rig] head anchor: 1 x=153 y=108 halfW=32
+[rig] idle happy2
+[rig] idle happy3
+
+>>> 4.0s again: '['
+[rooms] 1 -> 0
+[actionbar] page 0
+[rooms] frame 1 119.0 ms
+[rooms] switch total 127 ms (scroll end at 1 ms), 1 frames, max 119.0 ms, mean 119.0 ms
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[battery] 4148 mV (±6) 95% Ok
+[rig] head anchor: 1 x=155 y=107 halfW=32
+
+>>> 5.2s hold BOOK 2 s: '\\160 218 2000.'
+[touch] script, 1 steps: 160 218 2000
+[bar] press 6 (page 0)
+[life] care 2 -> sparkly 0 sporty 0 sleepy 1 foodie 0
+[rig] panda rig: 20 frames, 21.4 ms avg, 119.9 ms max (pet parts 9.7 avg, 21.9 max), free=71760 largest8bit=9204
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[touch] script done
+
+>>> 7.3s no picker from it: '$'
+[rig] head anchor: 1 x=155 y=107 halfW=32
+
+>>> 8.3s picker opened (P): 'P'
+[picker] battery 4 steps green
+[heap] picker open: free=56280 largest8bit=6388 minfree=53108
+
+>>> 8.4s pause: ''
+
+>>> 8.9s row boxes: '$'
+[picker] row x 60..259 (200 px of 320), y 199..232
+[picker] row back: x 60..163 (104 wide) y 199..232
+[picker] row more: x 60..139 (80 wide) y 199..232 (hidden)
+[picker] row gear: x 174..217 (44 wide) y 199..232
+[picker] row battery: x 228..259 (32 wide) y 199..232
+[picker] battery outline: x 229..254 y 209..222 (box centre y 215, clickable 0)
+[picker] battery tip: x 255..257 y 213..218 (box centre y 215, clickable 0)
+[picker] battery fill: x 232..251 y 212..219 (box centre y 215, clickable 0)
+[picker] hit 
+>>> 8.9s pause: ''
+search at 243,215: the picker's panel (it absorbs the tap) (battery box clickable 0)
+[rooms] synthetic tap at 243,215
+
+>>> 9.3s dump picker: '"'
+[play] read ended under the pick
+>>> 12.2s pause: ''
+er: no book
+
+>>> 12.6s slide off tile 2: '\\125 70 100;125 100 60;125 130 60;125 165 100.'
+[touch] script, 4 steps: 125 70 100;125 100 60;125 130 60;125 165 100
+[touch] script done
+
+>>> 13.0s no question: ''

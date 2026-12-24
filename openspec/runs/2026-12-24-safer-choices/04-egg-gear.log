@@ -1,0 +1,214 @@
+
+>>> 0.0s pause: ''
+
+>>> 0.4s egg tile, then yes too early: '\\44 154 100;-1 0 150;228 186 100.'
+[touch] script, 3 steps: 44 154 100;-1 0 150;228 186 100
+[swap] egg confirm: duck
+[touch] script done
+
+>>> 0.8s guard held: ''
+
+>>> 1.8s dump egg question: '"'
+[battery] 4147 mV (±6) 95% Ok
+
+>>> 3.1s pause: ''
+
+>>> 3.5s terug: '\\92 186 100.'
+[touch] script, 1 steps: 92 186 100
+[touch] script done
+
+>>> 3.6s pause: ''
+
+>>> 4.1s picker again: '$'
+[picker] row x 60..259 (200 px of 320), y 199..232
+[picker] row back: x 60..163 (104 wide) y 199..232
+[picker] row more: x 60..139 (80 wide) y 199..232 (hidden)
+[picker] row gear: x 174..217 (44 wide) y 199..232
+[picker] row battery: x 228..259 (32 wide) y 199..232
+[picker] battery outline: x 229..254 y 209..222 (box centre y 215, clickable 0)
+[picker] battery tip: x 255..257 y 213..218 (box centre y 215, clickable 0)
+[picker] battery fill: x 232..251 y 212..219 (box centre y 215, clickable 0)
+[picker] hit search at 243,215: the picker's 
+>>> 4.1s pause: ''
+panel (it absorbs the tap) (battery box clickable 0)
+[rooms] synthetic tap at 243,215
+
+>>> 4.6s egg tile: '\\44 154 100.'
+[touch] script, 1 steps: 44 154 100
+[touch] script done
+
+>>> 4.7s wait: ''
+[swap] egg confirm: duck
+
+>>> 5.5s yes: '\\228 186 100.'
+[touch] script, 1 steps: 228 186 100
+[touch] script done
+[grove] duck day=20811 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (swap)
+[rig] duck attached: 65504 B of parts in the 72000 B arena (9331 us)
+[grove] ball hidden
+[grove] ball none for this animal at 73,183
+[life] egg started: duck
+[life] egg screen: duck warmth 0 cracks 0, back arrow panda
+[save] write duck last-seen 1798114809
+[swap] now duck
+[heap] swap: free=55968 largest8bit=5876 minfree=52772
+[rooms] auto -> 2 (egg)
+[rooms] 0 -> 2
+[rooms] scenery running (room 2, particles 
+>>> 5.7s pause: ''
+0)
+[actionbar] page 2
+[rooms] nav off (mode 0, egg 1, presence 0)
+[rooms] frame 1 73.6 ms
+[rooms] switch total 90 ms (scroll end at 3 ms), 1 frames, max 73.6 ms, mean 73.6 ms
+
+>>> 6.2s warm: 'u'
+[life] DEBUG: warmth 25
+
+>>> 6.8s warm: 'u'
+[life] DEBUG: warmth 50
+
+>>> 7.5s dump egg with arrow: '"'
+
+>>> 9.1s pause: ''
+
+>>> 9.6s arrow: '_'
+[touch] script, 1 steps: 26 26 150
+[touch] script done
+[life] egg back: duck (warmth 50) -> panda
+[grove] panda day=20811 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (swap)
+
+>>> 9.8s panda: ''
+[rig] panda attached: 62220 B of parts in the 72000 B arena (8730 us)
+[grove] ball resting in the grass
+[grove] ball shown for this animal at 73,183
+[save] write panda last-seen 1798114813
+[swap] now panda
+[heap] swap: free=71732 largest8bit=12788 minfree=52772
+[rooms] nav on (mode 0, egg 0, presence 0)
+[bubble] idea cuddle
+[bubble] cloud 
+>>> 9.8s wait: ''
+centre 230,63, right of the head
+[save] write panda last-seen 1798114813
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[rig] panda rig: 81 frames, 96.2 ms avg, 2859.4 ms max (pet parts 0.4 avg, 20.0 max), free=71776 largest8bit=12788
+[rig] head anchor: 1 x=156 y=107 halfW=32
+
+>>> 11.3s picker: 'P'
+[picker] battery 4 steps green
+[heap] picker open: free=56264 l
+>>> 11.4s pause: ''
+argest8bit=6388 minfree=52772
+
+>>> 11.9s egg tile: '\\44 154 100.'
+[touch] script, 1 steps: 44 154 100
+[touch] script done
+[swap] egg confirm: duck
+
+>>> 12.0s wait: ''
+
+>>> 12.8s yes: same warmth, cracks: '\\228 186 100.'
+[touch] script, 1 steps: 228 186 100
+[touch] script done
+[grove] duck day=20811 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (swap)
+[rig] duck attached: 65504 B of parts in the 72000 B arena (9194 us)
+[grove] ball hidden
+[grove] ball none for this animal at 73,183
+[life] egg screen: duck warmth 50 cracks 1, back arrow panda
+[save] write duck last-seen 1798114816
+[swap] now duck
+[heap] swap: free=55936 largest8bit=5876 minfree=52772
+[rooms] nav off (mode 0, egg 1, presence 0)
+
+>>> 13.2s pause: ''
+
+>>> 13.6s arrow: '_'
+[touch] script, 1 steps: 26 26 150
+[touch] script done
+[life] egg back: duck (warmth 50) -> panda
+[grove] panda day=20811 stars=0 good=0 lvl=0 reveal=0 (starsDay 0, credited 0) (swap)
+[rig] panda attached: 62220 B of
+>>> 13.8s wait: ''
+ parts in the 72000 B arena (8733 us)
+[grove] ball resting in the grass
+[grove] ball shown for this animal at 73,183
+[save] write panda last-seen 1798114817
+[swap] now panda
+[heap] swap: free=71728 largest8bit=9204 minfree=52772
+[rooms] nav on (mode 0, egg 0, presence 0)
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] panda rig: 57 frames, 30.3 ms avg, 206.1 ms max (pet parts 2.3 avg, 20.3 max), free=71728 largest8bit=9204
+[save] write panda last-seen 1798114818
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] head anchor: 1 x=155 y=108 halfW=32
+
+>>> 15.8s picker: 'P'
+[picker] battery 4 steps green
+[heap] picker open: free=56276 largest8bit=6132 minfree=52772
+
+>>> 16.0s pause: ''
+
+>>> 16.4s gear tap: '\\195 216 200.'
+[touch] script, 1 steps: 195 216 200
+[touch] script done
+[boot] gear tap (202 ms)
+
+>>> 16.8s pause: ''
+
+>>> 17.2s gear hold, finger slides over Open: '\\195 216 3300;225 184 800.'
+[touch] script, 2 steps: 195 216 3300;225 184 800
+[boot] gear held 3 s
+[boot] settings confirm
+[heap] grownups settings confirm: free=53992 largest8bit=4084
+[touch] script done
+
+>>> 21.4s nothing opened: ''
+
+>>> 22.4s dump settings question: '"'
+
+>>> 23.8s pause: ''
+
+>>> 24.2s Annuleren: '\\95 184 100.'
+[touch] script, 1 steps: 95 184 100
+[touch] script done
+[boot] settings confirm closed
+
+>>> 24.4s pause: ''
+
+>>> 24.8s picker still up: '$'
+[picker] row x 60..259 (200 px of 320), y 199..232
+[picker] row back: x 60..163 (104 wide) y 199..232
+[picker] row more: x 60..139 (80 wide) y 199..232 (hidden)
+[picker] row gear: x 174..217 (44 wide) y 199..232
+[picker] row battery: x 228..259 (32 wide) y 199..232
+[picker] battery outline: x 229..254 y 209..222 (box centre y 215, clickable 0)
+[picker] battery tip: x 255..257 y 213..218 (box centre y 215, clickable 0)
+[picker] battery fill: x 232..251 y 212..219 (box centre y 215, clickable 0)
+[picker] hit 
+>>> 24.8s pause: ''
+search at 243,215: the picker's panel (it absorbs the tap) (battery box clickable 0)
+[rooms] synthetic tap at 243,215
+
+>>> 25.3s back, contact flickers, finger wiggles on: '\\112 216 100;-1 0 50;150 216 200;165 218 700.'
+[touch] script, 4 steps: 112 216 100;-1 0 50;150 216 200;165 218 700
+[heap] picker closed: free=56188 largest8bit=6132 minfree=50824
+[rig] idle tail_left
+[save] write panda last-seen 1798114829
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] panda rig: 61 frames, 55.2 ms avg, 1299.7 ms max (pet parts 2.6 avg, 21.8 max), free=71772 largest8bit=12788
+[rig] idle happy
+[rig] idle happy2
+[touch] script done
+
+>>> 26.4s no care action: ''
+[rig] head anchor: 1 x=153 y=108 halfW=32
+[heap] minute: free=71772 largest8bit=12788 minfree=50824
+
+>>> 27.2s a fresh tap does act: '\\160 218 100.'
+[touch] script, 1 steps: 160 218 100
+[rooms] shortcut star: nothing needed
+[touch] script done
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] panda rig: 67 frames, 29.3 ms avg, 62.3 ms max (pet parts 5.7 avg, 14.4 max), free=71816 largest8bit=12788
+[rig] head anchor: 1 x=155 y=109 halfW=32

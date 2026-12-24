@@ -1,0 +1,168 @@
+
+>>> 0.0s pause: ''
+[rig] head anchor: 1 x=156 y=108 halfW=32
+
+>>> 0.4s to the Games corner: ']'
+[rooms] 2 -> 3
+[rooms] scenery paused (room 3, particles 0)
+[actionbar] page 3
+[rooms] frame 1 120.5 ms
+[rooms] switch total 138 ms (scroll end at 0 ms), 1 frames, max 120.5 ms, mean 120.5 ms
+[rig] panda rig: 62 frames, 25.3 ms avg, 121.5 ms max (pet parts 3.8 avg, 21.9 max), free=71816 largest8bit=12788
+[rig] head anchor: 1 x=156 y=108 halfW=32
+
+>>> 1.6s and on: ']'
+[rooms] 3 -> 4
+[actionbar] page 4
+[rooms] frame 1 116.5 ms
+[rooms] switch total 125 ms (scroll end at 1 ms), 1 frames, max 116.5 ms, mean 116.5 ms
+[rig] idle happy3
+[rig] head anchor: 1 x=155 y=107 halfW=32
+
+>>> 2.9s catch: the starting finger goes on steering: '\\53 218 500;100 215 300;200 215 300;285 215 5000.'
+[touch] script, 4 steps: 53 218 500;100 215 300;200 215 300;285 215 5000
+[bar] press 7 (page 4)
+[rooms] game from room 4
+[rooms] auto -> 2 (catch sky)
+[rooms] 4 -> 2
+[rooms] scenery running (room 2, particles 0)
+[actionbar] page 2
+[grove] ball hidden
+[heap] catch start: free=71816 largest8bit=12788 minfree=50824
+[play] mode 3
+[rooms] nav off (mode 3, egg 0, presence 0)
+
+>>> 2.9s steering: ''
+[rooms] frame 1 84.4 ms
+[rooms] switch total 107 ms (scroll end at 1 ms), 1 frames, max 84.4 ms, mean 84.4 ms
+[rig] head anchor: 1 x=53 y=153 halfW=32
+[rig] panda rig: 31 frames, 27.5 ms avg, 117.5 ms max (pet parts 10.1 avg, 21.9 max), free=71684 largest8bit=12788
+[rig] head anchor: 1 x=282 y=154 halfW=32
+
+>>> 4.5s dump catch, basket right: '"'
+[rig] idle ears_up
+
+>>> 5.9s wait: ''
+[rig] head anchor: 1 x=282 y=152 halfW=32
+[rig] idle ears_down
+[rig] idle happy3
+[rig] idle happy
+[rig] head anchor: 1 x=282 y=154 halfW=32
+[rig] panda rig: 38 frames, 65.0 ms avg, 1414.1 ms max (pet parts 4.9 avg, 20.4 max), free=71488 largest8bit=12788
+[rig] head anchor: 1 x=282 y=153 halfW=32
+[rig] head anchor: 1 x=282 y=153 halfW=32
+[touch] script done
+
+>>> 9.0s pause: ''
+
+>>> 9.5s press close, slide off: '\\296 24 100;260 60 60;200 100 60;160 120 60.'
+[touch] script, 4 steps: 296 24 100;260 60 60;200 100 60;160 120 60
+[rig] idle happy2
+[touch] script done
+[heap] catch end: free=71408 largest8bit=12788 minfree=50824
+[play] catch: 
+>>> 9.8s game goes on: ''
+nothing -> no play
+[fx] bubble 18,146 169x28 tail right (head 227,152 half 32)
+[grove] ball resting in the grass
+[rooms] auto -> 4 (game end)
+[rooms] 2 -> 4
+[rooms] scenery paused (room 4, particles 0)
+[actionbar] page 4
+[play] mode 0
+[rooms] nav on (mode 0, egg 0, presence 0)
+[rooms] frame 1 121.5 ms
+[rooms] switch total 139 ms (scroll end at 2 ms), 1 frames, max 121.5 ms, mean 121.5 ms
+[bubble] idea cuddle
+[fx] bubble 2,58 169x28 tail right (head 155,107 half 32)
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] panda rig: 54 frames, 42.4 ms avg, 122.5 ms max (pet parts 5.9 avg, 29.1 max), free=71380 largest8bit=12788
+[fx] bubble 2,58 169x28 tail right (head 155,108 half 32)
+
+>>> 10.2s close, finger stays near: '\\296 24 100;-1 0 50;290 24 700.'
+[touch] script, 3 steps: 296 24 100;-1 0 50;290 24 700
+[rooms] shortcut meter clean -> 1
+[rooms] 4 -> 1
+[actionbar] page 1
+[rooms] frame 1 129.0 ms
+[rooms] switch total 135 ms (scroll end at 0 ms), 1 frames, max 129.0 ms, mean 129.0 ms
+[fx] bubble 2,58 169x28 tail right (head 156,108 half 32)
+[rig] head anchor: 1 x=156 y=108 halfW=32
+[touch] script done
+[fx] bubble 2,58 169x28 tail right (head 156,107 half 32)
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[bubble] cloud centre 209,108, right of the head
+[rig] idle tail_left
+[rig] idle happy2
+[rig] panda rig: 16 frames, 21.1 ms avg, 130.0 ms max (pet parts 7.8 avg, 21.9 max), free=71332 largest8bit=12788
+[rig] head anchor: 1 x=156 y=107 halfW=32
+[rig] idle happy3
+[rig] head anchor: 1 x=155 y=108 halfW=32
+
+>>> 14.2s pause: ''
+[battery] 4149 mV (±4) 95% Ok
+
+>>> 14.7s dump after close: '"'
+
+>>> 17.1s pause: ''
+[rig] idle happy
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] panda rig: 8 frames, 320.1 ms avg, 2428.2 ms max (pet parts 11.3 avg, 22.7 max), free=71332 largest8bit=12788
+
+>>> 17.5s rename: '?'
+[touch] script, 1 steps: 30 13 3400
+[life] name held (pink)
+[rig] head anchor: 1 x=153 y=107 halfW=32
+[rig] head anchor: 1 x=153 y=107 halfW=32
+[rig] panda rig: 12 frames, 13.9 ms avg, 25.4 ms max (pet parts 7.9 avg, 13.9 max), free=71332 largest8bit=12788
+[rig] head anchor: 1 x=153 y=107 halfW=32
+[life] name let go
+[life] rename panda: La
+[heap] naming open: free=66604 largest8bit=12788 minfree=50824
+[touch] script done
+
+>>> 21.0s pause: ''
+
+>>> 21.5s idle stage: 'Z'
+[power] doze
+[power] naming closed (idle, a rename: the name stays)
+[rig] idle blink
+[rig] head anchor: 1 x=153 y=108 halfW=32
+
+>>> 21.5s pause: ''
+[rig] idle happy
+[rig] idle happy2
+
+>>> 21.9s wake: '\\160 100 150.'
+[power] awake
+[touch] script, 1 steps: 160 100 150
+[touch] script done
+
+>>> 22.2s does not reopen: ''
+[rig] head anchor: 1 x=155 y=106 halfW=32
+[rig] hop: 12 frames, avg 34.2 ms/frame; 9 renders, render avg 30.7 ms, max 31.0 ms
+[rig]   renders (key:ms): 255:30 255:30 255:30 255:30 255:30 255:30 255:30 255:30 255:31
+[rig] panda rig: 20 frames, 36.5 ms avg, 167.3 ms max (pet parts 11.9 avg, 20.4 max), free=71324 largest8bit=12788
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] head anchor: 1 x=153 y=108 halfW=32
+[rig] idle happy3
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] panda rig: 14 frames, 15.4 ms avg, 25.4 ms max (pet parts 8.9 avg, 13.8 max), free=71324 largest8bit=12788
+
+>>> 26.2s settings question: 'O'
+[boot] settings confirm
+[heap] grownups settings confirm: free=68980 largest8bit=12788
+
+>>> 26.3s pause: ''
+
+>>> 26.7s finger on Annuleren, slides off: '\\95 184 100;95 150 60;95 110 60;95 80 60.'
+[touch] script, 4 steps: 95 184 100;95 150 60;95 110 60;95 80 60
+[touch] script done
+
+>>> 27.0s still up: ''
+
+>>> 27.6s pause: ''
+
+>>> 28.0s Annuleren: 'C'
+[boot] settings confirm closed
+[rig] head anchor: 1 x=155 y=108 halfW=32

@@ -17,12 +17,12 @@ main  →  { render, anim, rig, species, core }  →  hardware libs
 
 | Layer | Files | Role |
 |---|---|---|
-| **core** | `pet.{h,cpp}`, `core/{sky,moon,forecast,place,holidays,care,life,herd,play,season,setup_rules,text,battery,version}.{h,cpp}`, `core/{meter,rest,font_range}.h` | Pure logic, no hardware. `pet` (left at `src/pet.*`) = meters, emotions and the kind care rules (sick, away, weight, bedtime, grumpy). `sky` = solar/phase math. `moon` = the moon's shape from the date. `forecast` = the CSV parser and what the grove shows at an hour. `place` = the checks on a home town. `holidays` = found and typed school holidays, the holiday CSV and the checks on a region. `care` = schedule + boot catch-up. `life` = stages, egg warmth, naming, gifts. `herd` = one live `Pet` per off-screen hatched animal, the picker badge and the animals-button marker rule (§12). `play` = touch metering, tricks, best score. `season` = decor dates. `setup_rules` = the settings POD + validation. `text` = the NL/EN table (`tr()`). `version` = the firmware's own number (`FW_VERSION`) and the rule for a newer one. `meter` = a care value as a bar length and colour level; `rest` = the FEED/DRINK button cooldown timer. All compile + unit-test under `env:native`. |
+| **core** | `pet.{h,cpp}`, `core/{sky,moon,forecast,place,holidays,care,life,herd,play,season,setup_rules,text,battery,version,tap}.{h,cpp}`, `core/{meter,rest,font_range}.h` | Pure logic, no hardware. `pet` (left at `src/pet.*`) = meters, emotions and the kind care rules (sick, away, weight, bedtime, grumpy). `sky` = solar/phase math. `moon` = the moon's shape from the date. `forecast` = the CSV parser and what the grove shows at an hour. `place` = the checks on a home town. `holidays` = found and typed school holidays, the holiday CSV and the checks on a region. `care` = schedule + boot catch-up. `life` = stages, egg warmth, naming, gifts. `herd` = one live `Pet` per off-screen hatched animal, the picker badge and the animals-button marker rule (§12). `play` = touch metering, tricks, best score. `season` = decor dates. `setup_rules` = the settings POD + validation. `text` = the NL/EN table (`tr()`). `tap` = when a lifted finger counts as a tap, and the 3 s hold. `version` = the firmware's own number (`FW_VERSION`) and the rule for a newer one. `meter` = a care value as a bar length and colour level; `rest` = the FEED/DRINK button cooldown timer. All compile + unit-test under `env:native`. |
 | **species** | `species/species.h`, `species/registry.{h,cpp}`, `species/<animal>.cpp` | The `Species`/`AnimSpec`/`Biome`/`FoodItem` **data types** + the registry + each animal as a data file. Hardware-free (a `struct DrawCtx` forward-decl only, for the biome tree-hook pointer). |
 | **anim** | `anim/engine.{h,cpp}`, `anim/pet_view.{h,cpp}` | Species-agnostic animation engine: the emotion-base pose floor, idle rotation/tics, the foreground effect pool (eat/sleep Z's/thought bubble/bubbles/butterfly), per-species food (a const image in flash). Reads the active descriptor; shows/hides/moves pooled LVGL objects; never touches the panel. **`pet_view`** is the one seam every pet write goes through: it attaches the active species' part set to the pet rig and owns the parts arena. |
 | **rig** | `rig/part_set.h`, `rig/pet_rig.{h,cpp}`, `rig/face_icon.{h,cpp}`, generated `art/<species>_{parts,props}.{c,h}` | The pet rig: every animal is drawn from separate parts (body, head, eyes, mouths, extras, appendages) as one transparent container + slot `lv_image`s created once; breathing, blink, eye-follow, mouth-on-touch, proportions. LVGL + libc only (no Arduino), so the Mac simulator (`tools/sim/`) builds the same files. The generated art is const flash data; the RAM-tier parts are copied into the **parts arena** (one 72,000 B block). `face_icon` builds the picker tile from a part set. |
 | **render** | `ui.{h,cpp}`, `render/{display,draw}.{h,cpp}`, `include/lv_conf.h` | **LVGL 9.6 is the only renderer.** `ui` builds the scene object tree (biome sky/ground/stars/trees/grass layers, sun/moon, clouds, birds, critters, poop) + the meters/buttons, and holds the procedural art; sole writer of `SKY_COLOR`/`GROUND_COLOR` + the sky-phase id. `render/display` = LVGL display over TFT_eSPI (the only code that writes pixels to the panel). `render/draw` = `DrawCtx` + clip-culling primitives + `obj`/`show` helpers. |
-| **ui** | `ui/*` (`theme`, `hud`, `actionbar`, `fx`, `decor`, `egg`, `namepad`, `gift`, `pethit`, `bath`, `bedtime`, `rooms`, `interiors`, `gameshell`, `catchgame`, `memorygame`, `pickerbadge`, `pickerbattery`, `icons`, `fonts/`) | The candy chrome and the screens built on it. LVGL only (the simulator builds the same files); objects created once, no runtime allocation. See §10–§13. |
+| **ui** | `ui/*` (`theme`, `hud`, `actionbar`, `fx`, `decor`, `egg`, `namepad`, `taps`, `question`, `gift`, `pethit`, `bath`, `bedtime`, `rooms`, `interiors`, `gameshell`, `catchgame`, `memorygame`, `pickerbadge`, `pickerbattery`, `icons`, `fonts/`) | The candy chrome and the screens built on it. LVGL only (the simulator builds the same files); objects created once, no runtime allocation. See §10–§13. |
 | **play** | `play/tricks.{h,cpp}`, `play/tuning.h` | Trick keyframes (seven: flip, dance, wink, bow, peekaboo, wiggle, big jump) played as a rig overlay through `pet_view`, and every play/books tuning number. Pure data. |
 | **setup** | `setup/{setup_mode,portal,grownups,sky_cities}.{h,cpp}`, `setup/portal.html` | Setup mode: the bilingual page, on the pet's own network and then on the home Wi-Fi; a separate boot path. |
 | **io** | `io/{save,play_save,settings,https_get,weather,holidays,update_check}.{h,cpp}` | NVS persistence (§5): care + active species, life, play, grown-up settings. `https_get` = one small HTTPS request; `weather`, `holidays` and `update_check` = the nightly requests and what they remember (§3 "Power"). |
@@ -57,7 +57,7 @@ loop():
   apply latched species swap  (top of loop only — AD-13; lv_refr_now first so "swapping..." shows)
   pet.update(dt)              (world-clock rules; skipped while an egg screen or a game is up)
   updateDayNight() [1/min]    (recompute sun pos + phase; setSkyPhase indexes the ACTIVE biome)
-  BOOK hold -> picker         (grace-tolerant tracker; the tap/press events come from LVGL buttons)
+  name hold -> renaming       (`renameTick`: `tap::HoldTracker` on the raw touch; the tap/press events come from LVGL buttons)
   picker modal (if open): lv_timer_handler() + return (scene hidden, frozen)
   ui::animateScenery()        (move pooled movers / sway grass; LVGL redraws only what changed; does nothing unless the Grove is shown)
   anim engine: resolve the one pet writer this frame (kick > visit > tic > emotion — AD-5)
@@ -166,9 +166,16 @@ screen
   combination gives scrambled colours), millis() tick, `LV_DEF_REFR_PERIOD` 33 ms.
 - **Touch**: an LVGL pointer indev over the XPT2046 — raw pressed/released (no debounce, so
   taps and rubs see exact press edges), read timer 10 ms, wake-on-tap inside the read
-  callback so the tap still reaches the widget. Care actions fire on `LV_EVENT_PRESSED`. BOOK's 800 ms
-  hold-to-open-picker is a tracker in `loop()` with a 160 ms dropout grace (resistive touch drops out
-  mid-hold), not `LV_EVENT_LONG_PRESSED`.
+  callback so the tap still reaches the widget. The home screen (care actions, room
+  tabs, the pet, the egg) and the games act on `LV_EVENT_PRESSED`. **Every screen on top of it acts on lift**
+  (safer-choices): its buttons are wired with `taps::onTap` (`ui/taps`), which counts a tap when the finger came down
+  on the button and lifted on it (`tap::ReleaseJudge`: 8 px margin, one wild sample skipped), so sliding off cancels,
+  and the button stops looking pressed while the finger is off it. `LV_EVENT_CLICKED` won't do: it fires after a
+  slide-off too. `holdTouch()` in `main.cpp`, called wherever such a screen opens, closes or changes to its question,
+  hides the finger from LVGL and from the raw readers until it has really lifted (100 ms without contact), so one
+  touch never acts on two screens. Starting a game doesn't call it (catch steers with that finger).
+  The 3 s holds (the pet's name, the picker's gear) are trackers in `loop()` with a 160 ms dropout grace
+  (`tap::HOLD_GRACE_MS`; resistive touch drops out mid-hold), not `LV_EVENT_LONG_PRESSED`.
 - **Boot order**: GPIO21 (backlight) driven low and the RGB LED off as the first statements, the parts
   arena allocated first (largest block), then WiFi/NTP (`syncTime`, driver needs the heap; a lit boot waits
   at most 8 s for Wi-Fi + 4 s for NTP, a quiet boot 10 + 8; the nightly check adds the weather, holiday and version requests, 35 s together), then LVGL init + object tree, then the first
@@ -343,7 +350,7 @@ A swap request is **latched** and applied at exactly one point — the top of `l
 4. restyle from B's biome (`setSkyPhase`, `ui::onSpeciesChanged`) + invalidate the scene (the layers
    read the active biome on each draw, so no objects are created/freed), then persist.
 
-Triggered by the on-device picker (the Grove's animals button, or long-press BOOK in the Bedroom → grid → tap). A dev serial trigger exists
+Triggered by the on-device picker (the Grove's animals button → grid → tap). A dev serial trigger exists
 behind `-DDEBUG_KEYS` only.
 
 ## 5. Persistence (AD-8)
@@ -388,6 +395,7 @@ append-only (the blobs index by slot). A factory reset erases the whole NVS.
 12. **No opacity / transform / scale styles on the rig container, a parent of it, or any widget with children** (no PSRAM: LVGL would malloc a full-area draw layer). Scale only per `lv_image`; move in whole pixels at scale 256. Effects allocate nothing at runtime and take their motion from the loop clock (no `lv_anim`).
 13. **One versioned NVS blob per feature** (§5); none touches another. Life records migrate forward, never reset; registry slots are append-only. A pet's stage only ever rises (`life::refresh`), so a wrong clock can't shrink it.
 14. **Species swap is latched** and applied only at the top of `loop()` (§4); the arena is never reallocated.
+15. **A screen on top of the home screen acts on lift and keeps its touch to itself**: wire its buttons with `taps::onTap` (`ui/taps`), call `holdTouch()` where it opens, closes or switches, and ask with `question::row` (`ui/question`: no on the left in pink, yes on the right in green, deaf for its first 0.6 s). See §3 "Touch".
 
 ## 7. Hardware (pinout)
 
@@ -541,7 +549,7 @@ page = `rooms::Room` plus a sixth page for the Grove while the pet is away or at
 
 | Page | Buttons, left to right (`ui::Btn`) | Touch box each |
 |---|---|---|
-| Bedroom (0) | `BTN_BEDTIME` (moon), `BTN_BOOK` (tap reads, hold 0.8 s opens the picker), `BTN_WARDROBE` (hanger, opens the wardrobe) | 106-107 x 44 |
+| Bedroom (0) | `BTN_BEDTIME` (moon), `BTN_BOOK` (starts reading), `BTN_WARDROBE` (hanger, opens the wardrobe) | 106-107 x 44 |
 | Bathroom (1) | `BTN_CLEAN` (the sponge bath), `BTN_MEDS` | 160 x 44 |
 | Grove (2) | a reserved 224 px strip for the star widget (`reserveLeft`), `BTN_ANIMALS` | 96 x 44 |
 | Kitchen (3) | `BTN_FEED`, `BTN_DRINK` (both rest), `BTN_SNACK` | 106-107 x 44 |
@@ -554,7 +562,7 @@ an error and keeps the first six. Every button is built at boot, hidden; `setPag
 change allocates nothing. `main.cpp` `barSync()` picks the page from the room and the pet's presence; it runs
 from `onRoomChange`, from `roomsSync()` (the Grove's page flips with no room change when the pet leaves or
 comes home) and at boot. Ids are global, so `setIcon`, `setLatched`, `setRest`, `nudge` and `setAvailable`
-work whichever page is shown; `hitRect(id)` is empty for a button that isn't shown (the BOOK hold reads it).
+work whichever page is shown; `hitRect(id)` is empty for a button that isn't shown.
 `setVisible(false)` (egg, games) composes with the page. The build logs each page's boxes
 (`[actionbar] page 3: id 0 0-105 (106x44) ...`) and each switch (`[actionbar] page N`).
 
@@ -708,19 +716,26 @@ layers: particles use plain image opacity, the bubble and banner use translate/p
   points), `hatchNow` bursts, shows the baby at `stageProfile(Baby)` instantly and sets the needs full. While the
   egg screen is up `pet.update` and the active pet's boot catch-up are skipped (the off-screen hatched animals
   still tick and catch up, every-animal-alive), the action bar and top bar are
-  hidden (`actionbar::setVisible`, `hud::setVisible`), BOOK-hold and the picker are off, and school never applies
+  hidden (`actionbar::setVisible`, `hud::setVisible`), the picker is off, and school never applies
   (`life::schoolExempt`). `pet_view::setProportions` applies `life::stageProfile(celebrated)` at boot, on swap
-  and at hatch. Sim: `bun run sim -- --shot X.png --species duck --egg 70`.
+  and at hatch. A round back arrow (`taps::backArrow`, top left, above the overlay so it never warms the egg) shows
+  once any animal has hatched: `eggBackTarget()` is `s_beforeEgg` (RAM, set by the swap onto the egg), else the first
+  hatched slot, and the tap latches a normal swap. Sim: `bun run sim -- --shot X.png --species duck --egg 70
+  [--egg-back]`.
 - **Naming and the picker (group 3):** the name rules (letters only: A-Z, a-z and e-acute e-grave e-circumflex
   e-diaeresis a-grave c-cedilla i-diaeresis o-diaeresis u-diaeresis; at most 8 *letters*, never bytes; stored
   "first upper, rest lower") are pure in `core/life` (`nameAppend`, `nameFrom`, `nameBackspace`, `setName`).
   `src/ui/namepad.{h,cpp}` is the keypad: an LVGL buttonmatrix (Belgian AZERTY + an accent pad) and three buttons
   on `lv_layer_top()`, built on open and deleted on close. `lv_keyboard` / `lv_textarea` stay disabled. `main.cpp`
   `scheduleNaming` arms it 2.3 s after hatching, at boot and after a swap for a hatched-but-unnamed animal; while
-  it is up `loop()` takes the picker's early return, BOOK-hold is off and the party gate needs a name.
+  it is up `loop()` takes the picker's early return, the hold on the name is off and the party gate needs a name.
+  OK builds the question "Heet ik ...?" (`question::row`) over the keys; only its yes calls main's `onNamed`. A 3 s
+  hold on the name (`hud::nameRect()`, read raw; `hud::setNameHeld` turns it pink) opens the same keypad with the
+  current name and a back arrow (`openRename`); closed by the idle chain it stays closed, a new pet's reopens.
   `refreshHudName()` feeds the top-bar name slot. Picker tiles show `LifeRec::name` (else `displayName`);
   unhatched animals draw `egg::drawIcon` in their `EggLook`; a species without a parts rig is a dimmed egg that
-  ignores taps. Sim: `--namepad [TEXT] [--accents]`, `--picker-names`.
+  ignores taps. Sim: `--namepad [TEXT] [--accents] [--rename] [--ask]`, `--egg-ask`,
+  `--picker-names`.
 
 ## 12. Care rules and setup mode (kind-care-rules, first-time-setup)
 

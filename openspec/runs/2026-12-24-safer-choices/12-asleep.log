@@ -1,0 +1,49 @@
+
+>>> 0.0s close: 'B'
+[heap] picker closed: free=56292 largest8bit=6132 minfree=53100
+[rig] idle ears_up
+[bubble] idea cuddle
+[bubble] cloud centre 208,108, right of the head
+[rig] head anchor: 1 x=156 y=106 halfW=32
+[rig] panda rig: 8 frames, 412.3 ms avg, 2975.7 ms max (pet parts 1.2 avg, 3.2 max), free=56200 largest8bit=6132
+[rig] idle ears_down
+[rig] idle happy3
+[rig] idle happy
+
+>>> 0.8s tuck in: 'b'
+[power] dim
+[power] backlight 28
+[care] lights out
+[grove] star tuck-in: earned, pop + slot sparkle
+[grove] panda day=20811 stars=1 good=0 lvl=0 reveal=0 (starsDay 20811, credited 0) (star)
+[care] tuck-in H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night1 tucked1 missed0 at=home emo=sleepy
+[sleep] start
+[bubble] hide (paused)
+[actionbar] id 5 look not-now
+[care] change H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night1 tucked1 missed0 at=home emo=sleepy
+[save] write panda last-seen 1798115397
+
+>>> 0.9s wait: ''
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] head anchor: 1 x=155 y=107 halfW=32
+
+>>> 2.9s state: 'i'
+[care] state H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night1 tucked1 missed0 at=home emo=sleepy
+[daynight] clock known, 13:29:59 local, last sync 1798115347, last check 0
+[grove] panda day=20
+>>> 3.0s animals button, asleep: '#1'
+811 stars=1 good=0 lvl=0 reveal=0 (starsDay 20811, credited 0) (state)
+[grove] powered-on 0 min, bar stars 1
+[play] panda pts=0 books=0 tricks=0x00
+[power] awake
+[power] backlight 255
+[bar] debug tap 1: id 11, box 224,196 96x44
+[rooms] synthetic tap at 272,218
+[bar] press 11 (page 2)
+[picker] battery 4 steps green
+[heap] picker open: free=56324 largest8bit=6132 minfree=53100
+
+>>> 3.1s close: 'B'
+[heap] picker closed: free=56288 largest8bit=6132 minfree=53100
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] panda rig: 25 frames, 55.1 ms avg, 204.8 ms max (pet parts 11.8 avg, 31.8 max), free=56288 largest8bit=6132

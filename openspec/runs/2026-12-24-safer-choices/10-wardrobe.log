@@ -1,0 +1,122 @@
+
+>>> 0.0s settle: ''
+[rig] head anchor: 1 x=163 y=108 halfW=24
+[rig] idle happy2
+[rig] head anchor: 1 x=162 y=107 halfW=24
+
+>>> 2.0s day: 'g'
+[rig] head anchor: 1 x=162 y=107 halfW=24
+[life] DEBUG: +1 day -> day 2 stage 1 celebrated 1
+[bubble] morning dream daydream (a daydream; prev 0x00@1, day 20811)
+[bubble] cloud centre 207,108, right of the head
+
+>>> 2.6s day: 'g'
+[life] stage g duck: 1 -> 2 (day 3, party pending)
+[life] need rate x320/256
+[life] DEBUG: +1 day -> day 3 stage 2 celebrated 1
+[rig] duck rig: 12 frames, 17.8 ms avg, 41.1 ms max (pet parts 8.7 avg, 15.2 max), free=72204 largest8bit=21492
+[rig] head anchor: 1 x=163 y=107 halfW=24
+
+>>> 3.6s party: '7'
+[life] party start: duck stage 1 -> 2 style 0
+[bubble] hide (paused)
+
+>>> 3.6s party over: ''
+[rig] idle tail_left
+[rig] idle happy2
+[rig] head anchor: 1 x=164 y=107 halfW=24
+[rig] idle happy3
+[life] party done: duck celebrated 2, gifts 0x01 (+0x01)
+[actionbar] id 12 look normal
+[rig] head anchor: 1 x=163 y=82 halfW=27
+[battery] 4150 mV (±6) 95% Ok
+[bubble] morning dream daydream (a daydream; prev 0x00@1, day 20811)
+[bubble] cloud centre 211,84, right of the head
+[rig] duck rig: 39 frames, 35.4 ms avg, 62.8 ms max (pet parts 9.2 avg, 16.9 max), free=71892 largest8bit=21492
+[rig] head anchor: 1 x=163 y=82 halfW=27
+[rig] head anchor: 1 x=163 y=83 halfW=27
+[rig] idle happy
+[rig] head anchor: 1 x=163 y=82 halfW=27
+[rig] duck rig: 13 frames, 20.1 ms avg, 38.1 ms max (pet parts 9.8 avg, 14.2 max), free=71892 largest8bit=21492
+[rig] idle blink
+[rig] head anchor: 1 x=163 y=82 halfW=27
+[rig] idle happy
+[rig] head anchor: 1 x=163 y=83 halfW=27
+[bubble] morning dream daydream told
+[today] duck day=20811 scene=frog idea=bath flags=0x4 (met 0 done 0 told 1) recent=wet/none/none prev=0x00@1 (dream told)
+[rig] head anchor: 1 x=163 y=83 halfW=27
+[rig] idle happy2
+[rig] duck rig: 16 frames, 19.6 ms avg, 34.2 ms max (pet parts 10.3 avg, 14.1 max), free=71892 largest8bit=21492
+[rig] head anchor: 1 x=161 y=82 halfW=27
+[rig] head anchor: 1 x=161 y=84 halfW=27
+[rig] head anchor: 1 x=161 y=83 halfW=27
+[rig] idle ears_up
+[rig] idle ears_down
+[rig] idle happy2
+[rig] idle happy3
+[rig] duck rig: 15 frames, 15.9 ms avg, 23.1 ms max (pet parts 9.3 avg, 13.6 max), free=71892 largest8bit=21492
+[rig] head anchor: 1 x=163 y=82 halfW=27
+[rig] head anchor: 1 x=163 y=83 halfW=27
+[rig] head anchor: 1 x=163 y=84 halfW=27
+
+>>> 17.6s left: '['
+[rig] duck rig: 11 frames, 16.2 ms avg, 22.3 ms max (pet parts 9.6 avg, 12.4 max), free=71892 largest8bit=21492
+[rig] head anchor: 1 x=163 y=82 halfW=27
+[rig] idle happy
+
+>>> 18.8s left: '['
+[rig] head anchor: 1 x=163 y=82 halfW=27
+
+>>> 20.1s wardrobe: '#3'
+[bar] debug tap 3: id 12, box 213,196 107x44
+[rooms] synthetic tap at 266,218
+[bar] press 12 (page 0)
+[wardrobe] heap 71892 before open
+
+>>> 20.1s pause: ''
+[wardrobe] heap 58932 open: duck, 8 tiles on 1 page(s), worn 1
+[play] mode 5
+[rooms] nav off (mode 5, egg 0, presence 0)
+[rig] head anchor: 1 x=163 y=84 halfW=27
+
+>>> 20.6s tile, slide off: '\\98 163 100;98 120 60;98 90 60;98 60 60.'
+[touch] script, 4 steps: 98 163 100;98 120 60;98 90 60;98 60 60
+[touch] script done
+
+>>> 20.9s nothing chosen: ''
+[rig] idle tail_left
+[rig] duck rig: 14 frames, 34.9 ms avg, 199.1 ms max (pet parts 10.8 avg, 27.1 max), free=59444 largest8bit=8692
+[rig] idle happy
+[rig] head anchor: 1 x=161 y=82 halfW=27
+
+>>> 21.5s dump wardrobe: '"'
+[rig] idle happy2
+[rig] head anchor: 1 x=161 y=83 halfW=27
+[rig] duck rig: 5 frames, 598.4 ms avg, 2949.6 ms max (pet parts 10.3 avg, 27.9 max), f
+>>> 24.5s pause: ''
+ree=59444 largest8bit=8692
+
+>>> 24.9s tile: '\\34 163 100.'
+[touch] script, 1 steps: 34 163 100
+[touch] script done
+[wardrobe] duck chose 0
+[wardrobe] duck ms=0 pieces=0x0 ideas=0 style=0x0 counts=0/0/0/0 worn=255 owned=0x00002 (chosen)
+
+>>> 25.1s pause: ''
+[rig] head anchor: 1 x=161 y=83 halfW=27
+
+>>> 25.5s close, finger rests on: '\\288 163 100;-1 0 50;288 200 200;270 218 600.'
+[touch] script, 4 steps: 288 163 100;-1 0 50;288 200 200;270 218 600
+[wardrobe] close (button)
+[play] mode 0
+[rooms] nav on (mode 0, egg 0, presence 0)
+[wardrobe] heap 71892 closed
+[touch] script done
+[rig] head anchor: 1 x=164 y=84 halfW=27
+
+>>> 26.5s nothing pressed after it: ''
+
+>>> 27.3s dump home: '"'
+[rig] idle blink
+[rig] head anchor: 1 x=161 y=84 halfW=27
+[rig] duck rig: 18 frames, 182.4 ms avg, 2758.2 ms max (pet parts 12.2 avg, 27.4 max), free=71892 largest8bit=12276

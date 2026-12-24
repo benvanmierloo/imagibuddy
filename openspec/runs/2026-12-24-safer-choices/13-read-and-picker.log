@@ -1,0 +1,59 @@
+
+>>> 0.0s day: 'D'
+[care] forced day H100 T100 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=happy
+[herd] forced day 5 panda (active) H100 T100 F100 C100 poop0 sick0 away0 tucked0 missed0 grumpy0s at=home badge=none
+[care] morning appetite H25 T30 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=hungry
+[grove] panda day=20811 stars=1 good=0 lvl=0 reveal=0 (starsDay 20811, credited 0) (wake)
+[sleep] stop
+[bubble] wish food
+[bubble] cloud centre 208,109, right of the head
+[care] change H25 T30 F100 C100 poop0 weight20 w1.00 sick0 away0 cares0 zero0m sick0m night0 tucked0 missed0 at=home emo=hungry
+[save] write panda last-seen 1798115421
+[rig] panda rig: 73 frames, 25.7 ms avg, 49.3 ms max (pet parts 4.4 avg, 13.8 max), free=71824 largest8bit=7156
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] head anchor: 1 x=156 y=107 halfW=32
+
+>>> 1.6s read: 'R'
+[life] care 2 -> sparkly 0 sporty 0 sleepy 1 foodie 0
+[play] DEBUG: counted read started
+[bubble] hide (paused)
+
+>>> 1.6s picker: 'P'
+[picker] battery 4 steps green
+[heap] picker open: free=56064 largest8bit=5876 minfree=53100
+
+>>> 1.8s wait: ''
+
+>>> 2.8s close: 'B'
+[heap] picker closed: free=56032 largest8bit=5876 minfree=52840
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] panda rig: 34 frames, 42.9 ms avg, 208.6 ms max (pet parts 5.0 avg, 29.6 max), free=71736 largest8bit=12788
+
+>>> 3.1s counts: ''
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] head anchor: 1 x=155 y=107 halfW=32
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] panda rig: 71 frames, 26.0 ms avg, 58.7 ms max (pet parts 3.5 avg, 21.2 max), free=71736 largest8bit=12788
+[play] panda book n=1 tricks=0
+
+>>> 6.6s read: 'R'
+[life] care 2 -> sparkly 0 sporty 0 sleepy 2 foodie 0
+[play] DEBUG: counted read started
+
+>>> 6.7s picker: 'P'
+[picker] battery 4 steps green
+[heap] picker open: free=56064 largest8bit=5876 minfree=52840
+
+>>> 6.8s ends under it: ''
+[play] read ended under the picker: no book
+
+>>> 11.6s close: 'B'
+[heap] picker closed: free=56032 largest8bit=5876 minfree=52840
+[rig] head anchor: 1 x=155 y=108 halfW=32
+[rig] panda rig: 15 frames, 33.1 ms avg, 208.6 ms max (pet parts 2.9 avg, 18.1 max), free=56032 largest8bit=5876
+[rig] head anchor: 1 x=155 y=107 halfW=32
+
+>>> 12.6s not counted: ''
+[bubble] wish food
+[bubble] cloud centre 208,108, right of the head
+[rig] head anchor: 1 x=155 y=107 halfW=32

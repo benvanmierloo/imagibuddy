@@ -111,6 +111,9 @@ replaces every found one it overlaps; the rest of the found ones keep counting. 
 | Trigger | Result |
 |---|---|
 | 50 taps on the egg (at most 2 counted per second) | it hatches and the name keyboard opens |
+| A tap on the egg screen's back arrow (shown when another animal has hatched) | back to the pet that was on screen before (after a restart: a hatched pet); the egg keeps its warmth and cracks |
+| OK on the name keyboard | it asks "Heet ik …?": "Ja!" saves the name, "terug" goes back to the letters |
+| A 3 s hold on the pet's name in the top bar | the name keyboard with the current name, and a back arrow that keeps it; nothing but the name changes |
 | Day 3 / 5 / 7 since hatching | kid / teen / grown-up |
 | A new stage | a party at the next touch, with a gift: a bow (kid), a star clip (teen), the style's accessory (grown-up) |
 | Day 14 / 30 / 50 / 100, once grown up | a milestone party at the next touch (after any growing-up party, once no banner shows): confetti, "… is 2 weken!" / "… is 1 maand!" / "… is 50 dagen!" / "… is 100 dagen!", and a flower crown / party hat / rainbow band / golden crown |
