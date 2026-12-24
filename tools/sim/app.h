@@ -42,7 +42,7 @@ void setAway(bool away);               // away = the pet is not drawn
 bool away();
 bool setAt(int y, int mo, int d, int h, int mi);   // --at: that moment's sky, sun or moon in Belgium (with --scene)
 void setNight(bool night);             // scene stub colours + the theme variant (candy chrome)
-void showEgg(int warmth);                // the egg screen (0..100 warmth: cracks at 33 / 66 / 90)
+void showEgg(int warmth, bool back);     // the egg screen (0..100 warmth: cracks at 33 / 66 / 90); back = with its back arrow (safer-choices D5)
 void setLatched(int id, bool latched); // action-bar latched ring (ids 0..4: feed drink play clean book)
 bool night();
 // The firmware's animations on the rig (design D7): the species' food / snack, the glass, a
@@ -79,8 +79,11 @@ void showPickerBadges(bool all);
 // (battery-awareness D4; 0 = no cell: no icon). `more` adds the "more" button, as the firmware shows it past eight
 // animals: the widest row. The sim cannot run buildPicker, so this row is a copy: its widths come from the same numbers.
 void showPickerBattery(int mv, bool more);
-// The naming keypad (hatch-and-grow 3.2), pre-filled; accents = the accent pad open.
-void showNamepad(const char* prefill, bool accents);
+// The naming keypad (hatch-and-grow 3.2), pre-filled; accents = the accent pad open; rename = with the back arrow;
+// ask = OK pressed: the question "Heet ik ...?" (safer-choices D6).
+void showNamepad(const char* prefill, bool accents, bool rename, bool ask);
+// The picker's question before an egg, as buildPicker lays it out, with question::row (safer-choices D4).
+void showEggAsk();
 // The wardrobe (fresh-days-and-wardrobe D8), built by ui/wardrobe (the firmware's own panel) for an animal at
 // life::Stage `stage` with these gift bits (a grown-up's style is the style gift's), `milestones` milestones
 // (0..4, every piece up to it owned) and `ideas` ideas come true, on `page` (0-based). `practice` = the grown-up

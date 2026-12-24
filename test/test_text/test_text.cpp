@@ -31,6 +31,18 @@ void test_play_templates_in_both_languages(void) {
   TEST_ASSERT_EQUAL_STRING("7 caught! Well done!", b);
 }
 
+// safer-choices D6: the naming question. 48 = the keypad's buffer; 8 accented letters are the longest name (16 bytes).
+void test_name_question(void) {
+  char b[48];
+  TEST_ASSERT_LESS_THAN(sizeof(b), snprintf(b, sizeof(b), tr(TextId::NameAsk), "ëëëëëëëë"));
+  snprintf(b, sizeof(b), tr(TextId::NameAsk), "Anaïsëlé");
+  TEST_ASSERT_EQUAL_STRING("Heet ik Anaïsëlé?", b);
+  setLanguage(Lang::EN);
+  TEST_ASSERT_LESS_THAN(sizeof(b), snprintf(b, sizeof(b), tr(TextId::NameAsk), "ëëëëëëëë"));
+  snprintf(b, sizeof(b), tr(TextId::NameAsk), "L");
+  TEST_ASSERT_EQUAL_STRING("Am I called L?", b);
+}
+
 void test_empty_dutch_falls_back_to_english(void) {
   TEST_ASSERT_EQUAL_STRING("back", pickText(Lang::NL, "back", ""));
   TEST_ASSERT_EQUAL_STRING("back", pickText(Lang::NL, "back", nullptr));
@@ -215,6 +227,7 @@ int main(int, char**) {
   s_bootLang = language();
   UNITY_BEGIN();
   RUN_TEST(test_default_language_is_dutch);
+  RUN_TEST(test_name_question);
   RUN_TEST(test_empty_dutch_falls_back_to_english);
   RUN_TEST(test_play_templates_in_both_languages);
   RUN_TEST(test_every_text_is_valid_utf8_in_font_range);

@@ -59,6 +59,19 @@ q --shot "$OUT/animals_dot.png"        --frames 40 --room 2 --animals-dot
 q --shot "$OUT/animals_dot_away.png"   --frames 40 --page 5 --away --animals-dot
 q --shot "$OUT/swap_return.png"   --frames 40 --swap-at 20
 q --shot "$OUT/night.png"         --frames 40 --night
+# safer-choices: the egg screen with and without its back arrow (day and night), and the questions. Look for: the arrow
+# round, top left, clear of the egg; "terug" left in pink and "Ja!" right in green; the keypad's bottom row delete,
+# accents, OK; the back arrow only on the renaming keypad; the longest accented name inside the screen.
+q --shot "$OUT/egg.png"            --frames 5 --egg 70
+q --shot "$OUT/egg_back.png"       --frames 5 --egg 70 --egg-back
+q --shot "$OUT/egg_back_night.png" --frames 5 --egg 40 --egg-back --night
+if [ "$SP" = "panda" ]; then
+  q --shot "$OUT/egg_ask.png"         --frames 5 --egg-ask
+  q --shot "$OUT/namepad.png"         --frames 5 --namepad Mochi
+  q --shot "$OUT/namepad_rename.png"  --frames 5 --namepad Lola --rename
+  q --shot "$OUT/name_ask_nl.png"     --frames 5 --namepad "Anaïsëlé" --ask
+  q --shot "$OUT/name_ask_en.png"     --frames 5 --namepad "Anaïsëlé" --ask --lang en
+fi
 q --shot "$OUT/sad_left.png"      --frames 40 --emotion sad --pointer 10,90       # fixed eyes stay, head leans
 q --shot "$OUT/sleepy_touch.png"  --frames 40 --emotion sleepy --pointer 160,170 --press   # asleep: no mouth
 q --shot "$OUT/baby_sad.png"      --frames 40 --emotion sad --baby      # fixed eyes scale with the head

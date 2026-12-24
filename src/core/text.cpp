@@ -81,6 +81,7 @@ const Entry kText[] = {
   /* NameTitle    */ {"What's my name?", "Hoe heet ik?"},
   /* NameOk       */ {"OK", "OK"},
   /* NameAbc      */ {"abc", "abc"},
+  /* NameAsk      */ {"Am I called %s?", "Heet ik %s?"},
   /* PlayCatch    */ {"Catch", "Vangen"},
   /* PlayMemory   */ {"Memory", "Memory"},
   /* PlayQuick    */ {"Quick play", "Snel spelen"},

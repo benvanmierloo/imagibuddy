@@ -30,6 +30,8 @@ enum class TextId : uint16_t {
   EggHint, Hatched,
   // the naming keyboard (hatch-and-grow group 3)
   NameTitle, NameOk, NameAbc,
+  // safer-choices D6: OK asks the name back (%s = the typed name) before it is saved
+  NameAsk,
   // play-and-games (D10b): PlayCaught takes the count (%d), the Trick* banners the pet's name (%s)
   // (books-tricks-wishes D10: the five book tricks, TrickWink..TrickJump, in Trick order)
   PlayCatch, PlayMemory, PlayQuick, PlayCaught, PlayAllPairs, PlayNewBest, PlayTryAgain,
@@ -45,7 +47,7 @@ enum class TextId : uint16_t {
   AgeFmt,
   // the picker gear's hint after a tap (the settings need a 3 s hold)
   PickGearHint,
-  // the picker's confirm before an unhatched animal's egg starts (the egg screen has no way back until it hatches)
+  // the picker's confirm before an unhatched animal's egg starts (it says what will happen; the egg screen has a back arrow)
   PickEggAsk, PickEggYes,
   // grove-and-rooms D4c: the room names, in rooms::Room order (shown briefly in the top bar's badge)
   RoomBedroom, RoomBathroom, RoomGrove, RoomKitchen, RoomGames,

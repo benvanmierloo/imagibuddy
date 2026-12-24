@@ -20,7 +20,8 @@
 //                 [--play eat|snack|drink|kick|dream [--dream N]] [--wish food|drink|play|clean|meds|plug|idea:NAME]
 //                 [--dream daydream|idea:NAME|visitor:NAME]   (the morning dream, fresh-days-and-wardrobe D6: the thought
 //                                                  bubble with that picture and the "z" dream mark, 5 s; daydream = --dream N's picture) [--idle POSE] [--trick flip|dance|wink|bow|peekaboo|wiggle|jump --trick-t MS] [--faces] [--picker-names]
-//                 [--namepad [PREFILL] [--accents]]   (the naming keypad: empty, typed, or the accent pad)
+//                 [--namepad [PREFILL] [--accents] [--rename] [--ask]]   (the naming keypad: empty, typed, or the accent pad;
+//                                                  safer-choices: with the back arrow of a rename; OK pressed: the question)
 //                 [--needs H,T,F,C] [--name N] [--age A] [--badge B]      (top bar, candy-redesign)
 //                 [--rest feed|drink,STEP ...]   (a resting care button: greyed out, ring at STEP x 15 degrees; 24 = normal)
 //                 [--picker-badges [all]]   (the picker with each tile's badge, every-animal-alive D9: food, moon, house, none; all = every kind)
@@ -50,7 +51,8 @@
 //                                   (--gift 32 = a foodie), --piece = the choice; --practice = a grown-up's counts toward the tiara (baths), sweatband
 //                                   (plays), nightcap (books) and chef hat (snacks), D10: a count at its need 30/40/18/18 earns the accessory)
 //                 [--width F]   (body width from weight, 0.85..1.25, 1.0 = as cut; combines with --baby / --stage)
-//                 [--egg WARMTH]   (the egg screen, hatch-and-grow: cracks at 33 / 66 / 90)
+//                 [--egg WARMTH [--egg-back]]   (the egg screen, hatch-and-grow: cracks at 33 / 66 / 90; with the back arrow, safer-choices)
+//                 [--egg-ask]   (the picker's question before an egg, safer-choices)
 //                 [--bath PCT[,X,Y]] [--burst-at X,Y]   (the sponge bath bar + sponge + bubbles; --burst-at puts the --burst particles at the finger)
 //                 [--catch] [--memory [PAIRS]] [--memory-flip IDX] [--bedtime [lay]] [--sleep-blanket] [--game [TITLE]]   (play-and-games 4-5: blanket + lamp, the blanket over a sleeper, the game shell)
 //                 [--burst heart|star|spark] [--say [TEXT]] [--banner TEXT [--banner TEXT ...]]   (fx, at frame 0)   (frame f is at (f+1)*33 ms)
@@ -243,6 +245,7 @@ int main(int argc, char** argv) {
   int nBanners = 0, burstKind = -1, nh[4] = {-1, 0, 0, 0};
   int nRests = 0, restId[3], restStep[3];   // --rest BTN,STEP (repeatable)
   bool say = false, langEn = false, pickerNames = false, namepad = false, accents = false;
+  bool rename = false, ask = false, eggBack = false, eggAsk = false;   // safer-choices
   int pickerBadges = 0;                  // 1 = --picker-badges, 2 = --picker-badges all
   int pickerBattMv = -1;                 // --picker-battery MV (-1 = off)
   bool pickerBattMore = false;           // ... [more]
@@ -450,6 +453,10 @@ int main(int argc, char** argv) {
     else if (!strcmp(a, "--picker-battery")) { if (!(v = next()) || (pickerBattMv = atoi(v)) < 0) return usage(a); if (i + 1 < argc && !strcmp(argv[i + 1], "more")) { pickerBattMore = true; i++; } }
     else if (!strcmp(a, "--animals-dot")) { animalsDot = true; scene = true; }
     else if (!strcmp(a, "--namepad")) { namepad = true; if (i + 1 < argc && strncmp(argv[i + 1], "--", 2)) namepadText = argv[++i]; }
+    else if (!strcmp(a, "--rename")) rename = true;
+    else if (!strcmp(a, "--ask")) ask = true;
+    else if (!strcmp(a, "--egg-back")) eggBack = true;
+    else if (!strcmp(a, "--egg-ask")) eggAsk = true;
     else if (!strcmp(a, "--accents")) accents = true;   // the picker's tile grid over the scene
     else return usage(a);
   }
@@ -516,8 +523,10 @@ int main(int argc, char** argv) {
   if (pickerBadges) app::showPickerBadges(pickerBadges == 2);
   if (pickerBattMv >= 0) app::showPickerBattery(pickerBattMv, pickerBattMore);
   if (animalsDot) app::setMarker(true);
-  if (namepad) app::showNamepad(namepadText, accents);
-  if (eggWarmth >= 0) app::showEgg(eggWarmth);
+  if (langEn) app::setLanguageEn(true);   // the keypad and the question write their texts once, when they open
+  if (namepad) app::showNamepad(namepadText, accents, rename, ask);
+  if (eggAsk) app::showEggAsk();
+  if (eggWarmth >= 0) app::showEgg(eggWarmth, eggBack);
   if (nh[0] >= 0) app::setNeeds(nh[0], nh[1], nh[2], nh[3]);
   for (int r = 0; r < nRests; r++) app::setRest(restId[r], restStep[r]);
   if (room >= 0) app::setRoom(room);

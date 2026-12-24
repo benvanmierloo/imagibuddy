@@ -233,6 +233,20 @@ void debugMeterCentre(int meter, int& x, int& y) {
 
 void setName(const char* name) { if (s_bar) { setText(s_name, name); relayout(); } }
 
+Rect nameRect() {
+  int x, w;
+  tapArea(0, x, w);
+  return Rect{0, 0, (int16_t)x, (int16_t)TAP_H};
+}
+
+void setNameHeld(bool held) {
+  static bool s_held = false;
+  if (!s_bar || held == s_held) return;
+  s_held = held;
+  if (held) lv_obj_set_style_text_color(s_name, theme::col(theme::PINK_DEEP), 0);
+  else lv_obj_remove_local_style_prop(s_name, LV_STYLE_TEXT_COLOR, 0);   // back to the bar's day / night colour
+}
+
 void setAge(const char* age) {
   if (!s_bar) return;
   setText(s_age, age);

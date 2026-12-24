@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include <lvgl.h>
+#include "ui/rect.h"
 
 // Candy top bar (openspec candy-redesign D4): a rounded cream/navy strip over
 // the sky (top corners off-screen, 26 px visible) with the pet's name, age and
@@ -22,7 +23,7 @@ void build(lv_obj_t* screen);
 // 0 tummy, 1 drink, 2 fun, 3 clean. Each area is its 46 px slot plus half of the 6 px gaps (the row is
 // gapless: x 109-320 in four tiles, the first three 52 px wide), y 0-TAP_H-1. They are transparent screen
 // children above the bar (the bar ends at y 25, and LVGL looks into a parent's children only inside the
-// parent), hidden with setVisible. The name, the age and the badge never take touches.
+// parent), hidden with setVisible. The name, the age and the badge never take touches (nameRect() below is read raw).
 typedef void (*MeterTapFn)(int meter);
 void onMeterTap(MeterTapFn fn);
 #ifdef DEBUG_KEYS
@@ -30,6 +31,9 @@ void debugMeterCentre(int meter, int& x, int& y);   // the middle of a meter's t
 #endif
 
 void setName(const char* name);    // LONG_DOT: shrinks first, never pushes the meters
+// Holding the name renames the pet (safer-choices D7). main reads the hold from the raw touch: no LVGL object here.
+Rect nameRect();                   // the hold's area: from the left edge to the meters' touch areas, TAP_H high
+void setNameHeld(bool held);       // the name in pink while it is held; touches LVGL only on a change
 void setAge(const char* age);      // null / empty hides it (hatch-and-grow fills it)
 void setVisible(bool visible);     // the whole bar (the egg screen hides it)
 void setBadge(const char* badge);  // null / empty hides it; a sun-coloured pill ("school")

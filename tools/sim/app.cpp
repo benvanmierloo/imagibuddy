@@ -26,6 +26,7 @@
 #include "core/life.h"
 #include "ui/egg.h"
 #include "ui/namepad.h"
+#include "ui/question.h"
 #include "ui/gift.h"
 #include "ui/wardrobe.h"
 #include "ui/bath.h"
@@ -710,7 +711,7 @@ void setNight(bool night) {
   theme::setNight(night);
   paintScene();
 }
-void showEgg(int warmth) {
+void showEgg(int warmth, bool back) {
   // The egg screen as main.cpp's enterEggScreen: no pet, no controls, no meters.
   setAway(true);
   sceneBusy(false, true);
@@ -718,6 +719,7 @@ void showEgg(int warmth) {
   hud::setVisible(false);
   egg::setGround(s_night ? s_sp->groundNight : s_sp->groundDay);
   egg::show(s_sp->egg, life::crackLevel((uint8_t)warmth));
+  egg::showBack(back);
   printf("[sim] egg: warmth %d, cracks %d\n", warmth, life::crackLevel((uint8_t)warmth));
 }
 void setLatched(int id, bool latched) { actionbar::setLatched((uint8_t)id, latched); }
@@ -920,9 +922,28 @@ void showWardrobe(uint8_t gifts, int stage, const int practice[4], int milestone
          (unsigned)life::ownedMask(gifts, w), w.milestone, w.ideasDone, wardrobe::tileCount(), page + 1, wardrobe::pages(), (unsigned)on);
 }
 
-void showNamepad(const char* prefill, bool accents) {
-  namepad::open(prefill, nullptr);
+void showEggAsk() {
+  lv_obj_t* pk = rect(lv_layer_top(), 0, 0, SCR_W, SCR_H);
+  lv_obj_add_style(pk, &theme::pickerPanel, 0);
+  lv_obj_t* ask = draw::obj(pk, 0, 0, SCR_W, SCR_H);
+  lv_obj_set_flex_flow(ask, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_flex_align(ask, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_row(ask, 12, 0);
+  egg::drawIcon(ask, &s_sp->egg, 72);
+  lv_obj_t* l = lv_label_create(ask);
+  lv_label_set_text(l, tr(TextId::PickEggAsk));
+  lv_obj_set_width(l, SCR_W - 40);
+  lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_WRAP);
+  lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+  question::row(ask, tr(TextId::PickBack), tr(TextId::PickEggYes), [](lv_event_t*) { printf("[sim] egg question: back\n"); },
+                [](lv_event_t*) { printf("[sim] egg question: yes\n"); });
+  printf("[sim] egg question\n");
+}
+
+void showNamepad(const char* prefill, bool accents, bool rename, bool ask) {
+  namepad::open(prefill, nullptr, rename ? []() { namepad::close(); } : (namepad::CancelCb) nullptr);
   namepad::showAccents(accents);
+  if (ask) namepad::accept();
   printf("[sim] namepad: '%s'%s\n", namepad::text(), accents ? " (accents)" : "");
 }
 

@@ -986,7 +986,7 @@ static uint32_t s_lastInteract = 0;           // the clock-unknown nap (NAP_AFTE
 static power::Idle s_idle;
 static bool     s_dimmed       = false;       // the dim stage is applied (backlight, refresh rate, loop delay)
 static uint32_t s_loopDelay    = LOOP_FULL_MS;
-static bool     s_nameHeld     = false;       // the naming keypad was closed by the idle chain: reopen on activity
+static bool     s_nameHeld     = false;       // a new pet's naming keypad was closed by the idle chain: reopen on activity
 
 static bool     s_lightsOutPending = false;   // dim once the BED tap's finger lifts
 static bool     s_dark         = false;       // Dark is applied: panel asleep, backlight 0; loop() light-sleeps at its top
@@ -1162,15 +1162,20 @@ static void scheduleNaming(uint32_t now, uint32_t delayMs) {
   if (!s_nameAt) s_nameAt = 1;
 }
 
-static void onNamed(const char* name) {
+static void closeNaming() {                      // back to the home screen; this touch does nothing there
+  namepad::close();
+  draw::show(ui::sceneRoot(), true);
+  ui::repaint();
+  holdTouch();
+}
+
+static void onNamed(const char* name) {          // yes to "Heet ik ...?": a new pet's name, or a new name (nothing else changes)
   life::LifeRec& r = activeLife();
   life::setName(r, name);
   save::markLifeDirty();
   save::writeLifeNow();
   refreshHudName();
-  namepad::close();
-  draw::show(ui::sceneRoot(), true);
-  ui::repaint();
+  closeNaming();
   Serial.printf("[life] named %s: %s\n", activeSpecies().name, r.name);
   logHeap("naming closed");
 }
@@ -1179,6 +1184,24 @@ static void openNaming() {
   s_nameAt = 0;
   draw::show(ui::sceneRoot(), false);            // the scene is hidden while the keypad covers it
   namepad::open(activeSpecies().displayName, onNamed);   // pre-filled with the animal's default name
+  holdTouch();
+  logHeap("naming open");
+}
+
+// --- renaming (safer-choices D7) ---
+// A 3 s hold on the name in the top bar, read from the raw touch in loop(): the same keypad with the current
+// name and a back arrow. Closed by itself (powerCancelModals) it stays closed: the pet has a name.
+static tap::HoldTracker s_renameHold;
+static void onRenameCancel() {
+  closeNaming();
+  Serial.printf("[life] rename cancelled: still %s\n", activeLife().name);
+  logHeap("naming closed");
+}
+static void openRename() {
+  Serial.printf("[life] rename %s: %s\n", activeSpecies().name, activeLife().name);
+  draw::show(ui::sceneRoot(), false);
+  namepad::open(activeLife().name, onNamed, onRenameCancel);
+  holdTouch();
   logHeap("naming open");
 }
 
@@ -1216,6 +1239,22 @@ static void updateAgeSlot() {
 enum class PartyKind : uint8_t { Stage, Milestone };
 struct Party { bool active = false; uint32_t t0 = 0; uint8_t phase = 0; uint8_t target = 0; PartyKind kind = PartyKind::Stage; };
 static Party s_party;
+
+// Once a loop pass, the modals closed or not: the hold on the name (renaming, above).
+static void renameTick(uint32_t now) {
+  const life::LifeRec& r = activeLife();
+  const bool can = s_mode == Mode::Normal && !s_eggOn && !s_pickerOpen && !namepad::isOpen() && !s_party.active &&
+                   r.kind == (uint8_t)life::Kind::Hatched && life::named(r);
+  const bool done = s_renameHold.update(s_touchDown, can && hud::nameRect().contains(s_tx, s_ty), now);
+  const bool pink = can && s_renameHold.holding();
+#ifdef DEBUG_KEYS
+  static bool s_pinkLog = false;
+  if (pink != s_pinkLog) { s_pinkLog = pink; Serial.printf("[life] name %s\n", pink ? "held (pink)" : "let go"); }
+#endif
+  hud::setNameHeld(pink);
+  if (done) openRename();
+}
+
 static const uint32_t PARTY_TWEEN_AT = 500, PARTY_TWEEN_MS = 600, PARTY_GIFT_AT = 1200;
 static bool headForFx(int& x, int& y, int& halfW);
 
@@ -1924,12 +1963,11 @@ static void powerSetDim(bool dim) {
 static void powerCancelModals(const char* why = "idle") {
   if (s_pickerOpen) { Serial.printf("[power] picker closed (%s)\n", why); closePicker(); }
   if (namepad::isOpen()) {
-    Serial.printf("[power] naming closed (%s, stays pending)\n", why);
-    namepad::close();
-    draw::show(ui::sceneRoot(), true);
-    ui::repaint();
+    const bool renaming = life::named(activeLife());
+    Serial.printf("[power] naming closed (%s, %s)\n", why, renaming ? "a rename: the name stays" : "stays pending");
+    closeNaming();
     s_nameAt = 0;
-    s_nameHeld = true;                  // reopens (scheduleNaming) once the child is back; naming stays pending
+    s_nameHeld = !renaming;             // a new pet's reopens (scheduleNaming) once the child is back; a rename does not
   }
 }
 
@@ -4760,6 +4798,7 @@ void setup() {
   egg::build(scr);                     // egg screen overlay (hidden): over the controls, under the banner
   lv_obj_add_event_cb(egg::overlay(), onEggPress, LV_EVENT_PRESSED, nullptr);
   egg::onBack(onEggBack);
+  namepad::onSwitch(holdTouch);        // OK -> the question -> back: the same rule inside the keypad
   fx::buildBanner(scr);                // after the action bar: the banner draws over the buttons
   applyStatus();
   logHeap("objects built");
@@ -4900,10 +4939,15 @@ void loop() {
     else if (c == '6') frame_prof::probe();    // calibration: extra invalidated areas every loop
     else if (c == '7' && life::partyPending(activeLife()) && !s_party.active && !fx::bannerBusy()) startParty(now);   // the growing-up party without a touch
     else if (c == '7' && milestoneDue() && !s_party.active && !fx::bannerBusy()) startMilestoneParty(now, milestoneDue());   // ... else a milestone party
-    else if (c == '8' && namepad::isOpen()) onNamed(activeSpecies().displayName);   // accept the keypad's default name
+    else if (c == '8' && namepad::isOpen()) {   // OK on the keypad, then yes to its question
+      const bool asked = namepad::asking();
+      Serial.printf("[life] DEBUG: %s '%s'\n", asked ? "yes to" : "OK on", namepad::text());
+      namepad::accept();
+    }
     else if (c == '_') {                  // a finger on the egg's back arrow (whether it shows or not)
       if (s_eggOn) fingerRun("26 26 150"); else Serial.println("[life] DEBUG: no egg screen");
     }
+    else if (c == '?') fingerRun("30 13 3400");   // the 3 s hold on the pet's name
     else if (c == 'v' && homeNow && !s_eggOn && !pet.nightSleeping() && s_mode == Mode::Normal && !s_pickerOpen && !namepad::isOpen()) setMode(Mode::Catch);   // catch round; a synthetic finger sweeps it
     else if (c == 'j' && homeNow && !s_eggOn && !pet.nightSleeping() && s_mode == Mode::Normal && !s_pickerOpen && !namepad::isOpen()) { setMode(Mode::Memory); s_dbgMemSolve = true; }   // memory game, auto-solved
     else if (c == '1') { decor::setDate(0, 0); Serial.println("[prof] A/B: decor off (until reboot)"); }
@@ -5310,6 +5354,8 @@ void loop() {
   static bool s_grownupsUp = false;  // their question or erase screen opened or closed: that touch is done (safer-choices D3)
   if (grownups::modal() != s_grownupsUp) { s_grownupsUp = !s_grownupsUp; holdTouch(); }
   if (grownups::modal()) {
+    s_renameHold = tap::HoldTracker();   // (a hold on the name that a BOOT press interrupted starts over)
+    hud::setNameHeld(false);
     s_bubble.active = false;        // (paused: the gap still runs from its open, so it does not pop back on close)
     lvglPass();
     delay(s_loopDelay);
@@ -5321,6 +5367,7 @@ void loop() {
   if (s_nameAt && !namepad::isOpen() && !s_pickerOpen && !s_eggOn && s_mode == Mode::Normal && !s_party.active &&
       (int32_t)(now - s_nameAt) >= 0) openNaming();
 
+  renameTick(now);   // the 3 s hold on the name (safer-choices D7)
 
   static bool s_fxPaused = false;   // the picker / keypad cover the scene: hold the banner / bubble timelines
   const bool modalUp = s_pickerOpen || namepad::isOpen();
