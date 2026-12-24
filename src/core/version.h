@@ -6,7 +6,7 @@
 // (test_version).
 
 // THE place to bump the version, once per release (docs/development-guide.md "Releasing a version").
-#define FW_VERSION "1.2.0"
+#define FW_VERSION "1.2.1"
 
 namespace version {
 
