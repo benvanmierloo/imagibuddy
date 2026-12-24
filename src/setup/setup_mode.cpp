@@ -22,6 +22,8 @@
 #include "../io/settings.h"
 #include "../render/display.h"
 #include "../render/draw.h"
+#include "../ui/taps.h"
+#include "../ui/theme.h"
 #include "portal.h"
 #include "grownups.h"
 
@@ -240,7 +242,8 @@ lv_obj_t* button(lv_obj_t* parent, int x, int y, int w, int h, const char* text,
   lv_obj_set_style_bg_color(b, draw::col(BTN), 0);
   lv_obj_set_style_border_color(b, draw::col(0xFFFF), 0);
   lv_obj_set_style_border_width(b, 0, 0);
-  lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, ud);
+  lv_obj_set_style_bg_color(b, lv_color_lighten(draw::col(BTN), LV_OPA_30), LV_STATE_PRESSED);
+  taps::onTap(b, cb, ud);   // on lift; sliding off cancels (safer-choices D1)
   lv_obj_t* l = label(b, text);
   lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_WRAP);
   lv_obj_set_width(l, w - 10);
@@ -370,8 +373,10 @@ void openLaterConfirm() {
   lv_obj_set_width(t, 280);
   lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 40);
-  button(s_confirm, 40, 170, 110, 44, tr(TextId::SetupYes), onLaterYes, nullptr);
-  button(s_confirm, 170, 170, 110, 44, tr(TextId::SetupCancel), onConfirmCancel, nullptr);
+  button(s_confirm, 40, 170, 110, 44, tr(TextId::SetupCancel), onConfirmCancel, nullptr);   // no left, yes right (safer-choices D4)
+  lv_obj_t* yes = button(s_confirm, 170, 170, 110, 44, tr(TextId::SetupYes), onLaterYes, nullptr);
+  lv_obj_set_style_bg_color(yes, theme::col(theme::MINT_DEEP), 0);
+  lv_obj_set_style_bg_color(yes, theme::col(theme::MINT_DARK), LV_STATE_PRESSED);
   Serial.println("[setup] screen: later confirm");
 }
 void onLater(lv_event_t*) { openLaterConfirm(); }

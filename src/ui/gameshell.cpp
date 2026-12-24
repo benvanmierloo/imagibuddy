@@ -1,4 +1,5 @@
 #include "gameshell.h"
+#include "taps.h"
 #include "theme.h"
 #include "../render/draw.h"
 
@@ -22,7 +23,8 @@ void closeDraw(lv_event_t* e) {
   if (!draw::visible(dc, a.x1, a.y1, CLOSE_SZ, CLOSE_SZ)) return;
   const int cx = a.x1 + CLOSE_SZ / 2, cy = a.y1 + CLOSE_SZ / 2;
   draw::fillCircle(dc, cx, cy, 19, rgb565(theme::PINK_SHADOW));
-  draw::fillCircle(dc, cx, cy, 18, rgb565(theme::PINK_DEEP));
+  if (!lv_obj_has_state(lv_event_get_target_obj(e), LV_STATE_PRESSED))
+    draw::fillCircle(dc, cx, cy, 18, rgb565(theme::PINK_DEEP));
   for (int d = -1; d <= 1; d++) {                                       // 3 px wide strokes
     draw::line(dc, cx - 8 + d, cy - 8, cx + 8 + d, cy + 8, 0xFFFF);
     draw::line(dc, cx - 8 + d, cy + 8, cx + 8 + d, cy - 8, 0xFFFF);
@@ -44,7 +46,7 @@ void build(lv_obj_t* screen, CloseFn cb) {
   lv_obj_add_flag(s_title, LV_OBJ_FLAG_HIDDEN);
   s_close = draw::obj(screen, 320 - CLOSE_SZ - 2, 2, CLOSE_SZ, CLOSE_SZ, closeDraw);
   lv_obj_add_flag(s_close, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(s_close, onClose, LV_EVENT_PRESSED, nullptr);
+  taps::onTap(s_close, onClose);   // on lift, and only when the finger also came down on it: steering over it goes on
   draw::show(s_close, false);
 }
 

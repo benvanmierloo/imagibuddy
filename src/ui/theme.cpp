@@ -3,7 +3,8 @@
 namespace theme {
 
 lv_style_t topBar, topBarText, meterTrack, btnCircle, btnPressed, btnLatched,
-           bubble, banner, statePill, pickerPanel, pickerTile, pickerButton, keypadKey, keypadKeyPressed, keypadOk;
+           bubble, banner, statePill, pickerPanel, pickerTile, pickerTilePressed, pickerButton, pickerButtonPressed,
+           yesButton, yesButtonPressed, keypadKey, keypadKeyPressed, keypadOk;
 
 static bool s_night = false;
 static bool s_inited = false;
@@ -101,6 +102,19 @@ void init() {
   lv_style_set_bg_color(&pickerButton, col(PINK_DEEP));
   lv_style_set_radius(&pickerButton, 14);
   lv_style_set_text_color(&pickerButton, col(WHITE));
+
+  lv_style_init(&pickerTilePressed);
+  lv_style_set_bg_color(&pickerTilePressed, col(PINK_MID));
+  lv_style_init(&pickerButtonPressed);
+  lv_style_set_bg_color(&pickerButtonPressed, col(PINK_SHADOW));
+
+  lv_style_init(&yesButton);
+  lv_style_set_bg_opa(&yesButton, LV_OPA_COVER);
+  lv_style_set_bg_color(&yesButton, col(MINT_DEEP));
+  lv_style_set_radius(&yesButton, 14);
+  lv_style_set_text_color(&yesButton, col(WHITE));
+  lv_style_init(&yesButtonPressed);
+  lv_style_set_bg_color(&yesButtonPressed, col(MINT_DARK));
 
   lv_style_init(&keypadKey);
   lv_style_set_bg_opa(&keypadKey, LV_OPA_COVER);

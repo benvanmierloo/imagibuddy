@@ -5,6 +5,9 @@
 #include "../core/setup_rules.h"
 #include "../core/text.h"
 #include "../render/draw.h"
+#include "../ui/question.h"
+#include "../ui/taps.h"
+#include "../ui/theme.h"
 
 namespace grownups {
 namespace {
@@ -62,6 +65,13 @@ lv_obj_t* button(lv_obj_t* parent, int x, int y, int w, int h, uint16_t bg, cons
   lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(b, draw::col(bg), 0);
   lv_obj_center(text(b, t, w - 10));
+  return b;
+}
+// ... and one that acts on lift (safer-choices D1). The erase hold is a plain button() with its own handler.
+lv_obj_t* tapButton(lv_obj_t* parent, int x, int y, int w, int h, const char* t, lv_event_cb_t cb) {
+  lv_obj_t* b = button(parent, x, y, w, h, BTN, t);
+  lv_obj_set_style_bg_color(b, lv_color_lighten(draw::col(BTN), LV_OPA_30), LV_STATE_PRESSED);
+  taps::onTap(b, cb);
   return b;
 }
 
@@ -156,8 +166,7 @@ void openErase(uint32_t now) {
   lv_bar_set_value(s_eraseBar, 0, LV_ANIM_OFF);
   lv_obj_set_style_bg_color(s_eraseBar, draw::col(BTN), LV_PART_MAIN);
   lv_obj_set_style_bg_color(s_eraseBar, draw::col(RED), LV_PART_INDICATOR);
-  lv_obj_t* c = button(s_erase, 100, 178, 120, 44, BTN, tr(TextId::SetupCancel));
-  lv_obj_add_event_cb(c, onEraseCancel, LV_EVENT_CLICKED, nullptr);
+  tapButton(s_erase, 100, 178, 120, 44, tr(TextId::SetupCancel), onEraseCancel);
   s_eraseIdleAt = now;
   s_eraseHoldAt = 0;
   s_eraseHeld = false;
@@ -260,10 +269,12 @@ void openSettingsConfirm() {
   s_confirm = panel(PANEL);
   lv_obj_t* t = text(s_confirm, tr(TextId::GrownupsAsk), SCR_W - 60);
   lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 50);
-  lv_obj_t* o = button(s_confirm, 40, 160, 110, 48, BTN, tr(TextId::GrownupsOpen));
-  lv_obj_add_event_cb(o, onConfirmOpen, LV_EVENT_CLICKED, nullptr);
-  lv_obj_t* c = button(s_confirm, 170, 160, 110, 48, BTN, tr(TextId::SetupCancel));
-  lv_obj_add_event_cb(c, onConfirmCancel, LV_EVENT_CLICKED, nullptr);
+  tapButton(s_confirm, 40, 160, 110, 48, tr(TextId::SetupCancel), onConfirmCancel);   // no left, yes right (safer-choices D4)
+  lv_obj_t* o = button(s_confirm, 170, 160, 110, 48, BTN, tr(TextId::GrownupsOpen));
+  lv_obj_set_style_bg_color(o, theme::col(theme::MINT_DEEP), 0);
+  lv_obj_set_style_bg_color(o, theme::col(theme::MINT_DARK), LV_STATE_PRESSED);
+  question::guardedYes(o, onConfirmOpen);
+  question::arm();
   Serial.println("[boot] settings confirm");
   logHeap("settings confirm");
 }

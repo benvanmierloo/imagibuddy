@@ -25,6 +25,9 @@
 #include "render/display.h"
 #include "render/frame_prof.h"
 #include "ui/namepad.h"
+#include "ui/question.h"
+#include "ui/taps.h"
+#include "core/tap.h"
 #include "ui/wardrobe.h"   // the wardrobe panel (fresh-days-and-wardrobe D8): built on open, like the keypad
 #include "ui/visitor.h"    // the day's visitor in the Grove (fresh-days-and-wardrobe D7)
 #include "rig/face_icon.h"   // picker tiles: each species' face from its parts
@@ -225,6 +228,7 @@ static bool viewPinned();
 static bool navAllowed();   // the one room-change predicate (D2); the shortcuts gate on it too
 static void autoRoom(int room, const char* why, bool logSame);
 static int s_gameRoom = rooms::GROVE;   // the room a game was started from: it ends there (D8, D4b)
+static void holdTouch();        // the touch that opens or closes a covering screen acts on nothing else (safer-choices D3)
 static void wardrobeOpen();     // the wardrobe panel (fresh-days-and-wardrobe D8): defined with applyStatus
 static void wardrobeClosed();
 static void modeExit(Mode m) {   // hide the mode's objects, restore the scene (filled in by groups 3-7)
@@ -987,6 +991,10 @@ static bool     s_nameHeld     = false;       // the naming keypad was closed by
 static bool     s_lightsOutPending = false;   // dim once the BED tap's finger lifts
 static bool     s_dark         = false;       // Dark is applied: panel asleep, backlight 0; loop() light-sleeps at its top
 static bool     s_swallowTouch = false;       // the tap that woke a dark screen: LVGL sees RELEASED until a raw release (D6)
+static bool     s_touchDown    = false;       // the finger, as touchRead last saw it (never while a touch is swallowed or held back)
+static int      s_tx = 0, s_ty = 0;           // ... and where
+static bool     s_holdTouch    = false;       // the same for a touch that opened or closed a covering screen (safer-choices D3); its own
+                                              // flag, because s_swallowTouch also means "the waking tap" to the dream and the reveal
 // The dark stop: the empty stop (battery-awareness D6) and a short BOOT press (setup-deep-sleep D6).
 // s_battEmpty follows the Monitor (readBattery): set at Empty, cleared when the level is anything else
 // (Unknown included: no cell, no stop). While it is set, only the charge-me screen lights the panel. The lit
@@ -1541,18 +1549,14 @@ static void applySpeciesSwap(int idx) {
   logHeap("swap");
 }
 
-// --- animal picker (long-press BOOK) ---
+// --- animal picker (the Grove's animals button) ---
 // A full-screen panel on lv_layer_top(): 4-column grid of tiles (face + name),
 // back button. Each face is the species' head, ears/crest, pupils and smile
 // drawn straight from its part set in flash, scaled to fit (rig/face_icon): no
 // decode, no pixel buffer, and the parts arena is never touched. While it's up
 // the scene is hidden.
-static const uint32_t LONG_PRESS_MS = 800;   // BOOK held this long -> open the picker
-static const uint32_t BOOK_GRACE    = 160;   // bridge brief touch flicker at the panel edge
-static uint32_t s_pressStart   = 0;
-static uint32_t s_bookLastSeen = 0;
-static bool     s_bookHolding  = false;
-static bool     s_longFired    = false;
+// Its buttons act on lift (ui/taps); the gear is a hold.
+static const uint32_t HOLD_GRACE_MS = tap::HOLD_GRACE_MS;   // the gear's hold bridges brief touch flicker at the panel edge
 
 static const int PK_COLS = 4, PK_PAGE = 8;   // two rows of tiles per page; "more" pages beyond
 static const int PK_TW = 72, PK_TH = 80, PK_GAP = 5, PK_ICON = 64, PK_EGG_H = 54;
@@ -1570,17 +1574,15 @@ static lv_obj_t* s_pkSwapping;
 static const uint32_t GEAR_HOLD_MS = 3000;   // grown-ups' gear: only a 3 s hold opens the confirm (D13)
 static const uint32_t GEAR_HINT_MS = 3000;   // a tap shows "hold for 3 s" in the title this long
 static uint32_t s_gearAt = 0;                // gear pressed at (0 = not held)
-static uint32_t s_gearUpAt = 0;              // finger left the gear at (0 = still on it); BOOK_GRACE bridges flicker
+static uint32_t s_gearUpAt = 0;              // finger left the gear at (0 = still on it); HOLD_GRACE_MS bridges flicker
 static uint32_t s_gearHintUntil = 0;         // the title shows the gear hint until then (0 = title as usual)
 static lv_obj_t* s_pkTitle;
 static int s_pkPage = 0;
 // The egg confirm (inside s_pk, so it is built and deleted with the picker): an unhatched animal's tap
-// asks first, because its egg screen hides the controls (no BOOK, no picker) until the egg hatches.
-static lv_obj_t* s_pkAsk;                    // egg + question + Yes / back (hidden until asked)
+// asks first: it is cheap and says what will happen (the egg screen has a back arrow, safer-choices D5).
+static lv_obj_t* s_pkAsk;                    // egg + question + back / yes (hidden until asked)
 static lv_obj_t* s_pkAskEgg = nullptr;       // the asked animal's egg (rebuilt per question)
 static int s_pkAskIdx = -1;                  // the animal being asked about (-1 = none)
-static uint32_t s_pkAskAt = 0;               // millis() the question appeared: a quick double tap must not say yes
-static const uint32_t PK_ASK_GUARD_MS = 600;
 
 static int pickerPages() { return (speciesCount() + PK_PAGE - 1) / PK_PAGE; }
 
@@ -1628,13 +1630,12 @@ static void openPicker() {
   if (s_mode != Mode::Normal) return;   // the picker opens only in Normal (D2)
   buildPicker();                        // built on open, deleted on close: ~11 KB only while up
   s_pickerOpen = true;
-  s_read = PendingRead();               // the BOOK press that held into the picker never counts (books D3)
-  s_bookHolding = false;
   draw::show(ui::sceneRoot(), false);   // the scene is hidden while the picker covers it
   draw::show(s_pkBody, true);
   draw::show(s_pkSwapping, false);
   pickerFill(0);
   draw::show(s_pk, true);
+  holdTouch();                          // the finger that opened it must lift first
   logHeap("picker open");
 }
 
@@ -1650,6 +1651,7 @@ static void hidePicker() {
   draw::show(ui::sceneRoot(), true);
   ui::repaint();
   s_pickerOpen = false;
+  holdTouch();
 }
 
 static void closePicker() {
@@ -1662,7 +1664,7 @@ static void onPickerTile(lv_event_t* e) {
   if (i >= speciesCount()) return;
   if (!speciesAt(i).parts) return;       // no parts rig: a sleeping egg, it ignores taps
   if (i == activeSpeciesIndex()) { closePicker(); return; }   // current -> no change
-  if (save::lifeRec(i).kind != (uint8_t)life::Kind::Hatched) {   // an egg: ask first (no way back until it hatches)
+  if (save::lifeRec(i).kind != (uint8_t)life::Kind::Hatched) {   // an egg: ask first
     s_pkAskIdx = i;
     s_gearAt = s_gearUpAt = 0;
     if (s_pkAskEgg) lv_obj_delete(s_pkAskEgg);
@@ -1670,7 +1672,8 @@ static void onPickerTile(lv_event_t* e) {
     if (s_pkAskEgg) lv_obj_move_to_index(s_pkAskEgg, 0);   // the egg above the question
     draw::show(s_pkBody, false);
     draw::show(s_pkAsk, true);
-    s_pkAskAt = millis();
+    question::arm();                     // built with the picker, shown now: a quick double tap must not say yes
+    holdTouch();
     Serial.printf("[swap] egg confirm: %s\n", speciesAt(i).name);
     return;
   }
@@ -1680,7 +1683,6 @@ static void onPickerTile(lv_event_t* e) {
 }
 static void onPickerAskYes(lv_event_t*) {
   if (s_pkAskIdx < 0) return;
-  if (millis() - s_pkAskAt < PK_ASK_GUARD_MS) return;   // the tile's tap (or a flicker) landing on Yes: ignore
   draw::show(s_pkAsk, false);
   draw::show(s_pkSwapping, true);
   s_pendingSwap = s_pkAskIdx;            // as a tile tap: rendered + applied atop the next loop()
@@ -1690,11 +1692,12 @@ static void onPickerAskBack(lv_event_t*) {   // no: back to the tiles, nothing c
   s_pkAskIdx = -1;
   draw::show(s_pkAsk, false);
   draw::show(s_pkBody, true);
+  holdTouch();
 }
 static void onPickerBack(lv_event_t*) { closePicker(); }
 static void onPickerMore(lv_event_t*) { pickerFill((s_pkPage + 1) % pickerPages()); }
 // Press stamps the hold; release / press-lost only marks the finger up. loop() times both: a
-// re-press within BOOK_GRACE continues the same hold (the panel flickers), else it was a tap.
+// re-press within HOLD_GRACE_MS continues the same hold (the panel flickers), else it was a tap.
 static void onPickerGear(lv_event_t* e) {
   if (lv_event_get_code(e) == LV_EVENT_PRESSED) {
     if (!s_gearAt || !s_gearUpAt) { s_gearAt = millis(); if (!s_gearAt) s_gearAt = 1; }
@@ -1705,9 +1708,10 @@ static void onPickerGear(lv_event_t* e) {
 }
 
 // Picker controls take their look from theme::picker* (candy-redesign 1.4).
-static lv_obj_t* pickerButton(lv_obj_t* parent, int w, int h, lv_style_t* style) {
+static lv_obj_t* pickerButton(lv_obj_t* parent, int w, int h, lv_style_t* style, lv_style_t* pressed) {
   lv_obj_t* b = draw::obj(parent, 0, 0, w, h);
   lv_obj_add_style(b, style, 0);
+  lv_obj_add_style(b, pressed, LV_STATE_PRESSED);
   lv_obj_set_flag(b, LV_OBJ_FLAG_CLICKABLE, true);
   lv_obj_set_style_border_color(b, theme::col(theme::PINK_DEEP), 0);
   lv_obj_set_style_border_width(b, 0, 0);
@@ -1737,8 +1741,8 @@ static void buildPicker() {
   lv_obj_set_style_pad_row(grid, PK_GAP, 0);
   lv_obj_set_style_pad_column(grid, PK_GAP, 0);
   for (int slot = 0; slot < PK_PAGE; slot++) {
-    lv_obj_t* t = pickerButton(grid, PK_TW, PK_TH, &theme::pickerTile);
-    lv_obj_add_event_cb(t, onPickerTile, LV_EVENT_PRESSED, (void*)(intptr_t)slot);
+    lv_obj_t* t = pickerButton(grid, PK_TW, PK_TH, &theme::pickerTile, &theme::pickerTilePressed);
+    taps::onTap(t, onPickerTile, (void*)(intptr_t)slot);
     s_pkFace[slot] = nullptr;           // pickerFill builds it
     s_pkBadge[slot] = nullptr;
     s_pkName[slot] = label(t, "");
@@ -1752,13 +1756,13 @@ static void buildPicker() {
   lv_obj_t* row = draw::obj(s_pkBody, 0, 0, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
   lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
   lv_obj_set_style_pad_column(row, 10, 0);
-  lv_obj_t* back = pickerButton(row, 104, 34, &theme::pickerButton);   // 120 before the battery: 104 + 80 + 44 + 32 + 3 x 10 = 290 px
-  lv_obj_add_event_cb(back, onPickerBack, LV_EVENT_PRESSED, nullptr);
+  lv_obj_t* back = pickerButton(row, 104, 34, &theme::pickerButton, &theme::pickerButtonPressed);   // 120 before the battery: 104 + 80 + 44 + 32 + 3 x 10 = 290 px
+  taps::onTap(back, onPickerBack);
   lv_obj_center(label(back, tr(TextId::PickBack)));
-  s_pkMore = pickerButton(row, 80, 34, &theme::pickerButton);
-  lv_obj_add_event_cb(s_pkMore, onPickerMore, LV_EVENT_PRESSED, nullptr);
+  s_pkMore = pickerButton(row, 80, 34, &theme::pickerButton, &theme::pickerButtonPressed);
+  taps::onTap(s_pkMore, onPickerMore);
   lv_obj_center(label(s_pkMore, tr(TextId::PickMore)));
-  lv_obj_t* gear = pickerButton(row, 44, 34, &theme::pickerButton);   // grown-ups' settings (3 s hold)
+  lv_obj_t* gear = pickerButton(row, 44, 34, &theme::pickerButton, &theme::pickerButtonPressed);   // grown-ups' settings (3 s hold)
   lv_obj_add_event_cb(gear, onPickerGear, LV_EVENT_PRESSED, nullptr);
   lv_obj_add_event_cb(gear, onPickerGear, LV_EVENT_RELEASED, nullptr);
   lv_obj_add_event_cb(gear, onPickerGear, LV_EVENT_PRESS_LOST, nullptr);
@@ -1780,7 +1784,7 @@ static void buildPicker() {
   s_pkBattLog = -1;
   pickerBattery();
 
-  // The egg confirm: egg (added when asked), question, Yes / back. Hidden until an egg's tile is tapped.
+  // The egg confirm: egg (added when asked), question, back / yes. Hidden until an egg's tile is tapped.
   s_pkAsk = draw::obj(s_pk, 0, 0, SCR_W, SCR_H);
   lv_obj_set_flex_flow(s_pkAsk, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_flex_align(s_pkAsk, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -1789,15 +1793,7 @@ static void buildPicker() {
   lv_obj_set_width(ask, SCR_W - 40);
   lv_label_set_long_mode(ask, LV_LABEL_LONG_MODE_WRAP);
   lv_obj_set_style_text_align(ask, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_t* askRow = draw::obj(s_pkAsk, 0, 0, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-  lv_obj_set_flex_flow(askRow, LV_FLEX_FLOW_ROW);
-  lv_obj_set_style_pad_column(askRow, 16, 0);
-  lv_obj_t* yes = pickerButton(askRow, 120, 34, &theme::pickerButton);
-  lv_obj_add_event_cb(yes, onPickerAskYes, LV_EVENT_CLICKED, nullptr);   // CLICKED: the tile's press can't fall through
-  lv_obj_center(label(yes, tr(TextId::PickEggYes)));
-  lv_obj_t* no = pickerButton(askRow, 120, 34, &theme::pickerButton);
-  lv_obj_add_event_cb(no, onPickerAskBack, LV_EVENT_CLICKED, nullptr);
-  lv_obj_center(label(no, tr(TextId::PickBack)));
+  question::row(s_pkAsk, tr(TextId::PickBack), tr(TextId::PickEggYes), onPickerAskBack, onPickerAskYes);
   draw::show(s_pkAsk, false);
   s_pkAskEgg = nullptr;
   s_pkAskIdx = -1;
@@ -1851,11 +1847,12 @@ static void wardrobeOpen() {
                  onWardrobeChoose, onWardrobeClose);
   Serial.printf("[wardrobe] heap %u open: %s, %d tiles on %d page(s), worn %u\n", (unsigned)ESP.getFreeHeap(),
                 activeSpecies().name, wardrobe::tileCount(), wardrobe::pages(), (unsigned)activeWornPiece());
+  holdTouch();
 }
 
 static void wardrobeClosed() {
   wardrobe::close();
-  s_bookHolding = false;          // the panel covered BOOK: a touch held there is not a picker hold
+  holdTouch();
   s_wrHeapLog = 2;                // the async delete runs in the next lvglPass(); log after it
 }
 
@@ -1880,8 +1877,6 @@ static void applyStatus() {
   if ((int)status != statusShown) { statusShown = (int)status; ui::setStatus(status); }
 }
 
-static bool s_touchDown = false;
-static int  s_tx = 0, s_ty = 0;
 
 // --- idle chain: inputs and effects (power-saving D2-D4, D9) ---
 // Activity = a touch (also on a dozing / dimmed screen: the touch still acts), a care action (those are
@@ -1953,7 +1948,47 @@ static void powerActivity() {
 // widget under the finger.
 
 // Raw XPT2046 read mapped to screen pixels (shared with setup mode via its Hooks).
+#ifdef DEBUG_KEYS
+// A scripted finger (DEBUG_KEYS '\\', '_', '?'): steps of position + time that stand in for the panel, so all that reads
+// the touch sees it: holds, slides, contact drops, a held-back touch. (dbgTap below only taps an LVGL object.)
+struct FingerStep { int16_t x, y; uint16_t ms; };   // x < 0: no contact
+static FingerStep s_finger[16];
+static int s_fingerN = 0;                            // 0 = the real panel
+static uint32_t s_fingerAt = 0;
+static bool fingerPoint(int& x, int& y) {
+  uint32_t t = millis() - s_fingerAt;
+  for (int i = 0; i < s_fingerN; i++) {
+    if (t < s_finger[i].ms) {
+      if (s_finger[i].x < 0) return false;
+      x = s_finger[i].x; y = s_finger[i].y;
+      return true;
+    }
+    t -= s_finger[i].ms;
+  }
+  s_fingerN = 0;
+  Serial.println("[touch] script done");
+  return false;
+}
+static void fingerRun(const char* script) {          // "30 13 2000;-1 0 100;30 13 1200"
+  s_fingerN = 0;
+  int n = 0;
+  for (const char* p = script; p && *p && n < 16;) {
+    int x, y, ms;
+    if (sscanf(p, "%d %d %d", &x, &y, &ms) != 3) break;
+    s_finger[n++] = FingerStep{(int16_t)x, (int16_t)y, (uint16_t)ms};
+    p = strchr(p, ';');
+    if (p) p++;
+  }
+  Serial.printf("[touch] script, %d steps: %s\n", n, script);
+  s_fingerAt = millis();
+  s_fingerN = n;
+}
+#endif
+
 static bool touchPoint(int& x, int& y) {
+#ifdef DEBUG_KEYS
+  if (s_fingerN) return fingerPoint(x, y);
+#endif
   if (!ts.touched()) return false;
   const TS_Point p = ts.getPoint();
   if (p.z <= 0) return false;   // ignore ghost / zero-pressure reads
@@ -2460,7 +2495,6 @@ static void darkStopClose() {
   s_swallowTouch = true;                          // LVGL sees RELEASED until the finger lifts: nothing acts
   s_swallowUpAt = 0;
   s_touchDown = false;
-  s_bookHolding = false;
 }
 
 // The pet's grownups::Hooks::sleep (setup-deep-sleep D5/D6): a short BOOT press, lit, goes dark through the
@@ -2531,7 +2565,7 @@ static void powerDarkPoint() {
     // Step 2: forced Dark (as a dark boot: no edge, no dim write), then the dark entry below charges, refreshes
     // (an edge cannot light when empty), shows the charge-me screen outside the night (Empty only), saves and sleeps.
     s_darkStop = DarkStop::None;
-    s_swallowTouch = false;                         // (the charge-me hold waits for the finger instead)
+    s_swallowTouch = s_holdTouch = false;           // (the charge-me hold waits for the finger instead)
     if (s_darkStopWhy == DarkWhy::Empty) {
       s_chargeMeDue = !pet.night();
       if (!s_chargeMeDue) Serial.println("[battery] empty at night: no charge-me screen");
@@ -2697,6 +2731,12 @@ static void dbgBarTap(int nth) {
 }
 #endif
 
+static void holdTouch() {
+  s_holdTouch = true;
+  s_swallowUpAt = 0;
+  s_touchDown = false;
+}
+
 static void touchRead(lv_indev_t*, lv_indev_data_t* d) {
 #ifdef DEBUG_KEYS
   if (s_dbgTapUntil) {
@@ -2710,7 +2750,9 @@ static void touchRead(lv_indev_t*, lv_indev_data_t* d) {
     return;
   }
 #endif
-  if (s_swallowTouch) {                 // the tap that woke a dark screen (D6): only wakes, never acts
+  // The tap that woke a dark screen (D6) only wakes; a touch that opened or closed a covering screen (safer-choices
+  // D3) has done its work. LVGL sees it lift now, and nothing more until it has really lifted.
+  if (s_swallowTouch || s_holdTouch) {
     int x, y;
     const uint32_t now = millis();
     if (touchPoint(x, y)) {
@@ -2719,10 +2761,10 @@ static void touchRead(lv_indev_t*, lv_indev_data_t* d) {
     } else if (!s_swallowUpAt) {
       s_swallowUpAt = now ? now : 1;
     } else if (now - s_swallowUpAt >= SWALLOW_RELEASE_MS) {
-      s_swallowTouch = false;
-      Serial.println("[power] wake tap released");
+      if (s_swallowTouch) Serial.println("[power] wake tap released");
+      s_swallowTouch = s_holdTouch = false;
     }
-    s_touchDown = false;                // BOOK hold, bath, games, pethit, party: none of them see it
+    s_touchDown = false;                // the name's hold, bath, games, pethit, party: none of them see it
     d->point.x = s_tx;
     d->point.y = s_ty;
     d->state = LV_INDEV_STATE_RELEASED;
@@ -4191,7 +4233,7 @@ static const ActionDef ACTIONS[] = {
   {ui::BTN_CLEAN,   &icon_soap,     theme::LAVENDER,  false, actionbar::onPage(rooms::BATHROOM)},  // the sponge bath
   {ui::BTN_MEDS,    &icon_medicine, theme::PEACH,     false, actionbar::onPage(rooms::BATHROOM)},  // not now while well
   {ui::BTN_BEDTIME, &icon_moon,     theme::PEACH,     false, actionbar::onPage(rooms::BEDROOM)},   // not now outside the night window / tucked in
-  {ui::BTN_BOOK,    &icon_book,     theme::SUN,       false, actionbar::onPage(rooms::BEDROOM)},   // tap reads, hold opens the picker
+  {ui::BTN_BOOK,    &icon_book,     theme::SUN,       false, actionbar::onPage(rooms::BEDROOM)},   // starts reading
   {ui::BTN_WARDROBE, &icon_hanger,  theme::LAVENDER,  false, actionbar::onPage(rooms::BEDROOM)},   // opens the wardrobe; not now without a piece / asleep / away
   {ui::BTN_CATCH,   &icon_catch,    theme::MINT,      false, actionbar::onPage(rooms::GAMES)},
   {ui::BTN_MEMORY,  &icon_memory,   theme::SKY_CANDY, false, actionbar::onPage(rooms::GAMES)},
@@ -4238,7 +4280,7 @@ static void onCornerButton(int b, uint32_t now) {
   setMode(b == ui::BTN_CATCH ? Mode::Catch : Mode::Memory);
 }
 // Hook (groups 6-7): a game round that counted calls careNote(life::CareKind::Play) before this.
-static void onGameClose() { setMode(Mode::Normal); }
+static void onGameClose() { setMode(Mode::Normal); holdTouch(); }   // (starting a game does not hold: catch steers with that finger)
 
 // --- the two games (play-and-games groups 6-7) ---
 static void petFeetHook(bool on, int x, int y) { pet_view::setFeetOverride(on, x, y); }
@@ -4804,6 +4846,16 @@ void loop() {
       if (c >= '1' && c <= '6') { dbgBarTap(c - '0'); continue; }
     }
     if (c == '#') { s_dbgBarKey = true; continue; }
+    static char s_script[160];            // '\\' ... '.': a scripted finger, "x y ms" steps with ';' between them, x -1 = no contact
+    static int s_scriptN = -1;
+    if (s_scriptN >= 0) {
+      if (c != '.' && s_scriptN < (int)sizeof(s_script) - 1) { s_script[s_scriptN++] = (char)c; continue; }
+      s_script[s_scriptN] = 0;
+      s_scriptN = -1;
+      fingerRun(s_script);
+      continue;
+    }
+    if (c == '\\') { s_scriptN = 0; continue; }
     if (s_dbgShortKey) {                  // '*' + a digit: tap the thought bubble (0), a meter (1-4) or the name (5)
       s_dbgShortKey = false;
       if (c >= '0' && c <= '5') { dbgShortcutTap(c - '0'); continue; }
@@ -5212,7 +5264,7 @@ void loop() {
   powerStep();                                    // the idle chain runs before the modal early returns (D9)
   if (s_pickerOpen && s_gearAt) {
     if (s_gearUpAt) {
-      if (now - s_gearUpAt > BOOK_GRACE) {   // let go for good before 3 s: a tap, say how it works
+      if (now - s_gearUpAt > HOLD_GRACE_MS) {   // let go for good before 3 s: a tap, say how it works
         Serial.printf("[boot] gear tap (%u ms)\n", (unsigned)(s_gearUpAt - s_gearAt));
         s_gearAt = 0;
         s_gearUpAt = 0;
@@ -5230,6 +5282,8 @@ void loop() {
     s_gearHintUntil = 0;
     lv_label_set_text(s_pkTitle, tr(TextId::PickChoose));
   }
+  static bool s_grownupsUp = false;  // their question or erase screen opened or closed: that touch is done (safer-choices D3)
+  if (grownups::modal() != s_grownupsUp) { s_grownupsUp = !s_grownupsUp; holdTouch(); }
   if (grownups::modal()) {
     s_bubble.active = false;        // (paused: the gap still runs from its open, so it does not pop back on close)
     lvglPass();
@@ -5242,24 +5296,15 @@ void loop() {
   if (s_nameAt && !namepad::isOpen() && !s_pickerOpen && !s_eggOn && s_mode == Mode::Normal && !s_party.active &&
       (int32_t)(now - s_nameAt) >= 0) openNaming();
 
-  // BOOK hold -> picker (alive only), grace-tolerant so a hold at the flaky panel
-  // edge sticks. Reads the touch state latched by the indev; the tap (read)
-  // already fired on the press.
-  if (!s_pickerOpen && !s_eggOn && !namepad::isOpen()) {
-    const bool bookTouched = s_touchDown && actionbar::hitRect(ui::BTN_BOOK).contains(s_tx, s_ty);
-    if (bookTouched) {
-      if (!s_bookHolding) { s_bookHolding = true; s_pressStart = now; s_longFired = false; }
-      s_bookLastSeen = now;
-      if (!s_longFired && now - s_pressStart >= LONG_PRESS_MS) { s_longFired = true; openPicker(); }
-    } else if (s_bookHolding && now - s_bookLastSeen > BOOK_GRACE) {
-      s_bookHolding = false;
-    }
-  }
 
   static bool s_fxPaused = false;   // the picker / keypad cover the scene: hold the banner / bubble timelines
   const bool modalUp = s_pickerOpen || namepad::isOpen();
   if (modalUp != s_fxPaused) { s_fxPaused = modalUp; fx::pause(s_fxPaused, now); }
   if (modalUp) {                    // modal: the scene is frozen + hidden while the picker / keypad is up
+    if (s_pickerOpen && s_read.pending && pet.emotion() != Emotion::Reading) {
+      s_read = PendingRead();       // the reading ended under the picker: it doesn't count (books D3)
+      Serial.println("[play] read ended under the picker: no book");
+    }
     s_bubble.active = false;        // (paused: the gap still runs from its open, so it does not pop back on close)
     lvglPass();
     delay(s_loopDelay);
@@ -5450,9 +5495,9 @@ void loop() {
 
   // The games run on their own tick (the care clock is frozen): they end on their own when the round is over.
 #ifdef DEBUG_KEYS
-  if (s_mode == Mode::Catch) {   // synthetic finger: sweeps the width so a debug round catches something
+  if (s_mode == Mode::Catch) {   // synthetic finger: sweeps the width so a debug round catches something (a real one steers)
     const int sx = 160 + (int)(130.f * sinf((float)now / 600.f));
-    if (catch_game::tick(now, true, sx, 200)) setMode(Mode::Normal);
+    if (catch_game::tick(now, true, s_touchDown ? s_tx : sx, s_touchDown ? s_ty : 200)) setMode(Mode::Normal);
   }
   else if (s_mode == Mode::Memory && s_dbgMemSolve) { memory_game::debugSolve(6); s_dbgMemSolve = false; }
 #else

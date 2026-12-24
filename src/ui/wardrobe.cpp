@@ -5,6 +5,7 @@
 #include "render/draw.h"
 #include "ui/gift.h"
 #include "ui/icons.h"
+#include "ui/taps.h"
 #include "ui/theme.h"
 
 namespace wardrobe {
@@ -229,12 +230,12 @@ void arrowDraw(lv_event_t* e) {
   draw::fillTriangle(dc, cx - 6, cy - 10, cx + 8, cy, cx - 6, cy + 10, 0xFFFF);
 }
 
-lv_obj_t* sideButton(int y, lv_event_cb_t onPress, lv_event_cb_t drawCb) {
+lv_obj_t* sideButton(int y, lv_event_cb_t cb, lv_event_cb_t drawCb) {
   lv_obj_t* b = draw::obj(s_root, SIDE_X, y, SIDE_W, TILE_H);
   lv_obj_add_style(b, &theme::pickerButton, 0);
-  lv_obj_set_style_bg_color(b, theme::col(theme::PINK_SHADOW), LV_STATE_PRESSED);
+  lv_obj_add_style(b, &theme::pickerButtonPressed, LV_STATE_PRESSED);
   lv_obj_set_clickable(b, true);
-  lv_obj_add_event_cb(b, onPress, LV_EVENT_PRESSED, nullptr);
+  taps::onTap(b, cb);
   lv_obj_t* glyph = draw::obj(b, 0, 0, SIDE_W, TILE_H, drawCb);
   lv_obj_set_clickable(glyph, false);
   return b;
@@ -263,7 +264,8 @@ void open(uint8_t gifts, life::Style own, const life::WardrobeRec& w, life::Piec
     lv_obj_set_style_border_color(t, theme::col(theme::PINK_DEEP), 0);
     lv_obj_set_style_border_width(t, 0, 0);
     lv_obj_set_clickable(t, true);
-    lv_obj_add_event_cb(t, onTile, LV_EVENT_PRESSED, (void*)(intptr_t)slot);
+    lv_obj_add_style(t, &theme::pickerTilePressed, LV_STATE_PRESSED);
+    taps::onTap(t, onTile, (void*)(intptr_t)slot);
     lv_obj_t* art = draw::obj(t, 0, 0, TILE_W, TILE_H);
     lv_obj_add_event_cb(art, artDraw, LV_EVENT_DRAW_MAIN, (void*)(intptr_t)slot);
     s_icon[slot] = nullptr;

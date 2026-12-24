@@ -15,11 +15,13 @@ namespace theme {
 
 // Palette (hex RGB). Day/night variants of the top bar live in the styles below.
 constexpr uint32_t PINK        = 0xffb3d9;   // light candy surfaces, picker tiles
+constexpr uint32_t PINK_MID    = 0xff8cc6;   // a pressed picker tile
 constexpr uint32_t PINK_DEEP   = 0xe2408c;   // banner, accents
 constexpr uint32_t PINK_SHADOW = 0xa8205e;   // banner rim
 constexpr uint32_t HEART       = 0xff4f9a;   // filled hearts
 constexpr uint32_t MINT        = 0xc9f5d6;   // FEED button, tiles
-constexpr uint32_t MINT_DEEP   = 0x1b7a51;   // rims on mint
+constexpr uint32_t MINT_DEEP   = 0x1b7a51;   // rims on mint, the OK key and every question's "yes"
+constexpr uint32_t MINT_DARK   = 0x145c3d;   // ... pressed
 constexpr uint32_t SKY_CANDY   = 0xcdeeff;   // DRINK button
 constexpr uint32_t LAVENDER    = 0xe9dcff;   // CLEAN button
 constexpr uint32_t PLAY_PINK   = 0xffd0e7;   // PLAY button
@@ -86,7 +88,11 @@ extern lv_style_t banner;        // pinkDeep pill with a pinkShadow rim, white t
 extern lv_style_t statePill;     // cream pill, ink text: "see you after school!"
 extern lv_style_t pickerPanel;   // cream panel
 extern lv_style_t pickerTile;    // pink tile, ink text
-extern lv_style_t pickerButton;  // pink back/more button
+extern lv_style_t pickerTilePressed;    // ... pressed: a deeper pink
+extern lv_style_t pickerButton;  // pink back/more button, a question's "no"
+extern lv_style_t pickerButtonPressed;  // ... pressed
+extern lv_style_t yesButton;     // a question's "yes" (safer-choices D4): mint-deep, white text, the normal font
+extern lv_style_t yesButtonPressed;     // ... pressed, the OK key too
 extern lv_style_t keypadKey;     // naming keypad letter key (LV_PART_ITEMS): pink, ink text, font20
 extern lv_style_t keypadKeyPressed;   // ... pressed: pinkDeep, white text
 extern lv_style_t keypadOk;      // the OK button: mint-deep, white text
