@@ -148,15 +148,20 @@ uint8_t  lastPoop = 255;                        // force first poop update
 static void powerRecMarkCrash();
 extern "C" void lvAssertHook(void) {
   powerRecMarkCrash();
-  Serial.printf("[lv-assert] free=%u largest8bit=%u minfree=%u — restarting\n", (unsigned)ESP.getFreeHeap(),
-                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), (unsigned)ESP.getMinFreeHeap());
+  Serial.printf("[lv-assert] usable=%u largest8bit=%u minusable=%u — restarting\n",
+                (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT),
+                (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT));
   Serial.flush();
   esp_restart();
 }
 
+// `free` / `minfree` (ESP.getFreeHeap) count ~50 KB of instruction RAM that malloc can't hand out: `usable` /
+// `minusable` are what LVGL and everything else has left. The two minimums add up each region's own lowest
+// point, not one moment: a worst case, too low after a boot that went online.
 static void logHeap(const char* tag) {
-  Serial.printf("[heap] %s: free=%u largest8bit=%u minfree=%u\n", tag, (unsigned)ESP.getFreeHeap(),
-                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), (unsigned)ESP.getMinFreeHeap());
+  Serial.printf("[heap] %s: free=%u largest8bit=%u minfree=%u usable=%u minusable=%u\n", tag, (unsigned)ESP.getFreeHeap(),
+                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), (unsigned)ESP.getMinFreeHeap(),
+                (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT));
 }
 
 // Eating animation state (the food/glass objects live in anim/engine).

@@ -7,8 +7,8 @@
 // six animals doubled and shuffled. A tap turns a card over; a pair stays up with a sparkle; a
 // mismatch turns back after 0.8 s (other taps ignored meanwhile). No timer, no way to fail.
 // The panel is built on open under the screen (over the scene, under the game shell's close
-// control) and deleted on close, like the picker; each animal's face is built lazily when its
-// card first turns up, from the part set's flash images (no decode, no arena, no pixel buffer).
+// control) and deleted on close, like the picker. The cards are ONE custom-draw object that draws the
+// faces from the part sets' flash images: turning cards up takes no heap (it is tight, and a game is long).
 // Hardware-free (LVGL only): the desktop simulator builds this file too.
 namespace memory_game {
 

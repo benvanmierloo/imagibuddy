@@ -13,9 +13,11 @@ namespace {
 // --- the time limits (update-notice D6): one per step, and the read also ends at the request's own limit ---
 const uint32_t DNS_MS = 4000, CONNECT_MS = 5000, TLS_MS = 8000, READ_MS = 5000;
 static_assert(DNS_MS + CONNECT_MS + TLS_MS < https_get::REQUEST_MS, "a slow start must leave time to read");
-// --- the heap guard (update-notice D7), measured on the board: a request took at most 58.2 KB (118.3 KB free before,
-// 60.1 KB at its lowest), so 80 KB leaves Wi-Fi about 20 KB. A TLS record buffer is one 16.7 KB block. ---
-const uint32_t MIN_FREE = 80000, MIN_BLOCK = 20000;
+// --- the heap guard (update-notice D7), in memory that malloc can really use: ESP.getFreeHeap() also counts ~50 KB of
+// instruction RAM. Measured on the board: a request usually takes up to 58 KB (once 63 KB, counted as a worst case),
+// and 65 KB or more is usable before one, so 60 KB lets every normal boot through and stops one that would run out.
+// A TLS record buffer is one 16.7 KB block. ---
+const uint32_t MIN_USABLE = 60000, MIN_BLOCK = 20000;
 
 const int HEAD_MAX = 4096;     // the servers send up to about 700 B of headers
 
@@ -143,9 +145,9 @@ const char* request(const char* address, const char* accept, uint32_t totalMs, R
 }
 
 void logState(const char* tag, const char* when) {
-  Serial.printf("[%s] %s: free=%u largest8bit=%u minfree=%u stack left=%u\n", tag, when, (unsigned)ESP.getFreeHeap(),
+  Serial.printf("[%s] %s: free=%u largest8bit=%u minfree=%u usable=%u stack left=%u\n", tag, when, (unsigned)ESP.getFreeHeap(),
                 (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), (unsigned)ESP.getMinFreeHeap(),
-                (unsigned)uxTaskGetStackHighWaterMark(nullptr));
+                (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT), (unsigned)uxTaskGetStackHighWaterMark(nullptr));
 }
 
 }  // namespace
@@ -153,7 +155,7 @@ void logState(const char* tag, const char* when) {
 bool https_get::get(const char* tag, const char* url, int bodyMax, uint32_t budgetMs, bool (*feed)(void*, char), void* ctx,
                     const char* accept) {
   logState(tag, "before");
-  if (ESP.getFreeHeap() < MIN_FREE || heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < MIN_BLOCK) {
+  if (heap_caps_get_free_size(MALLOC_CAP_8BIT) < MIN_USABLE || heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < MIN_BLOCK) {
     Serial.printf("[%s] check skipped: not enough heap\n", tag);
     return false;
   }

@@ -15,12 +15,11 @@ bool inFace(const PartSet* set, int role) {
   return true;
 }
 
-}  // namespace
+// Where the face's parts land in a box x box square: their union in rig space, scaled to fit, centred.
+struct Fit { int32_t x0, y0, scale, ox, oy; };
 
-lv_obj_t* buildFaceIcon(lv_obj_t* parent, const PartSet* set, int32_t box) {
-  if (!set || !set->parts[R_HEAD].img || box <= 0) return nullptr;
-
-  // Union of the face parts, in rig space.
+bool fit(const PartSet* set, int32_t box, Fit& f) {
+  if (!set || !set->parts[R_HEAD].img || box <= 0) return false;
   int32_t x0 = INT32_MAX, y0 = INT32_MAX, x1 = INT32_MIN, y1 = INT32_MIN;
   for (int i = 0; i < FACE_N; i++) {
     if (!inFace(set, FACE_ROLES[i])) continue;
@@ -34,23 +33,45 @@ lv_obj_t* buildFaceIcon(lv_obj_t* parent, const PartSet* set, int32_t box) {
   const int32_t big = uw > uh ? uw : uh;
   int32_t scale = big > box ? (int32_t)(256 * box / big) : 256;   // fit; never up
   if (scale < 1) scale = 1;
-  const int32_t ox = (box - uw * scale / 256) / 2, oy = (box - uh * scale / 256) / 2;
+  f = {x0, y0, scale, (box - uw * scale / 256) / 2, (box - uh * scale / 256) / 2};
+  return true;
+}
 
+void iconDraw(lv_event_t* e) {
+  lv_obj_t* o = lv_event_get_target_obj(e);
+  lv_area_t a;
+  lv_obj_get_coords(o, &a);
+  drawFace(lv_event_get_layer(e), static_cast<const PartSet*>(lv_event_get_user_data(e)), a.x1, a.y1, lv_area_get_width(&a));
+}
+
+}  // namespace
+
+void drawFace(lv_layer_t* layer, const PartSet* set, int32_t x, int32_t y, int32_t box) {
+  Fit f;
+  if (!fit(set, box, f)) return;
+  for (int i = 0; i < FACE_N; i++) {
+    if (!inFace(set, FACE_ROLES[i])) continue;
+    const PartDef& p = set->parts[FACE_ROLES[i]];
+    lv_draw_image_dsc_t d;
+    lv_draw_image_dsc_init(&d);
+    d.src = p.img;
+    d.pivot.x = d.pivot.y = 0;     // scale from the top-left, like the rig
+    d.scale_x = d.scale_y = f.scale;
+    d.antialias = 1;
+    const int32_t px = x + f.ox + (p.x - f.x0) * f.scale / 256, py = y + f.oy + (p.y - f.y0) * f.scale / 256;
+    const lv_area_t a = {px, py, px + p.img->header.w - 1, py + p.img->header.h - 1};
+    d.image_area = a;
+    lv_draw_image(layer, &d, &a);
+  }
+}
+
+lv_obj_t* buildFaceIcon(lv_obj_t* parent, const PartSet* set, int32_t box) {
+  if (!set || !set->parts[R_HEAD].img || box <= 0) return nullptr;
   lv_obj_t* c = lv_obj_create(parent);
   lv_obj_remove_style_all(c);
   lv_obj_set_size(c, box, box);
   lv_obj_set_clickable(c, false);
   lv_obj_set_scrollable(c, false);
-  for (int i = 0; i < FACE_N; i++) {
-    if (!inFace(set, FACE_ROLES[i])) continue;
-    const PartDef& p = set->parts[FACE_ROLES[i]];
-    lv_obj_t* o = lv_image_create(c);
-    lv_obj_set_clickable(o, false);
-    lv_image_set_src(o, p.img);
-    lv_image_set_pivot(o, 0, 0);   // scale from the top-left, like the rig
-    lv_image_set_antialias(o, true);
-    if (scale != 256) lv_image_set_scale(o, (uint32_t)scale);
-    lv_obj_set_pos(o, ox + (p.x - x0) * scale / 256, oy + (p.y - y0) * scale / 256);
-  }
+  lv_obj_add_event_cb(c, iconDraw, LV_EVENT_DRAW_MAIN, const_cast<PartSet*>(set));
   return c;
 }
